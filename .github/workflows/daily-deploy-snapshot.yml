@@ -381,18 +381,6 @@ jobs:
         if: env.SKIP_BUILD != 'true'
         run: bash tools/preflight-plan-c-terminal.sh "$DAY_KEY"
 
-      # Read-only filesystem evidence around the expensive monolithic stage.
-      # Explicit flag defaults OFF; no execution skipped, no archive uploaded.
-      # Both steps are best-effort and can only write inside RUNNER_TEMP.
-      - name: Shadow read-only Stage20 pre-cycle data inventory (default OFF)
-        id: shadow_stage20_pre
-        if: env.SKIP_BUILD != 'true' && vars.AIML_DAILY_STAGE20_PREPOST_INVENTORY_ENABLED == '1'
-        continue-on-error: true
-        shell: bash
-        run: |
-          set -euo pipefail
-          node engine-v1/jobs/observe-stage20-data-inventory.mjs pre "$DAY_KEY"
-
       # Retain independent acquisition evidence before any downstream producer
       # can fail. This artifact is evidence only, never a resume/publication receipt.
       - name: Acquire independent provider discovery before daily cycle
@@ -416,6 +404,18 @@ jobs:
             data/provider-competition-registry/flashscore.json
           if-no-files-found: error
           retention-days: 7
+
+      # Read-only filesystem evidence around the expensive monolithic stage.
+      # Explicit flag defaults OFF; no execution skipped, no archive uploaded.
+      # Both steps are best-effort and can only write inside RUNNER_TEMP.
+      - name: Shadow read-only Stage20 pre-cycle data inventory (default OFF)
+        id: shadow_stage20_pre
+        if: env.SKIP_BUILD != 'true' && vars.AIML_DAILY_STAGE20_PREPOST_INVENTORY_ENABLED == '1'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          node engine-v1/jobs/observe-stage20-data-inventory.mjs pre "$DAY_KEY"
 
       - name: Run daily cycle
         id: daily_cycle
