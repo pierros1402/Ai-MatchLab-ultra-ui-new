@@ -36,6 +36,7 @@ on:
 permissions:
   contents: write
   issues: write
+  actions: read
 
 concurrency:
   group: ai-matchlab-data-writer
@@ -175,6 +176,36 @@ jobs:
               fs.appendFileSync(process.env.GITHUB_ENV,'SKIP_BUILD=true\n');
             }
           }
+          NODE
+
+      - name: Enforce watchdog retry budget under the shared writer lock
+        if: env.SKIP_BUILD != 'true' && inputs.watchdogRecovery == true
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          START_DAY="$(TZ=Europe/Athens date -d "$DAY_KEY -1 day" +%F)"
+          START_EPOCH="$(TZ=Europe/Athens date -d "$START_DAY 00:00:00" +%s)"
+          SINCE="$(date -u -d "@$START_EPOCH" +%Y-%m-%dT%H:%M:%SZ)"
+          INVENTORY="$RUNNER_TEMP/locked-recovery-inventory.json"
+          curl -fsSL --get -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            --data-urlencode "branch=main" --data-urlencode "created=>=$SINCE" \
+            --data-urlencode "per_page=100" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/daily-deploy-snapshot.yml/runs" -o "$INVENTORY"
+          node --input-type=module - "$INVENTORY" "$START_EPOCH" <<'NODE'
+          import fs from 'node:fs';
+          import {completeInventory,recoveryAdmission} from './engine-v1/core/publication-recovery-admission.mjs';
+          const all=completeInventory(JSON.parse(fs.readFileSync(process.argv[2],'utf8')));
+          const own=all.find(r=>String(r.id)===process.env.GITHUB_RUN_ID);
+          if(!own || own.event!=='workflow_dispatch' || own.display_title!=='Daily deploy snapshot | '+process.env.DAY_KEY)
+            throw Error('locked_recovery_run_binding_missing');
+          if(own.run_attempt!==1) throw Error('locked_recovery_rerun_requires_explicit_review');
+          const prior=all.filter(r=>r.id!==own.id && r.status==='completed');
+          const decision=recoveryAdmission({runs:prior,writers:[],now:Date.now(),dayStart:Number(process.argv[3])*1000,targetDay:process.env.DAY_KEY,ignoreCooldown:true});
+          console.log('LOCKED_RECOVERY_DECISION='+decision);
+          if(decision!=='dispatch') throw Error('locked_recovery_'+decision);
           NODE
 
       - name: Check immutable Plan A recovery prerequisites before acquisition
