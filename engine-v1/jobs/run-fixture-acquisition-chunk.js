@@ -1,3 +1,4 @@
+import { retainCertifiedKickoff } from "../core/exact-provider-kickoff-evidence.js";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -682,11 +683,26 @@ function mergeCanonicalFixturesBase(existing, incoming) {
     if (!next) return previous;
 
     const merged = { ...previous, ...next };
+    if (previous.providerIds || next.providerIds) {
+      // A provider refresh owns only its namespace; it cannot erase a verified
+      // fixture binding retained from another independent provider.
+      merged.providerIds = { ...previous.providerIds, ...next.providerIds };
+    }
     // Conflicting native identity evidence must not silently replace a prior ID.
-    const oldIds = previous.providerTeamIds?.espn;
-    const newIds = next.providerTeamIds?.espn;
+    const providers = new Set([
+      ...Object.keys(previous.providerTeamIds || {}),
+      ...Object.keys(next.providerTeamIds || {})
+    ]);
+    const conflictingProviderTeamIds = [...providers].some(provider => {
+      const oldIds = previous.providerTeamIds?.[provider];
+      const newIds = next.providerTeamIds?.[provider];
+      return oldIds && newIds && (oldIds.home !== newIds.home || oldIds.away !== newIds.away);
+    });
+    if (providers.size) merged.providerTeamIds = {
+      ...previous.providerTeamIds, ...next.providerTeamIds
+    };
     if (previous.providerTeamIdentityConflict || next.providerTeamIdentityConflict ||
-        (oldIds && newIds && (oldIds.home !== newIds.home || oldIds.away !== newIds.away))) {
+        conflictingProviderTeamIds) {
       delete merged.providerTeamIds;
       merged.providerTeamIdentityConflict = true;
     }
@@ -738,7 +754,7 @@ function mergeCanonicalFixturesBase(existing, incoming) {
     merged.firstSeenAt = previous.firstSeenAt || next.firstSeenAt || new Date().toISOString();
     merged.lastSeenAt = next.lastSeenAt || previous.lastSeenAt || new Date().toISOString();
 
-    return merged;
+    return retainCertifiedKickoff(previous, merged);
   }
 
   for (const row of existing || []) {
@@ -963,8 +979,12 @@ export function serializeFixture(normalized, adapterId, fetchedDayKey) {
     homeTeam: normalized.homeTeam,
     awayTeam: normalized.awayTeam,
     ...(normalized.providerTeamIdentityConflict === true ? { providerTeamIdentityConflict: true } : {}),
-    ...(normalized.providerTeamIdentityConflict !== true && providerName === "espn" && providerId && normalized.providerTeamIds?.espn
-      ? { providerTeamIds: { espn: { ...normalized.providerTeamIds.espn } } }
+    ...(normalized.providerTeamIdentityConflict !== true &&
+      ["espn", "flashscore"].includes(providerName) && providerId &&
+      normalized.providerTeamIds?.[providerName]?.home &&
+      normalized.providerTeamIds?.[providerName]?.away &&
+      normalized.providerTeamIds[providerName].home !== normalized.providerTeamIds[providerName].away
+      ? { providerTeamIds: { [providerName]: { ...normalized.providerTeamIds[providerName] } } }
       : {}),
 
     scoreHome: normalized.scoreHome,
@@ -2059,3 +2079,4 @@ if (isCli) {
       process.exitCode = 1;
     });
 }
+

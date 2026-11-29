@@ -1,3 +1,6 @@
+import { verifiedExactWrongDayFetches } from "../core/exact-wrongday-removal-evidence.js";
+import { hasExactPublishedEspnLineage, strictPublishedEspnProviderId } from "../core/intraday-publication-universe.js";
+import { retainCertifiedKickoff } from "../core/exact-provider-kickoff-evidence.js";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -235,6 +238,115 @@ function stableFixtureId(row) {
   );
 }
 
+// Keep exact provider-day removal proof when an unrelated live status changes.
+// This does not authorize any generic shrink: the publication consumer still
+// verifies the complete policy, source IDs, and published ESPN lineage.
+const verifiedWrongDayFetches = verifiedExactWrongDayFetches;
+
+export function preserveExactWrongDayReconciliation({
+  dayKey,
+  leagueSlug,
+  previousSourceMeta,
+  nextSourceMeta,
+  currentFixtures = [],
+  nextFixtures = [],
+  incomingProviderIds = []
+} = {}) {
+  const latest = nextSourceMeta?.exactEventSummaryReconciliation;
+  if (!latest || !isValidDayKey(dayKey) || !normalizeText(leagueSlug)) {
+    return nextSourceMeta;
+  }
+  const prior = verifiedWrongDayFetches(dayKey, leagueSlug, previousSourceMeta);
+  if (!prior?.length) return nextSourceMeta;
+
+  // Never mask a new identity rejection or an unverified fresh removal.
+  const freshRemoved = Number(latest.wrongDayRemovedRows);
+  if (
+    !Number.isInteger(Number(latest.wrongDayIdentityRejectedRows)) ||
+    !Number.isInteger(freshRemoved) || freshRemoved < 0
+  ) return nextSourceMeta;
+  const fresh = verifiedWrongDayFetches(dayKey, leagueSlug, nextSourceMeta);
+  if (!fresh) return nextSourceMeta;
+
+  const nowPresent = new Set([
+    ...(Array.isArray(currentFixtures) ? currentFixtures : []),
+    ...(Array.isArray(nextFixtures) ? nextFixtures : [])
+  ].map(stableFixtureId).filter(Boolean));
+  const newlyObserved = new Set((Array.isArray(incomingProviderIds) ? incomingProviderIds : [])
+    .map(normalizeText).filter(Boolean));
+  const freshResults = Array.isArray(latest.fetches) ? latest.fetches : [];
+  const contradicted = new Set(freshResults
+    .filter(fetch => fetch?.ok === true && normalizeText(fetch?.kind) === "same_day")
+    .map(fetch => normalizeText(fetch.providerMatchId)));
+  const retained = prior.filter(fetch => {
+    const id = normalizeText(fetch.providerMatchId);
+    return !nowPresent.has(id) && !newlyObserved.has(id) && !contradicted.has(id);
+  });
+  if (!retained.length) return nextSourceMeta;
+
+  const byId = new Map();
+  for (const fetch of retained) byId.set(normalizeText(fetch.providerMatchId), fetch);
+  for (const fetch of fresh) byId.set(normalizeText(fetch.providerMatchId), fetch);
+  const proofRows = [...byId.values()].sort((left, right) =>
+    normalizeText(left.providerMatchId).localeCompare(normalizeText(right.providerMatchId)));
+  const otherResults = freshResults.filter(fetch => normalizeText(fetch?.kind) !== "other_day" || fetch.canonicalIdentityRejected === true);
+  const rejected = Number(latest.wrongDayIdentityRejectedRows);
+  if (rejected > 0 && proofRows.some(f => f.canonicalRemovalVerified !== true)) return nextSourceMeta;
+  const reconciliation = {
+    ...latest,
+    candidates: Math.max(Number(latest.candidates) || 0, proofRows.length + rejected),
+    wrongDayMatches: proofRows.length + rejected,
+    wrongDayRemovedRows: proofRows.length,
+    wrongDayIdentityRejectedRows: rejected,
+    ...(proofRows.every(f => f.canonicalRemovalVerified === true) ? { removalEvidenceSchema: "ai-matchlab.exact-wrongday-removal.v2" } : {}),
+    fetches: [...otherResults, ...proofRows],
+    retainedWrongDayEvidenceCount: retained.length,
+    currentRunWrongDayRemovedRows: freshRemoved
+  };
+  return { ...nextSourceMeta, exactEventSummaryReconciliation: reconciliation };
+}
+
+
+export function selectWrongDayRemovalRecoveryRows({dayKey,leagueSlug,currentFixtures=[],publishedFixtures=[],sourceMeta}={}){
+ const r=sourceMeta?.exactEventSummaryReconciliation,p=r?.policy;
+ if(sourceMeta?.requestedDayKey!==dayKey||sourceMeta?.requestedLeagueSlug!==leagueSlug||
+  sourceMeta?.acquisitionProvider!=="espn_direct_league_status"||
+  p?.exactProviderIdOnly!==true||p?.authoritativeEventDayOnly!==true||
+  p?.teamIdentityRequired!==true||p?.homeAwayOrientationRequired!==true||
+  p?.crossDayStatusPromotion!==false||p?.heuristicFinalPromotion!==false)return new Map();
+ const priorIds=new Set((r?.fetches||[]).filter(f=>f.ok===true&&f.kind==="other_day"&&
+  isValidDayKey(f.authoritativeDayKey)&&f.authoritativeDayKey!==dayKey).map(f=>normalizeText(f.providerMatchId)));
+ const currentIds=new Set(currentFixtures.map(stableFixtureId)),out=new Map();
+ for(const id of priorIds){
+  if(currentIds.has(id))continue;
+  const candidates=publishedFixtures.filter(row=>row.dayKey===dayKey&&row.leagueSlug===leagueSlug&&
+   hasExactPublishedEspnLineage(row)&&strictPublishedEspnProviderId(row)===id);
+  if(candidates.length===1&&normalizeText(candidates[0].canonicalId||candidates[0].matchId))out.set(id,candidates[0]);
+ }
+ return out;
+}
+
+function readWrongDayRemovalRecoveryQueue(dayKey) {
+  return readJson(resolveDataPath("identity-decisions", "wrongday-removal-recovery-" + dayKey + ".v1.json"), null);
+}
+export function selectArchivedWrongDayRemovalRecoveryRows({dayKey,leagueSlug,currentFixtures=[],queue}={}) {
+ const out=new Map(),ambiguous=new Set();
+ if(queue?.schema!=="ai-matchlab.wrongday-removal-recovery-queue.v1"||queue.dayKey!==dayKey)return out;
+ for(const record of queue.records||[]){
+  if(!/^[a-f0-9]{40}$/.test(record.sourceCommit||"")||!/^[a-f0-9]{40}$/.test(record.sourceBlobSha||"")||
+   !/^[a-f0-9]{40}$/.test(record.removalMetadataCommit||"")||!/^[a-f0-9]{40}$/.test(record.removalMetadataBlobSha||"")||
+   record.sourcePath!=="data/canonical-fixtures/"+dayKey+"/"+leagueSlug+".json")continue;
+  const rows=selectWrongDayRemovalRecoveryRows({dayKey,leagueSlug,currentFixtures,
+    publishedFixtures:[record.row],sourceMeta:record.sourceMeta});
+  for(const [id,row] of rows){
+   if(out.has(id)&&out.get(id).canonicalId!==row.canonicalId)ambiguous.add(id);
+   else out.set(id,row);
+  }
+ }
+ for(const id of ambiguous)out.delete(id);
+ return out;
+}
+
 function statusBucket(row) {
   return [
     row?.status,
@@ -323,12 +435,20 @@ function collectTargetLeagues(dayKey, options = {}) {
         )
       );
 
-    if (candidates.length > 0) {
+    const recoveryRows = selectWrongDayRemovalRecoveryRows({
+      dayKey, leagueSlug: slug, currentFixtures: fixtures, sourceMeta: payload.sourceMeta,
+      publishedFixtures: readJson(resolveDataPath("deploy-snapshots", dayKey, "fixtures.json"), null)?.fixtures || []
+    });
+    const archivedRecoveryRows = selectArchivedWrongDayRemovalRecoveryRows({
+      dayKey, leagueSlug: slug, currentFixtures: fixtures, queue: readWrongDayRemovalRecoveryQueue(dayKey)
+    });
+    for (const [id,row] of archivedRecoveryRows) if (!recoveryRows.has(id)) recoveryRows.set(id,row);
+    if (candidates.length > 0 || recoveryRows.size > 0) {
       out.set(slug, {
         slug,
         candidateCount: candidates.length,
         fixtureCount: fixtures.length,
-        providerFetchSlugs: espnProviderFetchSlugs(slug, candidates)
+        providerFetchSlugs: espnProviderFetchSlugs(slug, [...candidates, ...recoveryRows.values()])
       });
     }
   }
@@ -685,7 +805,7 @@ export function mergeStatusRow(
   previous,
   incoming
 ) {
-  const merged = mergeMonotonicStatusObservation(previous, incoming);
+  const merged = retainCertifiedKickoff(previous, mergeMonotonicStatusObservation(previous, incoming));
   if (previous?.providerTeamIdentityConflict === true) {
     delete merged.providerTeamIds;
     merged.providerTeamIdentityConflict = true;
@@ -1812,7 +1932,20 @@ export async function runLiveStatusRefreshDay(dayKey, options = {}) {
           delayedRows.set(id, row);
         }
       }
-      const summaryIds = new Set([...missingExactIds, ...delayedRows.keys()]);
+      // Published lineage is used only to re-check an already-recorded removal;
+      // it is never a canonical fixture or model input.
+      const removalRecoveryRows = selectWrongDayRemovalRecoveryRows({
+        dayKey: safeDayKey, leagueSlug: slug, currentFixtures: current.fixtures || [],
+        publishedFixtures: readJson(resolveDataPath("deploy-snapshots", safeDayKey, "fixtures.json"), null)?.fixtures || [],
+        sourceMeta: current.sourceMeta
+      });
+      const archivedRemovalRecoveryRows = selectArchivedWrongDayRemovalRecoveryRows({
+        dayKey: safeDayKey, leagueSlug: slug, currentFixtures: current.fixtures || [],
+        queue: readWrongDayRemovalRecoveryQueue(safeDayKey)
+      });
+      for (const [id,row] of archivedRemovalRecoveryRows) if (!removalRecoveryRows.has(id)) removalRecoveryRows.set(id,row);
+      for (const id of removalRecoveryRows.keys()) if (sourceById.has(id)) removalRecoveryRows.delete(id);
+      const summaryIds = new Set([...missingExactIds, ...delayedRows.keys(), ...removalRecoveryRows.keys()]);
       leagueStats.exactSummaryCandidates = summaryIds.size;
 
       if (summaryIds.size > 0) {
@@ -1869,6 +2002,7 @@ export async function runLiveStatusRefreshDay(dayKey, options = {}) {
                 });
 
               if (occurrence.providerMatchId !== id) continue;
+              if (removalRecoveryRows.has(id) && occurrence.kind !== "other_day") break;
               const delayed = delayedRows.get(id);
               if (delayed) {
                 if (!isConfirmedDelayedFinal(delayed, occurrence)) continue;
@@ -1945,14 +2079,9 @@ export async function runLiveStatusRefreshDay(dayKey, options = {}) {
           : [];
 
       const wrongDayIdRows =
-        currentFixtures.filter(row => {
-          const id =
-            stableFixtureId(row);
-
-          return (
-            Boolean(id) &&
-            wrongDayExactIds.has(id)
-          );
+        [...currentFixtures, ...removalRecoveryRows.values()].filter(row => {
+          const id = stableFixtureId(row);
+          return Boolean(id) && wrongDayExactIds.has(id);
         });
 
       const wrongDayRows =
@@ -1974,23 +2103,37 @@ export async function runLiveStatusRefreshDay(dayKey, options = {}) {
           );
         });
 
+      // Store the actual per-event identity decision after the deletion guard.
+      for (const fetch of leagueStats.exactSummaryFetches) {
+        if (fetch.ok !== true || fetch.kind !== "other_day") continue;
+        const candidates = wrongDayIdRows.filter(row => stableFixtureId(row) === fetch.providerMatchId);
+        const removed = wrongDayRows.filter(row => stableFixtureId(row) === fetch.providerMatchId);
+        const accepted = candidates.length === 1 && removed.length === 1;
+        fetch.canonicalRemovalVerified = accepted;
+        fetch.teamIdentityVerified = accepted;
+        fetch.homeAwayOrientationVerified = accepted;
+        fetch.canonicalIdentityRejected = !accepted;
+        fetch.removedCanonicalFixtureIds = accepted ? [normalizeText(removed[0].canonicalId || removed[0].matchId)] : [];
+        fetch.recoveredFromPublishedLineage = accepted && removalRecoveryRows.has(fetch.providerMatchId);
+      }
+      const recoveredRemovalCount = wrongDayRows.filter(row => removalRecoveryRows.has(stableFixtureId(row))).length;
       leagueStats
         .exactSummaryWrongDayIdentityRejectedRows +=
           wrongDayIdRows.length -
           wrongDayRows.length;
 
       if (wrongDayRows.length > 0) {
-        changed = true;
+        if (wrongDayRows.length > recoveredRemovalCount) changed = true;
 
         leagueStats
           .exactSummaryWrongDayRemovedRows +=
             wrongDayRows.length;
 
         stats.changedRows +=
-          wrongDayRows.length;
+          wrongDayRows.length - recoveredRemovalCount;
 
         leagueStats.changedRows +=
-          wrongDayRows.length;
+          wrongDayRows.length - recoveredRemovalCount;
       }
 
       let nextFixtures =
@@ -2054,14 +2197,18 @@ export async function runLiveStatusRefreshDay(dayKey, options = {}) {
         }
       }
 
-      if (changed) {
-        const deduped = dedupeLeagueDayFixtures(nextFixtures, {
+      if (changed || recoveredRemovalCount > 0) {
+        const deduped = changed ? dedupeLeagueDayFixtures(nextFixtures, {
           slug,
           identityResolver: getProductionIdentityResolver()
-        });
+        }) : { rows: nextFixtures };
         nextFixtures = deduped.rows;
 
-        writeCanonicalLeague(safeDayKey, slug, nextFixtures, {
+        const nextSourceMeta = preserveExactWrongDayReconciliation({
+          dayKey: safeDayKey,
+          leagueSlug: slug,
+          previousSourceMeta: current.sourceMeta,
+          nextSourceMeta: {
           acquisitionProvider: "espn_direct_league_status",
           requestedLeagueSlug: slug,
           requestedDayKey: safeDayKey,
@@ -2078,6 +2225,9 @@ export async function runLiveStatusRefreshDay(dayKey, options = {}) {
           },
 
           exactEventSummaryReconciliation: {
+            removalEvidenceSchema: "ai-matchlab.exact-wrongday-removal.v2",
+            recoveredRemovalEvidenceRows: recoveredRemovalCount,
+            currentRunWrongDayRemovedRows: leagueStats.exactSummaryWrongDayRemovedRows - recoveredRemovalCount,
             candidates:
               leagueStats.exactSummaryCandidates,
 
@@ -2119,7 +2269,12 @@ export async function runLiveStatusRefreshDay(dayKey, options = {}) {
 
           mergedAt: new Date().toISOString(),
           mode: "targeted_live_status_refresh"
+          },
+          currentFixtures,
+          nextFixtures,
+          incomingProviderIds: [...sourceById.keys()]
         });
+        writeCanonicalLeague(safeDayKey, slug, nextFixtures, nextSourceMeta);
 
         leagueStats.written = true;
         stats.writtenLeagueCount++;

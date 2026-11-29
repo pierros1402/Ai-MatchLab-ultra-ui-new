@@ -1,6 +1,6 @@
 {
   "schema": "ai-matchlab.daily-static-import-graph.v1",
-  "sourceCommit": "e77746ad62b0c0850b108c59bd07ee0cf95e58fd",
+  "sourceCommit": "ee0f23699c7fdd4bb9a6798eae21b06adf8b3307",
   "roots": [
     "engine-v1/jobs/run-daily-cycle.js",
     "engine-v1/jobs/build-details-day.js",
@@ -21,7 +21,7 @@
     },
     {
       "path": "engine-v1/adapters/registry.js",
-      "blob": "52c6d4f1ab8cf65f416d1a984f3e2a3c4f591088",
+      "blob": "ec5618340ca829f2b1c8f9e7e01f684338a29596",
       "edges": [
         "engine-v1/adapters/espn.js",
         "engine-v1/core/canonical-id.js",
@@ -344,8 +344,9 @@
     },
     {
       "path": "engine-v1/core/detail-status-sync.js",
-      "blob": "00beea0e6f84b838ba83b34386902269468d013f",
+      "blob": "9795b37302ac47f82ce8f4c9e88992c1f48fca61",
       "edges": [
+        "engine-v1/core/exact-provider-kickoff-evidence.js",
         "engine-v1/core/non-played-state.js"
       ]
     },
@@ -383,13 +384,25 @@
       "edges": []
     },
     {
+      "path": "engine-v1/core/exact-provider-kickoff-evidence.js",
+      "blob": "ea410b58da2bc040e0d121f71a224ef93e9c0e3c",
+      "edges": [
+        "engine-v1/core/daykey.js"
+      ]
+    },
+    {
+      "path": "engine-v1/core/exact-wrongday-removal-evidence.js",
+      "edges": [],
+      "blob": "a8bece39bef08ffeb213cb5e69290707f1e6b282"
+    },
+    {
       "path": "engine-v1/core/final-score-revision-backlog.js",
       "blob": "3329b917c42b23afcec492b7848de06842d19b06",
       "edges": []
     },
     {
       "path": "engine-v1/core/fixture-dedup.js",
-      "blob": "333657883a0ac9a981a6aaf504b058a9cbc548a0",
+      "blob": "501f226c2ea9e52336646c6578518772d4181585",
       "edges": [
         "engine-v1/core/canonical-id.js",
         "engine-v1/core/canonical-status-monotonicity.js",
@@ -490,6 +503,14 @@
       ]
     },
     {
+      "path": "engine-v1/core/intraday-publication-universe.js",
+      "edges": [
+        "engine-v1/core/exact-wrongday-removal-evidence.js",
+        "engine-v1/core/team-identity.js"
+      ],
+      "blob": "a2bc8be207a6aab45254e119cb2367f195b19155"
+    },
+    {
       "path": "engine-v1/core/lineup-context.js",
       "blob": "7f07ffe66748886e29c98d6985699a45ed891344",
       "edges": []
@@ -586,7 +607,7 @@
     },
     {
       "path": "engine-v1/core/prematch-verified-final-form.js",
-      "blob": "b6d6b36865103c8f112a1194fb07c6849dcd18f6",
+      "blob": "056a7416c0d7c8769416ab618a056bfee71f54df",
       "edges": [
         "engine-v1/core/day-fixture-universe.js",
         "engine-v1/core/daykey.js",
@@ -832,11 +853,12 @@
     },
     {
       "path": "engine-v1/jobs/append-finalized-day-to-history.js",
-      "blob": "9a7f0ca83778f07820edf97c16e667837fd5321e",
+      "blob": "c8e2dd6a78e300b61bb560719e7b5a96c736bad5",
       "edges": [
         "engine-v1/core/day-fixture-universe.js",
         "engine-v1/core/daykey.js",
         "engine-v1/core/fixture-dedup.js",
+        "engine-v1/core/h2h-canonical-key-policy.js",
         "engine-v1/core/non-played-state.js",
         "engine-v1/core/production-identity-resolver-runtime.js",
         "engine-v1/core/season-closure-contract.js",
@@ -1028,7 +1050,7 @@
     },
     {
       "path": "engine-v1/jobs/build-league-gap-report-day.js",
-      "blob": "f975b29a4569d928898361a007d2fa0a1224f212",
+      "blob": "0de353d193e0e95de81d9226d4e95e7ffdef333c",
       "edges": [
         "engine-v1/config.js",
         "engine-v1/core/daykey.js",
@@ -1614,7 +1636,7 @@
     },
     {
       "path": "engine-v1/jobs/run-fixture-acquisition-chunk.js",
-      "blob": "d9399d79a0255593b1b51c47e6fa6f08b8bb80d9",
+      "blob": "470be7bfe8855698c287859301a15d9fe58dfe88",
       "edges": [
         "engine-v1/adapters/registry.js",
         "engine-v1/config.js",
@@ -1623,6 +1645,7 @@
         "engine-v1/core/day-fixture-universe.js",
         "engine-v1/core/daykey.js",
         "engine-v1/core/espn-league-identity.js",
+        "engine-v1/core/exact-provider-kickoff-evidence.js",
         "engine-v1/core/fixture-dedup.js",
         "engine-v1/core/non-played-state.js",
         "engine-v1/core/normalize.js",
@@ -1650,15 +1673,18 @@
     },
     {
       "path": "engine-v1/jobs/run-live-status-refresh-day.js",
-      "blob": "f7c1b30099d0cc6b3f63a8972e7ec271ad3b9337",
+      "blob": "1f7467bc15f7210b60f3140007959d1ef51318a4",
       "edges": [
         "engine-v1/config.js",
         "engine-v1/core/canonical-id.js",
         "engine-v1/core/canonical-status-coherence.js",
         "engine-v1/core/canonical-status-monotonicity.js",
         "engine-v1/core/espn-league-identity.js",
+        "engine-v1/core/exact-provider-kickoff-evidence.js",
+        "engine-v1/core/exact-wrongday-removal-evidence.js",
         "engine-v1/core/final-score-revision-backlog.js",
         "engine-v1/core/fixture-dedup.js",
+        "engine-v1/core/intraday-publication-universe.js",
         "engine-v1/core/non-played-state.js",
         "engine-v1/core/normalize.js",
         "engine-v1/core/production-identity-resolver-runtime.js",

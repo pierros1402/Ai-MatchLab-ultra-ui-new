@@ -282,16 +282,31 @@ function absorbRow(winner, loser) {
 
   merged = mergeDuplicateCanonicalStatus(merged, winner, loser);
 
-  // Native team evidence is provider-scoped and must survive dedupe only
-  // when both ordered sides agree. A conflict is sticky.
-  const left = winner?.providerTeamIds?.espn;
-  const right = loser?.providerTeamIds?.espn;
-  if (winner?.providerTeamIdentityConflict || loser?.providerTeamIdentityConflict ||
-      (left && right && (left.home !== right.home || left.away !== right.away))) {
+  // Preserve every admitted namespace; winner-only evidence loses secondary
+  // native IDs even though its exact fixture binding survives below.
+  const providers = new Set([...Object.keys(winner?.providerTeamIds || {}),
+    ...Object.keys(loser?.providerTeamIds || {})]);
+  const winnerProviderIds = providerIdentityMap(winner), loserProviderIds = providerIdentityMap(loser);
+  const contradictoryPrimaryId = row => {
+    const family = sourceFamily(row);
+    const ids = [row?.providerIds?.[family], row?.sourceId, row?.sourceMatchId]
+      .map(value => String(value ?? "").trim()).filter(Boolean);
+    return new Set(ids).size > 1;
+  };
+  const nativeConflict = (providers.size > 0 && (contradictoryPrimaryId(winner) || contradictoryPrimaryId(loser))) || [...providers].some(provider => {
+    const left = winner?.providerTeamIds?.[provider], right = loser?.providerTeamIds?.[provider];
+    return (left && right && (left.home !== right.home || left.away !== right.away)) ||
+      (winnerProviderIds[provider] && loserProviderIds[provider] &&
+        winnerProviderIds[provider] !== loserProviderIds[provider]);
+  });
+  if (winner?.providerTeamIdentityConflict || loser?.providerTeamIdentityConflict || nativeConflict) {
     delete merged.providerTeamIds;
     merged.providerTeamIdentityConflict = true;
+  } else if (providers.size) {
+    merged.providerTeamIds = { ...loser?.providerTeamIds, ...winner?.providerTeamIds };
+    if (winner?.providerTeamIdentityEvidence || loser?.providerTeamIdentityEvidence)
+      merged.providerTeamIdentityEvidence = { ...loser?.providerTeamIdentityEvidence, ...winner?.providerTeamIdentityEvidence };
   }
-
 
   // Provider IDs are durable lineage, not winner-only display fields. Preserve
   // every known provider→event binding on the surviving canonical fixture so a

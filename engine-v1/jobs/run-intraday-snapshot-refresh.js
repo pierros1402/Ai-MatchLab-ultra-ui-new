@@ -3,6 +3,7 @@ import { spawnSync } from "child_process";
 import { fileURLToPath } from "url";
 import path from "path";
 
+import { refreshIntradayCoverageReadiness } from "./prepare-intraday-runtime-release.js";
 import { exportDeploySnapshotDay } from "./export-deploy-snapshot-day.js";
 import { syncCanonicalFixturesToJsonDbDay } from "./sync-canonical-fixtures-to-json-db-day.js";
 import { rebuildReconciledFixturesDay } from "./rebuild-reconciled-fixtures-day.js";
@@ -13,6 +14,7 @@ import { buildDayReport } from "./build-day-report.js";
 import { resolveDataPath, ensureDir } from "../storage/data-root.js";
 import { fixturesForSnapshotDay } from "../core/day-fixture-universe.js";
 import {
+  canBootstrapIntradayPublication,
   collectAuthoritativeWrongDayPublishedFixtureIds,
   collectMergedPublishedFixtureIds,
   intradayPublicationFixtureId,
@@ -54,11 +56,7 @@ function rowsOf(payload) {
   return [];
 }
 
-function publishedSnapshotState(dayKey) {
-  const snapshotRoot = resolveDataPath(
-    "deploy-snapshots",
-    dayKey
-  );
+export function publishedSnapshotState(dayKey, snapshotRoot = resolveDataPath("deploy-snapshots", dayKey)) {
 
   const publishedFixtures = rowsOf(
     readJsonSafe(
@@ -92,7 +90,13 @@ function publishedSnapshotState(dayKey) {
   return {
     publishedFixtures,
     publishedDetailIds,
-    publishedManifest
+    publishedManifest,
+    // Parsing failure is not evidence of absence. Never bootstrap over an
+    // existing empty, malformed, or partially written publication artifact.
+    hasPublicationArtifacts:
+      fs.existsSync(path.join(snapshotRoot, "fixtures.json")) ||
+      fs.existsSync(path.join(snapshotRoot, "manifest.json")) ||
+      publishedDetailIds.length > 0
   };
 }
 
@@ -744,7 +748,18 @@ export async function runIntradaySnapshotRefresh(dayKey, options = {}) {
       authoritativelyRemovedFixtureIds
     });
 
-  if (!publicationLock.ok) {
+  const bootstrapPublication =
+    canBootstrapIntradayPublication(previousSnapshot, publicationLock);
+
+  if (bootstrapPublication) {
+    console.log("[intraday-snapshot-refresh] publication-universe:bootstrap", {
+      dayKey: safeDayKey,
+      currentFixtures: publicationLock.currentFixtureCount,
+      reason: "first_daily_publication_requires_full_detail_export"
+    });
+  }
+
+  if (!publicationLock.ok && !bootstrapPublication) {
     throw new Error(
       `intraday_status_only_publication_universe_invalid:${safeDayKey}:${publicationLock.reason || "unknown"}` +
       `:missingCurrent=${publicationLock.missingCurrentFixtureIds.join(",")}` +
@@ -755,7 +770,9 @@ export async function runIntradaySnapshotRefresh(dayKey, options = {}) {
   }
 
   const allowedFixtureIdSet =
-    new Set(publicationLock.allowedFixtureIds);
+    new Set(bootstrapPublication
+      ? publishableStatusRows.map(intradayPublicationFixtureId)
+      : publicationLock.allowedFixtureIds);
 
   const lockedPublishableStatusRows =
     publishableStatusRows.filter(row =>
@@ -830,6 +847,9 @@ export async function runIntradaySnapshotRefresh(dayKey, options = {}) {
   // preserveValue:true, so the frozen daily value.json is carried through
   // unchanged. The old intraday deriveValueFromOdds call was REMOVED.
 
+  const coverageReadiness = refreshIntradayCoverageReadiness(safeDayKey);
+  console.log("[intraday-snapshot-refresh] coverage-readiness:done", { dayKey: safeDayKey, changed: coverageReadiness.changed });
+
   console.log("[intraday-snapshot-refresh] export-snapshot:start", { dayKey: safeDayKey });
   let snapshot = await exportDeploySnapshotDay(
     safeDayKey,
@@ -837,13 +857,13 @@ export async function runIntradaySnapshotRefresh(dayKey, options = {}) {
       preserveDetails: true,
       preserveValue: true,
       publicationMode:
-        "intraday_status_only",
+        bootstrapPublication ? "full_current_universe" : "intraday_status_only",
       fixtureIdAllowlist:
-        publicationLock.allowedFixtureIds,
+        bootstrapPublication ? undefined : publicationLock.allowedFixtureIds,
       authoritativelyRemovedFixtureIds:
         authoritativeRemovalLedger,
       legacyPrunedFixtureIds,
-      buildMissingDetails: false,
+      buildMissingDetails: bootstrapPublication,
       failOnMissingDetails: true
     }
   );
@@ -853,10 +873,10 @@ export async function runIntradaySnapshotRefresh(dayKey, options = {}) {
     dataRecovery = await recoverValueDataDay(safeDayKey, { apply: process.env.VALUE_DATA_RECOVERY_APPLY === "true" });
     if (dataRecovery.mutation) {
       snapshot = await exportDeploySnapshotDay(safeDayKey, {
-        preserveDetails: true, preserveValue: true, publicationMode: "intraday_status_only",
-        fixtureIdAllowlist: publicationLock.allowedFixtureIds,
+        preserveDetails: true, preserveValue: true, publicationMode: bootstrapPublication ? "full_current_universe" : "intraday_status_only",
+        fixtureIdAllowlist: bootstrapPublication ? undefined : publicationLock.allowedFixtureIds,
         authoritativelyRemovedFixtureIds: authoritativeRemovalLedger,
-        legacyPrunedFixtureIds, buildMissingDetails: false, failOnMissingDetails: true
+        legacyPrunedFixtureIds, buildMissingDetails: bootstrapPublication, failOnMissingDetails: true
       });
     }
   } catch (error) {

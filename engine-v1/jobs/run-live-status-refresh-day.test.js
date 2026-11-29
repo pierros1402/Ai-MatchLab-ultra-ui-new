@@ -7,6 +7,7 @@ import {
   mergeConfirmedDelayedFinal,
   normalizeSourceRows,
   parseLiveStatusRefreshCliArgs,
+  preserveExactWrongDayReconciliation,
   resolveApprovedFlashscoreFinalScoreRevision,
   resolveEspnExactEventOccurrence
 } from "./run-live-status-refresh-day.js";
@@ -630,4 +631,163 @@ test("delayed scoreboard finals require matching event, teams, day, league and s
   for (const changes of [{ scoreHome: null }, { scoreAway: -1 }, { status: "LIVE", rawStatus: "STATUS_DELAYED", statusType: "STATUS_DELAYED" }]) {
     assert.equal(isConfirmedDelayedFinal(row, { ...occurrence, incoming: { ...occurrence.incoming, ...changes } }), false);
   }
+});
+
+function exactWrongDayMeta({ removed = 1, providerId = "401902006" } = {}) {
+  return {
+    acquisitionProvider: "espn_direct_league_status",
+    requestedDayKey: "2026-11-28",
+    requestedLeagueSlug: "rsa.1",
+    providerFetchSlugs: ["rsa.1"],
+    exactEventSummaryReconciliation: {
+      candidates: removed,
+      sameDayMatches: 0,
+      wrongDayMatches: removed,
+      wrongDayRemovedRows: removed,
+      wrongDayIdentityRejectedRows: 0,
+      fetches: removed ? [{
+        providerSlug: "rsa.1",
+        providerMatchId: providerId,
+        ok: true,
+        kind: "other_day",
+        authoritativeDayKey: "2026-11-29",
+        reason: null
+      }] : [],
+      policy: {
+        exactProviderIdOnly: true,
+        authoritativeEventDayOnly: true,
+        teamIdentityRequired: true,
+        homeAwayOrientationRequired: true,
+        crossDayStatusPromotion: false,
+        heuristicFinalPromotion: false
+      }
+    }
+  };
+}
+
+function preserveWrongDay(previousSourceMeta, overrides = {}) {
+  return preserveExactWrongDayReconciliation({
+    dayKey: "2026-11-28",
+    leagueSlug: "rsa.1",
+    previousSourceMeta,
+    nextSourceMeta: exactWrongDayMeta({ removed: 0 }),
+    currentFixtures: [{ sourceId: "401902003" }],
+    nextFixtures: [{ sourceId: "401902003" }],
+    incomingProviderIds: [],
+    ...overrides
+  });
+}
+
+test("retains exact prior ESPN wrong-day proof on unrelated status refresh", () => {
+  const result = preserveWrongDay(exactWrongDayMeta());
+  const audit = result.exactEventSummaryReconciliation;
+  assert.equal(audit.wrongDayMatches, 1);
+  assert.equal(audit.wrongDayRemovedRows, 1);
+  assert.equal(audit.retainedWrongDayEvidenceCount, 1);
+  assert.equal(audit.currentRunWrongDayRemovedRows, 0);
+  assert.equal(audit.fetches[0].providerMatchId, "401902006");
+  assert.equal(audit.fetches[0].authoritativeDayKey, "2026-11-29");
+});
+
+test("revokes retained proof on canonical reappearance or fresh ESPN observation", () => {
+  const previous = exactWrongDayMeta();
+  const present = preserveWrongDay(previous, {
+    nextFixtures: [{ sourceId: "401902006" }]
+  });
+  assert.equal(present.exactEventSummaryReconciliation.wrongDayRemovedRows, 0);
+  const observed = preserveWrongDay(previous, {
+    incomingProviderIds: ["401902006"]
+  });
+  assert.equal(observed.exactEventSummaryReconciliation.wrongDayRemovedRows, 0);
+  const sameDay = preserveWrongDay(previous, {
+    nextSourceMeta: {
+      ...exactWrongDayMeta({ removed: 0 }),
+      exactEventSummaryReconciliation: {
+        ...exactWrongDayMeta({ removed: 0 }).exactEventSummaryReconciliation,
+        fetches: [{
+          ok: true,
+          kind: "same_day",
+          providerMatchId: "401902006"
+        }]
+      }
+    }
+  });
+  assert.equal(sameDay.exactEventSummaryReconciliation.wrongDayRemovedRows, 0);
+});
+
+test("fails closed for malformed historical proof or fresh identity rejection", () => {
+  const previous = exactWrongDayMeta();
+  const corrupted = structuredClone(previous);
+  corrupted.exactEventSummaryReconciliation.policy.teamIdentityRequired = false;
+  assert.equal(preserveWrongDay(corrupted).exactEventSummaryReconciliation.wrongDayRemovedRows, 0);
+  const rejected = preserveWrongDay(previous, {
+    nextSourceMeta: {
+      ...exactWrongDayMeta({ removed: 0 }),
+      exactEventSummaryReconciliation: {
+        ...exactWrongDayMeta({ removed: 0 }).exactEventSummaryReconciliation,
+        wrongDayIdentityRejectedRows: 1
+      }
+    }
+  });
+  assert.equal(rejected.exactEventSummaryReconciliation.wrongDayRemovedRows, 0);
+});
+
+test("does not multiply evidence across repeat refreshes", () => {
+  const first = preserveWrongDay(exactWrongDayMeta());
+  const second = preserveWrongDay(first);
+  assert.equal(second.exactEventSummaryReconciliation.wrongDayRemovedRows, 1);
+  assert.equal(second.exactEventSummaryReconciliation.fetches.filter(x => x.kind === "other_day").length, 1);
+});
+
+import { selectWrongDayRemovalRecoveryRows } from "./run-live-status-refresh-day.js";
+import { verifiedExactWrongDayFetches } from "../core/exact-wrongday-removal-evidence.js";
+function markedMixedMeta() {
+ const meta=exactWrongDayMeta(),r=meta.exactEventSummaryReconciliation;
+ r.removalEvidenceSchema="ai-matchlab.exact-wrongday-removal.v2";
+ r.candidates=2;r.wrongDayMatches=2;r.wrongDayIdentityRejectedRows=1;
+ Object.assign(r.fetches[0],{canonicalRemovalVerified:true,teamIdentityVerified:true,homeAwayOrientationVerified:true,
+  canonicalIdentityRejected:false,removedCanonicalFixtureIds:["removed"]});
+ r.fetches.push({...r.fetches[0],providerMatchId:"401902099",canonicalRemovalVerified:false,
+  canonicalIdentityRejected:true,removedCanonicalFixtureIds:[]});
+ return meta;
+}
+test("mixed removal proof survives unrelated refresh without promoting its rejected event",()=>{
+ const first=preserveWrongDay(markedMixedMeta());
+ assert.equal(first.exactEventSummaryReconciliation.wrongDayRemovedRows,1);
+ assert.equal(verifiedExactWrongDayFetches("2026-11-28","rsa.1",first)[0].providerMatchId,"401902006");
+ const fresh=markedMixedMeta();
+ fresh.exactEventSummaryReconciliation.fetches[0].providerMatchId="401902007";
+ fresh.exactEventSummaryReconciliation.fetches[0].removedCanonicalFixtureIds=["new-removal"];
+ const combined=preserveWrongDay(first,{nextSourceMeta:fresh});
+ const r=combined.exactEventSummaryReconciliation;
+ assert.equal(r.wrongDayRemovedRows,2);assert.equal(r.wrongDayIdentityRejectedRows,1);
+ assert.equal(r.wrongDayMatches,3);
+ assert.equal(verifiedExactWrongDayFetches("2026-11-28","rsa.1",combined).length,2);
+});
+test("removal evidence recovery selects only unique missing exact published lineage already recorded as other-day",()=>{
+ const meta=markedMixedMeta(),row={canonicalId:"removed",matchId:"removed",source:"espn",
+  dayKey:"2026-11-28",leagueSlug:"rsa.1",sourceId:"401902006",sourceMatchId:"401902006",providerIds:{espn:"401902006"}};
+ const select=overrides=>selectWrongDayRemovalRecoveryRows({dayKey:"2026-11-28",leagueSlug:"rsa.1",
+  currentFixtures:[],publishedFixtures:[row],sourceMeta:meta,...overrides});
+ assert.equal(select({}).size,1);
+ assert.equal(select({currentFixtures:[row]}).size,0);
+ assert.equal(select({publishedFixtures:[row,row]}).size,0);
+ assert.equal(select({publishedFixtures:[{...row,source:"flashscore"}]}).size,0);
+ assert.equal(select({publishedFixtures:[{...row,providerIds:{espn:"999"}}]}).size,0);
+ assert.equal(select({publishedFixtures:[{...row,dayKey:"2026-11-29"}]}).size,0);
+});
+
+import { selectArchivedWrongDayRemovalRecoveryRows } from "./run-live-status-refresh-day.js";
+test("source-bound archived removal queue permits only a fresh exact-summary recheck of absent lineage",()=>{
+ const row={canonicalId:"removed",matchId:"removed",source:"espn",dayKey:"2026-11-28",leagueSlug:"rsa.1",
+  sourceId:"401902006",sourceMatchId:"401902006",providerIds:{espn:"401902006"}};
+ const queue={schema:"ai-matchlab.wrongday-removal-recovery-queue.v1",dayKey:row.dayKey,records:[{
+  sourceCommit:"a".repeat(40),sourceBlobSha:"b".repeat(40),sourcePath:"data/canonical-fixtures/2026-11-28/rsa.1.json",
+  removalMetadataCommit:"c".repeat(40),removalMetadataBlobSha:"d".repeat(40),row,sourceMeta:markedMixedMeta()}]};
+ const select=overrides=>selectArchivedWrongDayRemovalRecoveryRows({dayKey:row.dayKey,leagueSlug:"rsa.1",
+  currentFixtures:[],queue,...overrides});
+ assert.equal(select({}).size,1);
+ assert.equal(select({currentFixtures:[row]}).size,0);
+ assert.equal(select({dayKey:"2026-11-29"}).size,0);
+ queue.records[0].sourceBlobSha="missing";assert.equal(select({}).size,0);
 });
