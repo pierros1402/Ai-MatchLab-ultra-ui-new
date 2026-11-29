@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {recoveryAdmission as decide} from './publication-recovery-admission.mjs';
+import {recoveryAdmission as decide, completeInventory} from './publication-recovery-admission.mjs';
 const now=Date.parse('2026-11-29T06:00:00Z'), dayStart=Date.parse('2026-11-28T22:00:00Z');
 const attempt=(t)=>({status:'completed',event:'workflow_dispatch',created_at:t});
-const base={runs:[],writers:[],now,dayStart};
+const base={runs:[],writers:[],now,dayStart,targetDay:'2026-11-29'};
 test('admits first recovery',()=>assert.equal(decide(base),'dispatch'));
 test('active writer blocks recovery',()=>assert.equal(decide({...base,writers:[{status:'in_progress'}]}),'active'));
 test('active Daily blocks recovery',()=>assert.equal(decide({...base,runs:[{status:'queued'}]}),'active'));
@@ -12,3 +12,10 @@ test('recent attempt blocks repeat',()=>assert.equal(decide({...base,runs:[attem
 test('old attempt does not consume current budget',()=>assert.equal(decide({...base,runs:[attempt('2026-11-28T20:00:00Z')]}),'dispatch'));
 test('missing evidence fails closed',()=>assert.equal(decide({...base,writers:null}),'invalid_evidence'));
 test('invalid timestamp fails closed',()=>assert.equal(decide({...base,runs:[attempt('bad')]}),'invalid_evidence'));
+test('incomplete inventory denies admission',()=>assert.throws(()=>completeInventory({total_count:101,workflow_runs:[{id:1}]}),/incomplete/));
+test('duplicate run ids deny admission',()=>assert.throws(()=>completeInventory({total_count:2,workflow_runs:[{id:1},{id:1}]}),/incomplete/));
+test('complete inventory accepted',()=>assert.deepEqual(completeInventory({total_count:1,workflow_runs:[{id:1}]}),[{id:1}]));
+test('bound previous evening attempts count toward target',()=>assert.equal(decide({...base,runs:[{...attempt('2026-11-28T20:00:00Z'),display_title:'Daily deploy snapshot | 2026-11-29',run_attempt:2}]}),'retry_budget_exhausted'));
+test('bound other day not counted',()=>assert.equal(decide({...base,runs:[{...attempt('2026-11-29T01:00:00Z'),display_title:'Daily deploy snapshot | 2026-11-30',run_attempt:2}]}),'dispatch'));
+test('unknown writer state fails closed',()=>assert.equal(decide({...base,writers:[{status:'unknown'}]}),'invalid_evidence'));
+test('future run timestamp fails closed',()=>assert.equal(decide({...base,runs:[attempt('2026-11-30T00:00:00Z')]}),'invalid_evidence'));
