@@ -9,6 +9,7 @@ import { canonicalFixturesForDay } from "../core/day-fixture-universe.js";
 import { athensDayFromKickoff } from "../core/daykey.js";
 import { sameTeamName } from "../core/fixture-dedup.js";
 import { sameSquadMarkers } from "../core/team-identity.js";
+import { canonicalH2HTeamIdentity } from "../core/h2h-canonical-key-policy.js";
 import { getProductionIdentityResolver } from "../core/production-identity-resolver-runtime.js";
 import {
   classifyMatchState,
@@ -112,6 +113,17 @@ function verifiedHistoryTeamNameMatches(slug, canonicalName, finalName, identity
   const final = identityResolver.resolveTeamReference({ leagueSlug: slug, alias: finalName });
   if (canonical?.ok && final?.ok) return Boolean(clean(canonical.globalClubId)) && clean(canonical.globalClubId) === clean(final.globalClubId);
   return sameTeamName(slug, canonicalName, finalName) || sameTeamName(slug, finalName, canonicalName);
+}
+
+// Admission holds must recognize the same reviewed global aliases as H2H.
+// This broader comparison can only refuse a write; it cannot approve fixture
+// lineage, final-result identity, or a rewrite of either source row.
+function historyTeamOverlap(slug, left, right, resolver) {
+  if (verifiedHistoryTeamNameMatches(slug, left, right, resolver)) return true;
+  if (!sameSquadMarkers(left, right)) return false;
+  const a = canonicalH2HTeamIdentity(left);
+  const b = canonicalH2HTeamIdentity(right);
+  return a.valid && b.valid && a.canonicalName === b.canonicalName;
 }
 
 export function buildVerifiedHistoryDay({
@@ -397,8 +409,8 @@ export async function persistVerifiedHistoryBuild(build, { journalRoot, historyP
       const a = Number(old.kickoff_ms ?? Date.parse(old.kickoff || old.kickoffUtc));
       const b = Number(row.kickoff_ms ?? Date.parse(row.kickoff || row.kickoffUtc));
       if (Number.isFinite(a) && Number.isFinite(b) && Math.abs(a-b) > 21600000) return false;
-      return verifiedHistoryTeamNameMatches(row.leagueSlug, old.homeTeam, row.homeTeam, identityResolver) &&
-        verifiedHistoryTeamNameMatches(row.leagueSlug, old.awayTeam, row.awayTeam, identityResolver);
+      return historyTeamOverlap(row.leagueSlug, old.homeTeam, row.homeTeam, identityResolver) &&
+        historyTeamOverlap(row.leagueSlug, old.awayTeam, row.awayTeam, identityResolver);
     };
     const crossDayConflicts = build.rows.filter(row => !priorRows.some(old => old.id === row.id))
       .flatMap(row => adjacentRows.filter(old => overlaps(old, row)).map(old => ({
@@ -417,8 +429,8 @@ export async function persistVerifiedHistoryBuild(build, { journalRoot, historyP
       for (const row of build.rows) {
         if (!requested.has(row.id) || blocked.has(row.id) || crossDayBlocked.has(row.id) || occupied.has(row.id)) continue;
         const overlappingPair = rows.some(old => old.leagueSlug === row.leagueSlug &&
-          verifiedHistoryTeamNameMatches(row.leagueSlug, old.homeTeam, row.homeTeam, identityResolver) &&
-          verifiedHistoryTeamNameMatches(row.leagueSlug, old.awayTeam, row.awayTeam, identityResolver));
+          historyTeamOverlap(row.leagueSlug, old.homeTeam, row.homeTeam, identityResolver) &&
+          historyTeamOverlap(row.leagueSlug, old.awayTeam, row.awayTeam, identityResolver));
         if (!overlappingPair) rows.push(row);
       }
       rows.sort((a, b) => a.kickoff_ms - b.kickoff_ms || a.id.localeCompare(b.id));
