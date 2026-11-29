@@ -1,4 +1,6 @@
 import test from "node:test";
+import { mergeCanonicalWithRuntimeOverlay } from "./day-fixture-universe.js";
+import { resolveIntradayPublishedUniverse } from "./intraday-publication-universe.js";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { retainPublishedCanonicalIds } from "./published-canonical-continuity.js";
@@ -62,4 +64,19 @@ test("managed identity decisions take precedence over publication continuity", (
   const r = source.current[0];
   const resolver = {resolveFixtureId: () => ({ok:true, status:"RESOLVED", sourceRole:"suppressed_lineage_alias"})};
   assert.equal(retainPublishedCanonicalIds([r], source.published, day, resolver)[0], r);
+});
+
+test("shared canonical/runtime projection satisfies the unchanged publication lock for both real aliases", () => {
+  const stable = retainPublishedCanonicalIds(source.current, source.published, day);
+  const merged = mergeCanonicalWithRuntimeOverlay(stable, source.current, day);
+  const lock = resolveIntradayPublishedUniverse({
+    publishedFixtures: source.published,
+    currentFixtures: merged.fixtures,
+    publishedDetailIds: source.published.map(row => row.canonicalId)
+  });
+  assert.equal(lock.ok, true);
+  assert.deepEqual(lock.missingCurrentFixtureIds, []);
+  assert.deepEqual(lock.authoritativelyRemovedFixtureIds, []);
+  assert.equal(lock.allowedFixtureCount, 2);
+  for (const row of merged.fixtures) assert.equal(row.status, "FT");
 });
