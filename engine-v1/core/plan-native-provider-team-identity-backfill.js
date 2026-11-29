@@ -1,3 +1,4 @@
+import { buildCanonicalId } from "./canonical-id.js";
 import { athensDayFromKickoff } from "./daykey.js";
 
 const text = v => String(v ?? "").trim();
@@ -36,9 +37,13 @@ export function planNativeProviderTeamIdentityBackfill({ discovery, canonicalFix
       athensDayFromKickoff(c.kickoffUtc) !== discovery.dayKey ||
       fixture.dayKey !== discovery.dayKey || c.dayKey !== discovery.dayKey)
       return reject("day_or_kickoff_mismatch");
-    if (!name(c.homeTeam) || !name(c.awayTeam) ||
-      name(c.homeTeam) !== name(fixture.home?.name) || name(c.awayTeam) !== name(fixture.away?.name))
-      return reject("side_identity_mismatch");
+    const exactNames = name(c.homeTeam) && name(c.awayTeam) &&
+      name(c.homeTeam) === name(fixture.home?.name) && name(c.awayTeam) === name(fixture.away?.name);
+    const providerCanonicalId = buildCanonicalId(c.leagueSlug, fixture.home?.name, fixture.away?.name, discovery.dayKey);
+    const existingAlias = [id(c), ...(Array.isArray(c.canonicalAliases) ? c.canonicalAliases : [])].includes(providerCanonicalId);
+    // This consumes an existing exact fixture/ordered alias binding. It never
+    // creates a new alias, uses fuzzy names or changes canonical identity.
+    if (!exactNames && !existingAlias) return reject("side_identity_mismatch");
     const home = text(fixture.home?.providerTeamId), away = text(fixture.away?.providerTeamId);
     if (!home || !away || home === away) return reject("native_pair_missing_or_invalid");
     const evidence = {
@@ -48,7 +53,9 @@ export function planNativeProviderTeamIdentityBackfill({ discovery, canonicalFix
       canonicalId: id(c), leagueSlug: c.leagueSlug,
       dayKey: discovery.dayKey, kickoffUtc: fixture.kickoffUtc,
       discoveryHash: discovery.hash, observedAt: discovery.generatedAt,
-      exactProviderFixtureId: true, exactSides: true, canonicalTruthUnchanged: true
+      exactProviderFixtureId: true, exactSides: true, canonicalTruthUnchanged: true,
+      sideIdentityMethod: exactNames ? "exact_ordered_names_with_fixture_id" : "existing_explicit_ordered_canonical_alias",
+      ...(existingAlias && !exactNames ? { existingAliasCanonicalId: providerCanonicalId } : {})
     };
     changes.push({ canonicalId: id(c), providerFixtureId, home, away, evidence });
     return { ...c, providerTeamIds: { ...c.providerTeamIds, flashscore: { home, away } },
