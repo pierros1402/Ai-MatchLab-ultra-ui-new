@@ -2,7 +2,7 @@
   "ok": false,
   "schema": "ai-matchlab.day-build-report.v1",
   "dayKey": "2026-11-29",
-  "generatedAt": "2026-11-29T15:43:05.949Z",
+  "generatedAt": "2026-11-29T16:07:20.347Z",
   "universe": {
     "expected": null,
     "canonical": 320,
@@ -580,7 +580,11 @@
       "snapshot_stale_against_canonical",
       "snapshot_stale_against_coverage_report",
       "snapshot_stale_against_coverage_readiness",
-      "four_plan_artifacts_missing_or_invalid"
+      "four_plan_artifacts_missing_or_invalid",
+      "plan_a2_stale_against_canonical",
+      "plan_a2_audit_stale_against_canonical",
+      "plan_b_audit_stale_against_canonical",
+      "plan_b2_audit_stale_against_canonical"
     ],
     "staleInputs": [
       "canonical-fixtures/2026-11-29/alb.1.json",
@@ -703,13 +707,63 @@
     "source": "missing_local_value_file",
     "count": 0,
     "gateOk": false,
-    "planB2": null,
-    "planB": null
+    "planB2": {
+      "evaluationAccounting": {
+        "schema": "ai-matchlab.plan-b-evaluation-accounting.v1",
+        "complete": true,
+        "fixturesSeen": 326,
+        "terminalOutcomeCount": 326,
+        "inputGapFixtures": 36,
+        "assessedFixtures": 290,
+        "byOutcome": {
+          "no_eligible_market": 260,
+          "candidates_rejected_by_policy": 27,
+          "missing_model_assessment": 36,
+          "picks_approved": 3
+        },
+        "diagnosis": "incomplete_assessment_coverage"
+      },
+      "candidateMarkets": 52,
+      "approved": 5,
+      "rejected": 47
+    },
+    "planB": {
+      "ok": true,
+      "count": 5,
+      "approved": 5,
+      "rejected": 47,
+      "evaluationAccounting": {
+        "schema": "ai-matchlab.plan-b-evaluation-accounting.v1",
+        "complete": true,
+        "fixturesSeen": 326,
+        "terminalOutcomeCount": 326,
+        "inputGapFixtures": 36,
+        "assessedFixtures": 290,
+        "byOutcome": {
+          "no_eligible_market": 260,
+          "candidates_rejected_by_policy": 27,
+          "missing_model_assessment": 36,
+          "picks_approved": 3
+        },
+        "diagnosis": "incomplete_assessment_coverage"
+      },
+      "historicalAvailabilityNotAvailable": false,
+      "canonicalMembershipContractApplicable": true,
+      "canonicalMembershipContractOk": true,
+      "membership": {
+        "canonicalFixtures": 326,
+        "assessmentRows": 290,
+        "joinedMatches": 290,
+        "orphanAssessmentRows": 0,
+        "outputOrphanPicks": 0,
+        "outputAmbiguousPicks": 0
+      }
+    }
   },
   "settlement": null,
   "foundationIntegrity": {
     "schema": "ai-matchlab.foundation-integrity.v1",
-    "generatedAt": "2026-11-29T15:43:05.607Z",
+    "generatedAt": "2026-11-29T16:07:20.013Z",
     "season": "2026-2027",
     "modelReady": true,
     "publicationReady": false,
