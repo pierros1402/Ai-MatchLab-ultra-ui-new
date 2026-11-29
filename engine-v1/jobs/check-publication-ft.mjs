@@ -26,6 +26,43 @@ const declaredTerminal = row => ["FT", "AET", "PEN", "STATUS_FULL_TIME", "STATUS
   .some(x => x === String(row?.status || "").toUpperCase() || x === String(row?.rawStatus || "").toUpperCase());
 const rowId = row => String(row?.canonicalId || row?.matchId || "").trim();
 
+
+function sameFixtureScope(left, right, day) {
+  const kickoff = Date.parse(left?.kickoffUtc);
+  return left?.dayKey === day && right?.dayKey === day &&
+    typeof left.leagueSlug === "string" && left.leagueSlug.length > 0 &&
+    left.leagueSlug === right.leagueSlug &&
+    Number.isFinite(kickoff) && kickoff === Date.parse(right.kickoffUtc);
+}
+
+function exactProviderBindings(canonical, published) {
+  const bindings = Object.entries(canonical.providerIds ?? {});
+  if (bindings.length === 0) return [];
+  for (const [provider, id] of bindings) {
+    const teams = canonical.providerTeamIds?.[provider];
+    const publishedTeams = published.providerTeamIds?.[provider];
+    if (typeof id !== "string" || !id.trim() || published.providerIds?.[provider] !== id ||
+        typeof teams?.home !== "string" || !teams.home.trim() ||
+        typeof teams?.away !== "string" || !teams.away.trim() ||
+        teams.home === teams.away ||
+        teams.home !== publishedTeams?.home || teams.away !== publishedTeams?.away) return [];
+  }
+  return bindings.map(([provider]) => provider);
+}
+
+function resolvePublishedAlias(row, claims, canonicalById, day) {
+  if (claims?.length !== 1) return null;
+  const [published] = claims;
+  const survivor = canonicalById.get(rowId(published));
+  if (!survivor || !sameFixtureScope(row, published, day) ||
+      !sameFixtureScope(survivor, published, day)) return null;
+  const aliasProviders = exactProviderBindings(row, published);
+  const survivorProviders = exactProviderBindings(survivor, published);
+  if (!aliasProviders.length || !survivorProviders.length ||
+      new Set([...aliasProviders, ...survivorProviders]).size < 2) return null;
+  return published;
+}
+
 export function checkPublicationFT({ day, root }) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day))) throw Error("INVALID_DAY");
   const errors = [];
@@ -59,12 +96,21 @@ export function checkPublicationFT({ day, root }) {
     } catch (error) { errors.push({ code: "SNAPSHOT_ARTIFACT_INVALID", name, reason: String(error.message) }); }
   }
   const index = new Map();
+  const aliasClaims = new Map();
   for (const row of published) {
     const id = rowId(row);
     if (!id) errors.push({ code: "PUBLISHED_ID_MISSING" });
     else if (index.has(id)) errors.push({ code: "DUPLICATE_PUBLISHED_ID", id });
     else index.set(id, row);
+    if (!Array.isArray(row?.canonicalAliases)) continue;
+    for (const alias of new Set(row.canonicalAliases)) {
+      if (typeof alias !== "string" || !alias || alias === id) continue;
+      const claims = aliasClaims.get(alias) ?? [];
+      claims.push(row);
+      aliasClaims.set(alias, claims);
+    }
   }
+  const canonicalById = new Map(canon.map(row => [rowId(row), row]));
   const seen = new Set();
   let terminalCount = 0;
   for (const row of canon) {
@@ -78,7 +124,7 @@ export function checkPublicationFT({ day, root }) {
       continue;
     }
     terminalCount++;
-    const pub = index.get(id);
+    const pub = index.get(id) ?? resolvePublishedAlias(row, aliasClaims.get(id), canonicalById, day);
     if (!pub) { errors.push({ code: "CANONICAL_TERMINAL_NOT_PUBLISHED", id }); continue; }
     if (resultType(pub) !== kind) errors.push({ code: "TERMINAL_STATUS_REGRESSION", id });
     if (pub.scoreHome !== row.scoreHome || pub.scoreAway !== row.scoreAway)
