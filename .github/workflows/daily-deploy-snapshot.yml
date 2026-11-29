@@ -14,6 +14,11 @@ on:
         description: "Day key to build, YYYY-MM-DD. Leave empty for Europe/Athens today."
         required: false
         default: ""
+      watchdogRecovery:
+        description: "Internal watchdog recovery; revalidate publication under the shared writer lock."
+        required: false
+        type: boolean
+        default: false
       triggerRender:
         description: "Manual only: trigger Render redeploy after a daily snapshot commit."
         required: false
@@ -141,6 +146,36 @@ jobs:
             echo "Render redeploy disabled for this daily run."
           fi
           echo "Resolved DAY_KEY=$DAY_KEY"
+
+      - name: Recheck watchdog recovery under the shared writer lock
+        if: env.SKIP_BUILD != 'true' && inputs.watchdogRecovery == true
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import { validateDeploySnapshotManifest } from './engine-v1/core/deploy-snapshot-release-contract.js';
+          import { validateStagedRelease } from './engine-v1/jobs/sync-deploy-snapshot-from-github.js';
+          const day=process.env.DAY_KEY;
+          const root='data/deploy-snapshots';
+          let latest;
+          try { latest=JSON.parse(fs.readFileSync(root+'/latest.json','utf8')); }
+          catch { console.log('RECOVERY_LOCK_RECHECK=pointer_unavailable'); }
+          if(latest?.date===day) {
+            let valid=false;
+            try {
+              const manifest=JSON.parse(fs.readFileSync(root+'/'+day+'/manifest.json','utf8'));
+              if(validateDeploySnapshotManifest(manifest,day).ok && latest.hash===manifest.hash) {
+                await validateStagedRelease(root+'/'+day,manifest);
+                valid=true;
+              }
+            } catch(e) { console.log('RECOVERY_LOCK_RECHECK=invalid_release '+e.message); }
+            if(valid) {
+              console.log('RECOVERY_LOCK_RECHECK=already_published');
+              fs.appendFileSync(process.env.GITHUB_ENV,'SKIP_BUILD=true\n');
+            }
+          }
+          NODE
 
       - name: Check immutable Plan A recovery prerequisites before acquisition
         if: env.SKIP_BUILD != 'true'
