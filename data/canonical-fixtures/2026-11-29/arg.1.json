@@ -2,46 +2,14 @@
   "dayKey": "2026-11-29",
   "leagueSlug": "arg.1",
   "leagueName": "Argentina Primera División",
-  "updatedAt": "2026-11-29T03:26:51.358Z",
+  "updatedAt": "2026-11-29T08:16:24.300Z",
   "count": 3,
   "sourceMeta": {
-    "acquisitionProvider": "espn_direct_league_status",
-    "requestedLeagueSlug": "arg.1",
+    "acquisitionProvider": "espn_all_scoreboard",
+    "requestedLeagueSlug": "all",
     "requestedDayKey": "2026-11-29",
-    "providerFetchSlugs": [
-      "arg.1"
-    ],
-    "exactIdAdjacentDateFallback": {
-      "candidates": 2,
-      "matches": 2,
-      "fetches": [
-        {
-          "providerSlug": "arg.1",
-          "dayKey": "2026-11-28",
-          "ok": true,
-          "events": 2,
-          "matched": 2
-        }
-      ]
-    },
-    "exactEventSummaryReconciliation": {
-      "candidates": 0,
-      "sameDayMatches": 0,
-      "wrongDayMatches": 0,
-      "wrongDayRemovedRows": 0,
-      "wrongDayIdentityRejectedRows": 0,
-      "fetches": [],
-      "policy": {
-        "exactProviderIdOnly": true,
-        "authoritativeEventDayOnly": true,
-        "teamIdentityRequired": true,
-        "homeAwayOrientationRequired": true,
-        "crossDayStatusPromotion": false,
-        "heuristicFinalPromotion": false
-      }
-    },
-    "mergedAt": "2026-11-29T03:26:51.358Z",
-    "mode": "targeted_live_status_refresh"
+    "mergedAt": "2026-11-29T08:16:24.300Z",
+    "mode": "supplemental_target_seed_only"
   },
   "fixtures": [
     {
@@ -64,23 +32,18 @@
       "awayTeam": "Independiente",
       "venue": "José Amalfitani",
       "firstSeenAt": "2026-11-22T23:34:10.879Z",
-      "lastSeenAt": "2026-11-29T03:26:51.319Z",
+      "lastSeenAt": "2026-11-29T08:16:24.135Z",
       "providerTeamIds": {
-        "espn": {
-          "home": "21",
-          "away": "11"
-        },
         "flashscore": {
           "home": "UsCR8gFd",
           "away": "UVatI5Y2"
+        },
+        "espn": {
+          "home": "21",
+          "away": "11"
         }
       },
       "providerLeagueSlug": "arg.1",
-      "status": "FT",
-      "rawStatus": "STATUS_FINAL_PEN",
-      "minute": "120'",
-      "scoreHome": 1,
-      "scoreAway": 1,
       "providerTeamIdentityEvidence": {
         "flashscore": {
           "schema": "ai-matchlab.exact-native-provider-team-identity-backfill.v1",
@@ -99,7 +62,18 @@
           "sideIdentityMethod": "existing_explicit_ordered_canonical_alias",
           "existingAliasCanonicalId": "cid_arg1_velezsarsfield_independiente_20261129"
         }
-      }
+      },
+      "status": "FT",
+      "statusType": "STATUS_FINAL",
+      "rawStatus": "STATUS_FINAL_PEN",
+      "minute": "120'",
+      "scoreHome": 1,
+      "scoreAway": 1,
+      "penalties": {
+        "home": 1,
+        "away": 3
+      },
+      "decidedBy": "pens"
     },
     {
       "canonicalId": "cid_arg1_institutocordoba_riverplate_20261129",
@@ -120,27 +94,22 @@
       "homeTeam": "Instituto (Córdoba)",
       "awayTeam": "River Plate",
       "providerTeamIds": {
-        "espn": {
-          "home": "2975",
-          "away": "16"
-        },
         "flashscore": {
           "home": "8G45bXRA",
           "away": "EVqSBe2f"
+        },
+        "espn": {
+          "home": "2975",
+          "away": "16"
         }
       },
       "venue": "Monumental Presidente Perón",
       "firstSeenAt": "2026-11-25T23:51:20.641Z",
-      "lastSeenAt": "2026-11-29T03:26:51.320Z",
+      "lastSeenAt": "2026-11-29T08:16:24.136Z",
       "canonicalAliases": [
         "cid_arg1_instituto_riverplate_20261129"
       ],
       "providerLeagueSlug": "arg.1",
-      "status": "FT",
-      "rawStatus": "STATUS_FULL_TIME",
-      "minute": "90'+5'",
-      "scoreHome": 0,
-      "scoreAway": 1,
       "providerTeamIdentityEvidence": {
         "flashscore": {
           "schema": "ai-matchlab.exact-native-provider-team-identity-backfill.v1",
@@ -159,7 +128,15 @@
           "sideIdentityMethod": "existing_explicit_ordered_canonical_alias",
           "existingAliasCanonicalId": "cid_arg1_instituto_riverplate_20261129"
         }
-      }
+      },
+      "status": "FT",
+      "statusType": "STATUS_FINAL",
+      "rawStatus": "STATUS_FULL_TIME",
+      "minute": "90'+5'",
+      "scoreHome": 0,
+      "scoreAway": 1,
+      "penalties": null,
+      "decidedBy": null
     },
     {
       "canonicalId": "cid_arg1_rosariocentral_barracascentral_20261129",
@@ -180,24 +157,19 @@
       "homeTeam": "Rosario Central",
       "awayTeam": "Barracas Central",
       "providerTeamIds": {
-        "espn": {
-          "home": "17",
-          "away": "10060"
-        },
         "flashscore": {
           "home": "4QmJ2LNc",
           "away": "hW08cP6J"
+        },
+        "espn": {
+          "home": "17",
+          "away": "10060"
         }
       },
       "venue": "Gigante de Arroyito",
       "firstSeenAt": "2026-11-25T23:51:20.642Z",
-      "lastSeenAt": "2026-11-29T03:26:51.288Z",
+      "lastSeenAt": "2026-11-29T08:16:24.263Z",
       "providerLeagueSlug": "arg.1",
-      "status": "PRE",
-      "rawStatus": "STATUS_SCHEDULED",
-      "minute": "0'",
-      "scoreHome": null,
-      "scoreAway": null,
       "providerTeamIdentityEvidence": {
         "flashscore": {
           "schema": "ai-matchlab.exact-native-provider-team-identity-backfill.v1",
@@ -215,7 +187,14 @@
           "canonicalTruthUnchanged": true,
           "sideIdentityMethod": "exact_ordered_names_with_fixture_id"
         }
-      }
+      },
+      "status": "PRE",
+      "rawStatus": "STATUS_SCHEDULED",
+      "minute": "0'",
+      "scoreHome": null,
+      "scoreAway": null,
+      "penalties": null,
+      "decidedBy": null
     }
   ]
 }
