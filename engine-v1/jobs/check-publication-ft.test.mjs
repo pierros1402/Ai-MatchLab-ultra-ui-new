@@ -63,3 +63,38 @@ test("knockout penalty details must match", () => {
   const wrong=ft({status:"FT",rawStatus:"STATUS_FINAL_PEN",penalties:{home:3,away:4}});
   assert.ok(codes(examine({canonical:[p],published:[wrong]})).includes("TERMINAL_SCORE_NAMESPACE_MISMATCH"));
 });
+
+function mergedFixture(extra = {}) {
+  const scope = { dayKey: day, leagueSlug: "arg.2", kickoffUtc: "2026-11-04T23:00:00Z" };
+  const flashscore = { home: "flash-home", away: "flash-away" };
+  const espn = { home: "espn-home", away: "espn-away" };
+  const alias = ft({ ...scope, canonicalId: "alias", providerIds: { flashscore: "flash-event" }, providerTeamIds: { flashscore } });
+  const survivor = ft({ ...scope, canonicalId: "survivor", providerIds: { espn: "espn-event" }, providerTeamIds: { espn } });
+  const published = { ...survivor, canonicalAliases: ["alias"],
+    providerIds: { flashscore: "flash-event", espn: "espn-event" },
+    providerTeamIds: { flashscore, espn }, ...extra };
+  return { canonical: [alias, survivor], published: [published] };
+}
+test("explicit cross-provider publication alias satisfies FT parity with exact ordered bindings", () => {
+  assert.equal(examine(mergedFixture()).ok, true);
+});
+test("an alias requires compatible day, league, kickoff and exact ordered provider teams", () => {
+  for (const change of [
+    { canonicalAliases: [] },
+    { dayKey: "2026-11-05" },
+    { leagueSlug: "arg.1" },
+    { kickoffUtc: "2026-11-04T23:01:00Z" },
+    { providerIds: { flashscore: "other-event", espn: "espn-event" } },
+    { providerTeamIds: { flashscore: { home: "flash-away", away: "flash-home" }, espn: { home: "espn-home", away: "espn-away" } } }
+  ]) {
+    assert.ok(codes(examine(mergedFixture(change))).includes("CANONICAL_TERMINAL_NOT_PUBLISHED"));
+  }
+});
+test("an alias claimed by several published rows remains blocked", () => {
+  const input = mergedFixture();
+  input.published.push({ ...input.published[0], canonicalId: "other-survivor" });
+  assert.ok(codes(examine(input)).includes("CANONICAL_TERMINAL_NOT_PUBLISHED"));
+});
+test("a verified alias with a stale score still fails the score gate", () => {
+  assert.ok(codes(examine(mergedFixture({ scoreHome: 1 }))).includes("TERMINAL_SCORE_REGRESSION"));
+});
