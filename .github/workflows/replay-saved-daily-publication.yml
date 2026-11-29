@@ -49,6 +49,7 @@ jobs:
           snapshot = f"data/deploy-snapshots/{day}/"
           canonical = f"data/canonical-fixtures/{day}/"
           plan_root = f"data/value-plans/{day}/"
+          source_details = f"data/details/{day}/"
           required = {
               f"data/value/{day}.json", f"data/value/_audit/{day}.json",
               f"data/value-comparison/{day}.json", f"data/build-reports/{day}.json",
@@ -104,12 +105,17 @@ jobs:
               }
               if len(details) != release["counts"]["details"]:
                   raise SystemExit("Incomplete saved Details set")
-              for name in sorted(required | details):
+              source_mirrors = {source_details + PurePosixPath(name).name for name in details}
+              replay = {name: checked_bytes(name) for name in sorted(required | details | source_mirrors)}
+              for root in (Path(snapshot) / "details", Path(source_details)):
+                  for existing in root.glob("*.json"):
+                      if existing.as_posix() not in replay:
+                          existing.unlink()
+              for name, raw in replay.items():
                   target = Path(name)
-                  raw = checked_bytes(name)
                   target.parent.mkdir(parents=True, exist_ok=True)
                   target.write_bytes(raw)
-              print(f"Validated {len(canonical_files)} canonical files and restored {len(required | details)} replay files")
+              print(f"Validated {len(canonical_files)} canonical files and restored {len(replay)} replay files")
           PY
 
       - name: Verify original snapshot and all publication gates
