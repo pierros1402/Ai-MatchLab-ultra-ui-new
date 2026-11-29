@@ -65,6 +65,9 @@ jobs:
         with:
           node-version: "24"
 
+      - name: Validate recovery admission contract
+        run: node --test engine-v1/core/publication-recovery-admission.test.mjs
+
       - name: Inspect publication state
         id: state
         shell: bash
@@ -323,25 +326,23 @@ jobs:
             -o "${RUNS_FILE}" \
             "${API_URL}"
 
+          WRITERS_FILE="$RUNNER_TEMP/publication-writers.json"
+          curl -fsSL \
+            -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/runs?branch=main&per_page=100" \
+            -o "${WRITERS_FILE}"
+          DAY_START="$(TZ=Europe/Athens date -d "$RECOVERY_DAY 00:00:00" +%s)"
           DECISION="$(
-            node -e '
-              const fs=require("fs");
-              const payload=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));
-              const runs=Array.isArray(payload?.workflow_runs)?payload.workflow_runs:[];
-              const active=runs.filter(r=>String(r?.status||"").toLowerCase()!=="completed");
-              if(active.length){process.stdout.write("active");process.exit(0);}
-              const manual=runs
-                .filter(r=>r?.event==="workflow_dispatch")
-                .sort((a,b)=>String(b?.created_at||"").localeCompare(String(a?.created_at||"")));
-              if(manual.length){
-                const t=Date.parse(String(manual[0]?.created_at||""));
-                if(Number.isFinite(t) && Date.now()-t < 20*60*1000){
-                  process.stdout.write("cooldown");
-                  process.exit(0);
-                }
-              }
-              process.stdout.write("dispatch");
-            ' "${RUNS_FILE}"
+            node --input-type=module -e '
+              import fs from "node:fs";
+              import {recoveryAdmission} from "./engine-v1/core/publication-recovery-admission.mjs";
+              const daily=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));
+              const writers=JSON.parse(fs.readFileSync(process.argv[2],"utf8"));
+              if (!Array.isArray(writers.workflow_runs) || !Array.isArray(daily.workflow_runs)) throw Error("missing run inventory");
+              const activeWriters=writers.workflow_runs.filter(r=>r.status!=="completed" && /daily|intraday|publication|recovery|odds refresh/i.test(r.name||"") && r.name!=="Publication rollover watchdog");
+              process.stdout.write(recoveryAdmission({runs:daily.workflow_runs,writers:activeWriters,now:Date.now(),dayStart:Number(process.argv[3])*1000}));
+            ' "${RUNS_FILE}" "${WRITERS_FILE}" "${DAY_START}"
           )"
 
           echo "RECOVERY_DECISION=${DECISION}"
@@ -350,6 +351,12 @@ jobs:
             active|cooldown)
               echo "MODE=wait" >> "$GITHUB_ENV"
               echo "mode=wait" >> "$GITHUB_OUTPUT"
+              ;;
+            retry_budget_exhausted|invalid_evidence)
+              echo "MODE=hold" >> "$GITHUB_ENV"
+              echo "mode=hold" >> "$GITHUB_OUTPUT"
+              echo "::error::Publication recovery held: ${DECISION}; day=${RECOVERY_DAY}; inspect durable stage evidence before another full Daily."
+              exit 1
               ;;
             dispatch)
               echo "MODE=dispatch" >> "$GITHUB_ENV"
