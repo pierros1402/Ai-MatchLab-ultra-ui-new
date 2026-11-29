@@ -1,0 +1,29 @@
+name: Inspect Intraday 11541 failure
+on:
+  push:
+    branches: [audit/intraday-11541-failure-20261129]
+    paths: [.github/workflows/intraday-11541-failure-audit.yml]
+permissions:
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Extract failure from the exact Intraday job
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/141403247623/logs" > "$RUNNER_TEMP/intraday.log"
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          lines = (Path(os.environ["RUNNER_TEMP"]) / "intraday.log").read_text(errors="replace").splitlines()
+          start = next(i for i, line in enumerate(lines) if "##[group]Run node ./engine-v1/jobs/run-intraday-snapshot-refresh.js" in line)
+          end = next(i for i in range(start, len(lines)) if "##[error]Process completed" in lines[i])
+          relevant = re.compile(r"Error:|\b(?:code|reason|fixtureId|canonicalId)\b|invariant|publication_universe|foundation")
+          for line in [line for line in lines[start:end + 1] if relevant.search(line)][-85:]:
+              print(line[:500])
+          PY
