@@ -1,0 +1,119 @@
+name: Stage original 29 November Value
+on:
+  push:
+    branches:
+      - recovery/original-value-20261129
+    paths:
+      - ".github/workflows/stage-original-value-20261129.yml"
+permissions:
+  contents: write
+  actions: read
+jobs:
+  stage:
+    if: github.repository == 'pierros1402/Ai-MatchLab-ultra-ui-new' && github.ref == 'refs/heads/recovery/original-value-20261129'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DAY_KEY: "2026-11-29"
+      SOURCE_RUN: "46239729048"
+      SOURCE_ATTEMPT: "1"
+      ARTIFACT_ID: "15309795259"
+      ARTIFACT_SHA256: "4ae68eaacf572b9fc97225743c1a9aaccfaff705c91875e6667b32ecc6fce89a"
+      SOURCE_CHECKOUT: "5d51299016215cbd004f6fce6f5c51cfad55db6d"
+      SOURCE_TRUTH_COMMIT: "43adcb63689036a18790a26b706645d44f591dcd"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Download verified original archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > "$RUNNER_TEMP/saved-daily.zip"
+          echo "$ARTIFACT_SHA256  $RUNNER_TEMP/saved-daily.zip" | sha256sum --check
+
+      - name: Restore only exact original Value files
+        run: |
+          python3 - <<'PY'
+          from hashlib import sha256
+          from pathlib import Path
+          from zipfile import ZipFile
+          import json
+          import os
+
+          day = os.environ["DAY_KEY"]
+          paths = [
+              f"data/value/{day}.json",
+              f"data/value/_audit/{day}.json",
+              *(f"data/value-plans/{day}/plan-{plan}{suffix}.json"
+                for plan in ("a", "a2", "b", "b2") for suffix in ("", "-audit")),
+          ]
+          with ZipFile(Path(os.environ["RUNNER_TEMP"]) / "saved-daily.zip") as bundle:
+              manifest = json.loads(bundle.read("manifest.json"))
+              expected = {
+                  "schema": "ai-matchlab.history-recovery-bundle.v1", "dayKey": day,
+                  "runId": os.environ["SOURCE_RUN"], "attempt": os.environ["SOURCE_ATTEMPT"],
+                  "baselineCommit": os.environ["SOURCE_CHECKOUT"],
+                  "sourceCommit": os.environ["SOURCE_TRUTH_COMMIT"],
+                  "purpose": "recovery_evidence_only", "publicationApproved": False,
+              }
+              if any(manifest.get(key) != value for key, value in expected.items()):
+                  raise SystemExit("Unexpected recovery bundle provenance")
+              entries = {entry["path"]: entry for entry in manifest["files"]}
+              if len(entries) != len(manifest["files"]) or len(bundle.namelist()) != len(set(bundle.namelist())):
+                  raise SystemExit("Duplicate recovery paths")
+              originals = {}
+              for name in paths:
+                  data = bundle.read(name)
+                  evidence = entries[name]
+                  if len(data) != evidence["bytes"] or sha256(data).hexdigest() != evidence["sha256"]:
+                      raise SystemExit(f"Original Value failed hash verification: {name}")
+                  target = Path(name)
+                  if target.exists() and target.read_bytes() != data:
+                      raise SystemExit(f"An existing Value file differs from the archived original: {name}")
+                  originals[name] = data
+              for name, data in originals.items():
+                  target = Path(name)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(data)
+              print(f"Restored {len(originals)} exact Value files from run {manifest['runId']}")
+          PY
+
+      - name: Prove frozen Value is reused
+        env:
+          HISTORY_PRESERVATION_REQUIRED: "0"
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { readPlanAObservationDay } from './engine-v1/value/plan-a-observation.js';
+          import { buildValueA2B2Day } from './engine-v1/jobs/build-value-a2-b2-day.js';
+          const day = process.env.DAY_KEY;
+          const original = readPlanAObservationDay(day);
+          assert.equal(original.ok, true);
+          assert.equal(original.payload.count, 2);
+          const frozen = await buildValueA2B2Day(day, {
+            calendarDay: day,
+            buildValue: () => assert.fail('must preserve original A2'),
+            deriveValue: () => assert.fail('must preserve original B2'),
+          });
+          assert.equal(frozen.ok, true);
+          assert.equal(frozen.preservedExisting, true);
+          assert.equal(frozen.plans.A2.count, 2);
+          assert.equal(frozen.plans.B2.count, 5);
+          NODE
+
+      - name: Commit originals to the recovery branch only
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add -- "data/value/$DAY_KEY.json" "data/value/_audit/$DAY_KEY.json"
+          for plan in a a2 b b2; do
+            git add -- "data/value-plans/$DAY_KEY/plan-$plan.json" "data/value-plans/$DAY_KEY/plan-$plan-audit.json"
+          done
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Restore original Value files from Daily #975"
+          git push origin HEAD:refs/heads/recovery/original-value-20261129
