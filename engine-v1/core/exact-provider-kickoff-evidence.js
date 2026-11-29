@@ -10,12 +10,19 @@ export function parseFlashscoreExactKickoffPage(html, fixture) {
     url = new URL(String(canonical || "").replaceAll("&amp;", "&"));
   } catch { return deny("exact_match_page_identity_missing"); }
   const parts = url.pathname.split("/").filter(Boolean);
-  if (page.id !== fixture.providerFixtureId || page.sport !== "soccer" ||
-    page.tournament !== fixture.providerCompetitionId || url.hostname !== "www.flashscore.com" ||
-    url.searchParams.get("mid") !== fixture.providerFixtureId ||
-    !parts[2]?.endsWith("-" + fixture.home?.providerTeamId) ||
-    !parts[3]?.endsWith("-" + fixture.away?.providerTeamId))
-    return deny("exact_match_page_identity_conflict");
+  const identityConflicts = [];
+  if (page.id !== fixture.providerFixtureId) identityConflicts.push("page_fixture_id");
+  if (page.sport !== "soccer") identityConflicts.push("sport");
+  if (page.tournament !== fixture.providerCompetitionId) identityConflicts.push("tournament");
+  if (url.hostname !== "www.flashscore.com") identityConflicts.push("hostname");
+  if (url.searchParams.get("mid") !== fixture.providerFixtureId) identityConflicts.push("url_fixture_id");
+  if (!parts[2]?.endsWith("-" + fixture.home?.providerTeamId)) identityConflicts.push("home_native_id");
+  if (!parts[3]?.endsWith("-" + fixture.away?.providerTeamId)) identityConflicts.push("away_native_id");
+  if (identityConflicts.length)
+    return { ...deny("exact_match_page_identity_conflict"), identityConflicts,
+      observed: { fixtureId: page.id, tournament: page.tournament, sport: page.sport,
+        hostname: url.hostname, urlFixtureId: url.searchParams.get("mid"),
+        homePath: parts[2], awayPath: parts[3] } };
   const decoded = String(html).split(String.fromCharCode(92, 34)).join('"');
   const feeds = [...decoded.matchAll(/"common_feed"\s*:\s*\[([\s\S]*?)\]/g)];
   if (feeds.length !== 1) return deny("match_page_time_ambiguous");

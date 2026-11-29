@@ -46,7 +46,7 @@ for(const file of fs.readdirSync(root).filter(f=>f.endsWith(".json")).sort()){
       {signal:AbortSignal.timeout(20000),headers:{"user-agent":"Mozilla/5.0","accept-language":"en-US,en;q=0.9"}});
     if(!response.ok)throw Error("exact_match_page_http_"+response.status);
     const proof=parseFlashscoreExactKickoffPage(await response.text(),f);
-    if(!proof.ok)throw Error(proof.reason);evidence.primaryProof=proof;evidence.sourceUrl=proof.sourceUrl;kickoff=proof.kickoffUtc;
+    if(!proof.ok){const error=Error(proof.reason);error.identityConflicts=proof.identityConflicts;error.observed=proof.observed;error.expected=f;throw error;}evidence.primaryProof=proof;evidence.sourceUrl=proof.sourceUrl;kickoff=proof.kickoffUtc;
    }else continue;
    const before=c.kickoffUtc;
    c.exactProviderKickoffEvidence=evidence;
@@ -57,7 +57,7 @@ for(const file of fs.readdirSync(root).filter(f=>f.endsWith(".json")).sort()){
    }
    verified.push({canonicalId:c.canonicalId,primary:kickoff,independent:raw.kickoffUtc});
    dirty=true;
-  }catch(error){errors.push({canonicalId:c.canonicalId,error:String(error.message)});}
+  }catch(error){errors.push({canonicalId:c.canonicalId,error:String(error.message),identityConflicts:error.identityConflicts,observed:error.observed,expected:error.expected});}
  }
  if(dirty&&write)fs.writeFileSync(pathname,JSON.stringify(payload,null,2)+"\n");
 }
