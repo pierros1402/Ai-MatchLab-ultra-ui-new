@@ -393,6 +393,30 @@ jobs:
           set -euo pipefail
           node engine-v1/jobs/observe-stage20-data-inventory.mjs pre "$DAY_KEY"
 
+      # Retain independent acquisition evidence before any downstream producer
+      # can fail. This artifact is evidence only, never a resume/publication receipt.
+      - name: Acquire independent provider discovery before daily cycle
+        id: early_provider_discovery
+        if: env.SKIP_BUILD != 'true'
+        run: |
+          node --input-type=module <<'NODE'
+          import { discoverProviderCompetitionsDay } from './engine-v1/jobs/discover-provider-competitions-day.js';
+          const result = await discoverProviderCompetitionsDay(process.env.DAY_KEY, { write: true });
+          if (!result.ok) throw new Error('early_provider_competition_discovery_failed');
+          console.log(JSON.stringify({dayKey: result.dayKey, summary: result.summary}));
+          NODE
+
+      - name: Preserve independent discovery before downstream producers
+        if: env.SKIP_BUILD != 'true' && steps.early_provider_discovery.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: provider-discovery-early-${{ env.DAY_KEY }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            data/competition-discovery/${{ env.DAY_KEY }}.json
+            data/provider-competition-registry/flashscore.json
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Run daily cycle
         id: daily_cycle
         if: env.SKIP_BUILD != 'true'

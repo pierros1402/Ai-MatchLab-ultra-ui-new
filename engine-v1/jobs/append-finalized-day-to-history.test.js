@@ -236,3 +236,25 @@ test("adjacent-day overlap blocks normal and additive admission without rewritin
   assert.equal(accepted.rowsWritten,1);
   assert.deepEqual(JSON.parse(await fs.readFile(historyPath,"utf8")).days[0].rows,[old]);
 });
+
+test("Daily 974 reviewed H2H alias overlap cannot re-enter history under a canonical ID", async t => {
+  const fs = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { persistVerifiedHistoryBuild } = await import('./append-finalized-day-to-history.js');
+  const root = await fs.mkdtemp(join(tmpdir(), 'matchlab-daily974-'));
+  t.after(() => fs.rm(root, {recursive:true, force:true}));
+  const historyPath = join(root, 'history.json');
+  const old = {id:'sofa_16034043', dayKey:'2026-05-15', leagueSlug:'isr.2',
+    homeTeam:'Hapoel Kfar Saba', awayTeam:'Maccabi Petach Tikva',
+    kickoff_ms:1778850000000, scoreHome:2, scoreAway:2, status:'FT'};
+  const original = JSON.stringify({season:'2025-2026',days:[{dayKey:old.dayKey,rows:[old]}]});
+  await fs.writeFile(historyPath, original);
+  const incoming = {...old,id:'cid_isr2_hapoelkfarsaba_maccabipetahtikva_20260515',awayTeam:'Maccabi Petah Tikva'};
+  for (const scoreHome of [2,3]) {
+    const result = await persistVerifiedHistoryBuild({ok:true,season:'2025-2026',dayKey:old.dayKey,
+      rows:[{...incoming,scoreHome}],errors:[]}, {historyPath,journalRoot:join(root,'journal'),recoveryMatchIds:[incoming.id]});
+    assert.equal(result.rowsWritten,0);
+    assert.equal(await fs.readFile(historyPath,'utf8'), original);
+  }
+});
