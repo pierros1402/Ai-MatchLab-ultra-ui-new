@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {recoveryAdmission as decide} from './publication-recovery-admission.mjs';
+const now=Date.parse('2026-11-29T06:00:00Z'), dayStart=Date.parse('2026-11-28T22:00:00Z');
+const attempt=(t)=>({status:'completed',event:'workflow_dispatch',created_at:t});
+const base={runs:[],writers:[],now,dayStart};
+test('admits first recovery',()=>assert.equal(decide(base),'dispatch'));
+test('active writer blocks recovery',()=>assert.equal(decide({...base,writers:[{status:'in_progress'}]}),'active'));
+test('active Daily blocks recovery',()=>assert.equal(decide({...base,runs:[{status:'queued'}]}),'active'));
+test('two attempts exhaust budget',()=>assert.equal(decide({...base,runs:[attempt('2026-11-29T01:00:00Z'),attempt('2026-11-29T02:00:00Z')]}),'retry_budget_exhausted'));
+test('recent attempt blocks repeat',()=>assert.equal(decide({...base,runs:[attempt('2026-11-29T05:55:00Z')]}),'cooldown'));
+test('old attempt does not consume current budget',()=>assert.equal(decide({...base,runs:[attempt('2026-11-28T20:00:00Z')]}),'dispatch'));
+test('missing evidence fails closed',()=>assert.equal(decide({...base,writers:null}),'invalid_evidence'));
+test('invalid timestamp fails closed',()=>assert.equal(decide({...base,runs:[attempt('bad')]}),'invalid_evidence'));
