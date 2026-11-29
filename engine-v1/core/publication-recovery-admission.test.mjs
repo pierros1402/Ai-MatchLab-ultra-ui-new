@@ -19,3 +19,8 @@ test('bound previous evening attempts count toward target',()=>assert.equal(deci
 test('bound other day not counted',()=>assert.equal(decide({...base,runs:[{...attempt('2026-11-29T01:00:00Z'),display_title:'Daily deploy snapshot | 2026-11-30',run_attempt:2}]}),'dispatch'));
 test('unknown writer state fails closed',()=>assert.equal(decide({...base,writers:[{status:'unknown'}]}),'invalid_evidence'));
 test('future run timestamp fails closed',()=>assert.equal(decide({...base,runs:[attempt('2026-11-30T00:00:00Z')]}),'invalid_evidence'));
+test('locked execution ignores dispatch cooldown but not budget',()=>{
+  const recent=attempt('2026-11-29T05:55:00Z');
+  assert.equal(decide({...base,runs:[recent],ignoreCooldown:true}),'dispatch');
+  assert.equal(decide({...base,runs:[recent,attempt('2026-11-29T05:50:00Z')],ignoreCooldown:true}),'retry_budget_exhausted');
+});
