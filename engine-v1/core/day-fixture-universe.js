@@ -14,6 +14,7 @@
  */
 
 import fs from "fs";
+import { retainPublishedCanonicalIds } from "./published-canonical-continuity.js";
 import path from "path";
 import { resolveDataPath } from "../storage/data-root.js";
 import { dedupeLeagueDayFixtures } from "./fixture-dedup.js";
@@ -1015,7 +1016,12 @@ export function canonicalFixturesForDay(dayKey) {
     }
   }
 
-  return rows.sort((a, b) => {
+  // Keep the repository identity stable across provider spelling changes.
+  // Only current canonical members with exact, ordered native evidence qualify.
+  const published = readJsonSafe(resolveDataPath("deploy-snapshots", dayKey, "fixtures.json"), null);
+  const stableRows = retainPublishedCanonicalIds(rows,
+    Array.isArray(published) ? published : published?.fixtures || [], dayKey, identityResolver);
+  return stableRows.sort((a, b) => {
     const ka = String(a?.kickoffUtc || a?.date || a?.startTime || "");
     const kb = String(b?.kickoffUtc || b?.date || b?.startTime || "");
     if (ka !== kb) return ka.localeCompare(kb);
