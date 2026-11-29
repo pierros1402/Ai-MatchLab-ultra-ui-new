@@ -1,3 +1,5 @@
+> Current continuation: [29/11/2026 Master Plan checkpoint](2026-11-29-master-plan-continuation.md). The statuses below are historical; #380 has since merged and #381 is open.
+
 # AI MATCHLAB ULTRA — checkpoint 29/11/2026
 
 - #375 merged `4502bd8eec05ca50552ffc573088dec30717a2c0`: native provider team retention; full engine 3599/3599 PASS.
