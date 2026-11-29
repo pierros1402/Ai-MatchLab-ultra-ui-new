@@ -36,6 +36,9 @@ export function validateEspnExactKickoffEvidence(canonical, entry, dayKey) {
   const id = text(canonical?.providerIds?.espn);
   if (!/^\d+$/.test(id) || entry?.provider !== "espn" || entry?.canonicalId !== canonical.canonicalId ||
     canonical.source !== "espn" || canonical.leagueSlug !== entry.leagueSlug ||
+    entry.header?.competitions?.length !== 1 ||
+    (entry.header?.league?.slug && entry.header.league.slug !== canonical.leagueSlug) ||
+    event?.competitors?.length !== 2 ||
     text(event?.id || entry.header?.id) !== id || text(entry.header?.id || event?.id) !== id ||
     !canonical.providerTeamIds?.espn?.home || !canonical.providerTeamIds?.espn?.away ||
     text(home?.team?.id) !== canonical.providerTeamIds.espn.home ||
@@ -44,4 +47,39 @@ export function validateEspnExactKickoffEvidence(canonical, entry, dayKey) {
     return { ok: false, reason: "exact_espn_event_identity_conflict" };
   return { ok: true, kickoffUtc: new Date(event.date).toISOString(), eventId: id,
     homeProviderTeamId: text(home.team.id), awayProviderTeamId: text(away.team.id) };
+}
+
+export function certifiedProviderKickoffUtc(row, previousDate) {
+  const e=row?.exactProviderKickoffEvidence;
+  if(row?.hasConflict || row?.providerTeamIdentityConflict || e?.schema!=="ai-matchlab.exact-provider-kickoff.v1"||e.canonicalId!==row.canonicalId||
+    e.leagueSlug!==row.leagueSlug||e.dayKey!==row.dayKey||e.provider!==row.source||
+    e.providerFixtureId!==row.providerIds?.flashscore)return null;
+  let result;
+  if(e.provider==="espn")result=validateEspnExactKickoffEvidence(row,e,row.dayKey);
+  else if(e.provider==="flashscore"){
+    const p=e.primaryProof;
+    result={ok:p?.ok===true&&p.providerFixtureId===row.providerIds?.flashscore&&
+      p.provider==="flashscore"&&Boolean(row.providerTeamIds?.flashscore?.home)&&
+      p.homeProviderTeamId===row.providerTeamIds?.flashscore?.home&&
+      p.awayProviderTeamId===row.providerTeamIds?.flashscore?.away&&
+      p.timestampField==="common_feed.DC"&&/^[a-f0-9]{64}$/.test(p.rawSourceSha256||""),
+      kickoffUtc:p?.kickoffUtc};
+  }
+  if(!result?.ok||!Number.isFinite(Date.parse(result.kickoffUtc))||
+    athensDayFromKickoff(result.kickoffUtc)!==row.dayKey)return null;
+  if(previousDate!==undefined&&(!Number.isFinite(Date.parse(previousDate))||
+    athensDayFromKickoff(previousDate)!==row.dayKey))return null;
+  return new Date(result.kickoffUtc).toISOString();
+}
+export function retainCertifiedKickoff(previous, merged) {
+  const candidate={...merged,exactProviderKickoffEvidence:merged.exactProviderKickoffEvidence||previous?.exactProviderKickoffEvidence};
+  const kickoff=certifiedProviderKickoffUtc(candidate);
+  if(!kickoff)return merged;
+  if(Date.parse(candidate.kickoffUtc)===Date.parse(kickoff))return candidate;
+  const result={...candidate,kickoffUtc:kickoff};
+  if(typeof result.matchKey==="string"&&result.matchKey.includes("|")){
+    const parts=result.matchKey.split("|");
+    if(parts.length===3)result.matchKey=parts.slice(0,2).concat(String(Math.round(Date.parse(kickoff)/600000)*600000)).join("|");
+  }
+  return result;
 }

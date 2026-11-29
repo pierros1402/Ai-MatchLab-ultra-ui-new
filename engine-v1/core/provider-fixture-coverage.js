@@ -1,3 +1,4 @@
+import { certifiedProviderKickoffUtc } from "./exact-provider-kickoff-evidence.js";
 import { athensDayFromKickoff } from "./daykey.js";
 import { PROVIDER_FIXTURE_IDENTITY_SCHEMA } from "./provider-fixture-identity.js";
 import { collectAuthoritativeWrongDayPublishedFixtureIds } from "./intraday-publication-universe.js";
@@ -29,14 +30,17 @@ export function buildProviderFixtureCoverage({
   const bindings = [];
   const exclusions = [];
   const discoveryAgeMs = Date.parse(now) - Date.parse(discovery?.generatedAt);
-  function add(reasonCode, fixture = {}, canonical = null, artifact = "competition-discovery") {
+  function add(reasonCode, fixture = {}, canonical = null, artifact = "competition-discovery", severity = "error") {
     issues.push({
-      reasonCode, severity: "error", provider: fixture.provider || "flashscore",
+      reasonCode, severity, provider: fixture.provider || "flashscore",
       dayKey, leagueSlug: fixture.canonicalSlug || slug(canonical) || null,
       providerCompetitionId: fixture.providerCompetitionId || null,
       providerFixtureId: fixture.providerFixtureId || null,
       canonicalId: cid(canonical) || null,
       description: reasonCode.replaceAll("_", " "),
+      identityEvidence: { providerKickoffUtc: fixture.kickoffUtc || null, canonicalKickoffUtc: canonical?.kickoffUtc || null,
+        providerHome: fixture.home || null, providerAway: fixture.away || null,
+        canonicalNativeSides: canonical?.providerTeamIds?.[fixture.provider] || null },
       affectedArtifact: artifact === "deploy-snapshots"
         ? `data/deploy-snapshots/${dayKey}/fixtures.json`
         : artifact === "details" ? `data/deploy-snapshots/${dayKey}/details/${cid(canonical)}.json`
@@ -122,8 +126,14 @@ export function buildProviderFixtureCoverage({
     const c = matches[0];
     if (!cid(c)) { add("canonical_fixture_id_missing", f, c, "canonical-fixtures"); continue; }
     if (fixtureDay(c) !== dayKey) add("wrong_day_fixture", f, c, "canonical-fixtures");
-    if (Date.parse(c.kickoffUtc) !== Date.parse(f.kickoffUtc))
-      add("kickoff_identity_conflict", f, c, "canonical-fixtures");
+    if (Date.parse(c.kickoffUtc) !== Date.parse(f.kickoffUtc)) {
+      const certified = certifiedProviderKickoffUtc(c);
+      const primaryConfirmed = certified && Date.parse(certified) === Date.parse(c.kickoffUtc) &&
+        text(c.exactProviderKickoffEvidence.independentNativeIds?.home) === text(f.home?.providerTeamId) &&
+        text(c.exactProviderKickoffEvidence.independentNativeIds?.away) === text(f.away?.providerTeamId);
+      add(primaryConfirmed ? "secondary_provider_kickoff_disagreement" : "kickoff_identity_conflict",
+        f, c, "canonical-fixtures", primaryConfirmed ? "warning" : "error");
+    }
     if (slug(c) !== f.canonicalSlug) add("wrong_league_fixture", f, c, "canonical-fixtures");
     const teams = c.providerTeamIds?.[f.provider];
     // Names are descriptive evidence; never use them as identity bindings.
@@ -168,12 +178,14 @@ export function buildProviderFixtureCoverage({
   function result() {
     return { schema: "ai-matchlab.provider-fixture-coverage.v1", dayKey,
       generatedAt: now, discoveryHash: discovery?.hash || null,
-      ok: issues.length === 0, proven: issues.length === 0,
+      ok: !issues.some(i => i.severity === "error"), proven: !issues.some(i => i.severity === "error"),
       summary: { observations: rows(discovery?.fixtures).length,
         eligible: rows(discovery?.fixtures).filter(f => f.dayKey === dayKey && f.eligibility === "eligible").length,
         authoritativeExclusions: exclusions.length,
         effectiveEligible: rows(discovery?.fixtures).filter(f => f.dayKey === dayKey && f.eligibility === "eligible").length - exclusions.length,
         bound: bindings.length, issues: issues.length,
+        errors: issues.filter(i => i.severity === "error").length,
+        warnings: issues.filter(i => i.severity === "warning").length,
         affectedFixtures: new Set(issues.map(i => i.providerFixtureId
           ? i.provider + "|" + i.providerFixtureId : i.canonicalId || i.reasonCode)).size },
       bindings, exclusions, issues };

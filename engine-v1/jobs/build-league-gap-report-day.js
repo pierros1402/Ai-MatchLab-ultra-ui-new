@@ -333,16 +333,6 @@ export function buildLeagueGapReportDay(dayKey = athensDayKey()) {
       null
     );
 
-  const activeCompetitionCompleteness =
-    buildActiveCompetitionCompleteness({
-      dayKey: date,
-      discovery: providerDiscovery,
-      effectiveSlugs: declared,
-      acquisitionRows:
-        [...acquisition.bySlug.values()],
-      canonicalCounts: canonical
-    });
-
   const snapshot = snapshotStateForDay(date);
   const canonicalDirectory = resolveDataPath("canonical-fixtures", date);
   const canonicalLeaguePayloads = fs.existsSync(canonicalDirectory)
@@ -366,6 +356,17 @@ export function buildLeagueGapReportDay(dayKey = athensDayKey()) {
     dayKey: date, discovery: providerDiscovery,
     canonicalFixtures, publishedFixtures, publishedDetails, canonicalLeaguePayloads, priorProviderBindings
   });
+  const activeCompetitionCompleteness =
+    buildActiveCompetitionCompleteness({
+      dayKey: date,
+      discovery: providerDiscovery,
+      effectiveSlugs: declared,
+      acquisitionRows:
+        [...acquisition.bySlug.values()],
+      canonicalCounts: canonical,
+      providerFixtureCoverage
+    });
+
   const valueCoverageSourcePath =
     `data/value/_coverage-reports/${date}.json`;
   const valueCoverageReport = readJsonSafe(

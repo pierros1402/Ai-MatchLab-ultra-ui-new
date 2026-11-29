@@ -130,7 +130,8 @@ export function buildActiveCompetitionCompleteness({
   discovery,
   effectiveSlugs = [],
   acquisitionRows = [],
-  canonicalCounts = new Map()
+  canonicalCounts = new Map(),
+  providerFixtureCoverage = null
 } = {}) {
   const date = String(dayKey || "").trim();
 
@@ -276,8 +277,24 @@ export function buildActiveCompetitionCompleteness({
         a.localeCompare(b)
       )
   ) {
-    const providerFixtureCount =
-      group.providerFixtureCount;
+    const authoritativeExclusions = [];
+    if (providerFixtureCoverage?.schema === "ai-matchlab.provider-fixture-coverage.v1" &&
+        providerFixtureCoverage.dayKey === date && discovery.hash &&
+        providerFixtureCoverage.discoveryHash === discovery.hash) {
+      for (const exclusion of providerFixtureCoverage.exclusions || []) {
+        if (exclusion.reasonCode !== "provider_fixture_authoritative_wrong_day" ||
+            exclusion.provider !== "flashscore" || exclusion.dayKey !== date ||
+            exclusion.leagueSlug !== slug || !exclusion.canonicalId ||
+            !/^[a-f0-9]{40}$/.test(exclusion.sourceCommit || "") ||
+            !/^[a-f0-9]{40}$/.test(exclusion.sourceBlobSha || "")) continue;
+        const id = String(exclusion.providerFixtureId || "").trim();
+        const ledger = (discovery.fixtures || []).filter(f => f.provider === exclusion.provider &&
+          f.providerFixtureId === id && f.dayKey === date && f.canonicalSlug === slug && f.eligibility === "eligible");
+        if (ledger.length === 1 && group.providerSourceIds.has(id) &&
+            !authoritativeExclusions.some(e => e.providerFixtureId === id)) authoritativeExclusions.push(exclusion);
+      }
+    }
+    const providerFixtureCount = group.providerFixtureCount - authoritativeExclusions.length;
 
     const canonicalFixtureCount =
       canonical.get(slug) || 0;
@@ -302,6 +319,8 @@ export function buildActiveCompetitionCompleteness({
     const detail = {
       slug,
       providerFixtureCount,
+      rawProviderFixtureCount: group.providerFixtureCount,
+      authoritativeExclusions,
       canonicalFixtureCount,
       shortfall,
       inEffectiveScope,

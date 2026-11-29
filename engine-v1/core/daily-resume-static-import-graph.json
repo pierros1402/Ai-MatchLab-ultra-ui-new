@@ -1,6 +1,6 @@
 {
   "schema": "ai-matchlab.daily-static-import-graph.v1",
-  "sourceCommit": "3c13cad62402b729f01a3657965fc659abb991e6",
+  "sourceCommit": "c9d652f6c807b085e66232df0bed78b7a9ce60bb",
   "roots": [
     "engine-v1/jobs/run-daily-cycle.js",
     "engine-v1/jobs/build-details-day.js",
@@ -344,8 +344,9 @@
     },
     {
       "path": "engine-v1/core/detail-status-sync.js",
-      "blob": "00beea0e6f84b838ba83b34386902269468d013f",
+      "blob": "9795b37302ac47f82ce8f4c9e88992c1f48fca61",
       "edges": [
+        "engine-v1/core/exact-provider-kickoff-evidence.js",
         "engine-v1/core/non-played-state.js"
       ]
     },
@@ -381,6 +382,18 @@
       "path": "engine-v1/core/espn-league-identity.js",
       "blob": "8201ad1847fd7f7c8db03cf2569572bb55ced5de",
       "edges": []
+    },
+    {
+      "path": "engine-v1/core/exact-provider-kickoff-evidence.js",
+      "blob": "ea410b58da2bc040e0d121f71a224ef93e9c0e3c",
+      "edges": [
+        "engine-v1/core/daykey.js"
+      ]
+    },
+    {
+      "path": "engine-v1/core/exact-wrongday-removal-evidence.js",
+      "edges": [],
+      "blob": "a8bece39bef08ffeb213cb5e69290707f1e6b282"
     },
     {
       "path": "engine-v1/core/final-score-revision-backlog.js",
@@ -491,10 +504,11 @@
     },
     {
       "path": "engine-v1/core/intraday-publication-universe.js",
-      "blob": "b7ea2f3c333f278f3e6a375ab6efde92476498df",
       "edges": [
+        "engine-v1/core/exact-wrongday-removal-evidence.js",
         "engine-v1/core/team-identity.js"
-      ]
+      ],
+      "blob": "a2bc8be207a6aab45254e119cb2367f195b19155"
     },
     {
       "path": "engine-v1/core/lineup-context.js",
@@ -676,9 +690,10 @@
     },
     {
       "path": "engine-v1/core/provider-fixture-coverage.js",
-      "blob": "9c902b9d8240a11aac48ac7762d8280d2c155e30",
+      "blob": "684d93e8c8b545b5e1f886bc27707afa8eb305ce",
       "edges": [
         "engine-v1/core/daykey.js",
+        "engine-v1/core/exact-provider-kickoff-evidence.js",
         "engine-v1/core/intraday-publication-universe.js",
         "engine-v1/core/provider-fixture-identity.js"
       ]
@@ -1051,7 +1066,7 @@
     },
     {
       "path": "engine-v1/jobs/build-league-gap-report-day.js",
-      "blob": "24d38852d05625f3c9cc218b067f2560af44fac7",
+      "blob": "54106acd1de3cab3f4958582be36cc8f5fac5c9e",
       "edges": [
         "engine-v1/config.js",
         "engine-v1/core/daykey.js",
@@ -1639,7 +1654,7 @@
     },
     {
       "path": "engine-v1/jobs/run-fixture-acquisition-chunk.js",
-      "blob": "d1d9f10ed7ebaa7092e2a9c43d7fc2689c06ea4a",
+      "blob": "470be7bfe8855698c287859301a15d9fe58dfe88",
       "edges": [
         "engine-v1/adapters/registry.js",
         "engine-v1/config.js",
@@ -1648,6 +1663,7 @@
         "engine-v1/core/day-fixture-universe.js",
         "engine-v1/core/daykey.js",
         "engine-v1/core/espn-league-identity.js",
+        "engine-v1/core/exact-provider-kickoff-evidence.js",
         "engine-v1/core/fixture-dedup.js",
         "engine-v1/core/non-played-state.js",
         "engine-v1/core/normalize.js",
@@ -1675,15 +1691,18 @@
     },
     {
       "path": "engine-v1/jobs/run-live-status-refresh-day.js",
-      "blob": "90ab0810614ee72c63d419f8cfdd09ea4613e92b",
+      "blob": "1f7467bc15f7210b60f3140007959d1ef51318a4",
       "edges": [
         "engine-v1/config.js",
         "engine-v1/core/canonical-id.js",
         "engine-v1/core/canonical-status-coherence.js",
         "engine-v1/core/canonical-status-monotonicity.js",
         "engine-v1/core/espn-league-identity.js",
+        "engine-v1/core/exact-provider-kickoff-evidence.js",
+        "engine-v1/core/exact-wrongday-removal-evidence.js",
         "engine-v1/core/final-score-revision-backlog.js",
         "engine-v1/core/fixture-dedup.js",
+        "engine-v1/core/intraday-publication-universe.js",
         "engine-v1/core/non-played-state.js",
         "engine-v1/core/normalize.js",
         "engine-v1/core/production-identity-resolver-runtime.js",
@@ -2105,7 +2124,7 @@
     },
     {
       "path": "engine-v1/system-health/active-competition-completeness-policy.js",
-      "blob": "78e0708a632ffeb15bc1b78753306b92db579548",
+      "blob": "e52fdcf62c09da0895b85a3a75d9c0361ec38204",
       "edges": []
     },
     {

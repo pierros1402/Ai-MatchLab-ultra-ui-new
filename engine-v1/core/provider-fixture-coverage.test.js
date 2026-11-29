@@ -165,3 +165,20 @@ test("weak wrong-day metadata, wrong provider ID or unbound history never author
     assert.ok(report.issues.some(i => i.reasonCode === "missing_canonical_binding"));
   }
 });
+
+test("certified primary native-event clock keeps a secondary disagreement visible as a warning",()=>{
+ const value=input(),c=value.canonicalFixtures[0];
+ Object.assign(c,{source:"espn",kickoffUtc:"2026-11-28T16:00:00.000Z"});
+ c.providerIds.espn="123";c.providerTeamIds.espn={home:"101",away:"202"};
+ c.exactProviderKickoffEvidence={schema:"ai-matchlab.exact-provider-kickoff.v1",provider:"espn",canonicalId:c.canonicalId,
+  leagueSlug:c.leagueSlug,dayKey:c.dayKey,providerFixtureId:"FS1",independentNativeIds:{home:"H",away:"A"},
+  header:{id:"123",competitions:[{id:"123",date:c.kickoffUtc,competitors:[
+   {homeAway:"home",team:{id:"101"}},{homeAway:"away",team:{id:"202"}}]}]}};
+ value.publishedFixtures=[structuredClone(c)];
+ const report=buildProviderFixtureCoverage(value);
+ assert.equal(report.ok,true);assert.equal(report.proven,true);
+ assert.equal(report.issues[0].reasonCode,"secondary_provider_kickoff_disagreement");
+ assert.equal(report.issues[0].severity,"warning");
+ c.exactProviderKickoffEvidence.header.competitions[0].competitors[0].team.id="999";
+ assert.equal(buildProviderFixtureCoverage(value).ok,false);
+});
