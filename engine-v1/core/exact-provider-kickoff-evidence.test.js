@@ -79,3 +79,14 @@ test("same-day certified kickoff patches existing Details basic fields without c
  synchronizeDetailStatusState(detail,uncertified);
  assert.equal(detail.basic.kickoffUtc,"2026-11-28T14:30Z");
 });
+
+test("identity rejection identifies exact mismatches without admitting kickoff", () => {
+  const rejected = parseFlashscoreExactKickoffPage(html, {...fixture, providerCompetitionId: "different", home: fixture.away, away: fixture.home});
+  assert.equal(rejected.ok, false);
+  assert.equal(rejected.reason, "exact_match_page_identity_conflict");
+  assert.deepEqual(rejected.identityConflicts, ["tournament", "home_native_id", "away_native_id"]);
+  assert.equal(rejected.observed.tournament, "league01");
+  assert.equal(rejected.observed.fixtureId, "fixture1");
+  assert.equal(rejected.kickoffUtc, undefined);
+  assert.equal(parseFlashscoreExactKickoffPage(html, fixture).ok, true);
+});
