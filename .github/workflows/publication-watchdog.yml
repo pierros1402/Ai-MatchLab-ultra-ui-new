@@ -1,6 +1,10 @@
 name: Publication rollover watchdog
 
 on:
+  pull_request:
+    paths:
+      - ".github/workflows/publication-watchdog.yml"
+      - "engine-v1/core/publication-recovery-admission*.mjs"
   workflow_dispatch:
   push:
     branches:
@@ -26,7 +30,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  recovery-contract:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - run: node --test engine-v1/core/publication-recovery-admission.test.mjs
+
   history-protection:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -51,6 +70,7 @@ jobs:
         run: node engine-v1/jobs/run-history-protection-watchdog.js --apply
 
   publication-watchdog:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
