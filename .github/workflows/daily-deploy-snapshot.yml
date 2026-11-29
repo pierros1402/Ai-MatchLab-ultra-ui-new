@@ -19,6 +19,11 @@ on:
         required: false
         type: boolean
         default: false
+      recoveryRequiredDay:
+        description: "Internal recovery target when Daily must also finalize the previous day."
+        required: false
+        type: string
+        default: ""
       triggerRender:
         description: "Manual only: trigger Render redeploy after a daily snapshot commit."
         required: false
@@ -151,22 +156,27 @@ jobs:
       - name: Recheck watchdog recovery under the shared writer lock
         if: env.SKIP_BUILD != 'true' && inputs.watchdogRecovery == true
         shell: bash
+        env:
+          RECOVERY_REQUIRED_DAY: ${{ inputs.recoveryRequiredDay }}
         run: |
           set -euo pipefail
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           import { validateDeploySnapshotManifest } from './engine-v1/core/deploy-snapshot-release-contract.js';
           import { validateStagedRelease } from './engine-v1/jobs/sync-deploy-snapshot-from-github.js';
-          const day=process.env.DAY_KEY;
+          const target=process.env.DAY_KEY;
+          const day=process.env.RECOVERY_REQUIRED_DAY || target;
+          if(day!==target && day!==process.env.FINALIZE_DAY_KEY)
+            throw Error('locked_recovery_required_day_invalid');
           const root='data/deploy-snapshots';
           let latest;
           try { latest=JSON.parse(fs.readFileSync(root+'/latest.json','utf8')); }
           catch { console.log('RECOVERY_LOCK_RECHECK=pointer_unavailable'); }
-          if(latest?.date===day) {
+          if(latest?.date===target) {
             let valid=false;
             try {
               const manifest=JSON.parse(fs.readFileSync(root+'/'+day+'/manifest.json','utf8'));
-              if(validateDeploySnapshotManifest(manifest,day).ok && latest.hash===manifest.hash) {
+              if(validateDeploySnapshotManifest(manifest,day).ok && (day!==target || latest.hash===manifest.hash)) {
                 await validateStagedRelease(root+'/'+day,manifest);
                 valid=true;
               }
