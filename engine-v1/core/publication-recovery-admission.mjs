@@ -10,7 +10,7 @@ export function completeInventory(payload) {
     throw Error('publication_recovery_inventory_incomplete');
   return payload.workflow_runs;
 }
-export function recoveryAdmission({runs, writers, now, dayStart, targetDay, limit=2}) {
+export function recoveryAdmission({runs, writers, now, dayStart, targetDay, limit=2, ignoreCooldown=false}) {
   if (!Array.isArray(runs) || !Array.isArray(writers) ||
       !Number.isFinite(now) || !Number.isFinite(dayStart) ||
       dayStart > now || !DAY.test(targetDay??'') || !Number.isInteger(limit) || limit < 1)
@@ -28,6 +28,6 @@ export function recoveryAdmission({runs, writers, now, dayStart, targetDay, limi
   });
   const count=relevant.reduce((n,r)=>n+Math.max(1,Number.isSafeInteger(r.run_attempt)?r.run_attempt:1),0);
   if(count>=limit) return 'retry_budget_exhausted';
-  if(attempts.some(r=>now-Date.parse(r.created_at)<20*60*1000)) return 'cooldown';
+  if(!ignoreCooldown && attempts.some(r=>now-Date.parse(r.created_at)<20*60*1000)) return 'cooldown';
   return 'dispatch';
 }
