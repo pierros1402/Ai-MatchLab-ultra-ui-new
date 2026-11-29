@@ -11,7 +11,7 @@ export function retainPublishedCanonicalIds(current = [], published = [], dayKey
   const owners = new Map();
   const publishedOwners = new Map();
   for (const row of current) {
-    for (const id of new Set([idOf(row), ...(row.canonicalAliases || [])])) {
+    for (const id of new Set([idOf(row), ...(Array.isArray(row.canonicalAliases) ? row.canonicalAliases : [])])) {
       const list = owners.get(id) || [];
       list.push(row);
       owners.set(id, list);
@@ -62,9 +62,10 @@ export function retainPublishedCanonicalIds(current = [], published = [], dayKey
     });
     if (!proved) return row;
     // A published terminal result cannot silently change through an alias.
-    if (/^(FT|AET|PEN|FINISHED|STATUS_FINAL|STATUS_FULL_TIME)$/u.test(clean(prior.status).toUpperCase()) &&
+    const terminal = item => /^(FT|AET|PEN|FINISHED|STATUS_FINAL|STATUS_FULL_TIME)$/u.test(clean(item.status).toUpperCase());
+    if (terminal(prior) && (!terminal(row) ||
         ["scoreHome", "scoreAway"].some(key => prior[key] == null || row[key] == null ||
-          Number(prior[key]) !== Number(row[key]))) return row;
+          Number(prior[key]) !== Number(row[key])))) return row;
     return { ...row, canonicalId: oldId, matchId: oldId,
       canonicalAliases: [...new Set([idOf(row), ...row.canonicalAliases])]
         .filter(id => id !== oldId).sort() };

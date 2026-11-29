@@ -57,3 +57,9 @@ test("publication never rescues a missing canonical member or creates extra rows
   assert.deepEqual(retainPublishedCanonicalIds([], source.published, day), []);
   assert.deepEqual(retainPublishedCanonicalIds(source.current, [], day), source.current);
 });
+
+test("managed identity decisions take precedence over publication continuity", () => {
+  const r = source.current[0];
+  const resolver = {resolveFixtureId: () => ({ok:true, status:"RESOLVED", sourceRole:"suppressed_lineage_alias"})};
+  assert.equal(retainPublishedCanonicalIds([r], source.published, day, resolver)[0], r);
+});

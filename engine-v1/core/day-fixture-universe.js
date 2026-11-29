@@ -5,10 +5,10 @@
  *
  * Both the deploy-snapshot export (what gets published) and the details builder
  * (what gets a detail page) MUST resolve the day's fixtures through this module.
- * Previously each computed its own set β€” the export used the canonical UNION
- * while build-details-day picked runtime-XOR-canonical by row count β€” so a
+ * Previously each computed its own set — the export used the canonical UNION
+ * while build-details-day picked runtime-XOR-canonical by row count — so a
  * canonical-only fixture (e.g. a Flashscore-only match) could be published
- * without ever reaching the details builder (audit 2026-07-06: NΓ΅utico v
+ * without ever reaching the details builder (audit 2026-07-06: Náutico v
  * Juventude, bra.2, had no detail). Keeping one function guarantees the two can
  * never diverge again.
  */
