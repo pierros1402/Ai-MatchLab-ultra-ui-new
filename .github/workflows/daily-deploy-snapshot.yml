@@ -1235,8 +1235,22 @@ jobs:
 
       # P0: fail closed when canonical terminal truth is not reflected in the release.
       - name: Verify canonical FT parity before latest promotion
+        id: publication_ft_parity
         if: env.SKIP_BUILD != 'true'
-        run: node ./engine-v1/jobs/check-publication-ft.mjs --day="$DAY_KEY" --root="$GITHUB_WORKSPACE"
+        shell: bash
+        run: |
+          set -euo pipefail
+          node ./engine-v1/jobs/check-publication-ft.mjs --day="$DAY_KEY" --root="$GITHUB_WORKSPACE" \
+            | tee "$RUNNER_TEMP/daily-publication-ft-parity.json"
+
+      - name: Preserve failed publication FT parity report
+        if: ${{ failure() && steps.publication_ft_parity.outcome == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-publication-ft-parity-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/daily-publication-ft-parity.json
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Promote deploy snapshot latest after prepublish gates
         if: env.SKIP_BUILD != 'true'
