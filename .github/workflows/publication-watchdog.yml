@@ -106,6 +106,68 @@ jobs:
           echo "EVENT_NAME=${EVENT_NAME}"
           echo "HEAD_REF=${HEAD_REF}"
 
+          # Both launch lanes use identical admission. Query bounded complete
+          # inventories; truncation is an explicit HOLD, never a partial allow.
+          recovery_decision() {
+            local target="$1"
+            local launch_day start_day start_epoch since
+            launch_day="$(TZ=Europe/Athens date +%F)"
+            start_day="$(TZ=Europe/Athens date -d "$target -1 day" +%F)"
+            start_epoch="$(TZ=Europe/Athens date -d "$start_day 00:00:00" +%s)"
+            since="$(date -u -d "@$start_epoch" +%Y-%m-%dT%H:%M:%SZ)"
+            local api="https://api.github.com/repos/${GITHUB_REPOSITORY}/actions"
+            local dir="$RUNNER_TEMP/publication-admission"
+            mkdir -p "$dir"
+            local state
+            for state in queued in_progress requested waiting pending; do
+              curl -fsSL --get -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+                -H "Accept: application/vnd.github+json" \
+                --data-urlencode "branch=main" --data-urlencode "status=$state" \
+                --data-urlencode "per_page=100" "$api/runs" -o "$dir/$state.json" || return 1
+            done
+            curl -fsSL --get -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              --data-urlencode "branch=main" --data-urlencode "created=>=$since" \
+              --data-urlencode "per_page=100" \
+              "$api/workflows/daily-deploy-snapshot.yml/runs" -o "$dir/daily.json" || return 1
+            node --input-type=module -e '
+              import fs from "node:fs";
+              import {completeInventory,recoveryAdmission} from "./engine-v1/core/publication-recovery-admission.mjs";
+              const [dir,target,start,own]=process.argv.slice(1);
+              const read=name=>completeInventory(JSON.parse(fs.readFileSync(dir+"/"+name+".json","utf8")));
+              const runs=read("daily");
+              // All active non-PR main workflows are treated as potential writers.
+              // Exclude only the current watchdog and other runs of its serialized workflow.
+              const writers=[...new Map(["queued","in_progress","requested","waiting","pending"].flatMap(read)
+                .filter(r=>r.event!=="pull_request" && r.path!==".github/workflows/publication-watchdog.yml" && String(r.id)!==own)
+                .map(r=>[r.id,r])).values()];
+              process.stdout.write(recoveryAdmission({runs,writers,now:Date.now(),dayStart:Number(start)*1000,targetDay:target}));
+            ' "$dir" "$target" "$start_epoch" "$GITHUB_RUN_ID"
+          }
+
+          apply_recovery_decision() {
+            local target="$1" decision
+            if ! decision="$(recovery_decision "$target")"; then decision=invalid_evidence; fi
+            echo "RECOVERY_DECISION=${decision} TARGET_DAY=${target}"
+            case "$decision" in
+              active|cooldown)
+                echo "MODE=wait" >> "$GITHUB_ENV"
+                echo "mode=wait" >> "$GITHUB_OUTPUT"
+                ;;
+              dispatch)
+                echo "MODE=dispatch" >> "$GITHUB_ENV"
+                echo "mode=dispatch" >> "$GITHUB_OUTPUT"
+                echo "dayKey=$target" >> "$GITHUB_OUTPUT"
+                ;;
+              *)
+                echo "MODE=hold" >> "$GITHUB_ENV"
+                echo "mode=hold" >> "$GITHUB_OUTPUT"
+                echo "::error::Publication recovery held: $decision; day=$target; inspect durable stage evidence."
+                return 1
+                ;;
+            esac
+          }
+
           LATEST_DAY="$(
             node -e '
               const fs=require("fs");
@@ -217,93 +279,7 @@ jobs:
                     # deciding to dispatch another run.
                     sleep 45
 
-                    RUNS_FILE="$RUNNER_TEMP/daily-runs-prepublication.json"
-                    API_URL="https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/daily-deploy-snapshot.yml/runs?branch=main&per_page=20"
-
-                    curl -fsSL \
-                      -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-                      -H "Accept: application/vnd.github+json" \
-                      -H "X-GitHub-Api-Version: 2022-11-28" \
-                      -o "${RUNS_FILE}" \
-                      "${API_URL}"
-
-                    PREPUBLISH_DECISION="$(
-                      node -e '
-                        const fs=require("fs");
-                        const payload=JSON.parse(
-                          fs.readFileSync(process.argv[1],"utf8")
-                        );
-
-                        const runs=
-                          Array.isArray(payload?.workflow_runs)
-                            ? payload.workflow_runs
-                            : [];
-
-                        const active=runs.filter(
-                          r =>
-                            String(r?.status || "").toLowerCase()
-                              !== "completed"
-                        );
-
-                        if(active.length){
-                          process.stdout.write("active");
-                          process.exit(0);
-                        }
-
-                        const recentNonFailed=runs.filter(r => {
-                          if(
-                            String(r?.status || "").toLowerCase()
-                              !== "completed"
-                          ){
-                            return false;
-                          }
-
-                          if(
-                            String(r?.conclusion || "").toLowerCase()
-                              === "failure"
-                          ){
-                            return false;
-                          }
-
-                          const t=Date.parse(
-                            String(r?.created_at || "")
-                          );
-
-                          return (
-                            Number.isFinite(t) &&
-                            Date.now()-t < 35*60*1000
-                          );
-                        });
-
-                        if(recentNonFailed.length){
-                          process.stdout.write("cooldown");
-                          process.exit(0);
-                        }
-
-                        process.stdout.write("dispatch");
-                      ' "${RUNS_FILE}"
-                    )"
-
-                    echo "PREPUBLICATION_DECISION=${PREPUBLISH_DECISION}"
-
-                    case "${PREPUBLISH_DECISION}" in
-                      active|cooldown)
-                        echo "MODE=prepublish_wait" >> "$GITHUB_ENV"
-                        echo "mode=prepublish_wait" >> "$GITHUB_OUTPUT"
-                        echo "Daily activity already exists; watchdog will not duplicate it."
-                        ;;
-                      dispatch)
-                        echo "MODE=dispatch" >> "$GITHUB_ENV"
-                        echo "mode=dispatch" >> "$GITHUB_OUTPUT"
-                        echo "dayKey=${NEXT_DAY}" >> "$GITHUB_OUTPUT"
-                        echo "No usable Daily activity detected; controlled TOMORROW dispatch required."
-                        ;;
-                      *)
-                        echo "ERROR: unknown prepublication decision: ${PREPUBLISH_DECISION}" >&2
-                        exit 1
-                        ;;
-                    esac
-
+                    apply_recovery_decision "$NEXT_DAY"
                     exit 0
                   fi
 
@@ -330,64 +306,8 @@ jobs:
             echo "Latest publication pointer is missing or unreadable; full current-day recovery required."
           fi
 
-          # Missing/stale/invalid Git publication must go through the complete
-          # fail-closed Daily gates for TODAY. The watchdog never manufactures
-          # fixtures, Value, manifest, or latest.json itself.
-          RECOVERY_DAY="${CALENDAR_DAY}"
-          echo "Repository publication for ${RECOVERY_DAY} is missing or incomplete."
-
-          RUNS_FILE="$RUNNER_TEMP/daily-runs.json"
-          API_URL="https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/daily-deploy-snapshot.yml/runs?branch=main&per_page=20"
-
-          curl -fsSL \
-            -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-            -H "Accept: application/vnd.github+json" \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
-            -o "${RUNS_FILE}" \
-            "${API_URL}"
-
-          WRITERS_FILE="$RUNNER_TEMP/publication-writers.json"
-          curl -fsSL \
-            -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/runs?branch=main&per_page=100" \
-            -o "${WRITERS_FILE}"
-          DAY_START="$(TZ=Europe/Athens date -d "$RECOVERY_DAY 00:00:00" +%s)"
-          DECISION="$(
-            node --input-type=module -e '
-              import fs from "node:fs";
-              import {recoveryAdmission} from "./engine-v1/core/publication-recovery-admission.mjs";
-              const daily=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));
-              const writers=JSON.parse(fs.readFileSync(process.argv[2],"utf8"));
-              if (!Array.isArray(writers.workflow_runs) || !Array.isArray(daily.workflow_runs)) throw Error("missing run inventory");
-              const activeWriters=writers.workflow_runs.filter(r=>r.status!=="completed" && /daily|intraday|publication|recovery|odds refresh/i.test(r.name||"") && r.name!=="Publication rollover watchdog");
-              process.stdout.write(recoveryAdmission({runs:daily.workflow_runs,writers:activeWriters,now:Date.now(),dayStart:Number(process.argv[3])*1000}));
-            ' "${RUNS_FILE}" "${WRITERS_FILE}" "${DAY_START}"
-          )"
-
-          echo "RECOVERY_DECISION=${DECISION}"
-
-          case "${DECISION}" in
-            active|cooldown)
-              echo "MODE=wait" >> "$GITHUB_ENV"
-              echo "mode=wait" >> "$GITHUB_OUTPUT"
-              ;;
-            retry_budget_exhausted|invalid_evidence)
-              echo "MODE=hold" >> "$GITHUB_ENV"
-              echo "mode=hold" >> "$GITHUB_OUTPUT"
-              echo "::error::Publication recovery held: ${DECISION}; day=${RECOVERY_DAY}; inspect durable stage evidence before another full Daily."
-              exit 1
-              ;;
-            dispatch)
-              echo "MODE=dispatch" >> "$GITHUB_ENV"
-              echo "mode=dispatch" >> "$GITHUB_OUTPUT"
-              echo "dayKey=${RECOVERY_DAY}" >> "$GITHUB_OUTPUT"
-              ;;
-            *)
-              echo "ERROR: unknown recovery decision: ${DECISION}" >&2
-              exit 1
-              ;;
-          esac
+          # Missing or invalid current-day publication: use the same bounded admission.
+          apply_recovery_decision "$CALENDAR_DAY"
 
       - name: Converge public engine to existing immutable Git publication
         if: steps.state.outputs.mode == 'sync'
