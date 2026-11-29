@@ -776,3 +776,18 @@ test("removal evidence recovery selects only unique missing exact published line
  assert.equal(select({publishedFixtures:[{...row,providerIds:{espn:"999"}}]}).size,0);
  assert.equal(select({publishedFixtures:[{...row,dayKey:"2026-11-29"}]}).size,0);
 });
+
+import { selectArchivedWrongDayRemovalRecoveryRows } from "./run-live-status-refresh-day.js";
+test("source-bound archived removal queue permits only a fresh exact-summary recheck of absent lineage",()=>{
+ const row={canonicalId:"removed",matchId:"removed",source:"espn",dayKey:"2026-11-28",leagueSlug:"rsa.1",
+  sourceId:"401902006",sourceMatchId:"401902006",providerIds:{espn:"401902006"}};
+ const queue={schema:"ai-matchlab.wrongday-removal-recovery-queue.v1",dayKey:row.dayKey,records:[{
+  sourceCommit:"a".repeat(40),sourceBlobSha:"b".repeat(40),sourcePath:"data/canonical-fixtures/2026-11-28/rsa.1.json",
+  removalMetadataCommit:"c".repeat(40),removalMetadataBlobSha:"d".repeat(40),row,sourceMeta:markedMixedMeta()}]};
+ const select=overrides=>selectArchivedWrongDayRemovalRecoveryRows({dayKey:row.dayKey,leagueSlug:"rsa.1",
+  currentFixtures:[],queue,...overrides});
+ assert.equal(select({}).size,1);
+ assert.equal(select({currentFixtures:[row]}).size,0);
+ assert.equal(select({dayKey:"2026-11-29"}).size,0);
+ queue.records[0].sourceBlobSha="missing";assert.equal(select({}).size,0);
+});

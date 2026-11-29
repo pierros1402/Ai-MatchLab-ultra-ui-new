@@ -326,6 +326,27 @@ export function selectWrongDayRemovalRecoveryRows({dayKey,leagueSlug,currentFixt
  return out;
 }
 
+function readWrongDayRemovalRecoveryQueue(dayKey) {
+  return readJson(resolveDataPath("identity-decisions", "wrongday-removal-recovery-" + dayKey + ".v1.json"), null);
+}
+export function selectArchivedWrongDayRemovalRecoveryRows({dayKey,leagueSlug,currentFixtures=[],queue}={}) {
+ const out=new Map(),ambiguous=new Set();
+ if(queue?.schema!=="ai-matchlab.wrongday-removal-recovery-queue.v1"||queue.dayKey!==dayKey)return out;
+ for(const record of queue.records||[]){
+  if(!/^[a-f0-9]{40}$/.test(record.sourceCommit||"")||!/^[a-f0-9]{40}$/.test(record.sourceBlobSha||"")||
+   !/^[a-f0-9]{40}$/.test(record.removalMetadataCommit||"")||!/^[a-f0-9]{40}$/.test(record.removalMetadataBlobSha||"")||
+   record.sourcePath!=="data/canonical-fixtures/"+dayKey+"/"+leagueSlug+".json")continue;
+  const rows=selectWrongDayRemovalRecoveryRows({dayKey,leagueSlug,currentFixtures,
+    publishedFixtures:[record.row],sourceMeta:record.sourceMeta});
+  for(const [id,row] of rows){
+   if(out.has(id)&&out.get(id).canonicalId!==row.canonicalId)ambiguous.add(id);
+   else out.set(id,row);
+  }
+ }
+ for(const id of ambiguous)out.delete(id);
+ return out;
+}
+
 function statusBucket(row) {
   return [
     row?.status,
@@ -418,6 +439,10 @@ function collectTargetLeagues(dayKey, options = {}) {
       dayKey, leagueSlug: slug, currentFixtures: fixtures, sourceMeta: payload.sourceMeta,
       publishedFixtures: readJson(resolveDataPath("deploy-snapshots", dayKey, "fixtures.json"), null)?.fixtures || []
     });
+    const archivedRecoveryRows = selectArchivedWrongDayRemovalRecoveryRows({
+      dayKey, leagueSlug: slug, currentFixtures: fixtures, queue: readWrongDayRemovalRecoveryQueue(dayKey)
+    });
+    for (const [id,row] of archivedRecoveryRows) if (!recoveryRows.has(id)) recoveryRows.set(id,row);
     if (candidates.length > 0 || recoveryRows.size > 0) {
       out.set(slug, {
         slug,
@@ -1914,6 +1939,11 @@ export async function runLiveStatusRefreshDay(dayKey, options = {}) {
         publishedFixtures: readJson(resolveDataPath("deploy-snapshots", safeDayKey, "fixtures.json"), null)?.fixtures || [],
         sourceMeta: current.sourceMeta
       });
+      const archivedRemovalRecoveryRows = selectArchivedWrongDayRemovalRecoveryRows({
+        dayKey: safeDayKey, leagueSlug: slug, currentFixtures: current.fixtures || [],
+        queue: readWrongDayRemovalRecoveryQueue(safeDayKey)
+      });
+      for (const [id,row] of archivedRemovalRecoveryRows) if (!removalRecoveryRows.has(id)) removalRecoveryRows.set(id,row);
       for (const id of removalRecoveryRows.keys()) if (sourceById.has(id)) removalRecoveryRows.delete(id);
       const summaryIds = new Set([...missingExactIds, ...delayedRows.keys(), ...removalRecoveryRows.keys()]);
       leagueStats.exactSummaryCandidates = summaryIds.size;
