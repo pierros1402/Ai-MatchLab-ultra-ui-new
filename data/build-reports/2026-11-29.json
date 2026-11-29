@@ -2,7 +2,7 @@
   "ok": false,
   "schema": "ai-matchlab.day-build-report.v1",
   "dayKey": "2026-11-29",
-  "generatedAt": "2026-11-29T19:03:11.090Z",
+  "generatedAt": "2026-11-29T19:36:57.962Z",
   "universe": {
     "expected": null,
     "canonical": 320,
@@ -763,7 +763,7 @@
   "settlement": null,
   "foundationIntegrity": {
     "schema": "ai-matchlab.foundation-integrity.v1",
-    "generatedAt": "2026-11-29T19:03:10.839Z",
+    "generatedAt": "2026-11-29T19:36:57.719Z",
     "season": "2026-2027",
     "modelReady": true,
     "publicationReady": false,
@@ -777,7 +777,7 @@
       {
         "component": "historySemantic",
         "reason": "age_expired_results_rows_present",
-        "count": 26044,
+        "count": 26048,
         "informational": true
       },
       {
@@ -796,16 +796,63 @@
   },
   "liveStatusCompleteness": {
     "schema": "ai-matchlab.live-status-completeness.v1",
-    "ok": true,
+    "ok": false,
     "policy": {
       "staleAfterHours": 4,
       "exactProviderIdOnly": true,
       "exactProviderLineageSupersession": true,
       "heuristicFinalPromotion": false
     },
-    "staleOpenCount": 0,
-    "staleOpenCanonicalIds": [],
-    "staleOpenFixtures": [],
+    "staleOpenCount": 3,
+    "staleOpenCanonicalIds": [
+      "cid_esp1_deportivo_barcelona_20261129",
+      "cid_esp2_mallorca_castellon_20261129",
+      "cid_gre1_oficrete_levadiakos_20261129"
+    ],
+    "staleOpenFixtures": [
+      {
+        "canonicalId": "cid_esp1_deportivo_barcelona_20261129",
+        "providerId": "401882794",
+        "source": "espn",
+        "leagueSlug": "esp.1",
+        "providerLeagueSlug": "esp.1",
+        "kickoffUtc": "2026-11-29T15:15Z",
+        "ageHours": 4.366,
+        "status": "SECOND_HALF",
+        "rawStatus": "STATUS_SECOND_HALF",
+        "statusType": null,
+        "operationalState": null,
+        "classification": "stale_open_exact_provider_id"
+      },
+      {
+        "canonicalId": "cid_esp2_mallorca_castellon_20261129",
+        "providerId": "401882295",
+        "source": "espn",
+        "leagueSlug": "esp.2",
+        "providerLeagueSlug": "esp.2",
+        "kickoffUtc": "2026-11-29T15:15Z",
+        "ageHours": 4.366,
+        "status": "SECOND_HALF",
+        "rawStatus": "STATUS_SECOND_HALF",
+        "statusType": null,
+        "operationalState": null,
+        "classification": "stale_open_exact_provider_id"
+      },
+      {
+        "canonicalId": "cid_gre1_oficrete_levadiakos_20261129",
+        "providerId": "401896722",
+        "source": "espn",
+        "leagueSlug": "gre.1",
+        "providerLeagueSlug": "gre.1",
+        "kickoffUtc": "2026-11-29T15:30Z",
+        "ageHours": 4.116,
+        "status": "SECOND_HALF",
+        "rawStatus": "STATUS_SECOND_HALF",
+        "statusType": null,
+        "operationalState": null,
+        "classification": "stale_open_exact_provider_id"
+      }
+    ],
     "supersededOpenCount": 0,
     "supersededOpenCanonicalIds": [],
     "supersededOpenFixtures": []
@@ -814,7 +861,8 @@
     "foundation_publication_not_ready",
     "snapshot_stale",
     "value_plan_comparison_missing",
-    "value_artifact_missing"
+    "value_artifact_missing",
+    "live_status_stale_open_exact_provider_ids:cid_esp1_deportivo_barcelona_20261129,cid_esp2_mallorca_castellon_20261129,cid_gre1_oficrete_levadiakos_20261129"
   ],
   "warnings": [
     "canonical_leagues_missing_from_published:crc.1,hon.1,ind.1,ind.2,par.1,slv.1",
