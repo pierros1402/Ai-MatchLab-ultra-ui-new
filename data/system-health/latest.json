@@ -1,57 +1,26 @@
 {
   "schema": "ai-matchlab.system-health-alerts.v1",
   "dayKey": "2026-11-29",
-  "generatedAt": "2026-11-29T20:56:32.313Z",
+  "generatedAt": "2026-11-29T21:55:48.452Z",
   "severity": "error",
   "issueCounts": {
-    "error": 8,
-    "warning": 10,
-    "info": 17
+    "error": 2,
+    "warning": 13,
+    "info": 13
   },
   "alert": true,
   "alertCounts": {
-    "error": 1,
-    "warning": 0,
+    "error": 0,
+    "warning": 4,
     "info": 0
   },
-  "activeIssueCount": 35,
-  "actionableIssueCount": 18,
-  "newIssueCount": 1,
-  "newActionableIssueCount": 1,
-  "resolvedIssueCount": 1,
-  "persistentIssueCount": 34,
+  "activeIssueCount": 28,
+  "actionableIssueCount": 15,
+  "newIssueCount": 9,
+  "newActionableIssueCount": 4,
+  "resolvedIssueCount": 13,
+  "persistentIssueCount": 19,
   "activeIssues": [
-    {
-      "severity": "error",
-      "source": "manifest",
-      "type": "value_gate_failed",
-      "message": "Manifest Value gate failed.",
-      "details": {
-        "fixtures": 302,
-        "valuePicks": 0,
-        "valueSource": "missing_local_value_file",
-        "latestCanonicalUpdatedAt": "2026-11-28T23:48:15.235Z",
-        "valueArtifactAt": null,
-        "valueFreshAgainstCanonical": null,
-        "mode": "current_value",
-        "frozenIdentityBound": false,
-        "frozenReleaseSafe": false,
-        "frozenPickCount": 0,
-        "orphanPickCount": 0,
-        "orphanPickIds": [],
-        "missingMatchIdPickCount": 0,
-        "missingMatchIdPickIndexes": [],
-        "dayBound": false,
-        "canonicalSourceBound": false,
-        "recoveryContractBound": false,
-        "recoveryPublishedUniverseBound": false,
-        "recoveryUniverseEvidenceSource": null,
-        "recoveryUniverseEvidenceCount": null,
-        "recoveryUniverseEvidenceHash": null,
-        "recoveryUniverseEvidencePlans": [],
-        "ok": false
-      }
-    },
     {
       "severity": "warning",
       "source": "freshness-report",
@@ -59,8 +28,67 @@
       "message": "Freshness report is not OK.",
       "details": {
         "reasons": [
-          "four_plan_artifacts_missing_or_invalid"
+          "plan_a2_stale_against_canonical",
+          "plan_a2_audit_stale_against_canonical",
+          "plan_b_audit_stale_against_canonical",
+          "plan_b2_audit_stale_against_canonical"
         ]
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "stale_derived_artifact",
+      "message": "Freshness report found stale derived artifact.",
+      "details": {
+        "kind": "plan_a2",
+        "artifact": "value-plans/2026-11-29/plan-a2.json",
+        "at": 1795951831973,
+        "staleReason": "plan_a2_stale_against_canonical",
+        "preservation": null,
+        "olderThanLatestCanonicalMs": -35695983
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "stale_derived_artifact",
+      "message": "Freshness report found stale derived artifact.",
+      "details": {
+        "kind": "plan_a2_audit",
+        "artifact": "value-plans/2026-11-29/plan-a2-audit.json",
+        "at": "2026-11-29T11:30:31.976Z",
+        "staleReason": "plan_a2_audit_stale_against_canonical",
+        "preservation": null,
+        "olderThanLatestCanonicalMs": -35695980
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "stale_derived_artifact",
+      "message": "Freshness report found stale derived artifact.",
+      "details": {
+        "kind": "plan_b_audit",
+        "artifact": "value-plans/2026-11-29/plan-b-audit.json",
+        "at": "2026-11-29T11:19:48.735Z",
+        "staleReason": "plan_b_audit_stale_against_canonical",
+        "preservation": null,
+        "olderThanLatestCanonicalMs": -36339221
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "stale_derived_artifact",
+      "message": "Freshness report found stale derived artifact.",
+      "details": {
+        "kind": "plan_b2_audit",
+        "artifact": "value-plans/2026-11-29/plan-b2-audit.json",
+        "at": "2026-11-29T11:34:59.112Z",
+        "staleReason": "plan_b2_audit_stale_against_canonical",
+        "preservation": null,
+        "olderThanLatestCanonicalMs": -35428844
       }
     },
     {
@@ -73,74 +101,6 @@
         "artifact": "expected-matches/2026-11-29.json",
         "at": null,
         "staleReason": "snapshot_stale_against_expected_matches",
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "coverage_report",
-        "artifact": "coverage-reports/2026-11-29.json",
-        "at": null,
-        "staleReason": "snapshot_stale_against_coverage_report",
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "snapshot_value",
-        "artifact": "deploy-snapshots/2026-11-29/value.json",
-        "at": null,
-        "staleReason": "snapshot_value_stale_against_canonical",
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "snapshot_value_audit",
-        "artifact": "deploy-snapshots/2026-11-29/value-audit.json",
-        "at": null,
-        "staleReason": "snapshot_value_audit_stale_against_canonical",
-        "preservation": null,
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "plan_a2",
-        "artifact": "value-plans/2026-11-29/plan-a2.json",
-        "at": null,
-        "staleReason": "plan_a2_stale_against_canonical",
-        "preservation": null,
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "plan_a2_audit",
-        "artifact": "value-plans/2026-11-29/plan-a2-audit.json",
-        "at": null,
-        "staleReason": "plan_a2_audit_stale_against_canonical",
-        "preservation": null,
         "skipped": "artifact_missing_or_no_timestamp"
       }
     },
@@ -164,52 +124,11 @@
       "type": "skipped_freshness_input",
       "message": "Freshness report skipped an optional/missing input.",
       "details": {
-        "kind": "plan_b_audit",
-        "artifact": "value-plans/2026-11-29/plan-b-audit.json",
-        "at": null,
-        "staleReason": "plan_b_audit_stale_against_canonical",
-        "preservation": null,
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
         "kind": "plan_b2",
         "artifact": "value-plans/2026-11-29/plan-b2.json",
         "at": null,
         "staleReason": "plan_b2_stale_against_canonical",
         "preservation": null,
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "plan_b2_audit",
-        "artifact": "value-plans/2026-11-29/plan-b2-audit.json",
-        "at": null,
-        "staleReason": "plan_b2_audit_stale_against_canonical",
-        "preservation": null,
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "value_plan_comparison",
-        "artifact": "value-comparison/2026-11-29.json",
-        "at": null,
-        "staleReason": "value_plan_comparison_stale_against_canonical",
         "skipped": "artifact_missing_or_no_timestamp"
       }
     },
@@ -341,20 +260,6 @@
       }
     },
     {
-      "severity": "error",
-      "source": "foundation-integrity",
-      "type": "foundation_publication_not_ready",
-      "message": "Publication foundation is not ready.",
-      "details": {
-        "blocked": [
-          {
-            "component": "details",
-            "reason": "details_foundation_not_ready"
-          }
-        ]
-      }
-    },
-    {
       "severity": "info",
       "source": "foundation-integrity",
       "type": "age_expired_results_rows_present",
@@ -362,7 +267,7 @@
       "details": {
         "component": "historySemantic",
         "reason": "age_expired_results_rows_present",
-        "count": 26064,
+        "count": 26066,
         "informational": true
       }
     },
@@ -394,338 +299,9 @@
       "severity": "error",
       "source": "build-report",
       "type": "build_hard_failure",
-      "message": "foundation_publication_not_ready",
-      "details": {
-        "failure": "foundation_publication_not_ready"
-      }
-    },
-    {
-      "severity": "error",
-      "source": "build-report",
-      "type": "build_hard_failure",
       "message": "snapshot_stale",
       "details": {
         "failure": "snapshot_stale"
-      }
-    },
-    {
-      "severity": "error",
-      "source": "build-report",
-      "type": "build_hard_failure",
-      "message": "value_plan_comparison_missing",
-      "details": {
-        "failure": "value_plan_comparison_missing"
-      }
-    },
-    {
-      "severity": "error",
-      "source": "build-report",
-      "type": "build_hard_failure",
-      "message": "value_artifact_missing",
-      "details": {
-        "failure": "value_artifact_missing"
-      }
-    },
-    {
-      "severity": "error",
-      "source": "live-status-completeness",
-      "type": "stale_open_exact_provider_ids",
-      "message": "Exact-provider fixtures remain non-terminal beyond the conservative completeness window.",
-      "details": {
-        "raw": "live_status_stale_open_exact_provider_ids:cid_aut1_rbsalzburg_lasklinz_20261129,cid_cafchampions_petroluanda_nouadhibou_20261129,cid_cafconfed_alahly_primeiroagosto_20261129,cid_cafconfed_sportifsfaxien_associacaoblackbulls_20261129,cid_eng1_arsenal_manchestercity_20261129,cid_esp1_deportivo_barcelona_20261129,cid_esp2_mallorca_castellon_20261129,cid_fra1_toulouse_staderennais_20261129,cid_ger1_tsghoffenheim_augsburg_20261129,cid_gre1_oficrete_levadiakos_20261129,cid_ita2_sampdoria_cremonese_20261129,cid_ned1_peczwolle_azalkmaar_20261129,cid_ned2_rodajckerkrade_graafschap_20261129,cid_nor1_ikstart_sarpsborg_20261129,cid_nor1_sandefjord_tromso_20261129,cid_nor1_skbrann_kristiansund_20261129,cid_rsa1_sekhukhuneunited_siwelele_20261129,cid_rus1_lokomotivmoscow_dynamomakhachkala_20261129,cid_tur1_fenerbahce_erzurumbb_20261129",
-        "canonicalIds": [
-          "cid_aut1_rbsalzburg_lasklinz_20261129",
-          "cid_cafchampions_petroluanda_nouadhibou_20261129",
-          "cid_cafconfed_alahly_primeiroagosto_20261129",
-          "cid_cafconfed_sportifsfaxien_associacaoblackbulls_20261129",
-          "cid_eng1_arsenal_manchestercity_20261129",
-          "cid_esp1_deportivo_barcelona_20261129",
-          "cid_esp2_mallorca_castellon_20261129",
-          "cid_fra1_toulouse_staderennais_20261129",
-          "cid_ger1_tsghoffenheim_augsburg_20261129",
-          "cid_gre1_oficrete_levadiakos_20261129",
-          "cid_ita2_sampdoria_cremonese_20261129",
-          "cid_ned1_peczwolle_azalkmaar_20261129",
-          "cid_ned2_rodajckerkrade_graafschap_20261129",
-          "cid_nor1_ikstart_sarpsborg_20261129",
-          "cid_nor1_sandefjord_tromso_20261129",
-          "cid_nor1_skbrann_kristiansund_20261129",
-          "cid_rsa1_sekhukhuneunited_siwelele_20261129",
-          "cid_rus1_lokomotivmoscow_dynamomakhachkala_20261129",
-          "cid_tur1_fenerbahce_erzurumbb_20261129"
-        ],
-        "count": 19,
-        "staleAfterHours": 4,
-        "exactProviderIdOnly": true,
-        "heuristicFinalPromotion": false,
-        "fixtures": [
-          {
-            "canonicalId": "cid_aut1_rbsalzburg_lasklinz_20261129",
-            "providerId": "401881742",
-            "source": "espn",
-            "leagueSlug": "aut.1",
-            "providerLeagueSlug": "aut.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_cafchampions_petroluanda_nouadhibou_20261129",
-            "providerId": "401932183",
-            "source": "espn",
-            "leagueSlug": "caf.champions",
-            "providerLeagueSlug": "caf.champions",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_cafconfed_alahly_primeiroagosto_20261129",
-            "providerId": "401932110",
-            "source": "espn",
-            "leagueSlug": "caf.confed",
-            "providerLeagueSlug": "caf.confed",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_cafconfed_sportifsfaxien_associacaoblackbulls_20261129",
-            "providerId": "401932106",
-            "source": "espn",
-            "leagueSlug": "caf.confed",
-            "providerLeagueSlug": "caf.confed",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_eng1_arsenal_manchestercity_20261129",
-            "providerId": "401878753",
-            "source": "espn",
-            "leagueSlug": "eng.1",
-            "providerLeagueSlug": "eng.1",
-            "kickoffUtc": "2026-11-29T16:30Z",
-            "ageHours": 4.442,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_esp1_deportivo_barcelona_20261129",
-            "providerId": "401882794",
-            "source": "espn",
-            "leagueSlug": "esp.1",
-            "providerLeagueSlug": "esp.1",
-            "kickoffUtc": "2026-11-29T15:15Z",
-            "ageHours": 5.692,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_esp2_mallorca_castellon_20261129",
-            "providerId": "401882295",
-            "source": "espn",
-            "leagueSlug": "esp.2",
-            "providerLeagueSlug": "esp.2",
-            "kickoffUtc": "2026-11-29T15:15Z",
-            "ageHours": 5.692,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_fra1_toulouse_staderennais_20261129",
-            "providerId": "401876386",
-            "source": "espn",
-            "leagueSlug": "fra.1",
-            "providerLeagueSlug": "fra.1",
-            "kickoffUtc": "2026-11-29T16:15Z",
-            "ageHours": 4.692,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_ger1_tsghoffenheim_augsburg_20261129",
-            "providerId": "401884725",
-            "source": "espn",
-            "leagueSlug": "ger.1",
-            "providerLeagueSlug": "ger.1",
-            "kickoffUtc": "2026-11-29T16:30Z",
-            "ageHours": 4.442,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_gre1_oficrete_levadiakos_20261129",
-            "providerId": "401896722",
-            "source": "espn",
-            "leagueSlug": "gre.1",
-            "providerLeagueSlug": "gre.1",
-            "kickoffUtc": "2026-11-29T15:30Z",
-            "ageHours": 5.442,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_ita2_sampdoria_cremonese_20261129",
-            "providerId": "401899521",
-            "source": "espn",
-            "leagueSlug": "ita.2",
-            "providerLeagueSlug": "ita.2",
-            "kickoffUtc": "2026-11-29T16:15Z",
-            "ageHours": 4.692,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_ned1_peczwolle_azalkmaar_20261129",
-            "providerId": "401875532",
-            "source": "espn",
-            "leagueSlug": "ned.1",
-            "providerLeagueSlug": "ned.1",
-            "kickoffUtc": "2026-11-29T15:45Z",
-            "ageHours": 5.192,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_ned2_rodajckerkrade_graafschap_20261129",
-            "providerId": "401876063",
-            "source": "espn",
-            "leagueSlug": "ned.2",
-            "providerLeagueSlug": "ned.2",
-            "kickoffUtc": "2026-11-29T15:45Z",
-            "ageHours": 5.192,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_nor1_ikstart_sarpsborg_20261129",
-            "providerId": "401843491",
-            "source": "espn",
-            "leagueSlug": "nor.1",
-            "providerLeagueSlug": "nor.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_nor1_sandefjord_tromso_20261129",
-            "providerId": "401843498",
-            "source": "espn",
-            "leagueSlug": "nor.1",
-            "providerLeagueSlug": "nor.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_nor1_skbrann_kristiansund_20261129",
-            "providerId": "401843494",
-            "source": "espn",
-            "leagueSlug": "nor.1",
-            "providerLeagueSlug": "nor.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_rsa1_sekhukhuneunited_siwelele_20261129",
-            "providerId": "401902001",
-            "source": "espn",
-            "leagueSlug": "rsa.1",
-            "providerLeagueSlug": "rsa.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_rus1_lokomotivmoscow_dynamomakhachkala_20261129",
-            "providerId": "401879795",
-            "source": "espn",
-            "leagueSlug": "rus.1",
-            "providerLeagueSlug": "rus.1",
-            "kickoffUtc": "2026-11-29T16:45Z",
-            "ageHours": 4.192,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_tur1_fenerbahce_erzurumbb_20261129",
-            "providerId": "401888238",
-            "source": "espn",
-            "leagueSlug": "tur.1",
-            "providerLeagueSlug": "tur.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          }
-        ]
       }
     },
     {
@@ -820,6 +396,70 @@
       }
     },
     {
+      "severity": "info",
+      "source": "value-comparison",
+      "type": "plan_a_unresolved_settlement",
+      "message": "Plan A picks are still unresolved.",
+      "details": {
+        "dayKey": "2026-11-29",
+        "todayDayKey": "2026-11-29",
+        "ageDays": 0,
+        "overdue": false,
+        "settlementSource": "value-comparison",
+        "picks": 2,
+        "settled": 0,
+        "unresolved": 2
+      }
+    },
+    {
+      "severity": "info",
+      "source": "value-comparison",
+      "type": "plan_a2_unresolved_settlement",
+      "message": "Plan A2 picks are still unresolved.",
+      "details": {
+        "dayKey": "2026-11-29",
+        "todayDayKey": "2026-11-29",
+        "ageDays": 0,
+        "overdue": false,
+        "settlementSource": "value-comparison",
+        "picks": 2,
+        "settled": 0,
+        "unresolved": 2
+      }
+    },
+    {
+      "severity": "info",
+      "source": "value-comparison",
+      "type": "plan_b_unresolved_settlement",
+      "message": "Plan B picks are still unresolved.",
+      "details": {
+        "dayKey": "2026-11-29",
+        "todayDayKey": "2026-11-29",
+        "ageDays": 0,
+        "overdue": false,
+        "settlementSource": "value-comparison",
+        "picks": 5,
+        "settled": 1,
+        "unresolved": 2
+      }
+    },
+    {
+      "severity": "info",
+      "source": "value-comparison",
+      "type": "plan_b2_unresolved_settlement",
+      "message": "Plan B2 picks are still unresolved.",
+      "details": {
+        "dayKey": "2026-11-29",
+        "todayDayKey": "2026-11-29",
+        "ageDays": 0,
+        "overdue": false,
+        "settlementSource": "value-comparison",
+        "picks": 5,
+        "settled": 1,
+        "unresolved": 2
+      }
+    },
+    {
       "severity": "warning",
       "source": "active-competition-completeness",
       "type": "active_competition_scope_unresolved",
@@ -1482,62 +1122,109 @@
       }
     },
     {
-      "severity": "warning",
-      "source": "value-audit",
-      "type": "artifact_missing",
-      "message": "Production value audit artifact is missing.",
-      "details": {
-        "artifact": "data/deploy-snapshots/2026-11-29/value-audit.json"
-      }
-    },
-    {
       "severity": "info",
       "source": "value-comparison",
-      "type": "artifact_missing",
-      "message": "Four-plan Value comparison artifact is missing.",
+      "type": "value_plan_comparison_summary",
+      "message": "Four-plan Value comparison artifact is available.",
       "details": {
-        "artifact": "data/value-comparison/2026-11-29.json",
+        "complete": true,
         "requiredPlans": [
           "A",
           "A2",
           "B",
           "B2"
-        ]
+        ],
+        "presentPlans": [
+          "A",
+          "A2",
+          "B",
+          "B2"
+        ],
+        "missingPlans": [],
+        "planA": {
+          "count": 2,
+          "summary": {
+            "picks": 2,
+            "uniqueMatches": 1,
+            "settled": 0,
+            "wins": 0,
+            "losses": 0,
+            "voids": 0,
+            "unresolved": 2,
+            "unsupported": 0,
+            "hitRate": null,
+            "oddsAvailable": 0,
+            "averageOdds": null,
+            "totalStake": null,
+            "totalReturn": null,
+            "profit": null,
+            "roi": null
+          }
+        },
+        "planA2": {
+          "count": 2,
+          "summary": {
+            "picks": 2,
+            "uniqueMatches": 1,
+            "settled": 0,
+            "wins": 0,
+            "losses": 0,
+            "voids": 0,
+            "unresolved": 2,
+            "unsupported": 0,
+            "hitRate": null,
+            "oddsAvailable": 0,
+            "averageOdds": null,
+            "totalStake": null,
+            "totalReturn": null,
+            "profit": null,
+            "roi": null
+          }
+        },
+        "planB": {
+          "count": 5,
+          "summary": {
+            "picks": 5,
+            "uniqueMatches": 3,
+            "settled": 1,
+            "wins": 0,
+            "losses": 1,
+            "voids": 2,
+            "unresolved": 2,
+            "unsupported": 0,
+            "hitRate": 0,
+            "oddsAvailable": 0,
+            "averageOdds": null,
+            "totalStake": null,
+            "totalReturn": null,
+            "profit": null,
+            "roi": null
+          }
+        },
+        "planB2": {
+          "count": 5,
+          "summary": {
+            "picks": 5,
+            "uniqueMatches": 3,
+            "settled": 1,
+            "wins": 0,
+            "losses": 1,
+            "voids": 2,
+            "unresolved": 2,
+            "unsupported": 0,
+            "hitRate": 0,
+            "oddsAvailable": 0,
+            "averageOdds": null,
+            "totalStake": null,
+            "totalReturn": null,
+            "profit": null,
+            "roi": null
+          }
+        }
       }
     }
   ],
   "actionableIssues": [
-    {
-      "severity": "error",
-      "source": "manifest",
-      "type": "value_gate_failed",
-      "message": "Manifest Value gate failed.",
-      "details": {
-        "fixtures": 302,
-        "valuePicks": 0,
-        "valueSource": "missing_local_value_file",
-        "latestCanonicalUpdatedAt": "2026-11-28T23:48:15.235Z",
-        "valueArtifactAt": null,
-        "valueFreshAgainstCanonical": null,
-        "mode": "current_value",
-        "frozenIdentityBound": false,
-        "frozenReleaseSafe": false,
-        "frozenPickCount": 0,
-        "orphanPickCount": 0,
-        "orphanPickIds": [],
-        "missingMatchIdPickCount": 0,
-        "missingMatchIdPickIndexes": [],
-        "dayBound": false,
-        "canonicalSourceBound": false,
-        "recoveryContractBound": false,
-        "recoveryPublishedUniverseBound": false,
-        "recoveryUniverseEvidenceSource": null,
-        "recoveryUniverseEvidenceCount": null,
-        "recoveryUniverseEvidenceHash": null,
-        "recoveryUniverseEvidencePlans": [],
-        "ok": false
-      }
-    },
     {
       "severity": "warning",
       "source": "freshness-report",
@@ -1545,8 +1232,67 @@
       "message": "Freshness report is not OK.",
       "details": {
         "reasons": [
-          "four_plan_artifacts_missing_or_invalid"
+          "plan_a2_stale_against_canonical",
+          "plan_a2_audit_stale_against_canonical",
+          "plan_b_audit_stale_against_canonical",
+          "plan_b2_audit_stale_against_canonical"
         ]
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "stale_derived_artifact",
+      "message": "Freshness report found stale derived artifact.",
+      "details": {
+        "kind": "plan_a2",
+        "artifact": "value-plans/2026-11-29/plan-a2.json",
+        "at": 1795951831973,
+        "staleReason": "plan_a2_stale_against_canonical",
+        "preservation": null,
+        "olderThanLatestCanonicalMs": -35695983
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "stale_derived_artifact",
+      "message": "Freshness report found stale derived artifact.",
+      "details": {
+        "kind": "plan_a2_audit",
+        "artifact": "value-plans/2026-11-29/plan-a2-audit.json",
+        "at": "2026-11-29T11:30:31.976Z",
+        "staleReason": "plan_a2_audit_stale_against_canonical",
+        "preservation": null,
+        "olderThanLatestCanonicalMs": -35695980
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "stale_derived_artifact",
+      "message": "Freshness report found stale derived artifact.",
+      "details": {
+        "kind": "plan_b_audit",
+        "artifact": "value-plans/2026-11-29/plan-b-audit.json",
+        "at": "2026-11-29T11:19:48.735Z",
+        "staleReason": "plan_b_audit_stale_against_canonical",
+        "preservation": null,
+        "olderThanLatestCanonicalMs": -36339221
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "stale_derived_artifact",
+      "message": "Freshness report found stale derived artifact.",
+      "details": {
+        "kind": "plan_b2_audit",
+        "artifact": "value-plans/2026-11-29/plan-b2-audit.json",
+        "at": "2026-11-29T11:34:59.112Z",
+        "staleReason": "plan_b2_audit_stale_against_canonical",
+        "preservation": null,
+        "olderThanLatestCanonicalMs": -35428844
       }
     },
     {
@@ -1678,354 +1424,11 @@
     },
     {
       "severity": "error",
-      "source": "foundation-integrity",
-      "type": "foundation_publication_not_ready",
-      "message": "Publication foundation is not ready.",
-      "details": {
-        "blocked": [
-          {
-            "component": "details",
-            "reason": "details_foundation_not_ready"
-          }
-        ]
-      }
-    },
-    {
-      "severity": "error",
-      "source": "build-report",
-      "type": "build_hard_failure",
-      "message": "foundation_publication_not_ready",
-      "details": {
-        "failure": "foundation_publication_not_ready"
-      }
-    },
-    {
-      "severity": "error",
       "source": "build-report",
       "type": "build_hard_failure",
       "message": "snapshot_stale",
       "details": {
         "failure": "snapshot_stale"
-      }
-    },
-    {
-      "severity": "error",
-      "source": "build-report",
-      "type": "build_hard_failure",
-      "message": "value_plan_comparison_missing",
-      "details": {
-        "failure": "value_plan_comparison_missing"
-      }
-    },
-    {
-      "severity": "error",
-      "source": "build-report",
-      "type": "build_hard_failure",
-      "message": "value_artifact_missing",
-      "details": {
-        "failure": "value_artifact_missing"
-      }
-    },
-    {
-      "severity": "error",
-      "source": "live-status-completeness",
-      "type": "stale_open_exact_provider_ids",
-      "message": "Exact-provider fixtures remain non-terminal beyond the conservative completeness window.",
-      "details": {
-        "raw": "live_status_stale_open_exact_provider_ids:cid_aut1_rbsalzburg_lasklinz_20261129,cid_cafchampions_petroluanda_nouadhibou_20261129,cid_cafconfed_alahly_primeiroagosto_20261129,cid_cafconfed_sportifsfaxien_associacaoblackbulls_20261129,cid_eng1_arsenal_manchestercity_20261129,cid_esp1_deportivo_barcelona_20261129,cid_esp2_mallorca_castellon_20261129,cid_fra1_toulouse_staderennais_20261129,cid_ger1_tsghoffenheim_augsburg_20261129,cid_gre1_oficrete_levadiakos_20261129,cid_ita2_sampdoria_cremonese_20261129,cid_ned1_peczwolle_azalkmaar_20261129,cid_ned2_rodajckerkrade_graafschap_20261129,cid_nor1_ikstart_sarpsborg_20261129,cid_nor1_sandefjord_tromso_20261129,cid_nor1_skbrann_kristiansund_20261129,cid_rsa1_sekhukhuneunited_siwelele_20261129,cid_rus1_lokomotivmoscow_dynamomakhachkala_20261129,cid_tur1_fenerbahce_erzurumbb_20261129",
-        "canonicalIds": [
-          "cid_aut1_rbsalzburg_lasklinz_20261129",
-          "cid_cafchampions_petroluanda_nouadhibou_20261129",
-          "cid_cafconfed_alahly_primeiroagosto_20261129",
-          "cid_cafconfed_sportifsfaxien_associacaoblackbulls_20261129",
-          "cid_eng1_arsenal_manchestercity_20261129",
-          "cid_esp1_deportivo_barcelona_20261129",
-          "cid_esp2_mallorca_castellon_20261129",
-          "cid_fra1_toulouse_staderennais_20261129",
-          "cid_ger1_tsghoffenheim_augsburg_20261129",
-          "cid_gre1_oficrete_levadiakos_20261129",
-          "cid_ita2_sampdoria_cremonese_20261129",
-          "cid_ned1_peczwolle_azalkmaar_20261129",
-          "cid_ned2_rodajckerkrade_graafschap_20261129",
-          "cid_nor1_ikstart_sarpsborg_20261129",
-          "cid_nor1_sandefjord_tromso_20261129",
-          "cid_nor1_skbrann_kristiansund_20261129",
-          "cid_rsa1_sekhukhuneunited_siwelele_20261129",
-          "cid_rus1_lokomotivmoscow_dynamomakhachkala_20261129",
-          "cid_tur1_fenerbahce_erzurumbb_20261129"
-        ],
-        "count": 19,
-        "staleAfterHours": 4,
-        "exactProviderIdOnly": true,
-        "heuristicFinalPromotion": false,
-        "fixtures": [
-          {
-            "canonicalId": "cid_aut1_rbsalzburg_lasklinz_20261129",
-            "providerId": "401881742",
-            "source": "espn",
-            "leagueSlug": "aut.1",
-            "providerLeagueSlug": "aut.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_cafchampions_petroluanda_nouadhibou_20261129",
-            "providerId": "401932183",
-            "source": "espn",
-            "leagueSlug": "caf.champions",
-            "providerLeagueSlug": "caf.champions",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_cafconfed_alahly_primeiroagosto_20261129",
-            "providerId": "401932110",
-            "source": "espn",
-            "leagueSlug": "caf.confed",
-            "providerLeagueSlug": "caf.confed",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_cafconfed_sportifsfaxien_associacaoblackbulls_20261129",
-            "providerId": "401932106",
-            "source": "espn",
-            "leagueSlug": "caf.confed",
-            "providerLeagueSlug": "caf.confed",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_eng1_arsenal_manchestercity_20261129",
-            "providerId": "401878753",
-            "source": "espn",
-            "leagueSlug": "eng.1",
-            "providerLeagueSlug": "eng.1",
-            "kickoffUtc": "2026-11-29T16:30Z",
-            "ageHours": 4.442,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_esp1_deportivo_barcelona_20261129",
-            "providerId": "401882794",
-            "source": "espn",
-            "leagueSlug": "esp.1",
-            "providerLeagueSlug": "esp.1",
-            "kickoffUtc": "2026-11-29T15:15Z",
-            "ageHours": 5.692,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_esp2_mallorca_castellon_20261129",
-            "providerId": "401882295",
-            "source": "espn",
-            "leagueSlug": "esp.2",
-            "providerLeagueSlug": "esp.2",
-            "kickoffUtc": "2026-11-29T15:15Z",
-            "ageHours": 5.692,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_fra1_toulouse_staderennais_20261129",
-            "providerId": "401876386",
-            "source": "espn",
-            "leagueSlug": "fra.1",
-            "providerLeagueSlug": "fra.1",
-            "kickoffUtc": "2026-11-29T16:15Z",
-            "ageHours": 4.692,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_ger1_tsghoffenheim_augsburg_20261129",
-            "providerId": "401884725",
-            "source": "espn",
-            "leagueSlug": "ger.1",
-            "providerLeagueSlug": "ger.1",
-            "kickoffUtc": "2026-11-29T16:30Z",
-            "ageHours": 4.442,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_gre1_oficrete_levadiakos_20261129",
-            "providerId": "401896722",
-            "source": "espn",
-            "leagueSlug": "gre.1",
-            "providerLeagueSlug": "gre.1",
-            "kickoffUtc": "2026-11-29T15:30Z",
-            "ageHours": 5.442,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_ita2_sampdoria_cremonese_20261129",
-            "providerId": "401899521",
-            "source": "espn",
-            "leagueSlug": "ita.2",
-            "providerLeagueSlug": "ita.2",
-            "kickoffUtc": "2026-11-29T16:15Z",
-            "ageHours": 4.692,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_ned1_peczwolle_azalkmaar_20261129",
-            "providerId": "401875532",
-            "source": "espn",
-            "leagueSlug": "ned.1",
-            "providerLeagueSlug": "ned.1",
-            "kickoffUtc": "2026-11-29T15:45Z",
-            "ageHours": 5.192,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_ned2_rodajckerkrade_graafschap_20261129",
-            "providerId": "401876063",
-            "source": "espn",
-            "leagueSlug": "ned.2",
-            "providerLeagueSlug": "ned.2",
-            "kickoffUtc": "2026-11-29T15:45Z",
-            "ageHours": 5.192,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_nor1_ikstart_sarpsborg_20261129",
-            "providerId": "401843491",
-            "source": "espn",
-            "leagueSlug": "nor.1",
-            "providerLeagueSlug": "nor.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_nor1_sandefjord_tromso_20261129",
-            "providerId": "401843498",
-            "source": "espn",
-            "leagueSlug": "nor.1",
-            "providerLeagueSlug": "nor.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_nor1_skbrann_kristiansund_20261129",
-            "providerId": "401843494",
-            "source": "espn",
-            "leagueSlug": "nor.1",
-            "providerLeagueSlug": "nor.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_rsa1_sekhukhuneunited_siwelele_20261129",
-            "providerId": "401902001",
-            "source": "espn",
-            "leagueSlug": "rsa.1",
-            "providerLeagueSlug": "rsa.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_rus1_lokomotivmoscow_dynamomakhachkala_20261129",
-            "providerId": "401879795",
-            "source": "espn",
-            "leagueSlug": "rus.1",
-            "providerLeagueSlug": "rus.1",
-            "kickoffUtc": "2026-11-29T16:45Z",
-            "ageHours": 4.192,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_tur1_fenerbahce_erzurumbb_20261129",
-            "providerId": "401888238",
-            "source": "espn",
-            "leagueSlug": "tur.1",
-            "providerLeagueSlug": "tur.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          }
-        ]
       }
     },
     {
@@ -2727,917 +2130,293 @@
           "slv.1"
         ]
       }
-    },
-    {
-      "severity": "warning",
-      "source": "value-audit",
-      "type": "artifact_missing",
-      "message": "Production value audit artifact is missing.",
-      "details": {
-        "artifact": "data/deploy-snapshots/2026-11-29/value-audit.json"
-      }
     }
   ],
   "newIssues": [
     {
-      "severity": "error",
-      "source": "live-status-completeness",
-      "type": "stale_open_exact_provider_ids",
-      "message": "Exact-provider fixtures remain non-terminal beyond the conservative completeness window.",
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "stale_derived_artifact",
+      "message": "Freshness report found stale derived artifact.",
       "details": {
-        "raw": "live_status_stale_open_exact_provider_ids:cid_aut1_rbsalzburg_lasklinz_20261129,cid_cafchampions_petroluanda_nouadhibou_20261129,cid_cafconfed_alahly_primeiroagosto_20261129,cid_cafconfed_sportifsfaxien_associacaoblackbulls_20261129,cid_eng1_arsenal_manchestercity_20261129,cid_esp1_deportivo_barcelona_20261129,cid_esp2_mallorca_castellon_20261129,cid_fra1_toulouse_staderennais_20261129,cid_ger1_tsghoffenheim_augsburg_20261129,cid_gre1_oficrete_levadiakos_20261129,cid_ita2_sampdoria_cremonese_20261129,cid_ned1_peczwolle_azalkmaar_20261129,cid_ned2_rodajckerkrade_graafschap_20261129,cid_nor1_ikstart_sarpsborg_20261129,cid_nor1_sandefjord_tromso_20261129,cid_nor1_skbrann_kristiansund_20261129,cid_rsa1_sekhukhuneunited_siwelele_20261129,cid_rus1_lokomotivmoscow_dynamomakhachkala_20261129,cid_tur1_fenerbahce_erzurumbb_20261129",
-        "canonicalIds": [
-          "cid_aut1_rbsalzburg_lasklinz_20261129",
-          "cid_cafchampions_petroluanda_nouadhibou_20261129",
-          "cid_cafconfed_alahly_primeiroagosto_20261129",
-          "cid_cafconfed_sportifsfaxien_associacaoblackbulls_20261129",
-          "cid_eng1_arsenal_manchestercity_20261129",
-          "cid_esp1_deportivo_barcelona_20261129",
-          "cid_esp2_mallorca_castellon_20261129",
-          "cid_fra1_toulouse_staderennais_20261129",
-          "cid_ger1_tsghoffenheim_augsburg_20261129",
-          "cid_gre1_oficrete_levadiakos_20261129",
-          "cid_ita2_sampdoria_cremonese_20261129",
-          "cid_ned1_peczwolle_azalkmaar_20261129",
-          "cid_ned2_rodajckerkrade_graafschap_20261129",
-          "cid_nor1_ikstart_sarpsborg_20261129",
-          "cid_nor1_sandefjord_tromso_20261129",
-          "cid_nor1_skbrann_kristiansund_20261129",
-          "cid_rsa1_sekhukhuneunited_siwelele_20261129",
-          "cid_rus1_lokomotivmoscow_dynamomakhachkala_20261129",
-          "cid_tur1_fenerbahce_erzurumbb_20261129"
+        "kind": "plan_a2",
+        "artifact": "value-plans/2026-11-29/plan-a2.json",
+        "at": 1795951831973,
+        "staleReason": "plan_a2_stale_against_canonical",
+        "preservation": null,
+        "olderThanLatestCanonicalMs": -35695983
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "stale_derived_artifact",
+      "message": "Freshness report found stale derived artifact.",
+      "details": {
+        "kind": "plan_a2_audit",
+        "artifact": "value-plans/2026-11-29/plan-a2-audit.json",
+        "at": "2026-11-29T11:30:31.976Z",
+        "staleReason": "plan_a2_audit_stale_against_canonical",
+        "preservation": null,
+        "olderThanLatestCanonicalMs": -35695980
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "stale_derived_artifact",
+      "message": "Freshness report found stale derived artifact.",
+      "details": {
+        "kind": "plan_b_audit",
+        "artifact": "value-plans/2026-11-29/plan-b-audit.json",
+        "at": "2026-11-29T11:19:48.735Z",
+        "staleReason": "plan_b_audit_stale_against_canonical",
+        "preservation": null,
+        "olderThanLatestCanonicalMs": -36339221
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "stale_derived_artifact",
+      "message": "Freshness report found stale derived artifact.",
+      "details": {
+        "kind": "plan_b2_audit",
+        "artifact": "value-plans/2026-11-29/plan-b2-audit.json",
+        "at": "2026-11-29T11:34:59.112Z",
+        "staleReason": "plan_b2_audit_stale_against_canonical",
+        "preservation": null,
+        "olderThanLatestCanonicalMs": -35428844
+      }
+    },
+    {
+      "severity": "info",
+      "source": "value-comparison",
+      "type": "plan_a_unresolved_settlement",
+      "message": "Plan A picks are still unresolved.",
+      "details": {
+        "dayKey": "2026-11-29",
+        "todayDayKey": "2026-11-29",
+        "ageDays": 0,
+        "overdue": false,
+        "settlementSource": "value-comparison",
+        "picks": 2,
+        "settled": 0,
+        "unresolved": 2
+      }
+    },
+    {
+      "severity": "info",
+      "source": "value-comparison",
+      "type": "plan_a2_unresolved_settlement",
+      "message": "Plan A2 picks are still unresolved.",
+      "details": {
+        "dayKey": "2026-11-29",
+        "todayDayKey": "2026-11-29",
+        "ageDays": 0,
+        "overdue": false,
+        "settlementSource": "value-comparison",
+        "picks": 2,
+        "settled": 0,
+        "unresolved": 2
+      }
+    },
+    {
+      "severity": "info",
+      "source": "value-comparison",
+      "type": "plan_b_unresolved_settlement",
+      "message": "Plan B picks are still unresolved.",
+      "details": {
+        "dayKey": "2026-11-29",
+        "todayDayKey": "2026-11-29",
+        "ageDays": 0,
+        "overdue": false,
+        "settlementSource": "value-comparison",
+        "picks": 5,
+        "settled": 1,
+        "unresolved": 2
+      }
+    },
+    {
+      "severity": "info",
+      "source": "value-comparison",
+      "type": "plan_b2_unresolved_settlement",
+      "message": "Plan B2 picks are still unresolved.",
+      "details": {
+        "dayKey": "2026-11-29",
+        "todayDayKey": "2026-11-29",
+        "ageDays": 0,
+        "overdue": false,
+        "settlementSource": "value-comparison",
+        "picks": 5,
+        "settled": 1,
+        "unresolved": 2
+      }
+    },
+    {
+      "severity": "info",
+      "source": "value-comparison",
+      "type": "value_plan_comparison_summary",
+      "message": "Four-plan Value comparison artifact is available.",
+      "details": {
+        "complete": true,
+        "requiredPlans": [
+          "A",
+          "A2",
+          "B",
+          "B2"
         ],
-        "count": 19,
-        "staleAfterHours": 4,
-        "exactProviderIdOnly": true,
-        "heuristicFinalPromotion": false,
-        "fixtures": [
-          {
-            "canonicalId": "cid_aut1_rbsalzburg_lasklinz_20261129",
-            "providerId": "401881742",
-            "source": "espn",
-            "leagueSlug": "aut.1",
-            "providerLeagueSlug": "aut.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_cafchampions_petroluanda_nouadhibou_20261129",
-            "providerId": "401932183",
-            "source": "espn",
-            "leagueSlug": "caf.champions",
-            "providerLeagueSlug": "caf.champions",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_cafconfed_alahly_primeiroagosto_20261129",
-            "providerId": "401932110",
-            "source": "espn",
-            "leagueSlug": "caf.confed",
-            "providerLeagueSlug": "caf.confed",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_cafconfed_sportifsfaxien_associacaoblackbulls_20261129",
-            "providerId": "401932106",
-            "source": "espn",
-            "leagueSlug": "caf.confed",
-            "providerLeagueSlug": "caf.confed",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_eng1_arsenal_manchestercity_20261129",
-            "providerId": "401878753",
-            "source": "espn",
-            "leagueSlug": "eng.1",
-            "providerLeagueSlug": "eng.1",
-            "kickoffUtc": "2026-11-29T16:30Z",
-            "ageHours": 4.442,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_esp1_deportivo_barcelona_20261129",
-            "providerId": "401882794",
-            "source": "espn",
-            "leagueSlug": "esp.1",
-            "providerLeagueSlug": "esp.1",
-            "kickoffUtc": "2026-11-29T15:15Z",
-            "ageHours": 5.692,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_esp2_mallorca_castellon_20261129",
-            "providerId": "401882295",
-            "source": "espn",
-            "leagueSlug": "esp.2",
-            "providerLeagueSlug": "esp.2",
-            "kickoffUtc": "2026-11-29T15:15Z",
-            "ageHours": 5.692,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_fra1_toulouse_staderennais_20261129",
-            "providerId": "401876386",
-            "source": "espn",
-            "leagueSlug": "fra.1",
-            "providerLeagueSlug": "fra.1",
-            "kickoffUtc": "2026-11-29T16:15Z",
-            "ageHours": 4.692,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_ger1_tsghoffenheim_augsburg_20261129",
-            "providerId": "401884725",
-            "source": "espn",
-            "leagueSlug": "ger.1",
-            "providerLeagueSlug": "ger.1",
-            "kickoffUtc": "2026-11-29T16:30Z",
-            "ageHours": 4.442,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_gre1_oficrete_levadiakos_20261129",
-            "providerId": "401896722",
-            "source": "espn",
-            "leagueSlug": "gre.1",
-            "providerLeagueSlug": "gre.1",
-            "kickoffUtc": "2026-11-29T15:30Z",
-            "ageHours": 5.442,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_ita2_sampdoria_cremonese_20261129",
-            "providerId": "401899521",
-            "source": "espn",
-            "leagueSlug": "ita.2",
-            "providerLeagueSlug": "ita.2",
-            "kickoffUtc": "2026-11-29T16:15Z",
-            "ageHours": 4.692,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_ned1_peczwolle_azalkmaar_20261129",
-            "providerId": "401875532",
-            "source": "espn",
-            "leagueSlug": "ned.1",
-            "providerLeagueSlug": "ned.1",
-            "kickoffUtc": "2026-11-29T15:45Z",
-            "ageHours": 5.192,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_ned2_rodajckerkrade_graafschap_20261129",
-            "providerId": "401876063",
-            "source": "espn",
-            "leagueSlug": "ned.2",
-            "providerLeagueSlug": "ned.2",
-            "kickoffUtc": "2026-11-29T15:45Z",
-            "ageHours": 5.192,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_nor1_ikstart_sarpsborg_20261129",
-            "providerId": "401843491",
-            "source": "espn",
-            "leagueSlug": "nor.1",
-            "providerLeagueSlug": "nor.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_nor1_sandefjord_tromso_20261129",
-            "providerId": "401843498",
-            "source": "espn",
-            "leagueSlug": "nor.1",
-            "providerLeagueSlug": "nor.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_nor1_skbrann_kristiansund_20261129",
-            "providerId": "401843494",
-            "source": "espn",
-            "leagueSlug": "nor.1",
-            "providerLeagueSlug": "nor.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_rsa1_sekhukhuneunited_siwelele_20261129",
-            "providerId": "401902001",
-            "source": "espn",
-            "leagueSlug": "rsa.1",
-            "providerLeagueSlug": "rsa.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_rus1_lokomotivmoscow_dynamomakhachkala_20261129",
-            "providerId": "401879795",
-            "source": "espn",
-            "leagueSlug": "rus.1",
-            "providerLeagueSlug": "rus.1",
-            "kickoffUtc": "2026-11-29T16:45Z",
-            "ageHours": 4.192,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_tur1_fenerbahce_erzurumbb_20261129",
-            "providerId": "401888238",
-            "source": "espn",
-            "leagueSlug": "tur.1",
-            "providerLeagueSlug": "tur.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
+        "presentPlans": [
+          "A",
+          "A2",
+          "B",
+          "B2"
+        ],
+        "missingPlans": [],
+        "planA": {
+          "count": 2,
+          "summary": {
+            "picks": 2,
+            "uniqueMatches": 1,
+            "settled": 0,
+            "wins": 0,
+            "losses": 0,
+            "voids": 0,
+            "unresolved": 2,
+            "unsupported": 0,
+            "hitRate": null,
+            "oddsAvailable": 0,
+            "averageOdds": null,
+            "totalStake": null,
+            "totalReturn": null,
+            "profit": null,
+            "roi": null
           }
-        ]
+        },
+        "planA2": {
+          "count": 2,
+          "summary": {
+            "picks": 2,
+            "uniqueMatches": 1,
+            "settled": 0,
+            "wins": 0,
+            "losses": 0,
+            "voids": 0,
+            "unresolved": 2,
+            "unsupported": 0,
+            "hitRate": null,
+            "oddsAvailable": 0,
+            "averageOdds": null,
+            "totalStake": null,
+            "totalReturn": null,
+            "profit": null,
+            "roi": null
+          }
+        },
+        "planB": {
+          "count": 5,
+          "summary": {
+            "picks": 5,
+            "uniqueMatches": 3,
+            "settled": 1,
+            "wins": 0,
+            "losses": 1,
+            "voids": 2,
+            "unresolved": 2,
+            "unsupported": 0,
+            "hitRate": 0,
+            "oddsAvailable": 0,
+            "averageOdds": null,
+            "totalStake": null,
+            "totalReturn": null,
+            "profit": null,
+            "roi": null
+          }
+        },
+        "planB2": {
+          "count": 5,
+          "summary": {
+            "picks": 5,
+            "uniqueMatches": 3,
+            "settled": 1,
+            "wins": 0,
+            "losses": 1,
+            "voids": 2,
+            "unresolved": 2,
+            "unsupported": 0,
+            "hitRate": 0,
+            "oddsAvailable": 0,
+            "averageOdds": null,
+            "totalStake": null,
+            "totalReturn": null,
+            "profit": null,
+            "roi": null
+          }
+        }
       }
     }
   ],
   "newActionableIssues": [
     {
-      "severity": "error",
-      "source": "live-status-completeness",
-      "type": "stale_open_exact_provider_ids",
-      "message": "Exact-provider fixtures remain non-terminal beyond the conservative completeness window.",
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "stale_derived_artifact",
+      "message": "Freshness report found stale derived artifact.",
       "details": {
-        "raw": "live_status_stale_open_exact_provider_ids:cid_aut1_rbsalzburg_lasklinz_20261129,cid_cafchampions_petroluanda_nouadhibou_20261129,cid_cafconfed_alahly_primeiroagosto_20261129,cid_cafconfed_sportifsfaxien_associacaoblackbulls_20261129,cid_eng1_arsenal_manchestercity_20261129,cid_esp1_deportivo_barcelona_20261129,cid_esp2_mallorca_castellon_20261129,cid_fra1_toulouse_staderennais_20261129,cid_ger1_tsghoffenheim_augsburg_20261129,cid_gre1_oficrete_levadiakos_20261129,cid_ita2_sampdoria_cremonese_20261129,cid_ned1_peczwolle_azalkmaar_20261129,cid_ned2_rodajckerkrade_graafschap_20261129,cid_nor1_ikstart_sarpsborg_20261129,cid_nor1_sandefjord_tromso_20261129,cid_nor1_skbrann_kristiansund_20261129,cid_rsa1_sekhukhuneunited_siwelele_20261129,cid_rus1_lokomotivmoscow_dynamomakhachkala_20261129,cid_tur1_fenerbahce_erzurumbb_20261129",
-        "canonicalIds": [
-          "cid_aut1_rbsalzburg_lasklinz_20261129",
-          "cid_cafchampions_petroluanda_nouadhibou_20261129",
-          "cid_cafconfed_alahly_primeiroagosto_20261129",
-          "cid_cafconfed_sportifsfaxien_associacaoblackbulls_20261129",
-          "cid_eng1_arsenal_manchestercity_20261129",
-          "cid_esp1_deportivo_barcelona_20261129",
-          "cid_esp2_mallorca_castellon_20261129",
-          "cid_fra1_toulouse_staderennais_20261129",
-          "cid_ger1_tsghoffenheim_augsburg_20261129",
-          "cid_gre1_oficrete_levadiakos_20261129",
-          "cid_ita2_sampdoria_cremonese_20261129",
-          "cid_ned1_peczwolle_azalkmaar_20261129",
-          "cid_ned2_rodajckerkrade_graafschap_20261129",
-          "cid_nor1_ikstart_sarpsborg_20261129",
-          "cid_nor1_sandefjord_tromso_20261129",
-          "cid_nor1_skbrann_kristiansund_20261129",
-          "cid_rsa1_sekhukhuneunited_siwelele_20261129",
-          "cid_rus1_lokomotivmoscow_dynamomakhachkala_20261129",
-          "cid_tur1_fenerbahce_erzurumbb_20261129"
-        ],
-        "count": 19,
-        "staleAfterHours": 4,
-        "exactProviderIdOnly": true,
-        "heuristicFinalPromotion": false,
-        "fixtures": [
-          {
-            "canonicalId": "cid_aut1_rbsalzburg_lasklinz_20261129",
-            "providerId": "401881742",
-            "source": "espn",
-            "leagueSlug": "aut.1",
-            "providerLeagueSlug": "aut.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_cafchampions_petroluanda_nouadhibou_20261129",
-            "providerId": "401932183",
-            "source": "espn",
-            "leagueSlug": "caf.champions",
-            "providerLeagueSlug": "caf.champions",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_cafconfed_alahly_primeiroagosto_20261129",
-            "providerId": "401932110",
-            "source": "espn",
-            "leagueSlug": "caf.confed",
-            "providerLeagueSlug": "caf.confed",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_cafconfed_sportifsfaxien_associacaoblackbulls_20261129",
-            "providerId": "401932106",
-            "source": "espn",
-            "leagueSlug": "caf.confed",
-            "providerLeagueSlug": "caf.confed",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_eng1_arsenal_manchestercity_20261129",
-            "providerId": "401878753",
-            "source": "espn",
-            "leagueSlug": "eng.1",
-            "providerLeagueSlug": "eng.1",
-            "kickoffUtc": "2026-11-29T16:30Z",
-            "ageHours": 4.442,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_esp1_deportivo_barcelona_20261129",
-            "providerId": "401882794",
-            "source": "espn",
-            "leagueSlug": "esp.1",
-            "providerLeagueSlug": "esp.1",
-            "kickoffUtc": "2026-11-29T15:15Z",
-            "ageHours": 5.692,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_esp2_mallorca_castellon_20261129",
-            "providerId": "401882295",
-            "source": "espn",
-            "leagueSlug": "esp.2",
-            "providerLeagueSlug": "esp.2",
-            "kickoffUtc": "2026-11-29T15:15Z",
-            "ageHours": 5.692,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_fra1_toulouse_staderennais_20261129",
-            "providerId": "401876386",
-            "source": "espn",
-            "leagueSlug": "fra.1",
-            "providerLeagueSlug": "fra.1",
-            "kickoffUtc": "2026-11-29T16:15Z",
-            "ageHours": 4.692,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_ger1_tsghoffenheim_augsburg_20261129",
-            "providerId": "401884725",
-            "source": "espn",
-            "leagueSlug": "ger.1",
-            "providerLeagueSlug": "ger.1",
-            "kickoffUtc": "2026-11-29T16:30Z",
-            "ageHours": 4.442,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_gre1_oficrete_levadiakos_20261129",
-            "providerId": "401896722",
-            "source": "espn",
-            "leagueSlug": "gre.1",
-            "providerLeagueSlug": "gre.1",
-            "kickoffUtc": "2026-11-29T15:30Z",
-            "ageHours": 5.442,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_ita2_sampdoria_cremonese_20261129",
-            "providerId": "401899521",
-            "source": "espn",
-            "leagueSlug": "ita.2",
-            "providerLeagueSlug": "ita.2",
-            "kickoffUtc": "2026-11-29T16:15Z",
-            "ageHours": 4.692,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_ned1_peczwolle_azalkmaar_20261129",
-            "providerId": "401875532",
-            "source": "espn",
-            "leagueSlug": "ned.1",
-            "providerLeagueSlug": "ned.1",
-            "kickoffUtc": "2026-11-29T15:45Z",
-            "ageHours": 5.192,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_ned2_rodajckerkrade_graafschap_20261129",
-            "providerId": "401876063",
-            "source": "espn",
-            "leagueSlug": "ned.2",
-            "providerLeagueSlug": "ned.2",
-            "kickoffUtc": "2026-11-29T15:45Z",
-            "ageHours": 5.192,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_nor1_ikstart_sarpsborg_20261129",
-            "providerId": "401843491",
-            "source": "espn",
-            "leagueSlug": "nor.1",
-            "providerLeagueSlug": "nor.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_nor1_sandefjord_tromso_20261129",
-            "providerId": "401843498",
-            "source": "espn",
-            "leagueSlug": "nor.1",
-            "providerLeagueSlug": "nor.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_nor1_skbrann_kristiansund_20261129",
-            "providerId": "401843494",
-            "source": "espn",
-            "leagueSlug": "nor.1",
-            "providerLeagueSlug": "nor.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_rsa1_sekhukhuneunited_siwelele_20261129",
-            "providerId": "401902001",
-            "source": "espn",
-            "leagueSlug": "rsa.1",
-            "providerLeagueSlug": "rsa.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_rus1_lokomotivmoscow_dynamomakhachkala_20261129",
-            "providerId": "401879795",
-            "source": "espn",
-            "leagueSlug": "rus.1",
-            "providerLeagueSlug": "rus.1",
-            "kickoffUtc": "2026-11-29T16:45Z",
-            "ageHours": 4.192,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_tur1_fenerbahce_erzurumbb_20261129",
-            "providerId": "401888238",
-            "source": "espn",
-            "leagueSlug": "tur.1",
-            "providerLeagueSlug": "tur.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          }
-        ]
+        "kind": "plan_a2",
+        "artifact": "value-plans/2026-11-29/plan-a2.json",
+        "at": 1795951831973,
+        "staleReason": "plan_a2_stale_against_canonical",
+        "preservation": null,
+        "olderThanLatestCanonicalMs": -35695983
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "stale_derived_artifact",
+      "message": "Freshness report found stale derived artifact.",
+      "details": {
+        "kind": "plan_a2_audit",
+        "artifact": "value-plans/2026-11-29/plan-a2-audit.json",
+        "at": "2026-11-29T11:30:31.976Z",
+        "staleReason": "plan_a2_audit_stale_against_canonical",
+        "preservation": null,
+        "olderThanLatestCanonicalMs": -35695980
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "stale_derived_artifact",
+      "message": "Freshness report found stale derived artifact.",
+      "details": {
+        "kind": "plan_b_audit",
+        "artifact": "value-plans/2026-11-29/plan-b-audit.json",
+        "at": "2026-11-29T11:19:48.735Z",
+        "staleReason": "plan_b_audit_stale_against_canonical",
+        "preservation": null,
+        "olderThanLatestCanonicalMs": -36339221
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "stale_derived_artifact",
+      "message": "Freshness report found stale derived artifact.",
+      "details": {
+        "kind": "plan_b2_audit",
+        "artifact": "value-plans/2026-11-29/plan-b2-audit.json",
+        "at": "2026-11-29T11:34:59.112Z",
+        "staleReason": "plan_b2_audit_stale_against_canonical",
+        "preservation": null,
+        "olderThanLatestCanonicalMs": -35428844
       }
     }
   ],
   "resolvedIssues": [
     {
       "severity": "error",
-      "source": "live-status-completeness",
-      "type": "stale_open_exact_provider_ids",
-      "message": "Exact-provider fixtures remain non-terminal beyond the conservative completeness window.",
-      "details": {
-        "raw": "live_status_stale_open_exact_provider_ids:cid_aut1_rbsalzburg_lasklinz_20261129,cid_cafchampions_petroluanda_nouadhibou_20261129,cid_cafconfed_alahly_primeiroagosto_20261129,cid_cafconfed_sportifsfaxien_associacaoblackbulls_20261129,cid_eng1_arsenal_manchestercity_20261129,cid_esp1_deportivo_barcelona_20261129,cid_esp2_mallorca_castellon_20261129,cid_fra1_toulouse_staderennais_20261129,cid_ger1_tsghoffenheim_augsburg_20261129,cid_gre1_oficrete_levadiakos_20261129,cid_ita2_sampdoria_cremonese_20261129,cid_ned1_peczwolle_azalkmaar_20261129,cid_ned2_rodajckerkrade_graafschap_20261129,cid_nor1_ikstart_sarpsborg_20261129,cid_nor1_sandefjord_tromso_20261129,cid_nor1_skbrann_kristiansund_20261129,cid_rsa1_sekhukhuneunited_siwelele_20261129,cid_tur1_fenerbahce_erzurumbb_20261129",
-        "canonicalIds": [
-          "cid_aut1_rbsalzburg_lasklinz_20261129",
-          "cid_cafchampions_petroluanda_nouadhibou_20261129",
-          "cid_cafconfed_alahly_primeiroagosto_20261129",
-          "cid_cafconfed_sportifsfaxien_associacaoblackbulls_20261129",
-          "cid_eng1_arsenal_manchestercity_20261129",
-          "cid_esp1_deportivo_barcelona_20261129",
-          "cid_esp2_mallorca_castellon_20261129",
-          "cid_fra1_toulouse_staderennais_20261129",
-          "cid_ger1_tsghoffenheim_augsburg_20261129",
-          "cid_gre1_oficrete_levadiakos_20261129",
-          "cid_ita2_sampdoria_cremonese_20261129",
-          "cid_ned1_peczwolle_azalkmaar_20261129",
-          "cid_ned2_rodajckerkrade_graafschap_20261129",
-          "cid_nor1_ikstart_sarpsborg_20261129",
-          "cid_nor1_sandefjord_tromso_20261129",
-          "cid_nor1_skbrann_kristiansund_20261129",
-          "cid_rsa1_sekhukhuneunited_siwelele_20261129",
-          "cid_tur1_fenerbahce_erzurumbb_20261129"
-        ],
-        "count": 18,
-        "staleAfterHours": 4,
-        "exactProviderIdOnly": true,
-        "heuristicFinalPromotion": false,
-        "fixtures": [
-          {
-            "canonicalId": "cid_aut1_rbsalzburg_lasklinz_20261129",
-            "providerId": "401881742",
-            "source": "espn",
-            "leagueSlug": "aut.1",
-            "providerLeagueSlug": "aut.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.636,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_cafchampions_petroluanda_nouadhibou_20261129",
-            "providerId": "401932183",
-            "source": "espn",
-            "leagueSlug": "caf.champions",
-            "providerLeagueSlug": "caf.champions",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.636,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_cafconfed_alahly_primeiroagosto_20261129",
-            "providerId": "401932110",
-            "source": "espn",
-            "leagueSlug": "caf.confed",
-            "providerLeagueSlug": "caf.confed",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.636,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_cafconfed_sportifsfaxien_associacaoblackbulls_20261129",
-            "providerId": "401932106",
-            "source": "espn",
-            "leagueSlug": "caf.confed",
-            "providerLeagueSlug": "caf.confed",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.636,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_eng1_arsenal_manchestercity_20261129",
-            "providerId": "401878753",
-            "source": "espn",
-            "leagueSlug": "eng.1",
-            "providerLeagueSlug": "eng.1",
-            "kickoffUtc": "2026-11-29T16:30Z",
-            "ageHours": 4.136,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_esp1_deportivo_barcelona_20261129",
-            "providerId": "401882794",
-            "source": "espn",
-            "leagueSlug": "esp.1",
-            "providerLeagueSlug": "esp.1",
-            "kickoffUtc": "2026-11-29T15:15Z",
-            "ageHours": 5.386,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_esp2_mallorca_castellon_20261129",
-            "providerId": "401882295",
-            "source": "espn",
-            "leagueSlug": "esp.2",
-            "providerLeagueSlug": "esp.2",
-            "kickoffUtc": "2026-11-29T15:15Z",
-            "ageHours": 5.386,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_fra1_toulouse_staderennais_20261129",
-            "providerId": "401876386",
-            "source": "espn",
-            "leagueSlug": "fra.1",
-            "providerLeagueSlug": "fra.1",
-            "kickoffUtc": "2026-11-29T16:15Z",
-            "ageHours": 4.386,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_ger1_tsghoffenheim_augsburg_20261129",
-            "providerId": "401884725",
-            "source": "espn",
-            "leagueSlug": "ger.1",
-            "providerLeagueSlug": "ger.1",
-            "kickoffUtc": "2026-11-29T16:30Z",
-            "ageHours": 4.136,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_gre1_oficrete_levadiakos_20261129",
-            "providerId": "401896722",
-            "source": "espn",
-            "leagueSlug": "gre.1",
-            "providerLeagueSlug": "gre.1",
-            "kickoffUtc": "2026-11-29T15:30Z",
-            "ageHours": 5.136,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_ita2_sampdoria_cremonese_20261129",
-            "providerId": "401899521",
-            "source": "espn",
-            "leagueSlug": "ita.2",
-            "providerLeagueSlug": "ita.2",
-            "kickoffUtc": "2026-11-29T16:15Z",
-            "ageHours": 4.386,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_ned1_peczwolle_azalkmaar_20261129",
-            "providerId": "401875532",
-            "source": "espn",
-            "leagueSlug": "ned.1",
-            "providerLeagueSlug": "ned.1",
-            "kickoffUtc": "2026-11-29T15:45Z",
-            "ageHours": 4.886,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_ned2_rodajckerkrade_graafschap_20261129",
-            "providerId": "401876063",
-            "source": "espn",
-            "leagueSlug": "ned.2",
-            "providerLeagueSlug": "ned.2",
-            "kickoffUtc": "2026-11-29T15:45Z",
-            "ageHours": 4.886,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_nor1_ikstart_sarpsborg_20261129",
-            "providerId": "401843491",
-            "source": "espn",
-            "leagueSlug": "nor.1",
-            "providerLeagueSlug": "nor.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.636,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_nor1_sandefjord_tromso_20261129",
-            "providerId": "401843498",
-            "source": "espn",
-            "leagueSlug": "nor.1",
-            "providerLeagueSlug": "nor.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.636,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_nor1_skbrann_kristiansund_20261129",
-            "providerId": "401843494",
-            "source": "espn",
-            "leagueSlug": "nor.1",
-            "providerLeagueSlug": "nor.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.636,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_rsa1_sekhukhuneunited_siwelele_20261129",
-            "providerId": "401902001",
-            "source": "espn",
-            "leagueSlug": "rsa.1",
-            "providerLeagueSlug": "rsa.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.636,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_tur1_fenerbahce_erzurumbb_20261129",
-            "providerId": "401888238",
-            "source": "espn",
-            "leagueSlug": "tur.1",
-            "providerLeagueSlug": "tur.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.636,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          }
-        ]
-      }
-    }
-  ],
-  "persistentIssues": [
-    {
-      "severity": "error",
       "source": "manifest",
       "type": "value_gate_failed",
       "message": "Manifest Value gate failed.",
@@ -3665,30 +2444,6 @@
         "recoveryUniverseEvidenceHash": null,
         "recoveryUniverseEvidencePlans": [],
         "ok": false
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "freshness-report",
-      "type": "freshness_not_ok",
-      "message": "Freshness report is not OK.",
-      "details": {
-        "reasons": [
-          "four_plan_artifacts_missing_or_invalid"
-        ]
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "expected_matches",
-        "artifact": "expected-matches/2026-11-29.json",
-        "at": null,
-        "staleReason": "snapshot_stale_against_expected_matches",
-        "skipped": "artifact_missing_or_no_timestamp"
       }
     },
     {
@@ -3765,38 +2520,10 @@
       "type": "skipped_freshness_input",
       "message": "Freshness report skipped an optional/missing input.",
       "details": {
-        "kind": "plan_b",
-        "artifact": "value-plans/2026-11-29/plan-b.json",
-        "at": null,
-        "staleReason": "plan_b_stale_against_canonical",
-        "preservation": null,
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
         "kind": "plan_b_audit",
         "artifact": "value-plans/2026-11-29/plan-b-audit.json",
         "at": null,
         "staleReason": "plan_b_audit_stale_against_canonical",
-        "preservation": null,
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "plan_b2",
-        "artifact": "value-plans/2026-11-29/plan-b2.json",
-        "at": null,
-        "staleReason": "plan_b2_stale_against_canonical",
         "preservation": null,
         "skipped": "artifact_missing_or_no_timestamp"
       }
@@ -3825,6 +2552,403 @@
         "artifact": "value-comparison/2026-11-29.json",
         "at": null,
         "staleReason": "value_plan_comparison_stale_against_canonical",
+        "skipped": "artifact_missing_or_no_timestamp"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "foundation-integrity",
+      "type": "foundation_publication_not_ready",
+      "message": "Publication foundation is not ready.",
+      "details": {
+        "blocked": [
+          {
+            "component": "details",
+            "reason": "details_foundation_not_ready"
+          }
+        ]
+      }
+    },
+    {
+      "severity": "error",
+      "source": "live-status-completeness",
+      "type": "stale_open_exact_provider_ids",
+      "message": "Exact-provider fixtures remain non-terminal beyond the conservative completeness window.",
+      "details": {
+        "raw": "live_status_stale_open_exact_provider_ids:cid_aut1_rbsalzburg_lasklinz_20261129,cid_cafchampions_petroluanda_nouadhibou_20261129,cid_cafconfed_alahly_primeiroagosto_20261129,cid_cafconfed_sportifsfaxien_associacaoblackbulls_20261129,cid_eng1_arsenal_manchestercity_20261129,cid_esp1_deportivo_barcelona_20261129,cid_esp2_mallorca_castellon_20261129,cid_fra1_toulouse_staderennais_20261129,cid_ger1_tsghoffenheim_augsburg_20261129,cid_gre1_oficrete_levadiakos_20261129,cid_ita2_sampdoria_cremonese_20261129,cid_ned1_peczwolle_azalkmaar_20261129,cid_ned2_rodajckerkrade_graafschap_20261129,cid_nor1_ikstart_sarpsborg_20261129,cid_nor1_sandefjord_tromso_20261129,cid_nor1_skbrann_kristiansund_20261129,cid_rsa1_sekhukhuneunited_siwelele_20261129,cid_rus1_lokomotivmoscow_dynamomakhachkala_20261129,cid_tur1_fenerbahce_erzurumbb_20261129",
+        "canonicalIds": [
+          "cid_aut1_rbsalzburg_lasklinz_20261129",
+          "cid_cafchampions_petroluanda_nouadhibou_20261129",
+          "cid_cafconfed_alahly_primeiroagosto_20261129",
+          "cid_cafconfed_sportifsfaxien_associacaoblackbulls_20261129",
+          "cid_eng1_arsenal_manchestercity_20261129",
+          "cid_esp1_deportivo_barcelona_20261129",
+          "cid_esp2_mallorca_castellon_20261129",
+          "cid_fra1_toulouse_staderennais_20261129",
+          "cid_ger1_tsghoffenheim_augsburg_20261129",
+          "cid_gre1_oficrete_levadiakos_20261129",
+          "cid_ita2_sampdoria_cremonese_20261129",
+          "cid_ned1_peczwolle_azalkmaar_20261129",
+          "cid_ned2_rodajckerkrade_graafschap_20261129",
+          "cid_nor1_ikstart_sarpsborg_20261129",
+          "cid_nor1_sandefjord_tromso_20261129",
+          "cid_nor1_skbrann_kristiansund_20261129",
+          "cid_rsa1_sekhukhuneunited_siwelele_20261129",
+          "cid_rus1_lokomotivmoscow_dynamomakhachkala_20261129",
+          "cid_tur1_fenerbahce_erzurumbb_20261129"
+        ],
+        "count": 19,
+        "staleAfterHours": 4,
+        "exactProviderIdOnly": true,
+        "heuristicFinalPromotion": false,
+        "fixtures": [
+          {
+            "canonicalId": "cid_aut1_rbsalzburg_lasklinz_20261129",
+            "providerId": "401881742",
+            "source": "espn",
+            "leagueSlug": "aut.1",
+            "providerLeagueSlug": "aut.1",
+            "kickoffUtc": "2026-11-29T16:00Z",
+            "ageHours": 4.942,
+            "status": "HALF_TIME",
+            "rawStatus": "STATUS_HALFTIME",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_cafchampions_petroluanda_nouadhibou_20261129",
+            "providerId": "401932183",
+            "source": "espn",
+            "leagueSlug": "caf.champions",
+            "providerLeagueSlug": "caf.champions",
+            "kickoffUtc": "2026-11-29T16:00Z",
+            "ageHours": 4.942,
+            "status": "HALF_TIME",
+            "rawStatus": "STATUS_HALFTIME",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_cafconfed_alahly_primeiroagosto_20261129",
+            "providerId": "401932110",
+            "source": "espn",
+            "leagueSlug": "caf.confed",
+            "providerLeagueSlug": "caf.confed",
+            "kickoffUtc": "2026-11-29T16:00Z",
+            "ageHours": 4.942,
+            "status": "HALF_TIME",
+            "rawStatus": "STATUS_HALFTIME",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_cafconfed_sportifsfaxien_associacaoblackbulls_20261129",
+            "providerId": "401932106",
+            "source": "espn",
+            "leagueSlug": "caf.confed",
+            "providerLeagueSlug": "caf.confed",
+            "kickoffUtc": "2026-11-29T16:00Z",
+            "ageHours": 4.942,
+            "status": "HALF_TIME",
+            "rawStatus": "STATUS_HALFTIME",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_eng1_arsenal_manchestercity_20261129",
+            "providerId": "401878753",
+            "source": "espn",
+            "leagueSlug": "eng.1",
+            "providerLeagueSlug": "eng.1",
+            "kickoffUtc": "2026-11-29T16:30Z",
+            "ageHours": 4.442,
+            "status": "FIRST_HALF",
+            "rawStatus": "STATUS_FIRST_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_esp1_deportivo_barcelona_20261129",
+            "providerId": "401882794",
+            "source": "espn",
+            "leagueSlug": "esp.1",
+            "providerLeagueSlug": "esp.1",
+            "kickoffUtc": "2026-11-29T15:15Z",
+            "ageHours": 5.692,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_esp2_mallorca_castellon_20261129",
+            "providerId": "401882295",
+            "source": "espn",
+            "leagueSlug": "esp.2",
+            "providerLeagueSlug": "esp.2",
+            "kickoffUtc": "2026-11-29T15:15Z",
+            "ageHours": 5.692,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_fra1_toulouse_staderennais_20261129",
+            "providerId": "401876386",
+            "source": "espn",
+            "leagueSlug": "fra.1",
+            "providerLeagueSlug": "fra.1",
+            "kickoffUtc": "2026-11-29T16:15Z",
+            "ageHours": 4.692,
+            "status": "FIRST_HALF",
+            "rawStatus": "STATUS_FIRST_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_ger1_tsghoffenheim_augsburg_20261129",
+            "providerId": "401884725",
+            "source": "espn",
+            "leagueSlug": "ger.1",
+            "providerLeagueSlug": "ger.1",
+            "kickoffUtc": "2026-11-29T16:30Z",
+            "ageHours": 4.442,
+            "status": "FIRST_HALF",
+            "rawStatus": "STATUS_FIRST_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_gre1_oficrete_levadiakos_20261129",
+            "providerId": "401896722",
+            "source": "espn",
+            "leagueSlug": "gre.1",
+            "providerLeagueSlug": "gre.1",
+            "kickoffUtc": "2026-11-29T15:30Z",
+            "ageHours": 5.442,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_ita2_sampdoria_cremonese_20261129",
+            "providerId": "401899521",
+            "source": "espn",
+            "leagueSlug": "ita.2",
+            "providerLeagueSlug": "ita.2",
+            "kickoffUtc": "2026-11-29T16:15Z",
+            "ageHours": 4.692,
+            "status": "FIRST_HALF",
+            "rawStatus": "STATUS_FIRST_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_ned1_peczwolle_azalkmaar_20261129",
+            "providerId": "401875532",
+            "source": "espn",
+            "leagueSlug": "ned.1",
+            "providerLeagueSlug": "ned.1",
+            "kickoffUtc": "2026-11-29T15:45Z",
+            "ageHours": 5.192,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_ned2_rodajckerkrade_graafschap_20261129",
+            "providerId": "401876063",
+            "source": "espn",
+            "leagueSlug": "ned.2",
+            "providerLeagueSlug": "ned.2",
+            "kickoffUtc": "2026-11-29T15:45Z",
+            "ageHours": 5.192,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_nor1_ikstart_sarpsborg_20261129",
+            "providerId": "401843491",
+            "source": "espn",
+            "leagueSlug": "nor.1",
+            "providerLeagueSlug": "nor.1",
+            "kickoffUtc": "2026-11-29T16:00Z",
+            "ageHours": 4.942,
+            "status": "HALF_TIME",
+            "rawStatus": "STATUS_HALFTIME",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_nor1_sandefjord_tromso_20261129",
+            "providerId": "401843498",
+            "source": "espn",
+            "leagueSlug": "nor.1",
+            "providerLeagueSlug": "nor.1",
+            "kickoffUtc": "2026-11-29T16:00Z",
+            "ageHours": 4.942,
+            "status": "HALF_TIME",
+            "rawStatus": "STATUS_HALFTIME",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_nor1_skbrann_kristiansund_20261129",
+            "providerId": "401843494",
+            "source": "espn",
+            "leagueSlug": "nor.1",
+            "providerLeagueSlug": "nor.1",
+            "kickoffUtc": "2026-11-29T16:00Z",
+            "ageHours": 4.942,
+            "status": "HALF_TIME",
+            "rawStatus": "STATUS_HALFTIME",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_rsa1_sekhukhuneunited_siwelele_20261129",
+            "providerId": "401902001",
+            "source": "espn",
+            "leagueSlug": "rsa.1",
+            "providerLeagueSlug": "rsa.1",
+            "kickoffUtc": "2026-11-29T16:00Z",
+            "ageHours": 4.942,
+            "status": "HALF_TIME",
+            "rawStatus": "STATUS_HALFTIME",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_rus1_lokomotivmoscow_dynamomakhachkala_20261129",
+            "providerId": "401879795",
+            "source": "espn",
+            "leagueSlug": "rus.1",
+            "providerLeagueSlug": "rus.1",
+            "kickoffUtc": "2026-11-29T16:45Z",
+            "ageHours": 4.192,
+            "status": "FIRST_HALF",
+            "rawStatus": "STATUS_FIRST_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_tur1_fenerbahce_erzurumbb_20261129",
+            "providerId": "401888238",
+            "source": "espn",
+            "leagueSlug": "tur.1",
+            "providerLeagueSlug": "tur.1",
+            "kickoffUtc": "2026-11-29T16:00Z",
+            "ageHours": 4.942,
+            "status": "HALF_TIME",
+            "rawStatus": "STATUS_HALFTIME",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          }
+        ]
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "value-audit",
+      "type": "artifact_missing",
+      "message": "Production value audit artifact is missing.",
+      "details": {
+        "artifact": "data/deploy-snapshots/2026-11-29/value-audit.json"
+      }
+    },
+    {
+      "severity": "info",
+      "source": "value-comparison",
+      "type": "artifact_missing",
+      "message": "Four-plan Value comparison artifact is missing.",
+      "details": {
+        "artifact": "data/value-comparison/2026-11-29.json",
+        "requiredPlans": [
+          "A",
+          "A2",
+          "B",
+          "B2"
+        ]
+      }
+    }
+  ],
+  "persistentIssues": [
+    {
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "freshness_not_ok",
+      "message": "Freshness report is not OK.",
+      "details": {
+        "reasons": [
+          "plan_a2_stale_against_canonical",
+          "plan_a2_audit_stale_against_canonical",
+          "plan_b_audit_stale_against_canonical",
+          "plan_b2_audit_stale_against_canonical"
+        ]
+      }
+    },
+    {
+      "severity": "info",
+      "source": "freshness-report",
+      "type": "skipped_freshness_input",
+      "message": "Freshness report skipped an optional/missing input.",
+      "details": {
+        "kind": "expected_matches",
+        "artifact": "expected-matches/2026-11-29.json",
+        "at": null,
+        "staleReason": "snapshot_stale_against_expected_matches",
+        "skipped": "artifact_missing_or_no_timestamp"
+      }
+    },
+    {
+      "severity": "info",
+      "source": "freshness-report",
+      "type": "skipped_freshness_input",
+      "message": "Freshness report skipped an optional/missing input.",
+      "details": {
+        "kind": "plan_b",
+        "artifact": "value-plans/2026-11-29/plan-b.json",
+        "at": null,
+        "staleReason": "plan_b_stale_against_canonical",
+        "preservation": null,
+        "skipped": "artifact_missing_or_no_timestamp"
+      }
+    },
+    {
+      "severity": "info",
+      "source": "freshness-report",
+      "type": "skipped_freshness_input",
+      "message": "Freshness report skipped an optional/missing input.",
+      "details": {
+        "kind": "plan_b2",
+        "artifact": "value-plans/2026-11-29/plan-b2.json",
+        "at": null,
+        "staleReason": "plan_b2_stale_against_canonical",
+        "preservation": null,
         "skipped": "artifact_missing_or_no_timestamp"
       }
     },
@@ -3956,20 +3080,6 @@
       }
     },
     {
-      "severity": "error",
-      "source": "foundation-integrity",
-      "type": "foundation_publication_not_ready",
-      "message": "Publication foundation is not ready.",
-      "details": {
-        "blocked": [
-          {
-            "component": "details",
-            "reason": "details_foundation_not_ready"
-          }
-        ]
-      }
-    },
-    {
       "severity": "info",
       "source": "foundation-integrity",
       "type": "age_expired_results_rows_present",
@@ -3977,7 +3087,7 @@
       "details": {
         "component": "historySemantic",
         "reason": "age_expired_results_rows_present",
-        "count": 26064,
+        "count": 26066,
         "informational": true
       }
     },
@@ -4009,36 +3119,9 @@
       "severity": "error",
       "source": "build-report",
       "type": "build_hard_failure",
-      "message": "foundation_publication_not_ready",
-      "details": {
-        "failure": "foundation_publication_not_ready"
-      }
-    },
-    {
-      "severity": "error",
-      "source": "build-report",
-      "type": "build_hard_failure",
       "message": "snapshot_stale",
       "details": {
         "failure": "snapshot_stale"
-      }
-    },
-    {
-      "severity": "error",
-      "source": "build-report",
-      "type": "build_hard_failure",
-      "message": "value_plan_comparison_missing",
-      "details": {
-        "failure": "value_plan_comparison_missing"
-      }
-    },
-    {
-      "severity": "error",
-      "source": "build-report",
-      "type": "build_hard_failure",
-      "message": "value_artifact_missing",
-      "details": {
-        "failure": "value_artifact_missing"
       }
     },
     {
@@ -4791,30 +3874,6 @@
           "hon.1",
           "par.1",
           "slv.1"
-        ]
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "value-audit",
-      "type": "artifact_missing",
-      "message": "Production value audit artifact is missing.",
-      "details": {
-        "artifact": "data/deploy-snapshots/2026-11-29/value-audit.json"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "value-comparison",
-      "type": "artifact_missing",
-      "message": "Four-plan Value comparison artifact is missing.",
-      "details": {
-        "artifact": "data/value-comparison/2026-11-29.json",
-        "requiredPlans": [
-          "A",
-          "A2",
-          "B",
-          "B2"
         ]
       }
     }
