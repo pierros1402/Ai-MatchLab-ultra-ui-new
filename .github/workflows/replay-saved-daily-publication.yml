@@ -279,6 +279,67 @@ jobs:
           print(f'Preserved {len(hashes)} Value artifacts byte for byte')
           PY
 
+      - name: Independently observe exact ESPN events for blocked replay
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, re, urllib.request, urllib.parse
+          from concurrent.futures import ThreadPoolExecutor
+          from datetime import datetime, timezone
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP'])
+          report = root / 'canonical-reconciliation.json'
+          if not report.is_file():
+              raise SystemExit('Missing reconciliation evidence')
+          raw = report.read_bytes()
+          audit = json.loads(raw)
+          def observe(binding):
+              out = {'binding': binding, 'sourceAuthorityVerified': False}
+              slug, native = binding.get('providerLeagueSlug'), binding.get('nativeId')
+              if not binding.get('exactArchivedBinding') or not isinstance(slug, str) or not re.fullmatch(r'[a-z0-9._-]+', slug) or not isinstance(native, str) or not re.fullmatch(r'[0-9]+', native):
+                  return dict(out, reason='invalid_archived_binding')
+              url = 'https://site.api.espn.com/apis/site/v2/sports/soccer/' + slug + '/summary?event=' + native
+              try:
+                  request = urllib.request.Request(url, headers={'User-Agent': 'AI-MatchLab-replay-audit/1'})
+                  with urllib.request.urlopen(request, timeout=12) as response:
+                      if response.geturl() != url:
+                          raise ValueError('unexpected_redirect')
+                      body = response.read(4000001)
+                  if len(body) > 4000000:
+                      raise ValueError('oversized_response')
+                  doc = json.loads(body)
+                  header = doc.get('header') or {}
+                  competitions = header.get('competitions') or []
+                  if str(header.get('id')) != native or len(competitions) != 1:
+                      raise ValueError('event_identity_mismatch')
+                  event = competitions[0]
+                  if str(event.get('id')) != native:
+                      raise ValueError('competition_identity_mismatch')
+                  sides = event.get('competitors') or []
+                  if len(sides) != 2 or {x.get('homeAway') for x in sides} != {'home', 'away'}:
+                      raise ValueError('invalid_orientation')
+                  teams = {x['homeAway']: str((x.get('team') or {}).get('id')) for x in sides}
+                  if teams != binding['orderedTeamIds']:
+                      raise ValueError('team_identity_mismatch')
+                  return dict(out, endpoint=url, observedAt=datetime.now(timezone.utc).isoformat(),
+                              responseSha256=hashlib.sha256(body).hexdigest(),
+                              response=doc, exactEventAndSidesVerified=True,
+                              reason='observation_captured_not_reconciled')
+              except Exception as exc:
+                  return dict(out, endpoint=url, reason=type(exc).__name__ + ':' + str(exc))
+          candidates = [b for row in audit['files'] if not row['qualified']
+                        for b in row.get('sourceBindings', []) if b.get('provider') == 'espn']
+          with ThreadPoolExecutor(max_workers=4) as pool:
+              observations = list(pool.map(observe, candidates))
+          result = {'schema': 'ai-matchlab.independent-espn-replay-observations.v1',
+                    'reconciliationSha256': hashlib.sha256(raw).hexdigest(),
+                    'producerCommit': os.environ['GITHUB_SHA'],
+                    'observations': observations, 'publicationAuthorized': False}
+          (root / 'independent-espn-observations.json').write_text(json.dumps(result))
+          print(json.dumps({'candidates': len(candidates), 'exactEventAndSidesVerified':
+                            sum(x.get('exactEventAndSidesVerified', False) for x in observations)}))
+          PY
+
       - name: Preserve bounded qualification and reconciliation evidence
         if: always()
         uses: actions/upload-artifact@v7
@@ -287,4 +348,5 @@ jobs:
           path: |
             ${{ runner.temp }}/plan-c-equivalence.json
             ${{ runner.temp }}/canonical-reconciliation.json
+            ${{ runner.temp }}/independent-espn-observations.json
           if-no-files-found: error
