@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-11-30",
-  "generatedAt": "2026-11-30T03:46:28.844Z",
+  "generatedAt": "2026-11-30T04:40:44.427Z",
   "role": "derived_control_plane",
   "ledgerState": "OPEN",
-  "truthFingerprint": "f78bcc5888dc3926bcc27e541da5051d4c0cfb78ad56b962739ec56326deca9f",
+  "truthFingerprint": "68f81cd5a1a179ef8b93c55231f17912ad7237db9d83467084a7bc9f5e4e2cac",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -18,8 +18,8 @@
   "summary": {
     "canonicalRows": 75,
     "playedTerminal": 10,
-    "nonPlayedTerminal": 4,
-    "scheduled": 60,
+    "nonPlayedTerminal": 7,
+    "scheduled": 57,
     "live": 1,
     "interrupted": 0,
     "delayed": 0,
@@ -28,16 +28,16 @@
     "verifiedFinalArtifacts": 10,
     "acceptedVerifiedFinalArtifacts": 10,
     "convergedPlayedFinal": 10,
-    "convergedNonPlayedTerminal": 4,
+    "convergedNonPlayedTerminal": 7,
     "pendingVerifiedFinal": 0,
-    "openRows": 61,
+    "openRows": 58,
     "unresolvedRows": 0,
     "conflictRows": 0,
     "orphanVerifiedFinals": 0,
     "duplicateVerifiedFinalFixtureIds": 0,
     "historyEligible": 10,
     "scoredSettlementEligible": 10,
-    "voidSettlementEligible": 4
+    "voidSettlementEligible": 7
   },
   "fixtures": [
     {
@@ -487,12 +487,12 @@
       "homeTeam": "Chernomorets 1919",
       "awayTeam": "Lok. Gorna",
       "kickoffUtc": "2026-11-30T12:30:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PRE_KICKOFF_NON_PLAYED",
+      "operationalState": "NON_PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
+        "status": "STATUS_POSTPONED",
+        "statusType": "STATUS_POSTPONED",
+        "rawStatus": "STATUS_POSTPONED",
         "scoreHome": null,
         "scoreAway": null
       },
@@ -507,12 +507,12 @@
         "scoreParity": null
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
+        "status": "CONVERGED_NON_PLAYED_TERMINAL",
+        "reason": "explicit_nonplayed_terminal",
+        "operationallyClosed": true,
         "historyEligible": false,
         "scoredSettlementEligible": false,
-        "voidSettlementEligible": false,
+        "voidSettlementEligible": true,
         "repairAuthorized": false
       },
       "downstream": {
@@ -536,12 +536,12 @@
       "homeTeam": "CSKA Sofia II",
       "awayTeam": "Vihren",
       "kickoffUtc": "2026-11-30T12:30:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PRE_KICKOFF_NON_PLAYED",
+      "operationalState": "NON_PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
+        "status": "STATUS_POSTPONED",
+        "statusType": "STATUS_POSTPONED",
+        "rawStatus": "STATUS_POSTPONED",
         "scoreHome": null,
         "scoreAway": null
       },
@@ -556,12 +556,12 @@
         "scoreParity": null
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
+        "status": "CONVERGED_NON_PLAYED_TERMINAL",
+        "reason": "explicit_nonplayed_terminal",
+        "operationallyClosed": true,
         "historyEligible": false,
         "scoredSettlementEligible": false,
-        "voidSettlementEligible": false,
+        "voidSettlementEligible": true,
         "repairAuthorized": false
       },
       "downstream": {
@@ -585,12 +585,12 @@
       "homeTeam": "Hebar",
       "awayTeam": "Beroe",
       "kickoffUtc": "2026-11-30T15:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PRE_KICKOFF_NON_PLAYED",
+      "operationalState": "NON_PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
+        "status": "STATUS_POSTPONED",
+        "statusType": "STATUS_POSTPONED",
+        "rawStatus": "STATUS_POSTPONED",
         "scoreHome": null,
         "scoreAway": null
       },
@@ -605,12 +605,12 @@
         "scoreParity": null
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
+        "status": "CONVERGED_NON_PLAYED_TERMINAL",
+        "reason": "explicit_nonplayed_terminal",
+        "operationallyClosed": true,
         "historyEligible": false,
         "scoredSettlementEligible": false,
-        "voidSettlementEligible": false,
+        "voidSettlementEligible": true,
         "repairAuthorized": false
       },
       "downstream": {
@@ -2401,11 +2401,11 @@
       "baseState": "UNKNOWN",
       "operationalState": "LIVE",
       "canonical": {
-        "status": "FIRST_HALF",
+        "status": "LIVE",
         "statusType": null,
-        "rawStatus": "STATUS_FIRST_HALF",
+        "rawStatus": "STATUS_IN_PROGRESS",
         "scoreHome": 0,
-        "scoreAway": 0
+        "scoreAway": 1
       },
       "verifiedFinal": {
         "present": false,
@@ -3730,7 +3730,7 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-11-30",
-      "generatedAt": "2026-11-30T03:46:28.219Z",
+      "generatedAt": "2026-11-30T04:40:43.825Z",
       "severity": "error",
       "issueCounts": {
         "error": 1,
@@ -5352,7 +5352,7 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "f78bcc5888dc3926bcc27e541da5051d4c0cfb78ad56b962739ec56326deca9f",
+      "truthFingerprint": "68f81cd5a1a179ef8b93c55231f17912ad7237db9d83467084a7bc9f5e4e2cac",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
