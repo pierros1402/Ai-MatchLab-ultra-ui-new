@@ -2,8 +2,8 @@
   "ok": true,
   "dayKey": "2026-11-30",
   "season": "2026-2027",
-  "generatedAt": "2026-11-30T16:13:38.277Z",
-  "startedAt": "2026-11-30T16:12:07.520Z",
+  "generatedAt": "2026-11-30T16:58:58.423Z",
+  "startedAt": "2026-11-30T16:57:26.627Z",
   "source": {
     "inputSource": "canonical_fixtures",
     "canonicalMatches": 75,
@@ -21,17 +21,17 @@
     "totalRows": 68,
     "detailsFound": 68,
     "intelligenceOk": 68,
-    "valueReturned": 44,
-    "valueNull": 24,
+    "valueReturned": 43,
+    "valueNull": 25,
     "valueFailed": 0,
-    "minimumRecentSampleNull": 24
+    "minimumRecentSampleNull": 25
   },
   "breakdown": {
     "nullByReason": {
-      "minimum_recent_sample": 24
+      "minimum_recent_sample": 25
     },
     "nullByClass": {
-      "low_recent_sample_prior_backed": 21,
+      "low_recent_sample_prior_backed": 22,
       "low_recent_sample": 3
     },
     "nullByLeague": {
@@ -46,6 +46,7 @@
       "isr.1": 1,
       "por.1": 1,
       "rou.2": 1,
+      "rus.1": 1,
       "srb.1": 1,
       "ukr.1": 1,
       "ven.1": 1
@@ -81,7 +82,6 @@
       "por.2": 1,
       "rou.1": 1,
       "rou.2": 1,
-      "rus.1": 1,
       "rus.2": 1,
       "syr.1": 1,
       "ukr.1": 1
@@ -1658,7 +1658,7 @@
       "leagueSlug": "geo.2",
       "homeTeam": "Samtredia",
       "awayTeam": "Kolkheti 1913",
-      "status": "STATUS_SCHEDULED",
+      "status": "FT",
       "kickoffUtc": "2026-11-30T14:00:00.000Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -1700,7 +1700,7 @@
       "leagueSlug": "geo.2",
       "homeTeam": "Shturmi",
       "awayTeam": "Telavi",
-      "status": "STATUS_SCHEDULED",
+      "status": "FT",
       "kickoffUtc": "2026-11-30T14:00:00.000Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -3670,74 +3670,37 @@
       "detailsFound": true,
       "intelligenceOk": true,
       "intelligenceError": null,
-      "valueReturned": true,
+      "valueReturned": false,
       "valueError": null,
-      "nullReason": null,
-      "nullClass": null,
-      "minimumSample": null,
-      "valuePreview": {
-        "confidence": 0.888,
-        "homeWinScore": 0.226,
-        "drawScore": 0.141,
-        "awayWinScore": 0.632,
-        "over15Score": 0.616,
-        "over25Score": 0.496,
-        "bttsScore": 0.482,
-        "signals": [
-          "away_edge",
-          "priors_applied",
-          "close_strength_gap"
-        ],
-        "marketDiagnostics": {
-          "1X2": {
-            "eligible": false,
-            "pick": "AWAY",
-            "score": 0.632,
-            "gap": 0.406,
-            "drawScore": 0.141,
-            "reasons": [
-              "best_below_0.68"
-            ]
-          },
-          "Over / Under 1.5": {
-            "eligible": false,
-            "pick": "Over 1.5",
-            "score": 0.616,
-            "reasons": [
-              "score_below_0.70"
-            ]
-          },
-          "Over / Under 2.5": {
-            "eligible": false,
-            "pick": "Over 2.5",
-            "score": 0.496,
-            "expectedTotalGoals": 2.458,
-            "reasons": [
-              "score_below_0.65",
-              "expected_goals_below_2.75",
-              "missing_goal_support"
-            ]
-          },
-          "Over / Under 3.5": {
-            "eligible": false,
-            "pick": "Over 3.5",
-            "score": 0.469,
-            "reasons": [
-              "score_below_0.74",
-              "missing_strong_goal_support"
-            ]
-          },
-          "BTTS": {
-            "eligible": false,
-            "pick": "BTTS YES",
-            "score": 0.482,
-            "reasons": [
-              "score_below_0.68",
-              "missing_btts_support"
-            ]
-          }
-        }
-      }
+      "nullReason": "minimum_recent_sample",
+      "nullClass": "low_recent_sample_prior_backed",
+      "minimumSample": {
+        "minRequiredRecentMatches": 3,
+        "sampleBasis": "current_season_raw",
+        "formMaxAgeDays": 35,
+        "formWindow": 5,
+        "homeTeam": "Fakel Voronezh",
+        "awayTeam": "Spartak Moscow",
+        "leagueSlug": "rus.1",
+        "fixtureDate": "2026-11-30T16:30:00.000Z",
+        "homeResolvedKey": "Fakel Voronezh",
+        "awayResolvedKey": "Spartak Moscow",
+        "homeRawSample": 2,
+        "awayRawSample": 3,
+        "homeBlendedSample": 5,
+        "awayBlendedSample": 6,
+        "homeSideRawSample": 1,
+        "awaySideRawSample": 2,
+        "homeSideBlendedSample": 4,
+        "awaySideBlendedSample": 5,
+        "homePriorSample": 92,
+        "awayPriorSample": 150,
+        "homeRecentSelected": null,
+        "awayRecentSelected": null,
+        "homeSideSelected": null,
+        "awaySideSelected": null
+      },
+      "valuePreview": null
     },
     {
       "matchId": "cid_rus2_arsenaltula_sochi_20261130",
@@ -3828,7 +3791,7 @@
       "leagueSlug": "rus.2",
       "homeTeam": "Ural",
       "awayTeam": "Shinnik Yaroslavl",
-      "status": "STATUS_SCHEDULED",
+      "status": "FT",
       "kickoffUtc": "2026-11-30T14:00:00.000Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -4265,7 +4228,7 @@
       "leagueSlug": "tur.1",
       "homeTeam": "Goztepe",
       "awayTeam": "Trabzonspor",
-      "status": "PRE",
+      "status": "FIRST_HALF",
       "kickoffUtc": "2026-11-30T16:00Z",
       "detailsFound": true,
       "intelligenceOk": true,
