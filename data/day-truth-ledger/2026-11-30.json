@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-11-30",
-  "generatedAt": "2026-11-30T16:13:43.354Z",
+  "generatedAt": "2026-11-30T16:59:03.707Z",
   "role": "derived_control_plane",
   "ledgerState": "CONFLICT",
-  "truthFingerprint": "c2fc0bc44b772eaea634b53cdb0af1ab2346a7cf74b80ad6fa7f453706a68d05",
+  "truthFingerprint": "a9925d2e8cf75f91b0962495dc849e06c9fd5a25a42dda67a8459b64376ffcd7",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -17,26 +17,26 @@
   },
   "summary": {
     "canonicalRows": 75,
-    "playedTerminal": 31,
+    "playedTerminal": 34,
     "nonPlayedTerminal": 7,
-    "scheduled": 37,
-    "live": 0,
+    "scheduled": 33,
+    "live": 1,
     "interrupted": 0,
     "delayed": 0,
     "operationalConflict": 0,
     "operationalUnresolved": 0,
-    "verifiedFinalArtifacts": 34,
-    "acceptedVerifiedFinalArtifacts": 34,
-    "convergedPlayedFinal": 30,
+    "verifiedFinalArtifacts": 35,
+    "acceptedVerifiedFinalArtifacts": 35,
+    "convergedPlayedFinal": 33,
     "convergedNonPlayedTerminal": 7,
     "pendingVerifiedFinal": 0,
-    "openRows": 34,
+    "openRows": 33,
     "unresolvedRows": 0,
-    "conflictRows": 4,
+    "conflictRows": 2,
     "orphanVerifiedFinals": 0,
     "duplicateVerifiedFinalFixtureIds": 0,
-    "historyEligible": 30,
-    "scoredSettlementEligible": 30,
+    "historyEligible": 33,
+    "scoredSettlementEligible": 33,
     "voidSettlementEligible": 7
   },
   "fixtures": [
@@ -105,18 +105,18 @@
         "scoreAway": null
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-11-30",
+        "scoreHome": 0,
+        "scoreAway": 6,
         "scoreParity": null
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "status": "CONFLICT",
+        "reason": "verified_final_conflicts_with_open_canonical_state",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -1467,14 +1467,14 @@
       "homeTeam": "Samtredia",
       "awayTeam": "Kolkheti 1913",
       "kickoffUtc": "2026-11-30T14:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 2,
+        "scoreAway": 2
       },
       "verifiedFinal": {
         "present": true,
@@ -1484,14 +1484,14 @@
         "dayKey": "2026-11-30",
         "scoreHome": 2,
         "scoreAway": 2,
-        "scoreParity": null
+        "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -1516,14 +1516,14 @@
       "homeTeam": "Shturmi",
       "awayTeam": "Telavi",
       "kickoffUtc": "2026-11-30T14:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 1,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": true,
@@ -1533,14 +1533,14 @@
         "dayKey": "2026-11-30",
         "scoreHome": 1,
         "scoreAway": 0,
-        "scoreParity": null
+        "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -3133,14 +3133,14 @@
       "homeTeam": "Ural",
       "awayTeam": "Shinnik Yaroslavl",
       "kickoffUtc": "2026-11-30T14:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 2,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": true,
@@ -3150,14 +3150,14 @@
         "dayKey": "2026-11-30",
         "scoreHome": 2,
         "scoreAway": 0,
-        "scoreParity": null
+        "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -3427,14 +3427,14 @@
       "homeTeam": "Goztepe",
       "awayTeam": "Trabzonspor",
       "kickoffUtc": "2026-11-30T16:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -3448,7 +3448,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -3720,10 +3720,8 @@
     "orphanVerifiedFinals": [],
     "duplicateVerifiedFinalFixtureIds": [],
     "conflictFixtureIds": [
-      "cid_geo2_samtredia_kolkheti1913_20261130",
-      "cid_geo2_shturmi_telavi_20261130",
-      "cid_idn2_persikukudus_psmsmedan_20261130",
-      "cid_rus2_ural_shinnikyaroslavl_20261130"
+      "cid_arm1_gandzasar_alashkert_20261130",
+      "cid_idn2_persikukudus_psmsmedan_20261130"
     ],
     "pendingVerifiedFinalFixtureIds": []
   },
@@ -3735,7 +3733,7 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-11-30",
-      "generatedAt": "2026-11-30T16:13:42.861Z",
+      "generatedAt": "2026-11-30T16:59:02.963Z",
       "severity": "error",
       "issueCounts": {
         "error": 1,
@@ -5627,13 +5625,13 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "c2fc0bc44b772eaea634b53cdb0af1ab2346a7cf74b80ad6fa7f453706a68d05",
+      "truthFingerprint": "a9925d2e8cf75f91b0962495dc849e06c9fd5a25a42dda67a8459b64376ffcd7",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
         "sourceExists": true,
         "sourcePath": "data/history/2026-2027.json",
-        "expectedEligibleRows": 30,
+        "expectedEligibleRows": 33,
         "persistedRows": 0,
         "missingEligibleFixtureIds": [
           "cid_arg1_bocajuniors_gimnasialaplata_20261130",
@@ -5648,6 +5646,8 @@
           "cid_col1_independientemedellin_oncecaldas_20261130",
           "cid_geo2_gori_garejisagarejo_20261130",
           "cid_geo2_odishi1919_dusheti_20261130",
+          "cid_geo2_samtredia_kolkheti1913_20261130",
+          "cid_geo2_shturmi_telavi_20261130",
           "cid_gre2_athenskallithea_zakynthos_20261130",
           "cid_idn2_adhyaksabekasi_semenpadang_20261130",
           "cid_kos1_drenica_vushtrria_20261130",
@@ -5658,6 +5658,7 @@
           "cid_mex1_guadalajara_pachuca_20261130",
           "cid_mne1_bokelj_jezero_20261130",
           "cid_rou2_metaloglobusbucharest_cetateasuceava_20261130",
+          "cid_rus2_ural_shinnikyaroslavl_20261130",
           "cid_srb1_zemun_radnicki1923_20261130",
           "cid_syr1_alnawaeir_alittihadaleppo_20261130",
           "cid_tun2_ksouressef_kalaa_20261130",
@@ -5725,7 +5726,7 @@
     },
     "verifiedFinal": {
       "source": "data/final-results/2026-11-30",
-      "fileCount": 34,
+      "fileCount": 35,
       "authority": "scored_final_evidence"
     },
     "downstream": {
