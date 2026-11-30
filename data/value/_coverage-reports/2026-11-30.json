@@ -2,8 +2,8 @@
   "ok": true,
   "dayKey": "2026-11-30",
   "season": "2026-2027",
-  "generatedAt": "2026-11-30T20:18:05.221Z",
-  "startedAt": "2026-11-30T20:16:00.323Z",
+  "generatedAt": "2026-11-30T21:08:48.426Z",
+  "startedAt": "2026-11-30T21:06:22.370Z",
   "source": {
     "inputSource": "canonical_fixtures",
     "canonicalMatches": 75,
@@ -21,18 +21,19 @@
     "totalRows": 68,
     "detailsFound": 68,
     "intelligenceOk": 68,
-    "valueReturned": 37,
-    "valueNull": 31,
+    "valueReturned": 36,
+    "valueNull": 32,
     "valueFailed": 0,
-    "minimumRecentSampleNull": 31
+    "minimumRecentSampleNull": 32
   },
   "breakdown": {
     "nullByReason": {
-      "minimum_recent_sample": 31
+      "minimum_recent_sample": 32
     },
     "nullByClass": {
       "low_recent_sample_prior_backed": 28,
-      "low_recent_sample": 3
+      "low_recent_sample": 3,
+      "missing_team_history_and_prior": 1
     },
     "nullByLeague": {
       "geo.2": 5,
@@ -44,6 +45,7 @@
       "ukr.2": 2,
       "bol.1": 1,
       "chi.1": 1,
+      "ecu.1": 1,
       "esp.2": 1,
       "isr.1": 1,
       "nor.1": 1,
@@ -72,7 +74,6 @@
       "cyp.1": 1,
       "cze.2": 1,
       "den.1": 1,
-      "ecu.1": 1,
       "esp.1": 1,
       "gre.2": 1,
       "hun.2": 1,
@@ -1063,7 +1064,7 @@
       "leagueSlug": "den.1",
       "homeTeam": "Odense Boldklub",
       "awayTeam": "FC Nordsjælland",
-      "status": "SECOND_HALF",
+      "status": "FT",
       "kickoffUtc": "2026-11-30T18:00Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -1144,84 +1145,44 @@
       "detailsFound": true,
       "intelligenceOk": true,
       "intelligenceError": null,
-      "valueReturned": true,
+      "valueReturned": false,
       "valueError": null,
-      "nullReason": null,
-      "nullClass": null,
-      "minimumSample": null,
-      "valuePreview": {
-        "confidence": 0.798,
-        "homeWinScore": 0.483,
-        "drawScore": 0.127,
-        "awayWinScore": 0.39,
-        "over15Score": 0.686,
-        "over25Score": 0.588,
-        "bttsScore": 0.492,
-        "signals": [
-          "away_edge",
-          "form_influence_reduced",
-          "priors_applied",
-          "playoff_pressure",
-          "close_strength_gap"
-        ],
-        "marketDiagnostics": {
-          "1X2": {
-            "eligible": false,
-            "pick": "HOME",
-            "score": 0.483,
-            "gap": 0.09299999999999997,
-            "drawScore": 0.127,
-            "reasons": [
-              "best_below_0.68",
-              "gap_below_0.10"
-            ]
-          },
-          "Over / Under 1.5": {
-            "eligible": false,
-            "pick": "Over 1.5",
-            "score": 0.686,
-            "reasons": [
-              "score_below_0.70"
-            ]
-          },
-          "Over / Under 2.5": {
-            "eligible": false,
-            "pick": "Over 2.5",
-            "score": 0.588,
-            "expectedTotalGoals": 2.672,
-            "reasons": [
-              "score_below_0.65",
-              "expected_goals_below_2.75",
-              "missing_goal_support"
-            ]
-          },
-          "Over / Under 3.5": {
-            "eligible": false,
-            "pick": "Over 3.5",
-            "score": 0.523,
-            "reasons": [
-              "score_below_0.74",
-              "missing_strong_goal_support"
-            ]
-          },
-          "BTTS": {
-            "eligible": false,
-            "pick": "BTTS YES",
-            "score": 0.492,
-            "reasons": [
-              "score_below_0.68",
-              "missing_btts_support"
-            ]
-          }
-        }
-      }
+      "nullReason": "minimum_recent_sample",
+      "nullClass": "missing_team_history_and_prior",
+      "minimumSample": {
+        "minRequiredRecentMatches": 3,
+        "sampleBasis": "current_season_raw",
+        "formMaxAgeDays": 35,
+        "formWindow": 5,
+        "homeTeam": "Mushuc Runa",
+        "awayTeam": "Tecnico U.",
+        "leagueSlug": "ecu.1",
+        "fixtureDate": "2026-11-30T20:30:00.000Z",
+        "homeResolvedKey": "Mushuc Runa",
+        "awayResolvedKey": "Tecnico U.",
+        "homeRawSample": 4,
+        "awayRawSample": 0,
+        "homeBlendedSample": 7,
+        "awayBlendedSample": 0,
+        "homeSideRawSample": 2,
+        "awaySideRawSample": 0,
+        "homeSideBlendedSample": 5,
+        "awaySideBlendedSample": 0,
+        "homePriorSample": 142,
+        "awayPriorSample": null,
+        "homeRecentSelected": null,
+        "awayRecentSelected": null,
+        "homeSideSelected": null,
+        "awaySideSelected": null
+      },
+      "valuePreview": null
     },
     {
       "matchId": "cid_esp1_espanyol_getafe_20261130",
       "leagueSlug": "esp.1",
       "homeTeam": "Espanyol",
       "awayTeam": "Getafe",
-      "status": "PRE",
+      "status": "FIRST_HALF",
       "kickoffUtc": "2026-11-30T20:00Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -1304,7 +1265,7 @@
       "leagueSlug": "esp.2",
       "homeTeam": "Real Oviedo",
       "awayTeam": "RC Celta Fortuna",
-      "status": "FIRST_HALF",
+      "status": "SECOND_HALF",
       "kickoffUtc": "2026-11-30T19:30Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -2121,7 +2082,7 @@
       "leagueSlug": "ita.1",
       "homeTeam": "Cagliari",
       "awayTeam": "AC Milan",
-      "status": "FIRST_HALF",
+      "status": "HALF_TIME",
       "kickoffUtc": "2026-11-30T19:45Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -2281,7 +2242,7 @@
       "leagueSlug": "ita.2",
       "homeTeam": "Catanzaro",
       "awayTeam": "US Avellino",
-      "status": "FIRST_HALF",
+      "status": "SECOND_HALF",
       "kickoffUtc": "2026-11-30T19:30Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -3010,7 +2971,7 @@
       "leagueSlug": "nor.1",
       "homeTeam": "Lillestrom",
       "awayTeam": "hamkam",
-      "status": "SECOND_HALF",
+      "status": "FT",
       "kickoffUtc": "2026-11-30T18:00Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -3170,7 +3131,7 @@
       "leagueSlug": "por.1",
       "homeTeam": "Benfica",
       "awayTeam": "FC Famalicao",
-      "status": "PRE",
+      "status": "FIRST_HALF",
       "kickoffUtc": "2026-11-30T20:15Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -3212,7 +3173,7 @@
       "leagueSlug": "por.1",
       "homeTeam": "Casa Pia",
       "awayTeam": "Braga",
-      "status": "PRE",
+      "status": "FIRST_HALF",
       "kickoffUtc": "2026-11-30T20:15Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -3254,7 +3215,7 @@
       "leagueSlug": "por.2",
       "homeTeam": "Academica",
       "awayTeam": "Torreense",
-      "status": "STATUS_SCHEDULED",
+      "status": "FT",
       "kickoffUtc": "2026-11-30T18:00:00.000Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -3296,7 +3257,7 @@
       "leagueSlug": "rou.1",
       "homeTeam": "Univ. Craiova",
       "awayTeam": "Dinamo Bucuresti",
-      "status": "STATUS_SCHEDULED",
+      "status": "FT",
       "kickoffUtc": "2026-11-30T18:00:00.000Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -3943,7 +3904,7 @@
       "leagueSlug": "tur.1",
       "homeTeam": "Besiktas",
       "awayTeam": "Galatasaray",
-      "status": "SECOND_HALF",
+      "status": "FT",
       "kickoffUtc": "2026-11-30T18:00Z",
       "detailsFound": true,
       "intelligenceOk": true,
