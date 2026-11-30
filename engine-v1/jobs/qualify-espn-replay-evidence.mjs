@@ -85,7 +85,7 @@ async function worker(){
     const common={before,after,dayKey:audit.dayKey,leagueSlug,currentMeta};
     const o=indexed.get(before.canonicalId);
     const attempts=[];
-    let qualified=null;
+    let qualified=null,kickoffSummaryProof=null;
     if(o?.responseBase64&&o.responseSha256){
       const rawBytes=Buffer.from(o.responseBase64,'base64');
       const slug=before.providerLeagueSlug||before.leagueSlug;
@@ -95,6 +95,8 @@ async function worker(){
         ? qualifyEspnReplayObservation({...common,sourceKind:'summary',rawBytes,
             responseSha256:o.responseSha256,observedAt:o.observedAt})
         : {decision:'HOLD',boundedTruthQualified:false,reason:'summary_binding_mismatch'};
+      if(o.endpoint===expected&&equal(o.binding,item.sourceBindings.find(b=>b.canonicalId===before.canonicalId))&&rawBytes.toString('base64')===o.responseBase64&&sha256(rawBytes)===o.responseSha256)
+        kickoffSummaryProof={rawBytes,responseSha256:o.responseSha256,observedAt:o.observedAt};
       attempts.push(result);
       if(result.boundedTruthQualified)qualified=result;
     }
@@ -104,7 +106,7 @@ async function worker(){
       for(const sourceDate of [audit.dayKey,shiftDay(audit.dayKey,-1),shiftDay(audit.dayKey,1)]){
         const board=await getBoard(slug,sourceDate);
         if(!board){attempts.push({decision:'HOLD',sourceDate,reason:'scoreboard_unavailable'});continue;}
-        const result=qualifyEspnReplayObservation({...common,...board,sourceKind:'scoreboard',sourceDate});
+        const result=qualifyEspnReplayObservation({...common,...board,sourceKind:'scoreboard',sourceDate,kickoffSummaryProof});
         attempts.push({...result,sourceDate});
         if(result.boundedTruthQualified){qualified=result;break;}
       }

@@ -70,8 +70,26 @@ function exactKickoffCertificateRefresh(before,after,header,observedAt){
  return true;
 }
 
+// A newly attached certificate is independent of the sporting transition.
+// Both must pass; a certificate alone cannot authorize a terminal update.
+function exactKickoffCertificateAddition(before,after,header,observedAt){
+ if(own(before,'exactProviderKickoffEvidence')||!own(after,'exactProviderKickoffEvidence'))return false;
+ const e=after.exactProviderKickoffEvidence;
+ const fs=before.providerIds?.flashscore,teams=before.providerTeamIds?.flashscore;
+ const endpoint='https://site.api.espn.com/apis/site/v2/sports/soccer/'+(before.providerLeagueSlug||before.leagueSlug)+'/summary?event='+before.providerIds?.espn;
+ requireTruth(e&&equal(Object.keys(e).sort(),['schema','provider','canonicalId','leagueSlug','dayKey','providerFixtureId','observedAt','independentKickoffUtc','independentNativeIds','header','sourceUrl'].sort()),'kickoff_addition_shape');
+ requireTruth(typeof fs==='string'&&fs&&e.providerFixtureId===fs&&e.sourceUrl===endpoint&&
+  typeof teams?.home==='string'&&teams.home&&typeof teams?.away==='string'&&teams.away&&teams.home!==teams.away&&
+  equal(e.independentNativeIds,{home:teams.home,away:teams.away})&&instant(e.independentKickoffUtc)&&athensDayFromKickoff(e.independentKickoffUtc)===before.dayKey&&
+  Date.parse(certifiedProviderKickoffUtc(after))===Date.parse(before.kickoffUtc),'kickoff_addition_identity');
+ requireTruth([before.lastSeenAt,after.lastSeenAt,e.observedAt,observedAt].every(instant)&&
+  Date.parse(before.lastSeenAt)<=Date.parse(e.observedAt)&&Date.parse(e.observedAt)<=Date.parse(after.lastSeenAt)&&Date.parse(after.lastSeenAt)<=Date.parse(observedAt),'kickoff_addition_clock');
+ requireTruth(equal(comparableKickoffHeader(e.header),comparableKickoffHeader(header)),'kickoff_addition_independent_header_mismatch');
+ return true;
+}
+
 export function qualifyEspnReplayObservation({before,after,dayKey,leagueSlug,currentMeta,
-  sourceKind,sourceDate,rawBytes,responseSha256,observedAt}) {
+  sourceKind,sourceDate,rawBytes,responseSha256,observedAt,kickoffSummaryProof}) {
   const base = {canonicalId:before?.canonicalId ?? null, boundedTruthQualified:false,
     historicalObservationVerified:false, canonicalWriteAuthorized:false, publicationAuthorized:false};
   try {
@@ -153,7 +171,20 @@ export function qualifyEspnReplayObservation({before,after,dayKey,leagueSlug,cur
       exactKickoffCertificateRefresh(before,after,doc.header,observedAt)){
       return {...base,...evidence,boundedTruthQualified:true,decision:'EXACT_KICKOFF_CERTIFICATE_REFRESH'};
     }
-    requireTruth(after && equal(frozen(before),frozen(after)), 'frozen_or_identity_drift');
+    let certificateAddition=false;
+    if(after&&own(after,'exactProviderKickoffEvidence')&&!own(before,'exactProviderKickoffEvidence')){
+      // Summary is required for certificate validation. A scoreboard may
+      // independently complete the sporting bundle when summary lacks clock.
+      let proofHeader=doc.header,proofTime=observedAt;
+      if(sourceKind==='scoreboard'){
+        const p=kickoffSummaryProof;
+        requireTruth(p&&Buffer.isBuffer(p.rawBytes)&&sha256(p.rawBytes)===p.responseSha256&&instant(p.observedAt),'kickoff_summary_proof_missing');
+        proofHeader=JSON.parse(p.rawBytes.toString('utf8')).header;proofTime=p.observedAt;
+      }
+      certificateAddition=exactKickoffCertificateAddition(before,after,proofHeader,proofTime);
+    }
+    const withoutCertificate=r=>Object.fromEntries(Object.entries(r).filter(([k])=>k!=='exactProviderKickoffEvidence'));
+    requireTruth(after && (certificateAddition?equal(frozen(before),frozen(withoutCertificate(after))):equal(frozen(before),frozen(after))), 'frozen_or_identity_drift');
     requireTruth(instant(before.lastSeenAt) && instant(after.lastSeenAt) &&
       Date.parse(before.lastSeenAt)<=Date.parse(after.lastSeenAt) &&
       Date.parse(after.lastSeenAt)<=Date.parse(observedAt),'observation_chronology_invalid');
@@ -164,7 +195,7 @@ export function qualifyEspnReplayObservation({before,after,dayKey,leagueSlug,cur
     // fields, and never authenticate the historical observation timestamp.
     const semanticRow = row => Object.fromEntries(Object.entries(row).filter(([k,v]) =>
       k!=='lastSeenAt' && !(['penalties','decidedBy'].includes(k)&&v===null)));
-    if(equal(semanticRow(before),semanticRow(after))) {
+    if(!certificateAddition&&equal(semanticRow(before),semanticRow(after))) {
       return {...base,...evidence,boundedTruthQualified:true,
         decision:'NO_SPORTING_TRUTH_CHANGE',historicalObservationVerified:false};
     }
@@ -185,7 +216,7 @@ export function qualifyEspnReplayObservation({before,after,dayKey,leagueSlug,cur
     if (expected.penalties!==null) requireTruth(
       [expected.penalties.home,expected.penalties.away].every(x=>Number.isSafeInteger(x)&&x>=0) &&
       sides.every(s=>score(s.shootoutScore)), 'invalid_source_penalty_score');
-    return {...base,...evidence,boundedTruthQualified:true,decision:'EXACT_TERMINAL_BUNDLE'};
+    return {...base,...evidence,boundedTruthQualified:true,decision:'EXACT_TERMINAL_BUNDLE',kickoffCertificateAdditionVerified:certificateAddition};
   } catch(error) {
     return {...base,decision:'HOLD',reason:error.message};
   }

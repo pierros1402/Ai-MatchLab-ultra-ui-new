@@ -158,3 +158,14 @@ function kickoffRefresh(){
 }
 test('exact kickoff certificate refresh accepts only clock and recency drift',()=>{const r=run(kickoffRefresh());assert.equal(r.decision,'EXACT_KICKOFF_CERTIFICATE_REFRESH',r.reason);assert.equal(r.historicalObservationVerified,false);assert.equal(r.publicationAuthorized,false)});
 for(const [name,mutate] of Object.entries({prediction:f=>f.after.prediction.p=.9,headerScore:f=>f.after.exactProviderKickoffEvidence.header.competitions[0].competitors[0].score='9',sourceHeader:f=>f.doc.header.competitions[0].competitors[0].score='9',native:f=>f.after.exactProviderKickoffEvidence.independentNativeIds.home='other',url:f=>f.after.exactProviderKickoffEvidence.sourceUrl='https://example.com/',clock:f=>f.after.exactProviderKickoffEvidence.observedAt='2026-10-12T00:00:00Z',kickoff:f=>f.doc.header.competitions[0].date='2026-10-10T13:00:00Z',missingPrior:f=>delete f.before.exactProviderKickoffEvidence}))test('kickoff certificate rejects '+name,()=>{const f=kickoffRefresh();mutate(f);assert.equal(run(f).boundedTruthQualified,false)});
+
+function kickoffAddition(){
+ const f=fixture();f.sourceKind='summary';
+ f.before.providerIds.flashscore='fs-event';f.before.providerTeamIds.flashscore={home:'fs-h',away:'fs-a'};
+ f.after.providerIds=structuredClone(f.before.providerIds);f.after.providerTeamIds=structuredClone(f.before.providerTeamIds);
+ const header={id:'123',league:{slug:'test.1'},competitions:[structuredClone(f.comp)]};
+ f.after.exactProviderKickoffEvidence={schema:'ai-matchlab.exact-provider-kickoff.v1',provider:'espn',canonicalId:f.before.canonicalId,leagueSlug:f.leagueSlug,dayKey:f.dayKey,providerFixtureId:'fs-event',observedAt:'2026-10-10T13:59:00Z',independentKickoffUtc:'2026-10-10T11:45:00Z',independentNativeIds:{home:'fs-h',away:'fs-a'},header,sourceUrl:'https://site.api.espn.com/apis/site/v2/sports/soccer/test.1/summary?event=123'};
+ f.doc={header:structuredClone(header)};return f;
+}
+test('new exact certificate and terminal bundle both required',()=>{const r=run(kickoffAddition());assert.equal(r.decision,'EXACT_TERMINAL_BUNDLE',r.reason);assert.equal(r.kickoffCertificateAdditionVerified,true);assert.equal(r.publicationAuthorized,false)});
+for(const [name,mutate] of Object.entries({score:f=>f.after.scoreHome=9,prediction:f=>f.after.prediction.p=.9,extra:f=>f.after.exactProviderKickoffEvidence.extra=true,clock:f=>f.after.exactProviderKickoffEvidence.observedAt='2026-10-10T15:00:00Z',native:f=>f.after.exactProviderKickoffEvidence.independentNativeIds.home='bad',header:f=>f.after.exactProviderKickoffEvidence.header.competitions[0].competitors[0].score='9'}))test('new certificate rejects '+name,()=>{const f=kickoffAddition();mutate(f);assert.equal(run(f).boundedTruthQualified,false)});
