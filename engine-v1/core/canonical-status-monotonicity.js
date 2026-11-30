@@ -78,6 +78,17 @@ function sameScore(left, right) {
   return a.home === b.home && a.away === b.away;
 }
 
+// A generic refresh cannot erase or revise an established shootout or decision
+// method merely because the regulation/extra-time score agrees.
+function terminalDeciderPreserved(previous, incoming) {
+  if (meaningful(previous?.decidedBy) && previous.decidedBy !== incoming?.decidedBy) return false;
+  if (previous?.penalties == null) return true;
+  const a=previous.penalties, b=incoming?.penalties;
+  return Boolean(b && Number.isSafeInteger(a.home) && a.home >= 0 &&
+    Number.isSafeInteger(a.away) && a.away >= 0 &&
+    a.home === b.home && a.away === b.away);
+}
+
 function authoritativeWriteback(row) {
   const value = row?.authoritativeTerminalWriteback;
   return value && typeof value === "object"
@@ -137,7 +148,7 @@ export function mergeMonotonicStatusObservation(previous, incoming) {
   if (
     previousHasProtectedTerminal &&
     incomingState === MATCH_STATE_CLASS.PLAYED_FINAL &&
-    !sameScore(previous, incoming)
+    (!sameScore(previous, incoming) || !terminalDeciderPreserved(previous, incoming))
   ) {
     return base;
   }

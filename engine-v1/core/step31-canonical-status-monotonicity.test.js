@@ -169,3 +169,29 @@ test("results truth does not overwrite disagreeing authoritative terminal score"
   const same = projectTrustedResultsTruthFinal(broken, { scoreHome: 3, scoreAway: 1 });
   assert.equal(same, broken);
 });
+
+test("terminal shootout evidence survives incomplete or conflicting generic refreshes",()=>{
+  const prior={...finalFlashscore(),rawStatus:"STATUS_FINAL_PEN",scoreHome:0,scoreAway:0,
+    penalties:{home:4,away:5},decidedBy:"pens"};
+  delete prior.authoritativeTerminalWriteback;
+  const incoming={status:"FT",rawStatus:"STATUS_FINAL_PEN",scoreHome:0,scoreAway:0,
+    lastSeenAt:"2026-08-14T18:00:00Z"};
+  for(const candidate of [incoming,{...incoming,decidedBy:"pens"},
+    {...incoming,decidedBy:"pens",penalties:{home:5,away:4}},
+    {...incoming,decidedBy:"aet",penalties:{home:4,away:5}}]){
+    const merged=mergeMonotonicStatusObservation(prior,candidate);
+    assert.deepEqual(merged.penalties,prior.penalties);
+    assert.equal(merged.decidedBy,"pens");
+    assert.equal(merged.lastSeenAt,incoming.lastSeenAt);
+  }
+});
+test("terminal shootout evidence may be completed without rewriting existing scores",()=>{
+  const prior={...finalFlashscore(),rawStatus:"STATUS_FINAL_PEN",scoreHome:0,scoreAway:0,decidedBy:"pens"};
+  delete prior.authoritativeTerminalWriteback;
+  const incoming={status:"FT",rawStatus:"STATUS_FINAL_PEN",scoreHome:0,scoreAway:0,
+    decidedBy:"pens",penalties:{home:4,away:5}};
+  const merged=mergeMonotonicStatusObservation(prior,incoming);
+  assert.deepEqual(merged.penalties,incoming.penalties);
+  assert.equal(merged.decidedBy,"pens");
+  assert.deepEqual([merged.scoreHome,merged.scoreAway],[0,0]);
+});

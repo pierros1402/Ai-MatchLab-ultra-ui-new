@@ -1,0 +1,510 @@
+name: Replay saved Daily publication
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/replay-saved-daily-publication.yml"
+      - "engine-v1/core/canonical-terminal-replay*"
+      - "engine-v1/core/replay-*.mjs"
+      - "engine-v1/jobs/*replay*.mjs"
+      - "engine-v1/jobs/qualify-canonical-terminal-replay.mjs"
+      - "engine-v1/jobs/qualify-espn-replay-evidence.mjs"
+      - "engine-v1/jobs/observe-flashscore-replay-evidence.mjs"
+      - "engine-v1/core/daily-resume-plan-c-equivalence*"
+      - "engine-v1/jobs/qualify-plan-c-interrupted-equivalence.mjs"
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DAY_KEY: "2026-11-29"
+      SOURCE_RUN: "46239729048"
+      SOURCE_ATTEMPT: "1"
+      ARTIFACT_ID: "15309795259"
+      ARTIFACT_SHA256: "4ae68eaacf572b9fc97225743c1a9aaccfaff705c91875e6667b32ecc6fce89a"
+      SOURCE_CHECKOUT: "5d51299016215cbd004f6fce6f5c51cfad55db6d"
+      SOURCE_TRUTH_COMMIT: "43adcb63689036a18790a26b706645d44f591dcd"
+      SNAPSHOT_HASH: "929a0f2517e28d5f8ed716b3872e4381caf8baaa74c69b672e3372337530a616"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            engine-v1
+            workers
+            tools
+            scripts
+            config
+            data/canonical-fixtures/2026-11-29
+            data/identity-decisions
+            data/team-aliases
+            data/plan-c-shadow/frozen/i2b-20260825
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - run: npm ci --no-audit --no-fund
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund
+      - name: Qualify real Plan C interruption and negative contracts
+        run: |
+          node --test engine-v1/core/canonical-terminal-replay.test.mjs engine-v1/core/canonical-terminal-replay-espn.test.mjs engine-v1/core/canonical-terminal-replay-flashscore.test.mjs engine-v1/core/daily-resume-plan-c-equivalence.test.mjs engine-v1/core/daily-resume-fresh-runner-sandbox.test.mjs engine-v1/jobs/settle-plan-c-shadow.test.js
+          node engine-v1/jobs/qualify-plan-c-interrupted-equivalence.mjs "$DAY_KEY" | tee "$RUNNER_TEMP/plan-c-equivalence.json"
+
+      - name: Download exact recovery artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > "$RUNNER_TEMP/saved-daily.zip"
+          echo "$ARTIFACT_SHA256  $RUNNER_TEMP/saved-daily.zip" | sha256sum --check
+
+      - name: Inventory current canonical drift without replay writes
+        run: |
+          python3 - <<'PY'
+          from hashlib import sha256
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile
+          import json
+          import os
+          import subprocess
+
+          day = os.environ["DAY_KEY"]
+          snapshot = f"data/deploy-snapshots/{day}/"
+          canonical = f"data/canonical-fixtures/{day}/"
+          plan_root = f"data/value-plans/{day}/"
+          source_details = f"data/details/{day}/"
+          required = {
+              f"data/value/{day}.json", f"data/value/_audit/{day}.json",
+              f"data/value-comparison/{day}.json", f"data/build-reports/{day}.json",
+              f"data/foundation-integrity/{day}.json", f"data/system-health/{day}.json",
+              f"data/day-truth-ledger/{day}.json",
+              *(plan_root + f"plan-{plan}{suffix}.json"
+                for plan in ("a", "a2", "b", "b2") for suffix in ("", "-audit")),
+              *(snapshot + name for name in (
+                  "manifest.json", "fixtures.json", "fixtures-all.json",
+                  "value.json", "value-audit.json", "freshness-report.json",
+                  "invariant-report.json", "plan-c-shadow.json", "plan-c-shadow-audit.json")),
+          }
+          with ZipFile(Path(os.environ["RUNNER_TEMP"]) / "saved-daily.zip") as z:
+              manifest = json.loads(z.read("manifest.json"))
+              expected = {
+                  "schema": "ai-matchlab.history-recovery-bundle.v1", "dayKey": day,
+                  "runId": os.environ["SOURCE_RUN"], "attempt": os.environ["SOURCE_ATTEMPT"],
+                  "baselineCommit": os.environ["SOURCE_CHECKOUT"],
+                  "sourceCommit": os.environ["SOURCE_TRUTH_COMMIT"],
+                  "purpose": "recovery_evidence_only", "publicationApproved": False,
+              }
+              if any(manifest.get(k) != v for k, v in expected.items()):
+                  raise SystemExit("Unexpected recovery artifact provenance")
+              files = {row["path"]: row for row in manifest["files"]}
+              if len(files) != len(manifest["files"]) or len(z.namelist()) != len(set(z.namelist())):
+                  raise SystemExit("Duplicate recovery paths")
+
+              def checked_bytes(name):
+                  raw = z.read(name)
+                  item = files[name]
+                  if len(raw) != item["bytes"] or sha256(raw).hexdigest() != item["sha256"]:
+                      raise SystemExit(f"Recovery file integrity failure: {name}")
+                  return raw
+
+              canonical_files = sorted(name for name in files if name.startswith(canonical))
+              if not canonical_files:
+                  raise SystemExit("No canonical evidence for replay")
+              if {p.as_posix() for p in Path(canonical).glob('*.json')} != set(canonical_files):
+                  raise SystemExit("Current canonical file inventory differs")
+              def field_diff(before, after, path=()):
+                  if type(before) is type(after) and isinstance(before, dict):
+                      changes = []
+                      for key in sorted(before.keys() | after.keys()):
+                          if key not in before:
+                              changes.append({'path': [*path, key], 'kind': 'added', 'after': after[key]})
+                          elif key not in after:
+                              changes.append({'path': [*path, key], 'kind': 'removed', 'before': before[key]})
+                          else:
+                              changes.extend(field_diff(before[key], after[key], (*path, key)))
+                      return changes
+                  if type(before) is type(after) and before == after:
+                      return []
+                  return [{'path': list(path), 'kind': 'changed', 'before': before, 'after': after}]
+
+              def fixture_index(rows):
+                  index = {}
+                  for row in rows:
+                      key = row.get('canonicalId')
+                      if not isinstance(key, str) or not key or key in index:
+                          raise SystemExit('Invalid or duplicate canonical identity in field audit')
+                      index[key] = row
+                  return index
+
+              def source_bindings(before, after):
+                  old, new = fixture_index(before['fixtures']), fixture_index(after['fixtures'])
+                  bindings = []
+                  for cid in sorted(old.keys() | new.keys()):
+                      a, b = old.get(cid), new.get(cid)
+                      if a == b:
+                          continue
+                      row = a if a is not None else b
+                      provider = row.get('source')
+                      native = (row.get('providerIds') or {}).get(provider)
+                      teams = (row.get('providerTeamIds') or {}).get(provider) or {}
+                      league = row.get('providerLeagueSlug') or row.get('leagueSlug')
+                      stable = a is not None and (b is None or all(
+                          a.get(k) == b.get(k) for k in (
+                              'canonicalId', 'source', 'sourceId', 'sourceMatchId',
+                              'providerIds', 'providerTeamIds', 'homeTeam', 'awayTeam',
+                              'leagueSlug', 'providerLeagueSlug', 'kickoffUtc')))
+                      exact = (stable and provider in ('espn', 'flashscore')
+                               and isinstance(native, str) and bool(native)
+                               and row.get('sourceId') == native == row.get('sourceMatchId')
+                               and all(isinstance(teams.get(side), str) and teams[side]
+                                       for side in ('home', 'away'))
+                               and teams.get('home') != teams.get('away'))
+                      bindings.append({
+                          'canonicalId': cid, 'provider': provider, 'nativeId': native,
+                          'providerLeagueSlug': league, 'orderedTeamIds': teams,
+                          'archivedKickoffUtc': row.get('kickoffUtc'),
+                          'operation': 'removed' if b is None else 'added' if a is None else 'changed',
+                          'exactArchivedBinding': bool(exact),
+                          'sourceAuthorityVerified': False,
+                          'independentObservationRequired': True,
+                      })
+                  return bindings
+
+              def full_diff(before, after):
+                  old, new = fixture_index(before['fixtures']), fixture_index(after['fixtures'])
+                  return {
+                      'envelope': field_diff({k: v for k, v in before.items() if k != 'fixtures'},
+                                             {k: v for k, v in after.items() if k != 'fixtures'}),
+                      'fixtureOrderChanged': list(old) != list(new),
+                      'fixtures': field_diff(old, new),
+                      'sourceAuthorityVerified': False,
+                  }
+
+              # Guard the diagnostic against missing fields, nulls and boolean/integer coercion.
+              assert field_diff({'x': None}, {}) == [{'path': ['x'], 'kind': 'removed', 'before': None}]
+              assert field_diff({}, {'x': None}) == [{'path': ['x'], 'kind': 'added', 'after': None}]
+              assert field_diff(True, 1)
+              assert not field_diff({'a': 1, 'b': 2}, {'b': 2, 'a': 1})
+              audit = []
+              for name in canonical_files:
+                  path = PurePosixPath(name)
+                  if len(path.parts) != 4 or ".." in path.parts or path.suffix != ".json":
+                      raise SystemExit(f"Unexpected canonical evidence path: {name}")
+                  saved = checked_bytes(name)
+                  if not Path(name).is_file():
+                      raise SystemExit(f"Current canonical missing: {name}")
+                  if Path(name).read_bytes() != saved:
+                      # Only exact-native scheduled -> FT transitions qualify.
+                      # Current canonical is retained; the archive never overwrites it.
+                      archived = Path(os.environ['RUNNER_TEMP']) / Path(name).name
+                      archived.write_bytes(saved)
+                      result = subprocess.run(['node', 'engine-v1/jobs/qualify-canonical-terminal-replay.mjs',
+                                               str(archived), name], capture_output=True, text=True)
+                      before, after = json.loads(saved), json.loads(Path(name).read_bytes())
+                      old_ids = {row['canonicalId'] for row in before['fixtures']}
+                      new_ids = {row['canonicalId'] for row in after['fixtures']}
+                      audit.append({'path': name, 'qualified': result.returncode == 0,
+                                    'savedSha256': sha256(saved).hexdigest(),
+                                    'currentSha256': sha256(Path(name).read_bytes()).hexdigest(),
+                                    'removed': sorted(old_ids - new_ids), 'added': sorted(new_ids - old_ids),
+                                    'fieldDiff': full_diff(before, after),
+                                    'sourceBindings': source_bindings(before, after),
+                                    'evidence': json.loads(result.stdout) if result.returncode == 0 else None,
+                                    'rejection': result.stderr if result.returncode else None})
+              report = {'schema': 'ai-matchlab.canonical-replay-reconciliation-audit.v3',
+                        'dayKey': day, 'changedFiles': len(audit), 'files': audit,
+                        'fullCurrentTruthQualified': all(row['qualified'] for row in audit),
+                        'publicationAuthorized': False}
+              (Path(os.environ['RUNNER_TEMP']) / 'canonical-reconciliation.json').write_text(json.dumps(report, indent=2))
+              print(json.dumps({'changedFiles': len(audit), 'qualified': sum(row['qualified'] for row in audit),
+                                'blockedPaths': [row['path'] for row in audit if not row['qualified']]}))
+              (Path(os.environ['RUNNER_TEMP']) / 'replay-canonical-inventory.json').write_text(json.dumps(canonical_files))
+              for name in canonical_files:
+                  (Path(os.environ['RUNNER_TEMP']) / Path(name).name).write_bytes(checked_bytes(name))
+          PY
+
+      - name: Independently observe exact ESPN events for canonical drift
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, json, os, re, urllib.request, urllib.parse
+          from zoneinfo import ZoneInfo
+          from concurrent.futures import ThreadPoolExecutor
+          from datetime import datetime, timezone
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP'])
+          report = root / 'canonical-reconciliation.json'
+          if not report.is_file():
+              raise SystemExit('Missing reconciliation evidence')
+          raw = report.read_bytes()
+          audit = json.loads(raw)
+          def observe(binding):
+              out = {'binding': binding, 'sourceAuthorityVerified': False}
+              slug, native = binding.get('providerLeagueSlug'), binding.get('nativeId')
+              if not binding.get('exactArchivedBinding') or not isinstance(slug, str) or not re.fullmatch(r'[a-z0-9._-]+', slug) or not isinstance(native, str) or not re.fullmatch(r'[0-9]+', native):
+                  return dict(out, reason='invalid_archived_binding')
+              url = 'https://site.api.espn.com/apis/site/v2/sports/soccer/' + slug + '/summary?event=' + native
+              try:
+                  request = urllib.request.Request(url, headers={'User-Agent': 'AI-MatchLab-replay-audit/1'})
+                  with urllib.request.urlopen(request, timeout=12) as response:
+                      if response.geturl() != url:
+                          raise ValueError('unexpected_redirect')
+                      body = response.read(4000001)
+                  if len(body) > 4000000:
+                      raise ValueError('oversized_response')
+                  doc = json.loads(body)
+                  header = doc.get('header') or {}
+                  competitions = header.get('competitions') or []
+                  if str(header.get('id')) != native or len(competitions) != 1:
+                      raise ValueError('event_identity_mismatch')
+                  event = competitions[0]
+                  if str(event.get('id')) != native:
+                      raise ValueError('competition_identity_mismatch')
+                  sides = event.get('competitors') or []
+                  if len(sides) != 2 or {x.get('homeAway') for x in sides} != {'home', 'away'}:
+                      raise ValueError('invalid_orientation')
+                  teams = {x['homeAway']: str((x.get('team') or {}).get('id')) for x in sides}
+                  if teams != binding['orderedTeamIds']:
+                      raise ValueError('team_identity_mismatch')
+                  if (header.get('league') or {}).get('slug') != slug:
+                      raise ValueError('league_identity_mismatch')
+                  source_date = datetime.fromisoformat(event['date'].replace('Z', '+00:00'))
+                  if source_date.tzinfo is None:
+                      raise ValueError('source_date_without_timezone')
+                  source_day = source_date.astimezone(ZoneInfo('Europe/Athens')).date().isoformat()
+                  status = (event.get('status') or {}).get('type') or {}
+                  def score(value):
+                      if isinstance(value, bool) or not re.fullmatch(r'[0-9]+', str(value)):
+                          return None
+                      return int(value)
+                  scores = {x['homeAway']: score(x.get('score')) for x in sides}
+                  current_rows = current_index.get((slug, binding['canonicalId']), [])
+                  row = current_rows[0] if len(current_rows) == 1 else None
+                  comparison = {'sourceDayKey': source_day, 'sourceStatus': status.get('name'),
+                                'sourceState': status.get('state'), 'sourceScores': scores,
+                                'currentRowCount': len(current_rows),
+                                'terminalScoreCorroborated': False, 'wrongDayCorroborated': False,
+                                'historicalObservationVerified': False}
+                  if row is not None and row.get('status') == 'FT':
+                      comparison['terminalScoreCorroborated'] = (
+                          status.get('completed') is True and status.get('state') == 'post'
+                          and status.get('name') in ('STATUS_FULL_TIME', 'STATUS_FINAL', 'STATUS_FINAL_PEN', 'STATUS_FINAL_AET')
+                          and source_day == audit['dayKey']
+                          and all(scores[s] is not None for s in ('home', 'away'))
+                          and [row.get('scoreHome'), row.get('scoreAway')] == [scores['home'], scores['away']])
+                  if binding['operation'] == 'removed' and not current_rows:
+                      comparison['wrongDayCorroborated'] = source_day != audit['dayKey']
+                  return dict(out, endpoint=url, observedAt=datetime.now(timezone.utc).isoformat(),
+                              responseSha256=hashlib.sha256(body).hexdigest(),
+                              response=doc, responseBase64=base64.b64encode(body).decode('ascii'),
+                              comparison=comparison, exactEventAndSidesVerified=True,
+                              reason='observation_captured_not_reconciled')
+              except Exception as exc:
+                  return dict(out, endpoint=url, reason=type(exc).__name__ + ':' + str(exc))
+          current_index = {}
+          for item in audit['files']:
+              canonical = json.loads(Path(item['path']).read_bytes())
+              for row in canonical['fixtures']:
+                  key = (row.get('providerLeagueSlug') or row.get('leagueSlug'), row['canonicalId'])
+                  current_index.setdefault(key, []).append(row)
+          candidates = [b for row in audit['files'] if not row['qualified']
+                        for b in row.get('sourceBindings', []) if b.get('provider') == 'espn']
+          with ThreadPoolExecutor(max_workers=4) as pool:
+              observations = list(pool.map(observe, candidates))
+          result = {'schema': 'ai-matchlab.independent-espn-replay-observations.v2',
+                    'reconciliationSha256': hashlib.sha256(raw).hexdigest(),
+                    'producerCommit': os.environ['GITHUB_SHA'],
+                    'observations': observations, 'publicationAuthorized': False}
+          (root / 'independent-espn-observations.json').write_text(json.dumps(result))
+          print(json.dumps({'candidates': len(candidates), 'exactEventAndSidesVerified':
+                            sum(x.get('exactEventAndSidesVerified', False) for x in observations)}))
+          PY
+
+      - name: Qualify exact ESPN truth using existing production normalization
+        run: node engine-v1/jobs/qualify-espn-replay-evidence.mjs
+
+      - name: Independently observe Flashscore feed for canonical drift
+        run: node engine-v1/jobs/observe-flashscore-replay-evidence.mjs
+
+      - name: Bind all provider qualification rows to canonical file coverage
+        run: |
+          node --test engine-v1/core/replay-reconciliation-coverage.test.mjs
+          node engine-v1/jobs/build-replay-reconciliation-coverage.mjs
+
+      - name: Verify persisted Flashscore refresh lineage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --test engine-v1/core/replay-flashscore-lineage.test.mjs
+          node engine-v1/jobs/qualify-replay-flashscore-lineage.mjs
+
+      - name: Requalify retained Flashscore raw observation custody
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RETAINED_FLASH_PRODUCER_COMMIT: "985f5c38baf5eadd80b179bc16115dec24fcc0ff"
+        run: |
+          node --test engine-v1/core/replay-flashscore-observation-custody.test.mjs
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15364783047/zip" > "$RUNNER_TEMP/retained-flashscore.zip"
+          echo "22a5724028de744a2032fad84f7d5078351c30d7a2555dcac81a1b8ad84accca  $RUNNER_TEMP/retained-flashscore.zip" | sha256sum --check
+          python3 - <<'PY'
+          import os, zipfile
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"])
+          target = root / "retained-flashscore"
+          target.mkdir(exist_ok=False)
+          with zipfile.ZipFile(root / "retained-flashscore.zip") as z:
+              if len(z.namelist()) != len(set(z.namelist())) or z.testzip() is not None:
+                  raise SystemExit("Invalid retained artifact")
+              for name in ("canonical-reconciliation.json", "independent-flashscore-observations.json"):
+                  (target / name).write_bytes(z.read(name))
+          PY
+          node engine-v1/jobs/verify-replay-flashscore-observation-custody.mjs
+
+      - name: Require unified canonical replay admission
+        run: |
+          node --test engine-v1/core/replay-unified-admission.test.mjs
+          node engine-v1/jobs/verify-replay-unified-admission.mjs
+
+      - name: Restore saved publication only after unified admission
+        run: |
+          python3 - <<'PY'
+          from hashlib import sha256
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile
+          import json
+          import os
+          import subprocess
+
+          day = os.environ["DAY_KEY"]
+          snapshot = f"data/deploy-snapshots/{day}/"
+          canonical = f"data/canonical-fixtures/{day}/"
+          plan_root = f"data/value-plans/{day}/"
+          source_details = f"data/details/{day}/"
+          required = {
+              f"data/value/{day}.json", f"data/value/_audit/{day}.json",
+              f"data/value-comparison/{day}.json", f"data/build-reports/{day}.json",
+              f"data/foundation-integrity/{day}.json", f"data/system-health/{day}.json",
+              f"data/day-truth-ledger/{day}.json",
+              *(plan_root + f"plan-{plan}{suffix}.json"
+                for plan in ("a", "a2", "b", "b2") for suffix in ("", "-audit")),
+              *(snapshot + name for name in (
+                  "manifest.json", "fixtures.json", "fixtures-all.json",
+                  "value.json", "value-audit.json", "freshness-report.json",
+                  "invariant-report.json", "plan-c-shadow.json", "plan-c-shadow-audit.json")),
+          }
+          with ZipFile(Path(os.environ["RUNNER_TEMP"]) / "saved-daily.zip") as z:
+              manifest = json.loads(z.read("manifest.json"))
+              expected = {
+                  "schema": "ai-matchlab.history-recovery-bundle.v1", "dayKey": day,
+                  "runId": os.environ["SOURCE_RUN"], "attempt": os.environ["SOURCE_ATTEMPT"],
+                  "baselineCommit": os.environ["SOURCE_CHECKOUT"],
+                  "sourceCommit": os.environ["SOURCE_TRUTH_COMMIT"],
+                  "purpose": "recovery_evidence_only", "publicationApproved": False,
+              }
+              if any(manifest.get(k) != v for k, v in expected.items()):
+                  raise SystemExit("Unexpected recovery artifact provenance")
+              files = {row["path"]: row for row in manifest["files"]}
+              if len(files) != len(manifest["files"]) or len(z.namelist()) != len(set(z.namelist())):
+                  raise SystemExit("Duplicate recovery paths")
+
+              def checked_bytes(name):
+                  raw = z.read(name)
+                  item = files[name]
+                  if len(raw) != item["bytes"] or sha256(raw).hexdigest() != item["sha256"]:
+                      raise SystemExit(f"Recovery file integrity failure: {name}")
+                  return raw
+
+              canonical_files = sorted(name for name in files if name.startswith(canonical))
+              if not canonical_files:
+                  raise SystemExit("No canonical evidence for replay")
+              if {p.as_posix() for p in Path(canonical).glob('*.json')} != set(canonical_files):
+                  raise SystemExit("Current canonical file inventory differs")
+              admission = json.loads((Path(os.environ['RUNNER_TEMP']) / 'replay-unified-admission.json').read_bytes())
+              if admission.get('schema') != 'ai-matchlab.replay-unified-admission.v1' or admission.get('runnerReplayAuthorized') is not True or admission.get('publicationAuthorized') is not False or admission.get('canonicalWriteAuthorized') is not False or admission.get('producerCommit') != os.environ['GITHUB_SHA'] or admission.get('sourceTruthCommit') != os.environ['SOURCE_TRUTH_COMMIT'] or admission.get('dayKey') != day:
+                  raise SystemExit('Unified admission missing or denied')
+              admitted = {row['path']: row for row in admission['files']}
+              if len(admitted) != len(admission['files']) or set(admitted) != set(canonical_files):
+                  raise SystemExit('Unified admission inventory mismatch')
+              for name in canonical_files:
+                  row = admitted[name]
+                  if row.get('runnerReplayEligible') is not True or row['savedSha256'] != sha256(checked_bytes(name)).hexdigest() or row['currentSha256'] != sha256(Path(name).read_bytes()).hexdigest():
+                      raise SystemExit('Unified admission byte binding mismatch: ' + name)
+              release = json.loads(checked_bytes(snapshot + "manifest.json"))
+              if release.get("hash") != os.environ["SNAPSHOT_HASH"]:
+                  raise SystemExit("Snapshot hash differs from saved run")
+              details = {
+                  name for name in files
+                  if name.startswith(snapshot + "details/") and name.endswith(".json")
+                  and len(PurePosixPath(name).parts) == 5
+                  and ".." not in PurePosixPath(name).parts
+              }
+              if len(details) != release["counts"]["details"]:
+                  raise SystemExit("Incomplete saved Details set")
+              source_mirrors = {source_details + PurePosixPath(name).name for name in details}
+              replay = {name: checked_bytes(name) for name in sorted(required | details | source_mirrors)}
+              frozen = {name: sha256(raw).hexdigest() for name, raw in replay.items()
+                        if name.startswith((f'data/value/{day}.json', f'data/value/_audit/{day}.json',
+                                            plan_root, f'data/value-comparison/{day}.json'))
+                        or name in (snapshot + 'value.json', snapshot + 'value-audit.json')}
+              (Path(os.environ['RUNNER_TEMP']) / 'frozen-value-hashes.json').write_text(json.dumps(frozen))
+              for root in (Path(snapshot) / "details", Path(source_details)):
+                  for existing in root.glob("*.json"):
+                      if existing.as_posix() not in replay:
+                          existing.unlink()
+              for name, raw in replay.items():
+                  target = Path(name)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(raw)
+              print(f"Validated {len(canonical_files)} canonical files and restored {len(replay)} replay files")
+          PY
+
+      - name: Reconcile current terminal truth while preserving original Value
+        run: |
+          node --test engine-v1/core/canonical-terminal-replay.test.mjs
+          node engine-v1/jobs/export-deploy-snapshot-day.js "$DAY_KEY" --no-update-latest --preserve-value --no-build-missing-details --fail-on-missing-details
+          node engine-v1/jobs/run-snapshot-invariant-check.js "$DAY_KEY"
+
+      - name: Verify reconciled snapshot and all publication gates
+        run: |
+          node engine-v1/jobs/verify-daily-publish-contract.js --date="$DAY_KEY" --prepublish --gate
+          node engine-v1/jobs/check-publication-ft.mjs --day="$DAY_KEY" --root="$GITHUB_WORKSPACE"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import { validateStagedRelease } from './engine-v1/jobs/sync-deploy-snapshot-from-github.js';
+          const dir = 'data/deploy-snapshots/' + process.env.DAY_KEY;
+          await validateStagedRelease(dir, JSON.parse(fs.readFileSync(dir + '/manifest.json')));
+          NODE
+          node engine-v1/jobs/promote-deploy-snapshot-latest-day.js --date="$DAY_KEY"
+          node engine-v1/jobs/verify-daily-publish-contract.js --date="$DAY_KEY" --gate
+
+      - name: Require byte-identical original Value evidence
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          from hashlib import sha256
+          hashes = json.loads((Path(os.environ['RUNNER_TEMP']) / 'frozen-value-hashes.json').read_text())
+          assert hashes
+          for name, expected in hashes.items():
+              assert sha256(Path(name).read_bytes()).hexdigest() == expected, name
+          print(f'Preserved {len(hashes)} Value artifacts byte for byte')
+          PY
+
+      - name: Preserve bounded qualification and reconciliation evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: replay-qualification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/plan-c-equivalence.json
+            ${{ runner.temp }}/canonical-reconciliation.json
+            ${{ runner.temp }}/independent-espn-observations.json
+            ${{ runner.temp }}/espn-bounded-truth-qualification.json
+            ${{ runner.temp }}/independent-flashscore-observations.json
+            ${{ runner.temp }}/replay-reconciliation-coverage.json
+            ${{ runner.temp }}/flashscore-persisted-lineage.json
+            ${{ runner.temp }}/flashscore-observation-custody.json
+            ${{ runner.temp }}/replay-unified-admission.json
+            ${{ runner.temp }}/replay-canonical-inventory.json
+          if-no-files-found: error
