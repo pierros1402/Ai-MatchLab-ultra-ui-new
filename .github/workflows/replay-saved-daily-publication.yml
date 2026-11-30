@@ -47,7 +47,7 @@ jobs:
       - run: npm ci --prefix engine-v1 --no-audit --no-fund
       - name: Qualify real Plan C interruption and negative contracts
         run: |
-          node --test engine-v1/core/canonical-terminal-replay.test.mjs engine-v1/core/canonical-terminal-replay-espn.test.mjs engine-v1/core/daily-resume-plan-c-equivalence.test.mjs engine-v1/core/daily-resume-fresh-runner-sandbox.test.mjs engine-v1/jobs/settle-plan-c-shadow.test.js
+          node --test engine-v1/core/canonical-terminal-replay.test.mjs engine-v1/core/canonical-terminal-replay-espn.test.mjs engine-v1/core/canonical-terminal-replay-flashscore.test.mjs engine-v1/core/daily-resume-plan-c-equivalence.test.mjs engine-v1/core/daily-resume-fresh-runner-sandbox.test.mjs engine-v1/jobs/settle-plan-c-shadow.test.js
           node engine-v1/jobs/qualify-plan-c-interrupted-equivalence.mjs "$DAY_KEY" | tee "$RUNNER_TEMP/plan-c-equivalence.json"
 
       - name: Download exact recovery artifact

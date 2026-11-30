@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { athensDayKey, athensDayFromKickoff, shiftDay } from '../core/daykey.js';
+import { qualifyFlashscoreReplay } from '../core/canonical-terminal-replay-flashscore.mjs';
 import { parseFlashscoreFeed } from '../odds/flashscore-fixtures-source.js';
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const root=process.env.RUNNER_TEMP;
@@ -45,7 +46,9 @@ if(Math.abs(offset)<=6)for(const off of [offset,offset-1,offset+1]){
 }
 const results=candidates.map(({path,binding,before,after,savedSha256,currentSha256})=>{
   const attempts=[];
+  const qualifications=[];
   for(const feed of feeds){
+    if(feed.responseBase64)qualifications.push(qualifyFlashscoreReplay({before,after,dayKey:audit.dayKey,rawBytes:Buffer.from(feed.responseBase64,'base64'),responseSha256:feed.responseSha256,observedAt:feed.observedAt}));
     const matches=feed.rows.filter(r=>r.matchId===binding.nativeId);
     for(const row of matches){
       const identity=!!(binding.exactArchivedBinding&&before&&after&&matches.length===1&&
@@ -60,9 +63,12 @@ const results=candidates.map(({path,binding,before,after,savedSha256,currentSha2
           row.scoreHome===after.scoreHome&&row.scoreAway===after.scoreAway)});
     }
   }
-  return {path,canonicalId:binding.canonicalId,savedSha256,currentSha256,attempts,
-    sourceAuthorityVerified:false,boundedTruthQualified:false,publicationAuthorized:false,
-    decision:'HOLD',reason:attempts.length?'full_field_and_status_evidence_required':'exact_native_event_not_observed'};
+  const passed=qualifications.filter(q=>q.boundedTruthQualified);
+  const conflicts=attempts.some(a=>a.exactNativeAndSidesAndKickoff===false)||attempts.some(a=>a.exactNativeAndSidesAndKickoff&&after?.status==='FT'&&!a.terminalScoreCorroborated)||attempts.some(a=>a.exactNativeAndSidesAndKickoff&&after?.status==='STATUS_POSTPONED'&&a.row.statusDetailCode!=='4');
+  const qualified=passed.length>0&&!conflicts;
+  return {path,canonicalId:binding.canonicalId,savedSha256,currentSha256,attempts,qualifications,
+    sourceAuthorityVerified:false,boundedTruthQualified:qualified,publicationAuthorized:false,
+    decision:qualified?passed[0].decision:'HOLD',reason:qualified?null:conflicts?'conflicting_feed_observation':attempts.length?'full_field_and_status_evidence_required':'exact_native_event_not_observed'};
 });
 const result={schema:'ai-matchlab.independent-flashscore-replay-observations.v1',
   producerCommit:process.env.GITHUB_SHA,dayKey:audit.dayKey,reconciliationSha256:hash(raw),
