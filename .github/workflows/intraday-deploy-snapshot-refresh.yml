@@ -350,6 +350,7 @@ jobs:
             done <<< "$CANONICAL_STATUS_FILES"
           fi
 
+          test ! -f "data/competition-discovery/${DAY_KEY}.json" || git add "data/competition-discovery/${DAY_KEY}.json"
           test -f "data/coverage-readiness/${DAY_KEY}.json" && git add "data/coverage-readiness/${DAY_KEY}.json"
           test -d "data/deploy-snapshots/${DAY_KEY}" && git add "data/deploy-snapshots/${DAY_KEY}/"
           test -e "data/deploy-snapshots/latest.json" && git add "data/deploy-snapshots/latest.json"
@@ -519,7 +520,7 @@ jobs:
 
           STAGED="$(git diff --cached --name-only || true)"
           if [ -n "$STAGED" ]; then
-            node engine-v1/jobs/guard-staged-data-boundary.js --label=intraday-public-truth-checkpoint --dayKey="${DAY_KEY}" --allow="^(data/coverage-readiness/${DAY_KEY}[.]json$|data/canonical-fixtures/${DAY_KEY}/[^/]+\\.json$|data/deploy-snapshots/latest\\.json$|data/deploy-snapshots/${DAY_KEY}/)"
+            node engine-v1/jobs/guard-staged-data-boundary.js --label=intraday-public-truth-checkpoint --dayKey="${DAY_KEY}" --allow="^(data/competition-discovery/${DAY_KEY}[.]json$|data/coverage-readiness/${DAY_KEY}[.]json$|data/canonical-fixtures/${DAY_KEY}/[^/]+\\.json$|data/deploy-snapshots/latest\\.json$|data/deploy-snapshots/${DAY_KEY}/)"
           fi
 
           if git diff --cached --quiet; then
@@ -1133,6 +1134,7 @@ jobs:
           if [ -d "data/value-plans/${DAY_KEY}" ]; then git add "data/value-plans/${DAY_KEY}/"; fi
           node ./engine-v1/jobs/build-system-health-alerts-day.js --date="${DAY_KEY}"
 
+          test ! -f "data/competition-discovery/${DAY_KEY}.json" || git add "data/competition-discovery/${DAY_KEY}.json"
           test -f "data/coverage-readiness/${DAY_KEY}.json" && git add "data/coverage-readiness/${DAY_KEY}.json"
           node engine-v1/jobs/prepare-intraday-runtime-release.js "$DAY_KEY"
 
@@ -1182,9 +1184,9 @@ jobs:
             node engine-v1/jobs/guard-staged-data-boundary.js \
               --label=intraday-deploy-snapshot-refresh \
               --dayKey="${DAY_KEY}" \
-              --allow="^(data/coverage-readiness/${DAY_KEY}[.]json$|data/canonical-fixtures/${DAY_KEY}/[^/]+\.json$|data/deploy-snapshots/latest\.json$|data/deploy-snapshots/${DAY_KEY}/|data/build-reports/${DAY_KEY}\.json$|data/foundation-integrity/${DAY_KEY}\.json$|data/foundation-integrity/latest\.json$|data/system-health/${DAY_KEY}\.json$|data/system-health/latest\.json$|data/day-truth-ledger/${DAY_KEY}\.json$|data/value/${DAY_KEY}\.json$|data/value/_audit/${DAY_KEY}\.json$|data/value-unified/${DAY_KEY}/(observations/[a-f0-9]{64}\.json|public-plan\.json)$|data/value-autonomous-research/${DAY_KEY}/(observations/[a-f0-9]{64}\.json|comparison\.json|release-candidate\.json)$|data/value-data-readiness/${DAY_KEY}\.json$|data/value/_coverage-reports/${DAY_KEY}\.json$|data/value-plans/${DAY_KEY}/|data/final-results/${DAY_KEY}/|data/final-result-conflicts/${DAY_KEY}\.json$|data/value-comparison/(${DAY_KEY}\.json|cumulative\.json)$)"
+              --allow="^(data/competition-discovery/${DAY_KEY}[.]json$|data/coverage-readiness/${DAY_KEY}[.]json$|data/canonical-fixtures/${DAY_KEY}/[^/]+\.json$|data/deploy-snapshots/latest\.json$|data/deploy-snapshots/${DAY_KEY}/|data/build-reports/${DAY_KEY}\.json$|data/foundation-integrity/${DAY_KEY}\.json$|data/foundation-integrity/latest\.json$|data/system-health/${DAY_KEY}\.json$|data/system-health/latest\.json$|data/day-truth-ledger/${DAY_KEY}\.json$|data/value/${DAY_KEY}\.json$|data/value/_audit/${DAY_KEY}\.json$|data/value-unified/${DAY_KEY}/(observations/[a-f0-9]{64}\.json|public-plan\.json)$|data/value-autonomous-research/${DAY_KEY}/(observations/[a-f0-9]{64}\.json|comparison\.json|release-candidate\.json)$|data/value-data-readiness/${DAY_KEY}\.json$|data/value/_coverage-reports/${DAY_KEY}\.json$|data/value-plans/${DAY_KEY}/|data/final-results/${DAY_KEY}/|data/final-result-conflicts/${DAY_KEY}\.json$|data/value-comparison/(${DAY_KEY}\.json|cumulative\.json)$)"
 
-            BAD="$(printf "%s\n" "$STAGED" | grep -Ev '^(data/coverage-readiness/|data/canonical-fixtures/|data/deploy-snapshots/|data/build-reports/|data/foundation-integrity/|data/system-health/|data/day-truth-ledger/|data/value/|data/value-unified/|data/value-data-readiness/|data/value-plans/|data/final-results/|data/final-result-conflicts/|data/value-comparison/)' || true)"
+            BAD="$(printf "%s\n" "$STAGED" | grep -Ev '^(data/competition-discovery/|data/coverage-readiness/|data/canonical-fixtures/|data/deploy-snapshots/|data/build-reports/|data/foundation-integrity/|data/system-health/|data/day-truth-ledger/|data/value/|data/value-unified/|data/value-data-readiness/|data/value-plans/|data/final-results/|data/final-result-conflicts/|data/value-comparison/)' || true)"
             if [ -n "$BAD" ]; then
               echo "ERROR: unexpected staged files:"
               echo "$BAD"

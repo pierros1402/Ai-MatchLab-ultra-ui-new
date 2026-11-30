@@ -86,3 +86,29 @@ test("interrupted archive is rejected and never staged", () => exercise(f => {
   assert.throws(() => stageArchive(f.stage, f.binding, {}, f.store, a.checkpoint.evidenceSha256, f.root),
     /resume_archive_not_verified/);
 }));
+
+test("source-free stage checkpoints verify, repeat and recover exact bytes", () => exercise(f => {
+  f.stage.inputs = [];
+  const a = archiveStage(f.stage, f.binding, {}, f.store);
+  assert.equal(verifyArchive(f.stage, f.binding, {}, f.store, a.checkpoint.evidenceSha256).ok, true);
+  assert.equal(archiveStage(f.stage, f.binding, {}, f.store).reusedExistingArchive, true);
+  fs.unlinkSync(path.join(f.data, 'result'));
+  const staged = stageArchive(f.stage, f.binding, {}, f.store, a.checkpoint.evidenceSha256, f.root);
+  assert.equal(fs.readFileSync(path.join(staged.staging, 'result'), 'utf8'), 'bravo');
+  assert.equal(fs.existsSync(path.join(f.data, 'result')), false);
+  fs.writeFileSync(path.join(a.folder, 'outputs', 'result'), 'corrupt');
+  assert.throws(() => stageArchive(f.stage, f.binding, {}, f.store, a.checkpoint.evidenceSha256, f.root), /resume_archive_not_verified/);
+}));
+
+test("output drift between verification and staging is rejected and staging is removed", t => exercise(f => {
+  const a = archiveStage(f.stage, f.binding, {}, f.store);
+  const output = path.join(a.folder, 'outputs', 'result');
+  const original = fs.readFileSync;
+  let reads = 0;
+  t.mock.method(fs, 'readFileSync', function(file, ...args) {
+    if (file === output && ++reads === 2) fs.writeFileSync(output, 'drift');
+    return original.call(this, file, ...args);
+  });
+  assert.throws(() => stageArchive(f.stage, f.binding, {}, f.store, a.checkpoint.evidenceSha256, f.root), /resume_archive_output_changed/);
+  assert.equal(fs.readdirSync(f.root).some(name => name.startsWith('aiml-resume-stage-')), false);
+}));

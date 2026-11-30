@@ -28,8 +28,8 @@ function exactFile(root, name) {
   check(fs.statSync(current).isFile(), "checkpoint_not_regular_file");
   return current;
 }
-function inventory(root, names) {
-  check(Array.isArray(names) && names.length > 0 && new Set(names).size === names.length, "checkpoint_files_invalid");
+function inventory(root, names, allowEmpty = false) {
+  check(Array.isArray(names) && (allowEmpty || names.length > 0) && new Set(names).size === names.length, "checkpoint_files_invalid");
   return [...names].sort().map(name => {
     const bytes = fs.readFileSync(exactFile(root, name));
     return { path: name, bytes: bytes.length, sha256: digest(bytes) };
@@ -57,7 +57,7 @@ function stampBody(stage, binding, dependencies) {
   return {
     schema: RESUME_SCHEMA, stageId: stage.id, dayKey: binding.dayKey,
     producerCommit: binding.producerCommit, contractSha256: binding.contractSha256,
-    dependencies, inputs: inventory(binding.root, stage.inputs), outputs: inventory(binding.root, stage.outputs)
+    dependencies, inputs: inventory(binding.root, stage.inputs, true), outputs: inventory(binding.root, stage.outputs)
   };
 }
 export function createCheckpoint(stage, binding, dependencies = {}) {

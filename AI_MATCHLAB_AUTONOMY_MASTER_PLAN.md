@@ -2216,3 +2216,24 @@ These failures remain separate technical debt. They must not be hidden by changi
 - G1 begins only after this G0 governance closure is committed locally and separately reviewed for publication.
 
 **Next roadmap gate:** G1 — Dedicated Production Host / Account.
+
+
+## Continuation checkpoint - 2026-11-30 coverage and recovery PR
+
+### Current Checkpoint
+Inspected main d392905b6ba69ae0b33a2ecf202ee75604a3dba8 and issues/PRs #178, #387, #374, #335, #9. This change repairs missing current-day provider discovery before Intraday coverage reporting and hardens isolated checkpoint materialization. No production execution or publication was performed during qualification.
+
+### Gate Status Matrix
+- Coverage acquisition: PARTIAL; missing discovery can be recovered from all three successful live feed offsets. Exact identity coverage R04 remains OPEN (#374).
+- Checkpoint custody: focused contracts tested; #178 production Daily resume remains OPEN and disabled.
+- Historical recovery: #387 and #335 remain OPEN. Archived 29-Nov replay rejects changed canonical input.
+- Published Value and publication integrity: existing preservation and gates retained. No production data edited by this PR.
+
+### Evidence Ledger
+See docs/AUTONOMY_CONTINUATION_2026-11-30.md for exact code changes, observed run failures and test commands. Local coverage/checkpoint suite: 61 pass; broader recovery suite: 112 pass. Windows symlink cases excluded locally and retained for Linux CI.
+
+### Decision Log
+Recover only absent/invalid current-day discovery; preserve existing valid evidence. Reject partial feeds and midnight rollover; historical days require archived sources. Do not equate discovery recovery with exact fixture coverage proof. Accept empty declared file-input inventories consistently with the stage graph, retaining mandatory output hashes and source/dependency binding. Rehash actual output bytes immediately before isolated staging writes. No production stage skips authorized.
+
+### Append-only Change Log
+2026-11-30: Added bounded Intraday discovery recovery and checkpoint inventory/materialization corrections with negative tests. Full production autonomy, real interrupted Daily parity and public closure remain unproven.
