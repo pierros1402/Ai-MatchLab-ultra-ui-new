@@ -4,6 +4,8 @@ on:
     paths:
       - ".github/workflows/replay-saved-daily-publication.yml"
       - "engine-v1/core/canonical-terminal-replay*"
+      - "engine-v1/core/replay-*.mjs"
+      - "engine-v1/jobs/*replay*.mjs"
       - "engine-v1/jobs/qualify-canonical-terminal-replay.mjs"
       - "engine-v1/jobs/qualify-espn-replay-evidence.mjs"
       - "engine-v1/jobs/observe-flashscore-replay-evidence.mjs"
@@ -58,7 +60,7 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > "$RUNNER_TEMP/saved-daily.zip"
           echo "$ARTIFACT_SHA256  $RUNNER_TEMP/saved-daily.zip" | sha256sum --check
 
-      - name: Verify current canonical files and load saved publication in the runner
+      - name: Inventory current canonical drift without replay writes
         run: |
           python3 - <<'PY'
           from hashlib import sha256
@@ -218,72 +220,12 @@ jobs:
               (Path(os.environ['RUNNER_TEMP']) / 'canonical-reconciliation.json').write_text(json.dumps(report, indent=2))
               print(json.dumps({'changedFiles': len(audit), 'qualified': sum(row['qualified'] for row in audit),
                                 'blockedPaths': [row['path'] for row in audit if not row['qualified']]}))
-              if not report['fullCurrentTruthQualified']:
-                  raise SystemExit('Unqualified canonical drift: inspect canonical-reconciliation evidence; no replay writes performed')
-
-              release = json.loads(checked_bytes(snapshot + "manifest.json"))
-              if release.get("hash") != os.environ["SNAPSHOT_HASH"]:
-                  raise SystemExit("Snapshot hash differs from saved run")
-              details = {
-                  name for name in files
-                  if name.startswith(snapshot + "details/") and name.endswith(".json")
-                  and len(PurePosixPath(name).parts) == 5
-                  and ".." not in PurePosixPath(name).parts
-              }
-              if len(details) != release["counts"]["details"]:
-                  raise SystemExit("Incomplete saved Details set")
-              source_mirrors = {source_details + PurePosixPath(name).name for name in details}
-              replay = {name: checked_bytes(name) for name in sorted(required | details | source_mirrors)}
-              frozen = {name: sha256(raw).hexdigest() for name, raw in replay.items()
-                        if name.startswith((f'data/value/{day}.json', f'data/value/_audit/{day}.json',
-                                            plan_root, f'data/value-comparison/{day}.json'))
-                        or name in (snapshot + 'value.json', snapshot + 'value-audit.json')}
-              (Path(os.environ['RUNNER_TEMP']) / 'frozen-value-hashes.json').write_text(json.dumps(frozen))
-              for root in (Path(snapshot) / "details", Path(source_details)):
-                  for existing in root.glob("*.json"):
-                      if existing.as_posix() not in replay:
-                          existing.unlink()
-              for name, raw in replay.items():
-                  target = Path(name)
-                  target.parent.mkdir(parents=True, exist_ok=True)
-                  target.write_bytes(raw)
-              print(f"Validated {len(canonical_files)} canonical files and restored {len(replay)} replay files")
+              (Path(os.environ['RUNNER_TEMP']) / 'replay-canonical-inventory.json').write_text(json.dumps(canonical_files))
+              for name in canonical_files:
+                  (Path(os.environ['RUNNER_TEMP']) / Path(name).name).write_bytes(checked_bytes(name))
           PY
 
-      - name: Reconcile current terminal truth while preserving original Value
-        run: |
-          node --test engine-v1/core/canonical-terminal-replay.test.mjs
-          node engine-v1/jobs/export-deploy-snapshot-day.js "$DAY_KEY" --no-update-latest --preserve-value --no-build-missing-details --fail-on-missing-details
-          node engine-v1/jobs/run-snapshot-invariant-check.js "$DAY_KEY"
-
-      - name: Verify reconciled snapshot and all publication gates
-        run: |
-          node engine-v1/jobs/verify-daily-publish-contract.js --date="$DAY_KEY" --prepublish --gate
-          node engine-v1/jobs/check-publication-ft.mjs --day="$DAY_KEY" --root="$GITHUB_WORKSPACE"
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          import { validateStagedRelease } from './engine-v1/jobs/sync-deploy-snapshot-from-github.js';
-          const dir = 'data/deploy-snapshots/' + process.env.DAY_KEY;
-          await validateStagedRelease(dir, JSON.parse(fs.readFileSync(dir + '/manifest.json')));
-          NODE
-          node engine-v1/jobs/promote-deploy-snapshot-latest-day.js --date="$DAY_KEY"
-          node engine-v1/jobs/verify-daily-publish-contract.js --date="$DAY_KEY" --gate
-
-      - name: Require byte-identical original Value evidence
-        run: |
-          python3 - <<'PY'
-          import json, os
-          from pathlib import Path
-          from hashlib import sha256
-          hashes = json.loads((Path(os.environ['RUNNER_TEMP']) / 'frozen-value-hashes.json').read_text())
-          assert hashes
-          for name, expected in hashes.items():
-              assert sha256(Path(name).read_bytes()).hexdigest() == expected, name
-          print(f'Preserved {len(hashes)} Value artifacts byte for byte')
-          PY
-
-      - name: Independently observe exact ESPN events for blocked replay
-        if: failure()
+      - name: Independently observe exact ESPN events for canonical drift
         run: |
           python3 - <<'PY'
           import base64, hashlib, json, os, re, urllib.request, urllib.parse
@@ -380,26 +322,152 @@ jobs:
           PY
 
       - name: Qualify exact ESPN truth using existing production normalization
-        if: failure()
         run: node engine-v1/jobs/qualify-espn-replay-evidence.mjs
 
-      - name: Independently observe Flashscore feed for blocked replay
-        if: failure()
+      - name: Independently observe Flashscore feed for canonical drift
         run: node engine-v1/jobs/observe-flashscore-replay-evidence.mjs
 
       - name: Bind all provider qualification rows to canonical file coverage
-        if: failure()
         run: |
           node --test engine-v1/core/replay-reconciliation-coverage.test.mjs
           node engine-v1/jobs/build-replay-reconciliation-coverage.mjs
 
       - name: Verify persisted Flashscore refresh lineage
-        if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           node --test engine-v1/core/replay-flashscore-lineage.test.mjs
           node engine-v1/jobs/qualify-replay-flashscore-lineage.mjs
+
+      - name: Require unified canonical replay admission
+        run: |
+          node --test engine-v1/core/replay-unified-admission.test.mjs
+          node engine-v1/jobs/verify-replay-unified-admission.mjs
+
+      - name: Restore saved publication only after unified admission
+        run: |
+          python3 - <<'PY'
+          from hashlib import sha256
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile
+          import json
+          import os
+          import subprocess
+
+          day = os.environ["DAY_KEY"]
+          snapshot = f"data/deploy-snapshots/{day}/"
+          canonical = f"data/canonical-fixtures/{day}/"
+          plan_root = f"data/value-plans/{day}/"
+          source_details = f"data/details/{day}/"
+          required = {
+              f"data/value/{day}.json", f"data/value/_audit/{day}.json",
+              f"data/value-comparison/{day}.json", f"data/build-reports/{day}.json",
+              f"data/foundation-integrity/{day}.json", f"data/system-health/{day}.json",
+              f"data/day-truth-ledger/{day}.json",
+              *(plan_root + f"plan-{plan}{suffix}.json"
+                for plan in ("a", "a2", "b", "b2") for suffix in ("", "-audit")),
+              *(snapshot + name for name in (
+                  "manifest.json", "fixtures.json", "fixtures-all.json",
+                  "value.json", "value-audit.json", "freshness-report.json",
+                  "invariant-report.json", "plan-c-shadow.json", "plan-c-shadow-audit.json")),
+          }
+          with ZipFile(Path(os.environ["RUNNER_TEMP"]) / "saved-daily.zip") as z:
+              manifest = json.loads(z.read("manifest.json"))
+              expected = {
+                  "schema": "ai-matchlab.history-recovery-bundle.v1", "dayKey": day,
+                  "runId": os.environ["SOURCE_RUN"], "attempt": os.environ["SOURCE_ATTEMPT"],
+                  "baselineCommit": os.environ["SOURCE_CHECKOUT"],
+                  "sourceCommit": os.environ["SOURCE_TRUTH_COMMIT"],
+                  "purpose": "recovery_evidence_only", "publicationApproved": False,
+              }
+              if any(manifest.get(k) != v for k, v in expected.items()):
+                  raise SystemExit("Unexpected recovery artifact provenance")
+              files = {row["path"]: row for row in manifest["files"]}
+              if len(files) != len(manifest["files"]) or len(z.namelist()) != len(set(z.namelist())):
+                  raise SystemExit("Duplicate recovery paths")
+
+              def checked_bytes(name):
+                  raw = z.read(name)
+                  item = files[name]
+                  if len(raw) != item["bytes"] or sha256(raw).hexdigest() != item["sha256"]:
+                      raise SystemExit(f"Recovery file integrity failure: {name}")
+                  return raw
+
+              canonical_files = sorted(name for name in files if name.startswith(canonical))
+              if not canonical_files:
+                  raise SystemExit("No canonical evidence for replay")
+              if {p.as_posix() for p in Path(canonical).glob('*.json')} != set(canonical_files):
+                  raise SystemExit("Current canonical file inventory differs")
+              admission = json.loads((Path(os.environ['RUNNER_TEMP']) / 'replay-unified-admission.json').read_bytes())
+              if admission.get('schema') != 'ai-matchlab.replay-unified-admission.v1' or admission.get('runnerReplayAuthorized') is not True or admission.get('publicationAuthorized') is not False or admission.get('canonicalWriteAuthorized') is not False or admission.get('producerCommit') != os.environ['GITHUB_SHA'] or admission.get('sourceTruthCommit') != os.environ['SOURCE_TRUTH_COMMIT'] or admission.get('dayKey') != day:
+                  raise SystemExit('Unified admission missing or denied')
+              admitted = {row['path']: row for row in admission['files']}
+              if len(admitted) != len(admission['files']) or set(admitted) != set(canonical_files):
+                  raise SystemExit('Unified admission inventory mismatch')
+              for name in canonical_files:
+                  row = admitted[name]
+                  if row.get('runnerReplayEligible') is not True or row['savedSha256'] != sha256(checked_bytes(name)).hexdigest() or row['currentSha256'] != sha256(Path(name).read_bytes()).hexdigest():
+                      raise SystemExit('Unified admission byte binding mismatch: ' + name)
+              release = json.loads(checked_bytes(snapshot + "manifest.json"))
+              if release.get("hash") != os.environ["SNAPSHOT_HASH"]:
+                  raise SystemExit("Snapshot hash differs from saved run")
+              details = {
+                  name for name in files
+                  if name.startswith(snapshot + "details/") and name.endswith(".json")
+                  and len(PurePosixPath(name).parts) == 5
+                  and ".." not in PurePosixPath(name).parts
+              }
+              if len(details) != release["counts"]["details"]:
+                  raise SystemExit("Incomplete saved Details set")
+              source_mirrors = {source_details + PurePosixPath(name).name for name in details}
+              replay = {name: checked_bytes(name) for name in sorted(required | details | source_mirrors)}
+              frozen = {name: sha256(raw).hexdigest() for name, raw in replay.items()
+                        if name.startswith((f'data/value/{day}.json', f'data/value/_audit/{day}.json',
+                                            plan_root, f'data/value-comparison/{day}.json'))
+                        or name in (snapshot + 'value.json', snapshot + 'value-audit.json')}
+              (Path(os.environ['RUNNER_TEMP']) / 'frozen-value-hashes.json').write_text(json.dumps(frozen))
+              for root in (Path(snapshot) / "details", Path(source_details)):
+                  for existing in root.glob("*.json"):
+                      if existing.as_posix() not in replay:
+                          existing.unlink()
+              for name, raw in replay.items():
+                  target = Path(name)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(raw)
+              print(f"Validated {len(canonical_files)} canonical files and restored {len(replay)} replay files")
+          PY
+
+      - name: Reconcile current terminal truth while preserving original Value
+        run: |
+          node --test engine-v1/core/canonical-terminal-replay.test.mjs
+          node engine-v1/jobs/export-deploy-snapshot-day.js "$DAY_KEY" --no-update-latest --preserve-value --no-build-missing-details --fail-on-missing-details
+          node engine-v1/jobs/run-snapshot-invariant-check.js "$DAY_KEY"
+
+      - name: Verify reconciled snapshot and all publication gates
+        run: |
+          node engine-v1/jobs/verify-daily-publish-contract.js --date="$DAY_KEY" --prepublish --gate
+          node engine-v1/jobs/check-publication-ft.mjs --day="$DAY_KEY" --root="$GITHUB_WORKSPACE"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import { validateStagedRelease } from './engine-v1/jobs/sync-deploy-snapshot-from-github.js';
+          const dir = 'data/deploy-snapshots/' + process.env.DAY_KEY;
+          await validateStagedRelease(dir, JSON.parse(fs.readFileSync(dir + '/manifest.json')));
+          NODE
+          node engine-v1/jobs/promote-deploy-snapshot-latest-day.js --date="$DAY_KEY"
+          node engine-v1/jobs/verify-daily-publish-contract.js --date="$DAY_KEY" --gate
+
+      - name: Require byte-identical original Value evidence
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          from hashlib import sha256
+          hashes = json.loads((Path(os.environ['RUNNER_TEMP']) / 'frozen-value-hashes.json').read_text())
+          assert hashes
+          for name, expected in hashes.items():
+              assert sha256(Path(name).read_bytes()).hexdigest() == expected, name
+          print(f'Preserved {len(hashes)} Value artifacts byte for byte')
+          PY
 
       - name: Preserve bounded qualification and reconciliation evidence
         if: always()
@@ -414,4 +482,6 @@ jobs:
             ${{ runner.temp }}/independent-flashscore-observations.json
             ${{ runner.temp }}/replay-reconciliation-coverage.json
             ${{ runner.temp }}/flashscore-persisted-lineage.json
+            ${{ runner.temp }}/replay-unified-admission.json
+            ${{ runner.temp }}/replay-canonical-inventory.json
           if-no-files-found: error
