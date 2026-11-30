@@ -100,12 +100,22 @@ export function qualifyEspnReplayObservation({before,after,dayKey,leagueSlug,cur
       requireTruth(sourceKind==='summary' && sourceDay!==dayKey &&
         (scheduled||postponed) && hasNoPlayedTruth(before),'wrong_day_removal_denied');
       const records=verifiedExactWrongDayFetches(dayKey,leagueSlug,currentMeta);
+      const matching=Array.isArray(records)?records.filter(r=>r.providerSlug===providerSlug &&
+        r.providerMatchId===native && equal(r.removedCanonicalFixtureIds,[before.canonicalId])):[];
       requireTruth(currentMeta?.exactEventSummaryReconciliation?.removalEvidenceSchema===
-        'ai-matchlab.exact-wrongday-removal.v2' && Array.isArray(records) &&
-        records.filter(r=>r.providerSlug===providerSlug && r.providerMatchId===native &&
-          r.authoritativeDayKey===sourceDay && equal(r.removedCanonicalFixtureIds,[before.canonicalId])).length===1,
-        'wrong_day_producer_proof_missing');
-      return {...base,...evidence,boundedTruthQualified:true,decision:'EXACT_WRONG_DAY_REMOVAL'};
+        'ai-matchlab.exact-wrongday-removal.v2' && matching.length===1 &&
+        /^\d{4}-\d{2}-\d{2}$/.test(matching[0].authoritativeDayKey) &&
+        Number.isFinite(Date.parse(matching[0].authoritativeDayKey+'T00:00:00Z')) &&
+        new Date(matching[0].authoritativeDayKey+'T00:00:00Z').toISOString().slice(0,10)===matching[0].authoritativeDayKey &&
+        matching[0].authoritativeDayKey!==dayKey,'wrong_day_producer_proof_missing');
+      // Both observations exclude the archived day; a changed destination day
+      // does not independently authenticate the historical removal decision.
+      const historicalDestinationMatches=matching[0].authoritativeDayKey===sourceDay;
+      const membership={archivedDayExcluded:true,recordedDestinationDay:matching[0].authoritativeDayKey,
+        observedDestinationDay:sourceDay,historicalDestinationMatches};
+      if(!historicalDestinationMatches)return {...base,...evidence,...membership,
+        decision:'HOLD',reason:'historical_destination_changed'};
+      return {...base,...evidence,...membership,boundedTruthQualified:true,decision:'EXACT_WRONG_DAY_REMOVAL'};
     }
     requireTruth(after && equal(frozen(before),frozen(after)), 'frozen_or_identity_drift');
     requireTruth(instant(before.lastSeenAt) && instant(after.lastSeenAt) &&

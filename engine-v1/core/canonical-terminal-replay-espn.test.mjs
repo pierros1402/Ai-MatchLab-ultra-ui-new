@@ -102,3 +102,21 @@ for(const [label,mutate] of Object.entries({
   const f=wrongDay();Object.assign(f.before,{status:'SPECIAL',rawStatus:'STATUS_POSTPONED',minute:null});
   mutate(f);assert.equal(run(f).boundedTruthQualified,false);
 });
+
+test('later rescheduling corroborates exclusion, not historical destination or full admission',()=>{
+  const f=wrongDay();f.comp.date='2026-10-15T12:00:00Z';
+  const r=run(f);
+  assert.equal(r.decision,'HOLD');
+  assert.equal(r.reason,'historical_destination_changed');
+  assert.equal(r.archivedDayExcluded,true);
+  assert.equal(r.recordedDestinationDay,'2026-10-13');
+  assert.equal(r.observedDestinationDay,'2026-10-15');
+  assert.equal(r.historicalDestinationMatches,false);
+  assert.equal(r.boundedTruthQualified,false);
+  assert.equal(r.publicationAuthorized,false);
+});
+test('forged removal of a different canonical ID cannot establish exclusion',()=>{
+  const f=wrongDay();f.comp.date='2026-10-15T12:00:00Z';
+  f.currentMeta.exactEventSummaryReconciliation.fetches[0].removedCanonicalFixtureIds=['other'];
+  assert.equal(run(f).archivedDayExcluded,undefined);
+});

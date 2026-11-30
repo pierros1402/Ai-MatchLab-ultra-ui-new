@@ -6,6 +6,7 @@ on:
       - "engine-v1/core/canonical-terminal-replay*"
       - "engine-v1/jobs/qualify-canonical-terminal-replay.mjs"
       - "engine-v1/jobs/qualify-espn-replay-evidence.mjs"
+      - "engine-v1/jobs/observe-flashscore-replay-evidence.mjs"
       - "engine-v1/core/daily-resume-plan-c-equivalence*"
       - "engine-v1/jobs/qualify-plan-c-interrupted-equivalence.mjs"
 permissions:
@@ -381,6 +382,10 @@ jobs:
         if: failure()
         run: node engine-v1/jobs/qualify-espn-replay-evidence.mjs
 
+      - name: Independently observe Flashscore feed for blocked replay
+        if: failure()
+        run: node engine-v1/jobs/observe-flashscore-replay-evidence.mjs
+
       - name: Preserve bounded qualification and reconciliation evidence
         if: always()
         uses: actions/upload-artifact@v7
@@ -391,4 +396,5 @@ jobs:
             ${{ runner.temp }}/canonical-reconciliation.json
             ${{ runner.temp }}/independent-espn-observations.json
             ${{ runner.temp }}/espn-bounded-truth-qualification.json
+            ${{ runner.temp }}/independent-flashscore-observations.json
           if-no-files-found: error
