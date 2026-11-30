@@ -339,6 +339,28 @@ jobs:
           node --test engine-v1/core/replay-flashscore-lineage.test.mjs
           node engine-v1/jobs/qualify-replay-flashscore-lineage.mjs
 
+      - name: Requalify retained Flashscore raw observation custody
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RETAINED_FLASH_PRODUCER_COMMIT: "84a4cbf56eac6d52a471d2e4f77aafe4b5439878"
+        run: |
+          node --test engine-v1/core/replay-flashscore-observation-custody.test.mjs
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15364783047/zip" > "$RUNNER_TEMP/retained-flashscore.zip"
+          echo "22a5724028de744a2032fad84f7d5078351c30d7a2555dcac81a1b8ad84accca  $RUNNER_TEMP/retained-flashscore.zip" | sha256sum --check
+          python3 - <<'PY'
+          import os, zipfile
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"])
+          target = root / "retained-flashscore"
+          target.mkdir(exist_ok=False)
+          with zipfile.ZipFile(root / "retained-flashscore.zip") as z:
+              if len(z.namelist()) != len(set(z.namelist())) or z.testzip() is not None:
+                  raise SystemExit("Invalid retained artifact")
+              for name in ("canonical-reconciliation.json", "independent-flashscore-observations.json"):
+                  (target / name).write_bytes(z.read(name))
+          PY
+          node engine-v1/jobs/verify-replay-flashscore-observation-custody.mjs
+
       - name: Require unified canonical replay admission
         run: |
           node --test engine-v1/core/replay-unified-admission.test.mjs
@@ -482,6 +504,7 @@ jobs:
             ${{ runner.temp }}/independent-flashscore-observations.json
             ${{ runner.temp }}/replay-reconciliation-coverage.json
             ${{ runner.temp }}/flashscore-persisted-lineage.json
+            ${{ runner.temp }}/flashscore-observation-custody.json
             ${{ runner.temp }}/replay-unified-admission.json
             ${{ runner.temp }}/replay-canonical-inventory.json
           if-no-files-found: error
