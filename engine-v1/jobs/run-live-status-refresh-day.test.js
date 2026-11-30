@@ -791,3 +791,34 @@ test("source-bound archived removal queue permits only a fresh exact-summary rec
  assert.equal(select({dayKey:"2026-11-29"}).size,0);
  queue.records[0].sourceBlobSha="missing";assert.equal(select({}).size,0);
 });
+
+test("ESPN source rows retain ordered, explicit penalty shootout scores", () => {
+  const event = espnEvent({statusName:"STATUS_FINAL_PEN", homeScore:"0", awayScore:"0"});
+  event.competitions[0].competitors[0].shootoutScore = 4;
+  event.competitions[0].competitors[1].shootoutScore = "5";
+  const row = normalizeSourceRows([event], "test.1", "2026-07-23").get(event.id);
+  assert.equal(row.status,"FT");
+  assert.deepEqual([row.scoreHome,row.scoreAway],[0,0]);
+  assert.deepEqual(row.penalties,{home:4,away:5});
+  assert.equal(row.decidedBy,"pens");
+});
+for (const [label,home,away] of [
+  ["missing",undefined,5],["empty","",5],["boolean",false,5],
+  ["negative",-1,5],["fractional",2.5,5],["tied",4,4],
+  ["unsafe",Number.MAX_SAFE_INTEGER+1,5]
+]) test("ESPN penalty final does not fabricate "+label+" shootout score", () => {
+  const event=espnEvent({statusName:"STATUS_FINAL_PEN",homeScore:"0",awayScore:"0"});
+  event.competitions[0].competitors[0].shootoutScore=home;
+  event.competitions[0].competitors[1].shootoutScore=away;
+  const row=normalizeSourceRows([event],"test.1","2026-07-23").get(event.id);
+  assert.equal(row.decidedBy,"pens");
+  assert.equal(Object.hasOwn(row,"penalties"),false);
+});
+test("ordinary ESPN final cannot import incidental shootout fields", () => {
+  const event=espnEvent();
+  event.competitions[0].competitors[0].shootoutScore=4;
+  event.competitions[0].competitors[1].shootoutScore=5;
+  const row=normalizeSourceRows([event],"test.1","2026-07-23").get(event.id);
+  assert.equal(Object.hasOwn(row,"penalties"),false);
+  assert.equal(Object.hasOwn(row,"decidedBy"),false);
+});
