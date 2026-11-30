@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-11-30",
-  "generatedAt": "2026-11-30T12:00:28.160Z",
+  "generatedAt": "2026-11-30T12:49:23.813Z",
   "role": "derived_control_plane",
-  "ledgerState": "OPEN",
-  "truthFingerprint": "7527a97fb30af7968c178bf71f708960eff13d2f8f3db94b65664b50e9544001",
+  "ledgerState": "CONFLICT",
+  "truthFingerprint": "8caa1181e8025a29e1456ea046612a13af4aa37da7fa417097c6dece8bfa0920",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -17,26 +17,26 @@
   },
   "summary": {
     "canonicalRows": 75,
-    "playedTerminal": 13,
+    "playedTerminal": 15,
     "nonPlayedTerminal": 7,
-    "scheduled": 55,
+    "scheduled": 53,
     "live": 0,
     "interrupted": 0,
     "delayed": 0,
     "operationalConflict": 0,
     "operationalUnresolved": 0,
-    "verifiedFinalArtifacts": 13,
-    "acceptedVerifiedFinalArtifacts": 13,
-    "convergedPlayedFinal": 13,
+    "verifiedFinalArtifacts": 15,
+    "acceptedVerifiedFinalArtifacts": 15,
+    "convergedPlayedFinal": 14,
     "convergedNonPlayedTerminal": 7,
     "pendingVerifiedFinal": 0,
-    "openRows": 55,
+    "openRows": 53,
     "unresolvedRows": 0,
-    "conflictRows": 0,
+    "conflictRows": 1,
     "orphanVerifiedFinals": 0,
     "duplicateVerifiedFinalFixtureIds": 0,
-    "historyEligible": 13,
-    "scoredSettlementEligible": 13,
+    "historyEligible": 14,
+    "scoredSettlementEligible": 14,
     "voidSettlementEligible": 7
   },
   "fixtures": [
@@ -1728,15 +1728,15 @@
         "verdict": "verified_final_result",
         "dayKey": "2026-11-30",
         "scoreHome": 0,
-        "scoreAway": 0,
-        "scoreParity": true
+        "scoreAway": 3,
+        "scoreParity": false
       },
       "decision": {
-        "status": "CONVERGED_PLAYED_FINAL",
-        "reason": "canonical_and_verified_final_converged",
+        "status": "CONFLICT",
+        "reason": "canonical_verified_final_score_mismatch",
         "operationallyClosed": true,
-        "historyEligible": true,
-        "scoredSettlementEligible": true,
+        "historyEligible": false,
+        "scoredSettlementEligible": false,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -3574,31 +3574,31 @@
       "homeTeam": "Ahrobiznes Volochysk",
       "awayTeam": "Kolos Kovalivka 2",
       "kickoffUtc": "2026-11-30T10:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 3,
+        "scoreAway": 0
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-11-30",
+        "scoreHome": 3,
+        "scoreAway": 0,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -3623,31 +3623,31 @@
       "homeTeam": "FC Chernihiv",
       "awayTeam": "Probiy Horodenka",
       "kickoffUtc": "2026-11-30T10:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 1,
+        "scoreAway": 3
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-11-30",
+        "scoreHome": 1,
+        "scoreAway": 3,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -3719,7 +3719,9 @@
   "anomalies": {
     "orphanVerifiedFinals": [],
     "duplicateVerifiedFinalFixtureIds": [],
-    "conflictFixtureIds": [],
+    "conflictFixtureIds": [
+      "cid_idn2_persikukudus_psmsmedan_20261130"
+    ],
     "pendingVerifiedFinalFixtureIds": []
   },
   "downstream": {
@@ -3730,7 +3732,7 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-11-30",
-      "generatedAt": "2026-11-30T12:00:27.336Z",
+      "generatedAt": "2026-11-30T12:49:23.164Z",
       "severity": "error",
       "issueCounts": {
         "error": 1,
@@ -3759,7 +3761,7 @@
             "fixtures": 75,
             "valuePicks": 0,
             "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-11-30T11:40:34.932Z",
+            "latestCanonicalUpdatedAt": "2026-11-30T12:28:49.284Z",
             "valueArtifactAt": "2026-11-29T22:28:07.324Z",
             "valueFreshAgainstCanonical": false,
             "mode": "frozen_snapshot",
@@ -3887,7 +3889,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 26100,
+            "count": 26132,
             "informational": true
           }
         },
@@ -6073,13 +6075,13 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "7527a97fb30af7968c178bf71f708960eff13d2f8f3db94b65664b50e9544001",
+      "truthFingerprint": "8caa1181e8025a29e1456ea046612a13af4aa37da7fa417097c6dece8bfa0920",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
         "sourceExists": true,
         "sourcePath": "data/history/2026-2027.json",
-        "expectedEligibleRows": 13,
+        "expectedEligibleRows": 14,
         "persistedRows": 0,
         "missingEligibleFixtureIds": [
           "cid_arg1_bocajuniors_gimnasialaplata_20261130",
@@ -6091,9 +6093,10 @@
           "cid_chi1_unionlacalera_universidadconcepcion_20261130",
           "cid_col1_independientemedellin_oncecaldas_20261130",
           "cid_geo2_odishi1919_dusheti_20261130",
-          "cid_idn2_persikukudus_psmsmedan_20261130",
           "cid_mex1_cruzazul_leon_20261130",
           "cid_mex1_guadalajara_pachuca_20261130",
+          "cid_ukr2_ahrobiznesvolochysk_koloskovalivka2_20261130",
+          "cid_ukr2_chernihiv_probiyhorodenka_20261130",
           "cid_ven1_deptachira_carabobo_20261130"
         ],
         "unexpectedFixtureIds": [],
@@ -6154,7 +6157,7 @@
     },
     "verifiedFinal": {
       "source": "data/final-results/2026-11-30",
-      "fileCount": 13,
+      "fileCount": 15,
       "authority": "scored_final_evidence"
     },
     "downstream": {
