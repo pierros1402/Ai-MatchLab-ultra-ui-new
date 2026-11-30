@@ -25,7 +25,7 @@ export function qualifyReplayEnvelope(before,after,rows,dayKey,leagueSlug){
    const mutable=['acquisitionProvider','requestedLeagueSlug','providerFetchSlugs','exactIdAdjacentDateFallback','exactEventSummaryReconciliation','mergedAt','mode'];
    if(!same(omit(b,mutable),omit(a,mutable)))return hold('unreviewed_espn_metadata');
    if(a.acquisitionProvider!=='espn_direct_league_status'||a.requestedLeagueSlug!==leagueSlug||a.requestedDayKey!==dayKey||
-      a.mode!=='targeted_live_status_refresh'||!instant(a.mergedAt)||Date.parse(a.mergedAt)!==Date.parse(after.updatedAt)||
+      a.mode!=='targeted_live_status_refresh'||!instant(a.mergedAt)||Date.parse(a.mergedAt)>Date.parse(after.updatedAt)||Date.parse(a.mergedAt)<=Date.parse(before.updatedAt)||
       !Array.isArray(a.providerFetchSlugs)||a.providerFetchSlugs.length!==1||a.providerFetchSlugs[0]!==leagueSlug)return hold('espn_envelope_binding');
    if(!['espn_all_scoreboard','espn_direct_league_status'].includes(b.acquisitionProvider)||
       !['supplemental_target_seed_only','targeted_live_status_refresh'].includes(b.mode))return hold('espn_prior_mode');
@@ -36,6 +36,12 @@ export function qualifyReplayEnvelope(before,after,rows,dayKey,leagueSlug){
    if(!same(a.exactIdAdjacentDateFallback,emptyFallback)||!same(a.exactEventSummaryReconciliation,emptySummary)||
      (b.exactIdAdjacentDateFallback!==undefined&&!same(b.exactIdAdjacentDateFallback,emptyFallback))||
      (b.exactEventSummaryReconciliation!==undefined&&!same(b.exactEventSummaryReconciliation,emptySummary)))return hold('nonempty_or_unreviewed_reconciliation');
+   // Producer assigns mergedAt before writeCanonicalLeague assigns updatedAt.
+   // Require every changed observation to precede the merge and follow archive.
+   const byId=new Map(after.fixtures.map(r=>[r.canonicalId,r]));
+   if(rows.some(r=>{const time=byId.get(r.canonicalId)?.lastSeenAt;
+     return !instant(time)||Date.parse(time)>Date.parse(a.mergedAt)||Date.parse(time)<Date.parse(before.updatedAt);}))
+     return hold('espn_row_clock_binding');
    return pass('ESPN_EMPTY_RECONCILIATION_ENVELOPE');
  }
  if(rows.every(r=>r.provider==='flashscore')){
@@ -44,9 +50,19 @@ export function qualifyReplayEnvelope(before,after,rows,dayKey,leagueSlug){
    if(!f||!same(Object.keys(f).sort(),['changedRows','matchedBy','mergedAt','offsets','requestedDayKey'].sort())||
      f.matchedBy!=='exact_source_id'||f.requestedDayKey!==dayKey||!instant(f.mergedAt)||Date.parse(f.mergedAt)!==Date.parse(after.updatedAt)||
      !Array.isArray(f.offsets)||!f.offsets.length||!f.offsets.every(Number.isSafeInteger)||new Set(f.offsets).size!==f.offsets.length||
-     !Number.isSafeInteger(f.changedRows)||f.changedRows!==rows.length)return hold('flashscore_refresh_binding');
+     !Number.isSafeInteger(f.changedRows)||f.changedRows<=0||f.changedRows>rows.length)return hold('flashscore_refresh_binding');
    if(b.flashscoreFinalRefresh!==undefined)return hold('prior_flashscore_refresh_requires_lineage');
-   return pass('FLASHSCORE_EXACT_REFRESH_ENVELOPE');
+   if(f.changedRows===rows.length)return pass('FLASHSCORE_EXACT_REFRESH_ENVELOPE');
+   // The latest producer counter is not cumulative. Timestamps alone cannot
+   // establish the intermediate writes, even when they explain the count.
+   const byId=new Map(after.fixtures.map(r=>[r.canonicalId,r]));
+   const times=rows.map(r=>byId.get(r.canonicalId)?.lastSeenAt);
+   if(times.some(v=>!instant(v)||Date.parse(v)<Date.parse(before.updatedAt)||Date.parse(v)>Date.parse(f.mergedAt)))
+     return hold('flashscore_row_clock_binding');
+   return {...hold('flashscore_intermediate_lineage_required'),
+     latestRefreshCounter:f.changedRows,totalArchivedRowDrift:rows.length,
+     rowObservationTimes:times,distinctObservationTimes:new Set(times).size,
+     latestObservationCount:times.filter(v=>Date.parse(v)===Math.max(...times.map(Date.parse))).length};
  }
  return hold('mixed_provider_envelope');
 }

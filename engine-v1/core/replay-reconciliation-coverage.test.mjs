@@ -16,11 +16,11 @@ test('unobserved row remains hold',()=>{const f=fixture();f.espn.rows=[];assert.
 for(const [name,mutate] of Object.entries({digest:f=>f.espn.reconciliationSha256='0'.repeat(64),commit:f=>f.fs.producerCommit='b'.repeat(40),authority:f=>f.espn.publicationAuthorized=true,duplicate:f=>f.espn.rows.push({...f.espn.rows[0]}),orphan:f=>f.espn.rows[0].canonicalId='other',rowHash:f=>f.espn.rows[0].currentSha256='0'.repeat(64),bytes:f=>f.current=bytes({x:3}),provider:f=>f.audit.files[0].sourceBindings[0].provider='flashscore',unbound:f=>f.audit.files[0].sourceBindings[0].exactArchivedBinding=false,decision:f=>f.espn.rows[0].decision='HOLD',missingDiff:f=>f.audit.files[0].fieldDiff.fixtures=[],path:f=>f.audit.files[0].path='../other.json'}))test('rejects '+name,()=>{const f=fixture();mutate(f);assert.throws(()=>run(f))});
 
 function envelopeFixture(){
- const dayKey='2026-11-29',leagueSlug='test.1',before={dayKey,leagueSlug,count:1,fixtures:[{canonicalId:'cid_test'}],updatedAt:dayKey+'T08:00:00Z',sourceMeta:{requestedDayKey:dayKey,acquisitionProvider:'espn_all_scoreboard',requestedLeagueSlug:'all',mode:'supplemental_target_seed_only'}};
+ const dayKey='2026-11-29',leagueSlug='test.1',before={dayKey,leagueSlug,count:1,fixtures:[{canonicalId:'cid_test',lastSeenAt:dayKey+'T08:00:00Z'}],updatedAt:dayKey+'T08:00:00Z',sourceMeta:{requestedDayKey:dayKey,acquisitionProvider:'espn_all_scoreboard',requestedLeagueSlug:'all',mode:'supplemental_target_seed_only'}};
  const after=JSON.parse(JSON.stringify(before));after.updatedAt=dayKey+'T20:00:00Z';
  Object.assign(after.sourceMeta,{acquisitionProvider:'espn_direct_league_status',requestedLeagueSlug:leagueSlug,mode:'targeted_live_status_refresh',providerFetchSlugs:[leagueSlug],mergedAt:after.updatedAt,
  exactIdAdjacentDateFallback:{candidates:0,matches:0,fetches:[]},exactEventSummaryReconciliation:{removalEvidenceSchema:'ai-matchlab.exact-wrongday-removal.v2',recoveredRemovalEvidenceRows:0,currentRunWrongDayRemovedRows:0,candidates:0,sameDayMatches:0,wrongDayMatches:0,wrongDayRemovedRows:0,wrongDayIdentityRejectedRows:0,fetches:[],policy:{exactProviderIdOnly:true,authoritativeEventDayOnly:true,teamIdentityRequired:true,homeAwayOrientationRequired:true,crossDayStatusPromotion:false,heuristicFinalPromotion:false}}});
- return {before,after,rows:[{provider:'espn',boundedTruthQualified:true}],dayKey,leagueSlug};
+ return {before,after,rows:[{canonicalId:'cid_test',provider:'espn',boundedTruthQualified:true}],dayKey,leagueSlug};
 }
 const env=f=>qualifyReplayEnvelope(f.before,f.after,f.rows,f.dayKey,f.leagueSlug);
 test('empty ESPN producer envelope structurally matches without historical authority',()=>{const r=env(envelopeFixture());assert.equal(r.structuralCompatibility,true,r.reason);assert.equal(r.historicalProvenanceVerified,false)});
@@ -29,3 +29,7 @@ function flashEnvelope(){const f=envelopeFixture();f.rows[0].provider='flashscor
 test('exact Flashscore envelope structurally matches',()=>assert.equal(env(flashEnvelope()).structuralCompatibility,true));
 test('Flashscore count drift holds',()=>{const f=flashEnvelope();f.after.sourceMeta.flashscoreFinalRefresh.changedRows=2;assert.equal(env(f).structuralCompatibility,false)});
 test('Flashscore prior observation requires lineage',()=>{const f=flashEnvelope();f.before.sourceMeta.flashscoreFinalRefresh={};assert.equal(env(f).structuralCompatibility,false)});
+
+test('ESPN producer merge clock may precede write clock',()=>{const f=envelopeFixture();f.after.updatedAt='2026-11-29T20:00:00.001Z';assert.equal(env(f).structuralCompatibility,true)});
+test('ESPN observation after merge holds',()=>{const f=envelopeFixture();f.after.fixtures[0].lastSeenAt='2026-11-29T20:00:01Z';assert.equal(env(f).structuralCompatibility,false)});
+test('Flashscore latest counter is not historical lineage',()=>{const f=flashEnvelope();f.before.count=f.after.count=2;f.before.fixtures.push({canonicalId:'cid_other',lastSeenAt:f.before.updatedAt});f.after.fixtures.push({canonicalId:'cid_other',lastSeenAt:f.after.updatedAt});f.rows.push({canonicalId:'cid_other',provider:'flashscore',boundedTruthQualified:true});const r=env(f);assert.equal(r.reason,'flashscore_intermediate_lineage_required');assert.equal(r.structuralCompatibility,false);assert.equal(r.latestRefreshCounter,1)});
