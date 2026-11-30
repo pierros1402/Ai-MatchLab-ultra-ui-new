@@ -109,6 +109,45 @@ jobs:
                   raise SystemExit("No canonical evidence for replay")
               if {p.as_posix() for p in Path(canonical).glob('*.json')} != set(canonical_files):
                   raise SystemExit("Current canonical file inventory differs")
+              def field_diff(before, after, path=()):
+                  if type(before) is type(after) and isinstance(before, dict):
+                      changes = []
+                      for key in sorted(before.keys() | after.keys()):
+                          if key not in before:
+                              changes.append({'path': [*path, key], 'kind': 'added', 'after': after[key]})
+                          elif key not in after:
+                              changes.append({'path': [*path, key], 'kind': 'removed', 'before': before[key]})
+                          else:
+                              changes.extend(field_diff(before[key], after[key], (*path, key)))
+                      return changes
+                  if type(before) is type(after) and before == after:
+                      return []
+                  return [{'path': list(path), 'kind': 'changed', 'before': before, 'after': after}]
+
+              def fixture_index(rows):
+                  index = {}
+                  for row in rows:
+                      key = row.get('canonicalId')
+                      if not isinstance(key, str) or not key or key in index:
+                          raise SystemExit('Invalid or duplicate canonical identity in field audit')
+                      index[key] = row
+                  return index
+
+              def full_diff(before, after):
+                  old, new = fixture_index(before['fixtures']), fixture_index(after['fixtures'])
+                  return {
+                      'envelope': field_diff({k: v for k, v in before.items() if k != 'fixtures'},
+                                             {k: v for k, v in after.items() if k != 'fixtures'}),
+                      'fixtureOrderChanged': list(old) != list(new),
+                      'fixtures': field_diff(old, new),
+                      'sourceAuthorityVerified': False,
+                  }
+
+              # Guard the diagnostic against missing fields, nulls and boolean/integer coercion.
+              assert field_diff({'x': None}, {}) == [{'path': ['x'], 'kind': 'removed', 'before': None}]
+              assert field_diff({}, {'x': None}) == [{'path': ['x'], 'kind': 'added', 'after': None}]
+              assert field_diff(True, 1)
+              assert not field_diff({'a': 1, 'b': 2}, {'b': 2, 'a': 1})
               audit = []
               for name in canonical_files:
                   path = PurePosixPath(name)
@@ -131,9 +170,10 @@ jobs:
                                     'savedSha256': sha256(saved).hexdigest(),
                                     'currentSha256': sha256(Path(name).read_bytes()).hexdigest(),
                                     'removed': sorted(old_ids - new_ids), 'added': sorted(new_ids - old_ids),
+                                    'fieldDiff': full_diff(before, after),
                                     'evidence': json.loads(result.stdout) if result.returncode == 0 else None,
                                     'rejection': result.stderr if result.returncode else None})
-              report = {'schema': 'ai-matchlab.canonical-replay-reconciliation-audit.v1',
+              report = {'schema': 'ai-matchlab.canonical-replay-reconciliation-audit.v2',
                         'dayKey': day, 'changedFiles': len(audit), 'files': audit,
                         'fullCurrentTruthQualified': all(row['qualified'] for row in audit),
                         'publicationAuthorized': False}
