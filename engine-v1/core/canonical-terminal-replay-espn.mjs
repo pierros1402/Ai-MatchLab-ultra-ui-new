@@ -6,6 +6,7 @@ import { athensDayFromKickoff, shiftDay } from './daykey.js';
 import { classifyOperationalMatchState, OPERATIONAL_MATCH_STATE,
   hasProtectedNonPlayedSignal, isPlayedFinal, isPreKickoffNonPlayed, matchStateTokens } from './non-played-state.js';
 import { verifiedExactWrongDayFetches } from './exact-wrongday-removal-evidence.js';
+import { certifiedProviderKickoffUtc } from './exact-provider-kickoff-evidence.js';
 
 export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const own = (o,k) => Object.prototype.hasOwnProperty.call(o,k);
@@ -36,6 +37,37 @@ function hasNoPlayedTruth(row) {
     row.scoreHome==null && row.scoreAway==null && row.homeScore==null && row.awayScore==null &&
     row.finalScore==null && row.penalties==null && row.decidedBy==null &&
     row.isDisplayFinal!==true && row.finalized!==true && row.finalized!==1;
+}
+
+// A certificate refresh can update only its observation clock and ESPN's
+// recency flag. Independently validate the whole retained header modulo that
+// one volatile flag; do not treat the original response as authenticated.
+function comparableKickoffHeader(header){
+ const h=structuredClone(header);
+ for(const comp of h.competitions??[]){
+  requireTruth(typeof comp.recent==='boolean'||comp.recent===undefined,'invalid_recency_flag');
+  delete comp.recent;
+ }
+ return h;
+}
+function exactKickoffCertificateRefresh(before,after,header,observedAt){
+ const old=before.exactProviderKickoffEvidence,next=after.exactProviderKickoffEvidence;
+ if(!old||!next||equal(old,next))return false;
+ const omitCertificate=r=>Object.fromEntries(Object.entries(r).filter(([k])=>k!=='exactProviderKickoffEvidence'));
+ if(!equal(omitCertificate(before),omitCertificate(after)))return false;
+ const project=e=>({...e,observedAt:null,header:comparableKickoffHeader(e.header)});
+ requireTruth(equal(project(old),project(next)),'kickoff_certificate_nonvolatile_drift');
+ requireTruth(instant(old.observedAt)&&instant(next.observedAt)&&Date.parse(old.observedAt)<Date.parse(next.observedAt)&&Date.parse(next.observedAt)<=Date.parse(observedAt),'kickoff_certificate_clock');
+ const native=after.providerIds?.espn,fs=after.providerIds?.flashscore,teams=after.providerTeamIds?.flashscore;
+ const endpoint='https://site.api.espn.com/apis/site/v2/sports/soccer/'+(after.providerLeagueSlug||after.leagueSlug)+'/summary?event='+native;
+ for(const [row,e] of [[before,old],[after,next]]){
+  requireTruth(typeof fs==='string'&&fs&&e.providerFixtureId===fs&&e.sourceUrl===endpoint&&
+    typeof teams?.home==='string'&&teams.home&&typeof teams?.away==='string'&&teams.away&&teams.home!==teams.away&&
+    equal(e.independentNativeIds,{home:teams.home,away:teams.away})&&instant(e.independentKickoffUtc)&&athensDayFromKickoff(e.independentKickoffUtc)===row.dayKey&&
+    Date.parse(certifiedProviderKickoffUtc(row))===Date.parse(row.kickoffUtc),'kickoff_certificate_identity');
+ }
+ requireTruth(equal(comparableKickoffHeader(next.header),comparableKickoffHeader(header)),'kickoff_certificate_independent_header_mismatch');
+ return true;
 }
 
 export function qualifyEspnReplayObservation({before,after,dayKey,leagueSlug,currentMeta,
@@ -116,6 +148,10 @@ export function qualifyEspnReplayObservation({before,after,dayKey,leagueSlug,cur
       if(!historicalDestinationMatches)return {...base,...evidence,...membership,
         decision:'HOLD',reason:'historical_destination_changed'};
       return {...base,...evidence,...membership,boundedTruthQualified:true,decision:'EXACT_WRONG_DAY_REMOVAL'};
+    }
+    if(after&&sourceKind==='summary'&&sourceDay===dayKey&&Date.parse(normalized.kickoffUtc)===Date.parse(before.kickoffUtc)&&
+      exactKickoffCertificateRefresh(before,after,doc.header,observedAt)){
+      return {...base,...evidence,boundedTruthQualified:true,decision:'EXACT_KICKOFF_CERTIFICATE_REFRESH'};
     }
     requireTruth(after && equal(frozen(before),frozen(after)), 'frozen_or_identity_drift');
     requireTruth(instant(before.lastSeenAt) && instant(after.lastSeenAt) &&

@@ -79,7 +79,7 @@ export function buildReplayCoverage({auditBytes,espnBytes,flashscoreBytes,produc
   records.set(k,{provider,row});
  }
  const files=[],seen=new Set();
- const positive={espn:new Set(['EXACT_TERMINAL_BUNDLE','EXACT_WRONG_DAY_REMOVAL','NO_SPORTING_TRUTH_CHANGE']),flashscore:new Set(['EXACT_FLASHSCORE_FINAL','EXACT_FLASHSCORE_POSTPONEMENT'])};
+ const positive={espn:new Set(['EXACT_TERMINAL_BUNDLE','EXACT_WRONG_DAY_REMOVAL','NO_SPORTING_TRUTH_CHANGE','EXACT_KICKOFF_CERTIFICATE_REFRESH']),flashscore:new Set(['EXACT_FLASHSCORE_FINAL','EXACT_FLASHSCORE_POSTPONEMENT'])};
  for(const item of audit.files){
   check(!seen.has(item.path),'duplicate_file');seen.add(item.path);
   const prefix='data/canonical-fixtures/'+audit.dayKey+'/';
