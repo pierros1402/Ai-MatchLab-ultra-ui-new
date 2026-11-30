@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          fetch-depth: 0
+          fetch-depth: 1
           filter: blob:none
           sparse-checkout: |
             engine-v1
@@ -395,6 +395,8 @@ jobs:
 
       - name: Verify persisted Flashscore refresh lineage
         if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           node --test engine-v1/core/replay-flashscore-lineage.test.mjs
           node engine-v1/jobs/qualify-replay-flashscore-lineage.mjs
