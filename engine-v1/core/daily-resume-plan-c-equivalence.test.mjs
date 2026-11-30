@@ -35,6 +35,7 @@ test('real Plan C builders resume after interruption with byte-exact baseline pa
   assert.equal(result.recovery.resumedFrom,'plan-c-settlement');
   assert.equal(Object.keys(result.hashes).length,3);
   assert.equal(result.frozenProducerSkipped,true);
+  assert.equal(result.partialStageOutputDiscarded,true);
   assert.equal(result.fullDailyQualified,false);
   assert.equal(result.productionResumeAuthorized,false);
 });

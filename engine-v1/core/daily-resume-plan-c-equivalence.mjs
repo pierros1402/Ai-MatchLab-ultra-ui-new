@@ -64,7 +64,13 @@ export async function qualifyPlanCInterruptedEquivalence({predictionRoot,truthRo
     const baselineMs=performance.now()-start;
     const interrupted=runner('interrupted');
     try {await run(interrupted,{},async stage=>{
-      if(stage.id==='plan-c-settlement')throw Error('injected_real_plan_c_interruption');
+      if(stage.id==='plan-c-settlement') {
+        // Simulate process loss after real output writes but before durable
+        // checkpoint completion. These uncommitted bytes must never transfer.
+        await execute(interrupted)(stage);
+        fs.writeFileSync(path.join(interrupted.root,'settlement.json'),'interrupted-partial-write');
+        throw Error('injected_real_plan_c_interruption');
+      }
       return execute(interrupted)(stage);
     });throw Error('equivalence_interruption_not_observed');}
     catch(error) {if(error.message!=='injected_real_plan_c_interruption')throw error;}
@@ -85,7 +91,8 @@ export async function qualifyPlanCInterruptedEquivalence({predictionRoot,truthRo
     }
     return {schema:'ai-matchlab.real-plan-c-interrupted-equivalence.v1',dayKey,producerCommit,
       recovery,hashes,baselineMs,resumeMs,measuredSavedMs:baselineMs-resumeMs,
-      frozenProducerSkipped:true,fullDailyQualified:false,productionResumeAuthorized:false,
+      frozenProducerSkipped:true,partialStageOutputDiscarded:true,sourceCompatibilityVerified:false,
+      fullDailyQualified:false,productionResumeAuthorized:false,
       publicationAuthorized:false};
   } finally {fs.rmSync(base,{recursive:true,force:true});}
 }
