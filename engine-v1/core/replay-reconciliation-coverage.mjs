@@ -1,8 +1,55 @@
 // Evidence accounting only: row qualification is not file admission.
 import {createHash} from 'node:crypto';
+import {isDeepStrictEqual as equal} from 'node:util';
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const check=(ok,reason)=>{if(!ok)throw Error(reason)};
 const key=(path,id)=>JSON.stringify([path,id]);
+// Validate the producer envelope independently of the row count. This is a
+// structural compatibility result, not authentication of past acquisitions.
+export function qualifyReplayEnvelope(before,after,rows,dayKey,leagueSlug){
+ const hold=reason=>({structuralCompatibility:false,reason,historicalProvenanceVerified:false});
+ const pass=kind=>({structuralCompatibility:true,kind,historicalProvenanceVerified:false});
+ const instant=x=>typeof x==='string'&&/(?:Z|[+-]\d{2}:\d{2})$/i.test(x)&&Number.isFinite(Date.parse(x));
+ const omit=(o,keys)=>Object.fromEntries(Object.entries(o).filter(([k])=>!keys.includes(k)));
+ const same=(a,b)=>equal(a,b);
+ if(!before||!after||!Array.isArray(before.fixtures)||!Array.isArray(after.fixtures)||
+   before.dayKey!==dayKey||after.dayKey!==dayKey||before.leagueSlug!==leagueSlug||after.leagueSlug!==leagueSlug||
+   !same(omit(before,['fixtures','sourceMeta','updatedAt']),omit(after,['fixtures','sourceMeta','updatedAt'])))return hold('frozen_envelope_drift');
+ if(before.count!==before.fixtures.length||after.count!==after.fixtures.length||
+   !same(before.fixtures.map(r=>r.canonicalId),after.fixtures.map(r=>r.canonicalId)))return hold('membership_or_order_drift');
+ if(!rows.length||rows.some(r=>!r.boundedTruthQualified))return hold('unqualified_rows');
+ if(!instant(before.updatedAt)||!instant(after.updatedAt)||Date.parse(after.updatedAt)<Date.parse(before.updatedAt))return hold('envelope_clock_invalid');
+ const b=before.sourceMeta,a=after.sourceMeta;
+ if(!b||!a||typeof b!=='object'||typeof a!=='object'||Array.isArray(b)||Array.isArray(a))return hold('metadata_shape');
+ if(rows.every(r=>r.provider==='espn')){
+   const mutable=['acquisitionProvider','requestedLeagueSlug','providerFetchSlugs','exactIdAdjacentDateFallback','exactEventSummaryReconciliation','mergedAt','mode'];
+   if(!same(omit(b,mutable),omit(a,mutable)))return hold('unreviewed_espn_metadata');
+   if(a.acquisitionProvider!=='espn_direct_league_status'||a.requestedLeagueSlug!==leagueSlug||a.requestedDayKey!==dayKey||
+      a.mode!=='targeted_live_status_refresh'||!instant(a.mergedAt)||Date.parse(a.mergedAt)!==Date.parse(after.updatedAt)||
+      !Array.isArray(a.providerFetchSlugs)||a.providerFetchSlugs.length!==1||a.providerFetchSlugs[0]!==leagueSlug)return hold('espn_envelope_binding');
+   if(!['espn_all_scoreboard','espn_direct_league_status'].includes(b.acquisitionProvider)||
+      !['supplemental_target_seed_only','targeted_live_status_refresh'].includes(b.mode))return hold('espn_prior_mode');
+   const emptyFallback={candidates:0,matches:0,fetches:[]};
+   const emptySummary={removalEvidenceSchema:'ai-matchlab.exact-wrongday-removal.v2',recoveredRemovalEvidenceRows:0,currentRunWrongDayRemovedRows:0,
+     candidates:0,sameDayMatches:0,wrongDayMatches:0,wrongDayRemovedRows:0,wrongDayIdentityRejectedRows:0,fetches:[],
+     policy:{exactProviderIdOnly:true,authoritativeEventDayOnly:true,teamIdentityRequired:true,homeAwayOrientationRequired:true,crossDayStatusPromotion:false,heuristicFinalPromotion:false}};
+   if(!same(a.exactIdAdjacentDateFallback,emptyFallback)||!same(a.exactEventSummaryReconciliation,emptySummary)||
+     (b.exactIdAdjacentDateFallback!==undefined&&!same(b.exactIdAdjacentDateFallback,emptyFallback))||
+     (b.exactEventSummaryReconciliation!==undefined&&!same(b.exactEventSummaryReconciliation,emptySummary)))return hold('nonempty_or_unreviewed_reconciliation');
+   return pass('ESPN_EMPTY_RECONCILIATION_ENVELOPE');
+ }
+ if(rows.every(r=>r.provider==='flashscore')){
+   if(!same(omit(b,['flashscoreFinalRefresh']),omit(a,['flashscoreFinalRefresh'])))return hold('unreviewed_flashscore_metadata');
+   const f=a.flashscoreFinalRefresh;
+   if(!f||!same(Object.keys(f).sort(),['changedRows','matchedBy','mergedAt','offsets','requestedDayKey'].sort())||
+     f.matchedBy!=='exact_source_id'||f.requestedDayKey!==dayKey||!instant(f.mergedAt)||Date.parse(f.mergedAt)!==Date.parse(after.updatedAt)||
+     !Array.isArray(f.offsets)||!f.offsets.length||!f.offsets.every(Number.isSafeInteger)||new Set(f.offsets).size!==f.offsets.length||
+     !Number.isSafeInteger(f.changedRows)||f.changedRows!==rows.length)return hold('flashscore_refresh_binding');
+   if(b.flashscoreFinalRefresh!==undefined)return hold('prior_flashscore_refresh_requires_lineage');
+   return pass('FLASHSCORE_EXACT_REFRESH_ENVELOPE');
+ }
+ return hold('mixed_provider_envelope');
+}
 export function buildReplayCoverage({auditBytes,espnBytes,flashscoreBytes,producerCommit,readSaved,readCurrent}){
  const audit=JSON.parse(auditBytes),espn=JSON.parse(espnBytes),fs=JSON.parse(flashscoreBytes);
  const reconciliationSha256=hash(auditBytes);
@@ -46,7 +93,8 @@ export function buildReplayCoverage({auditBytes,espnBytes,flashscoreBytes,produc
   }
   files.push({path:item.path,savedSha256:item.savedSha256,currentSha256:item.currentSha256,legacyQualified:item.qualified===true,
     rows,envelopeChanges:item.fieldDiff.envelope,fixtureOrderChanged:item.fieldDiff.fixtureOrderChanged,
-    allRowsBoundedQualified:rows.every(r=>r.boundedTruthQualified),fileAdmissionAuthorized:false});
+    allRowsBoundedQualified:rows.every(r=>r.boundedTruthQualified),
+    envelopeQualification:item.qualified?{structuralCompatibility:false,reason:'legacy_not_requalified',historicalProvenanceVerified:false}:qualifyReplayEnvelope(JSON.parse(saved),JSON.parse(current),rows,audit.dayKey,item.path.slice(prefix.length,-5)),fileAdmissionAuthorized:false});
  }
  check(records.size===0,'unconsumed_provider_rows');
  return {schema:'ai-matchlab.replay-reconciliation-coverage.v1',producerCommit,dayKey:audit.dayKey,reconciliationSha256,
@@ -56,6 +104,7 @@ export function buildReplayCoverage({auditBytes,espnBytes,flashscoreBytes,produc
      blockedFileRows:files.filter(f=>!f.legacyQualified).flatMap(f=>f.rows).length,
      boundedQualifiedRows:files.filter(f=>!f.legacyQualified).flatMap(f=>f.rows).filter(r=>r.boundedTruthQualified).length,
      holdRows:files.filter(f=>!f.legacyQualified).flatMap(f=>f.rows).filter(r=>!r.boundedTruthQualified).length,
-     blockedFilesWithAllRowsBoundedQualified:files.filter(f=>!f.legacyQualified&&f.allRowsBoundedQualified).length},
+     blockedFilesWithAllRowsBoundedQualified:files.filter(f=>!f.legacyQualified&&f.allRowsBoundedQualified).length,
+     structurallyCompatibleEnvelopes:files.filter(f=>f.envelopeQualification.structuralCompatibility).length},
    fullCurrentTruthQualified:false,canonicalWriteAuthorized:false,publicationAuthorized:false};
 }
