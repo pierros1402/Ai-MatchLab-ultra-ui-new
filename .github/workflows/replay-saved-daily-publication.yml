@@ -46,7 +46,7 @@ jobs:
       - name: Qualify real Plan C interruption and negative contracts
         run: |
           node --test engine-v1/core/canonical-terminal-replay.test.mjs engine-v1/core/daily-resume-plan-c-equivalence.test.mjs engine-v1/core/daily-resume-fresh-runner-sandbox.test.mjs engine-v1/jobs/settle-plan-c-shadow.test.js
-          node engine-v1/jobs/qualify-plan-c-interrupted-equivalence.mjs "$DAY_KEY"
+          node engine-v1/jobs/qualify-plan-c-interrupted-equivalence.mjs "$DAY_KEY" | tee "$RUNNER_TEMP/plan-c-equivalence.json"
 
       - name: Download exact recovery artifact
         env:
@@ -109,6 +109,7 @@ jobs:
                   raise SystemExit("No canonical evidence for replay")
               if {p.as_posix() for p in Path(canonical).glob('*.json')} != set(canonical_files):
                   raise SystemExit("Current canonical file inventory differs")
+              audit = []
               for name in canonical_files:
                   path = PurePosixPath(name)
                   if len(path.parts) != 4 or ".." in path.parts or path.suffix != ".json":
@@ -121,8 +122,26 @@ jobs:
                       # Current canonical is retained; the archive never overwrites it.
                       archived = Path(os.environ['RUNNER_TEMP']) / Path(name).name
                       archived.write_bytes(saved)
-                      subprocess.run(['node', 'engine-v1/jobs/qualify-canonical-terminal-replay.mjs',
-                                      str(archived), name], check=True)
+                      result = subprocess.run(['node', 'engine-v1/jobs/qualify-canonical-terminal-replay.mjs',
+                                               str(archived), name], capture_output=True, text=True)
+                      before, after = json.loads(saved), json.loads(Path(name).read_bytes())
+                      old_ids = {row['canonicalId'] for row in before['fixtures']}
+                      new_ids = {row['canonicalId'] for row in after['fixtures']}
+                      audit.append({'path': name, 'qualified': result.returncode == 0,
+                                    'savedSha256': sha256(saved).hexdigest(),
+                                    'currentSha256': sha256(Path(name).read_bytes()).hexdigest(),
+                                    'removed': sorted(old_ids - new_ids), 'added': sorted(new_ids - old_ids),
+                                    'evidence': json.loads(result.stdout) if result.returncode == 0 else None,
+                                    'rejection': result.stderr if result.returncode else None})
+              report = {'schema': 'ai-matchlab.canonical-replay-reconciliation-audit.v1',
+                        'dayKey': day, 'changedFiles': len(audit), 'files': audit,
+                        'fullCurrentTruthQualified': all(row['qualified'] for row in audit),
+                        'publicationAuthorized': False}
+              (Path(os.environ['RUNNER_TEMP']) / 'canonical-reconciliation.json').write_text(json.dumps(report, indent=2))
+              print(json.dumps({'changedFiles': len(audit), 'qualified': sum(row['qualified'] for row in audit),
+                                'blockedPaths': [row['path'] for row in audit if not row['qualified']]}))
+              if not report['fullCurrentTruthQualified']:
+                  raise SystemExit('Unqualified canonical drift: inspect canonical-reconciliation evidence; no replay writes performed')
 
               release = json.loads(checked_bytes(snapshot + "manifest.json"))
               if release.get("hash") != os.environ["SNAPSHOT_HASH"]:
@@ -184,3 +203,13 @@ jobs:
               assert sha256(Path(name).read_bytes()).hexdigest() == expected, name
           print(f'Preserved {len(hashes)} Value artifacts byte for byte')
           PY
+
+      - name: Preserve bounded qualification and reconciliation evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: replay-qualification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/plan-c-equivalence.json
+            ${{ runner.temp }}/canonical-reconciliation.json
+          if-no-files-found: error
