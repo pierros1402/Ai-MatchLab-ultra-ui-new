@@ -342,7 +342,7 @@ jobs:
       - name: Requalify retained Flashscore raw observation custody
         env:
           GH_TOKEN: ${{ github.token }}
-          RETAINED_FLASH_PRODUCER_COMMIT: "84a4cbf56eac6d52a471d2e4f77aafe4b5439878"
+          RETAINED_FLASH_PRODUCER_COMMIT: "985f5c38baf5eadd80b179bc16115dec24fcc0ff"
         run: |
           node --test engine-v1/core/replay-flashscore-observation-custody.test.mjs
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15364783047/zip" > "$RUNNER_TEMP/retained-flashscore.zip"
