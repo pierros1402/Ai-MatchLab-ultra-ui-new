@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-11-30",
-  "generatedAt": "2026-11-30T21:08:55.451Z",
+  "generatedAt": "2026-11-30T22:15:34.180Z",
   "role": "derived_control_plane",
   "ledgerState": "CONFLICT",
-  "truthFingerprint": "c031de0467732307ea338126195550cf5d38a9dd64c573ca490149589d3073b0",
+  "truthFingerprint": "bd3ac61c61fba1547e2c9b26f772f9b30dfb699ce1b96fdaf4284175d28f59c8",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -17,26 +17,26 @@
   },
   "summary": {
     "canonicalRows": 75,
-    "playedTerminal": 58,
+    "playedTerminal": 61,
     "nonPlayedTerminal": 7,
     "scheduled": 4,
-    "live": 6,
+    "live": 3,
     "interrupted": 0,
     "delayed": 0,
     "operationalConflict": 0,
     "operationalUnresolved": 0,
-    "verifiedFinalArtifacts": 58,
-    "acceptedVerifiedFinalArtifacts": 58,
-    "convergedPlayedFinal": 57,
+    "verifiedFinalArtifacts": 64,
+    "acceptedVerifiedFinalArtifacts": 64,
+    "convergedPlayedFinal": 61,
     "convergedNonPlayedTerminal": 7,
     "pendingVerifiedFinal": 0,
-    "openRows": 10,
+    "openRows": 4,
     "unresolvedRows": 0,
-    "conflictRows": 1,
+    "conflictRows": 3,
     "orphanVerifiedFinals": 0,
     "duplicateVerifiedFinalFixtureIds": 0,
-    "historyEligible": 57,
-    "scoredSettlementEligible": 57,
+    "historyEligible": 61,
+    "scoredSettlementEligible": 61,
     "voidSettlementEligible": 7
   },
   "fixtures": [
@@ -1127,25 +1127,25 @@
       "baseState": "UNKNOWN",
       "operationalState": "LIVE",
       "canonical": {
-        "status": "FIRST_HALF",
+        "status": "SECOND_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_FIRST_HALF",
+        "rawStatus": "STATUS_SECOND_HALF",
         "scoreHome": 0,
         "scoreAway": 0
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-11-30",
+        "scoreHome": 0,
+        "scoreAway": 0,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_live",
+        "status": "CONFLICT",
+        "reason": "verified_final_conflicts_with_open_canonical_state",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -1173,31 +1173,31 @@
       "homeTeam": "Real Oviedo",
       "awayTeam": "RC Celta Fortuna",
       "kickoffUtc": "2026-11-30T19:30Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "SECOND_HALF",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_SECOND_HALF",
-        "scoreHome": 1,
-        "scoreAway": 0
+        "rawStatus": "STATUS_FULL_TIME",
+        "scoreHome": 2,
+        "scoreAway": 2
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-11-30",
+        "scoreHome": 2,
+        "scoreAway": 2,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_live",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -1728,15 +1728,15 @@
         "verdict": "verified_final_result",
         "dayKey": "2026-11-30",
         "scoreHome": 0,
-        "scoreAway": 3,
-        "scoreParity": false
+        "scoreAway": 0,
+        "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "canonical_verified_final_score_mismatch",
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
         "operationallyClosed": true,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -1957,31 +1957,31 @@
       "homeTeam": "Cagliari",
       "awayTeam": "AC Milan",
       "kickoffUtc": "2026-11-30T19:45Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "HALF_TIME",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_HALFTIME",
+        "rawStatus": "STATUS_FULL_TIME",
         "scoreHome": 0,
         "scoreAway": 1
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-11-30",
+        "scoreHome": 0,
+        "scoreAway": 1,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_live",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -2055,31 +2055,31 @@
       "homeTeam": "Catanzaro",
       "awayTeam": "US Avellino",
       "kickoffUtc": "2026-11-30T19:30Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "SECOND_HALF",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_SECOND_HALF",
+        "rawStatus": "STATUS_FULL_TIME",
         "scoreHome": 2,
-        "scoreAway": 0
+        "scoreAway": 1
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-11-30",
+        "scoreHome": 2,
+        "scoreAway": 1,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_live",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -2359,18 +2359,18 @@
         "scoreAway": null
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-11-30",
+        "scoreHome": 1,
+        "scoreAway": 0,
         "scoreParity": null
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "status": "CONFLICT",
+        "reason": "verified_final_conflicts_with_open_canonical_state",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -2695,25 +2695,25 @@
       "baseState": "UNKNOWN",
       "operationalState": "LIVE",
       "canonical": {
-        "status": "FIRST_HALF",
+        "status": "LIVE",
         "statusType": null,
-        "rawStatus": "STATUS_FIRST_HALF",
-        "scoreHome": 1,
+        "rawStatus": "STATUS_IN_PROGRESS",
+        "scoreHome": 4,
         "scoreAway": 0
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-11-30",
+        "scoreHome": 4,
+        "scoreAway": 0,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_live",
+        "status": "CONFLICT",
+        "reason": "verified_final_conflicts_with_open_canonical_state",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -2744,10 +2744,10 @@
       "baseState": "UNKNOWN",
       "operationalState": "LIVE",
       "canonical": {
-        "status": "FIRST_HALF",
+        "status": "SECOND_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_FIRST_HALF",
-        "scoreHome": 0,
+        "rawStatus": "STATUS_SECOND_HALF",
+        "scoreHome": 1,
         "scoreAway": 0
       },
       "verifiedFinal": {
@@ -3720,7 +3720,9 @@
     "orphanVerifiedFinals": [],
     "duplicateVerifiedFinalFixtureIds": [],
     "conflictFixtureIds": [
-      "cid_idn2_persikukudus_psmsmedan_20261130"
+      "cid_esp1_espanyol_getafe_20261130",
+      "cid_mar1_irtanger_hassaniaagadir_20261130",
+      "cid_por1_benfica_famalicao_20261130"
     ],
     "pendingVerifiedFinalFixtureIds": []
   },
@@ -3732,7 +3734,7 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-11-30",
-      "generatedAt": "2026-11-30T21:08:54.583Z",
+      "generatedAt": "2026-11-30T22:15:33.540Z",
       "severity": "error",
       "issueCounts": {
         "error": 1,
@@ -3791,7 +3793,7 @@
             "preservation": {
               "reason": "frozen_value_observation_cohort_identity_preserved",
               "requestedDay": "2026-11-30",
-              "currentAthensDay": "2026-11-30",
+              "currentAthensDay": "2026-12-01",
               "fixtureCount": 75,
               "frozenHash": "eb8beee861efa2d95eed8df27c220c6a92620a974d80f7c0adb9b754b193343d",
               "currentHash": "eb8beee861efa2d95eed8df27c220c6a92620a974d80f7c0adb9b754b193343d",
@@ -3822,7 +3824,7 @@
             "preservation": {
               "reason": "frozen_value_observation_cohort_identity_preserved",
               "requestedDay": "2026-11-30",
-              "currentAthensDay": "2026-11-30",
+              "currentAthensDay": "2026-12-01",
               "fixtureCount": 75,
               "frozenHash": "eb8beee861efa2d95eed8df27c220c6a92620a974d80f7c0adb9b754b193343d",
               "currentHash": "eb8beee861efa2d95eed8df27c220c6a92620a974d80f7c0adb9b754b193343d",
@@ -3858,7 +3860,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 26232,
+            "count": 26234,
             "informational": true
           }
         },
@@ -4911,7 +4913,7 @@
             "fixtures": 75,
             "valuePicks": 0,
             "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-11-30T19:55:08.007Z",
+            "latestCanonicalUpdatedAt": "2026-11-30T20:45:18.384Z",
             "valueArtifactAt": "2026-11-29T22:28:07.324Z",
             "valueFreshAgainstCanonical": false,
             "mode": "frozen_snapshot",
@@ -4974,7 +4976,7 @@
             "preservation": {
               "reason": "frozen_value_observation_cohort_identity_preserved",
               "requestedDay": "2026-11-30",
-              "currentAthensDay": "2026-11-30",
+              "currentAthensDay": "2026-12-01",
               "fixtureCount": 75,
               "frozenHash": "eb8beee861efa2d95eed8df27c220c6a92620a974d80f7c0adb9b754b193343d",
               "currentHash": "eb8beee861efa2d95eed8df27c220c6a92620a974d80f7c0adb9b754b193343d",
@@ -5005,7 +5007,7 @@
             "preservation": {
               "reason": "frozen_value_observation_cohort_identity_preserved",
               "requestedDay": "2026-11-30",
-              "currentAthensDay": "2026-11-30",
+              "currentAthensDay": "2026-12-01",
               "fixtureCount": 75,
               "frozenHash": "eb8beee861efa2d95eed8df27c220c6a92620a974d80f7c0adb9b754b193343d",
               "currentHash": "eb8beee861efa2d95eed8df27c220c6a92620a974d80f7c0adb9b754b193343d",
@@ -5041,7 +5043,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 26232,
+            "count": 26234,
             "informational": true
           }
         },
@@ -5624,13 +5626,13 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "c031de0467732307ea338126195550cf5d38a9dd64c573ca490149589d3073b0",
+      "truthFingerprint": "bd3ac61c61fba1547e2c9b26f772f9b30dfb699ce1b96fdaf4284175d28f59c8",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
         "sourceExists": true,
         "sourcePath": "data/history/2026-2027.json",
-        "expectedEligibleRows": 57,
+        "expectedEligibleRows": 61,
         "persistedRows": 0,
         "missingEligibleFixtureIds": [
           "cid_arg1_bocajuniors_gimnasialaplata_20261130",
@@ -5646,6 +5648,7 @@
           "cid_col1_independientemedellin_oncecaldas_20261130",
           "cid_cyp1_neasalamis_omonia_20261130",
           "cid_den1_odenseboldklub_nordsjlland_20261130",
+          "cid_esp2_realoviedo_rcceltafortuna_20261130",
           "cid_geo1_rustavi_spaeri_20261130",
           "cid_geo1_torpedokutaisi_gagra_20261130",
           "cid_geo2_bolnisi_meranimartvili_20261130",
@@ -5655,11 +5658,14 @@
           "cid_geo2_shturmi_telavi_20261130",
           "cid_gre2_athenskallithea_zakynthos_20261130",
           "cid_idn2_adhyaksabekasi_semenpadang_20261130",
+          "cid_idn2_persikukudus_psmsmedan_20261130",
           "cid_isr1_netanya_hbeersheva_20261130",
           "cid_isr2_hapoelafula_bneiyehuda_20261130",
           "cid_isr2_hironirishon_ironimodiin_20261130",
           "cid_isr2_hraanana_ashdod_20261130",
+          "cid_ita1_cagliari_milan_20261130",
           "cid_ita1_lecce_atalanta_20261130",
+          "cid_ita2_catanzaro_usavellino_20261130",
           "cid_kos1_drenica_vushtrria_20261130",
           "cid_kos1_dukagjini_ballkani_20261130",
           "cid_ksa2_alanwar_alzulfi_20261130",
@@ -5749,7 +5755,7 @@
     },
     "verifiedFinal": {
       "source": "data/final-results/2026-11-30",
-      "fileCount": 58,
+      "fileCount": 64,
       "authority": "scored_final_evidence"
     },
     "downstream": {
