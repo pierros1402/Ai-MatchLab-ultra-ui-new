@@ -524,6 +524,28 @@ async function fetchJson(url, label) {
   return res.json();
 }
 
+// Preserve exact shootout evidence returned by the shared normalizer. A final
+// penalty status proves the decision method, not an absent or malformed score.
+function normalizedEspnPenaltyFields(event, normalized) {
+  if (!isPlayedFinal(normalized) ||
+      !String(normalized.rawStatus || "").toUpperCase().includes("PEN")) return {};
+  const competitors = event?.competitions?.[0]?.competitors;
+  const validScore = value => (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) ||
+    (typeof value === "string" && /^[0-9]+$/.test(value) && Number.isSafeInteger(Number(value)));
+  const home = competitors?.filter(s => s.homeAway === "home") || [];
+  const away = competitors?.filter(s => s.homeAway === "away") || [];
+  const validPair = Array.isArray(competitors) && competitors.length === 2 &&
+    home.length === 1 && away.length === 1 &&
+    validScore(home[0].shootoutScore) && validScore(away[0].shootoutScore) &&
+    Number(home[0].shootoutScore) !== Number(away[0].shootoutScore) &&
+    normalized.penalties?.home === Number(home[0].shootoutScore) &&
+    normalized.penalties?.away === Number(away[0].shootoutScore);
+  return {
+    decidedBy: "pens",
+    ...(validPair ? { penalties: { ...normalized.penalties } } : {})
+  };
+}
+
 export function normalizeSourceRows(
   events,
   providerSlug,
@@ -570,6 +592,7 @@ export function normalizeSourceRows(
       awayTeam: normalized.awayTeam,
       scoreHome: normalized.scoreHome,
       scoreAway: normalized.scoreAway,
+      ...normalizedEspnPenaltyFields(event, normalized),
       status: normalized.status,
       statusType: normalized.statusType,
       rawStatus: normalized.rawStatus,
