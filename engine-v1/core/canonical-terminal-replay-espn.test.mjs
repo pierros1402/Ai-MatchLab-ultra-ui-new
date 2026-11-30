@@ -120,3 +120,27 @@ test('forged removal of a different canonical ID cannot establish exclusion',()=
   f.currentMeta.exactEventSummaryReconciliation.fetches[0].removedCanonicalFixtureIds=['other'];
   assert.equal(run(f).archivedDayExcluded,undefined);
 });
+
+test('null optional field removal preserves all sporting truth',()=>{
+  const f=fixture();f.before.penalties=null;f.before.decidedBy=null;
+  f.after=structuredClone(f.before);delete f.after.penalties;delete f.after.decidedBy;
+  assert.equal(run(f).decision,'NO_SPORTING_TRUTH_CHANGE');
+});
+test('terminal observation clock update does not rewrite terminal truth',()=>{
+  const f=fixture();f.before=structuredClone(f.after);
+  f.after.lastSeenAt='2026-10-10T15:00:00Z';
+  const r=run(f);assert.equal(r.decision,'NO_SPORTING_TRUTH_CHANGE',r.reason);
+  assert.equal(r.historicalObservationVerified,false);assert.equal(r.publicationAuthorized,false);
+});
+for(const [label,mutate] of Object.entries({
+  nonNullPenalty:f=>{f.before.penalties={home:4,away:3};delete f.after.penalties},
+  otherNull:f=>{f.before.statusType=null;delete f.after.statusType},
+  regressedClock:f=>{f.after.lastSeenAt='2026-10-09T01:00:00Z'},
+  futureClock:f=>{f.after.lastSeenAt='2026-10-12T01:00:00Z'},
+  wrongSource:f=>{f.comp.competitors[0].team.id='99'},
+  prediction:f=>{f.after.prediction.p=.9}
+}))test('rejects no-truth-change '+label,()=>{
+  const f=fixture();f.before=structuredClone(f.after);f.after=structuredClone(f.before);
+  f.after.lastSeenAt='2026-10-10T15:00:00Z';mutate(f);
+  assert.equal(run(f).boundedTruthQualified,false);
+});

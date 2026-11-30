@@ -123,6 +123,15 @@ export function qualifyEspnReplayObservation({before,after,dayKey,leagueSlug,cur
       Date.parse(after.lastSeenAt)<=Date.parse(observedAt),'observation_chronology_invalid');
     requireTruth(sourceDay===dayKey && Date.parse(normalized.kickoffUtc)===Date.parse(before.kickoffUtc),
       'source_day_or_kickoff_mismatch');
+    // Only the two producer-optional null fields and the observation clock may
+    // differ here. Preserve every other key, including absent-vs-null status
+    // fields, and never authenticate the historical observation timestamp.
+    const semanticRow = row => Object.fromEntries(Object.entries(row).filter(([k,v]) =>
+      k!=='lastSeenAt' && !(['penalties','decidedBy'].includes(k)&&v===null)));
+    if(equal(semanticRow(before),semanticRow(after))) {
+      return {...base,...evidence,boundedTruthQualified:true,
+        decision:'NO_SPORTING_TRUTH_CHANGE',historicalObservationVerified:false};
+    }
     const previousState=classifyOperationalMatchState(before);
     requireTruth(!hasProtectedNonPlayedSignal(before) && !before.authoritativeTerminalWriteback &&
       [OPERATIONAL_MATCH_STATE.SCHEDULED,OPERATIONAL_MATCH_STATE.LIVE].includes(previousState),
