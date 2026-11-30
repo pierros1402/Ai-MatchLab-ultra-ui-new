@@ -33,3 +33,26 @@ test('Flashscore prior observation requires lineage',()=>{const f=flashEnvelope(
 test('ESPN producer merge clock may precede write clock',()=>{const f=envelopeFixture();f.after.updatedAt='2026-11-29T20:00:00.001Z';assert.equal(env(f).structuralCompatibility,true)});
 test('ESPN observation after merge holds',()=>{const f=envelopeFixture();f.after.fixtures[0].lastSeenAt='2026-11-29T20:00:01Z';assert.equal(env(f).structuralCompatibility,false)});
 test('Flashscore latest counter is not historical lineage',()=>{const f=flashEnvelope();f.before.count=f.after.count=2;f.before.fixtures.push({canonicalId:'cid_other',lastSeenAt:f.before.updatedAt});f.after.fixtures.push({canonicalId:'cid_other',lastSeenAt:f.after.updatedAt});f.rows.push({canonicalId:'cid_other',provider:'flashscore',boundedTruthQualified:true});const r=env(f);assert.equal(r.reason,'flashscore_intermediate_lineage_required');assert.equal(r.structuralCompatibility,false);assert.equal(r.latestRefreshCounter,1)});
+
+function certificateEnvelope(){
+ const f=envelopeFixture();
+ f.before.fixtures[0].source='espn';
+ f.before.fixtures[0].exactProviderKickoffEvidence={observedAt:f.before.updatedAt,header:{competitions:[{recent:true}]}};
+ f.after=structuredClone(f.before);
+ f.after.fixtures[0].exactProviderKickoffEvidence.observedAt=f.dayKey+'T21:00:00Z';
+ f.after.fixtures[0].exactProviderKickoffEvidence.header.competitions[0].recent=false;
+ f.rows[0].decision='EXACT_KICKOFF_CERTIFICATE_REFRESH';
+ return f;
+}
+test('certificate-only row refresh permits exactly unchanged envelope',()=>{const r=env(certificateEnvelope());assert.equal(r.kind,'ESPN_CERTIFICATE_ONLY_UNCHANGED_ENVELOPE',r.reason);assert.equal(r.structuralCompatibility,true);assert.equal(r.historicalProvenanceVerified,false)});
+for(const [name,mutate] of Object.entries({
+ metadata:f=>f.after.sourceMeta.extra=true,
+ writeClock:f=>f.after.updatedAt=f.dayKey+'T21:00:00Z',
+ score:f=>f.after.fixtures[0].scoreHome=2,
+ identity:f=>f.after.fixtures[0].source='flashscore',
+ missingDelta:f=>f.after=structuredClone(f.before),
+ duplicate:f=>f.rows.push({...f.rows[0]}),
+ wrongRow:f=>f.rows[0].canonicalId='other',
+ missingPrior:f=>delete f.before.fixtures[0].exactProviderKickoffEvidence,
+ extraUnqualifiedRow:f=>{const x={canonicalId:'other',source:'espn',lastSeenAt:f.before.updatedAt};f.before.fixtures.push(x);f.after.fixtures.push({...x,scoreHome:1});f.before.count=f.after.count=2}
+}))test('certificate-only envelope rejects '+name,()=>{const f=certificateEnvelope();mutate(f);assert.equal(env(f).structuralCompatibility,false)});

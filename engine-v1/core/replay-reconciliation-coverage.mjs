@@ -21,6 +21,23 @@ export function qualifyReplayEnvelope(before,after,rows,dayKey,leagueSlug){
  if(!instant(before.updatedAt)||!instant(after.updatedAt)||Date.parse(after.updatedAt)<Date.parse(before.updatedAt))return hold('envelope_clock_invalid');
  const b=before.sourceMeta,a=after.sourceMeta;
  if(!b||!a||typeof b!=='object'||typeof a!=='object'||Array.isArray(b)||Array.isArray(a))return hold('metadata_shape');
+ // A certificate-only refresh is not a producer status merge. Prove the
+ // whole envelope unchanged and independently scope the exact row delta.
+ if(rows.every(r=>r.provider==='espn'&&r.decision==='EXACT_KICKOFF_CERTIFICATE_REFRESH')){
+   if(!same(omit(before,['fixtures']),omit(after,['fixtures'])))return hold('certificate_refresh_envelope_drift');
+   const ids=before.fixtures.map(r=>r.canonicalId),qualified=rows.map(r=>r.canonicalId);
+   if(new Set(ids).size!==ids.length||new Set(qualified).size!==qualified.length)return hold('certificate_refresh_duplicate_identity');
+   const changed=[];
+   for(let i=0;i<before.fixtures.length;i++){
+     const x=before.fixtures[i],y=after.fixtures[i];
+     if(same(x,y))continue;
+     if(!qualified.includes(x.canonicalId)||x.source!=='espn'||!same(omit(x,['exactProviderKickoffEvidence']),omit(y,['exactProviderKickoffEvidence'])))return hold('certificate_refresh_row_scope');
+     if(!x.exactProviderKickoffEvidence||!y.exactProviderKickoffEvidence||same(x.exactProviderKickoffEvidence,y.exactProviderKickoffEvidence))return hold('certificate_refresh_missing_delta');
+     changed.push(x.canonicalId);
+   }
+   if(!same(changed.sort(),[...qualified].sort()))return hold('certificate_refresh_coverage');
+   return pass('ESPN_CERTIFICATE_ONLY_UNCHANGED_ENVELOPE');
+ }
  if(rows.every(r=>r.provider==='espn')){
    const mutable=['acquisitionProvider','requestedLeagueSlug','providerFetchSlugs','exactIdAdjacentDateFallback','exactEventSummaryReconciliation','mergedAt','mode'];
    if(!same(omit(b,mutable),omit(a,mutable)))return hold('unreviewed_espn_metadata');
