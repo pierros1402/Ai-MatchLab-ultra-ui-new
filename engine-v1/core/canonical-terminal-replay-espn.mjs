@@ -1,0 +1,119 @@
+// Bounded independent ESPN truth qualification, never publication authority.
+import { createHash } from 'node:crypto';
+import { isDeepStrictEqual as equal } from 'node:util';
+import { normalizeFixture } from './normalize.js';
+import { athensDayFromKickoff, shiftDay } from './daykey.js';
+import { classifyOperationalMatchState, OPERATIONAL_MATCH_STATE,
+  hasProtectedNonPlayedSignal, isPlayedFinal } from './non-played-state.js';
+import { verifiedExactWrongDayFetches } from './exact-wrongday-removal-evidence.js';
+
+export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+const own = (o,k) => Object.prototype.hasOwnProperty.call(o,k);
+const digits = x => typeof x === 'string' && /^[1-9][0-9]*$/.test(x);
+const score = x => (typeof x === 'string' && /^[0-9]+$/.test(x)) ||
+  (typeof x === 'number' && Number.isSafeInteger(x) && x >= 0);
+const instant = x => typeof x === 'string' && /(?:Z|[+-]\d{2}:\d{2})$/i.test(x) &&
+  Number.isFinite(Date.parse(x));
+const mutable = new Set(['status','statusType','rawStatus','minute','scoreHome',
+  'scoreAway','penalties','decidedBy','lastSeenAt']);
+const statusFields = [...mutable].filter(k => k !== 'lastSeenAt');
+const frozen = r => Object.fromEntries(Object.entries(r).filter(([k]) => !mutable.has(k)));
+const semanticStatus = r => Object.fromEntries(statusFields.map(k => [k,r[k] ?? null]));
+function requireTruth(ok,reason) { if (!ok) throw Error(reason); }
+
+export function qualifyEspnReplayObservation({before,after,dayKey,leagueSlug,currentMeta,
+  sourceKind,sourceDate,rawBytes,responseSha256,observedAt}) {
+  const base = {canonicalId:before?.canonicalId ?? null, boundedTruthQualified:false,
+    historicalObservationVerified:false, canonicalWriteAuthorized:false, publicationAuthorized:false};
+  try {
+    requireTruth(before && before.source === 'espn' && before.dayKey === dayKey &&
+      before.leagueSlug === leagueSlug && typeof before.canonicalId === 'string' &&
+      before.canonicalId.length > 0, 'archived_binding_missing');
+    const native = before.providerIds?.espn;
+    const providerSlug = before.providerLeagueSlug || before.leagueSlug;
+    const teamIds = before.providerTeamIds?.espn;
+    requireTruth(digits(native) && before.sourceId === native && before.sourceMatchId === native &&
+      /^[a-z0-9._-]+$/.test(providerSlug) && digits(teamIds?.home) && digits(teamIds?.away) &&
+      teamIds.home !== teamIds.away && before.providerTeamIdentityConflict !== true,
+      'archived_native_binding_invalid');
+    requireTruth(instant(before.kickoffUtc) && athensDayFromKickoff(before.kickoffUtc) === dayKey,
+      'archived_day_mismatch');
+    requireTruth(Buffer.isBuffer(rawBytes) && /^[a-f0-9]{64}$/.test(responseSha256 || '') &&
+      sha256(rawBytes) === responseSha256, 'response_digest_mismatch');
+    requireTruth(instant(observedAt), 'observation_time_invalid');
+    const doc = JSON.parse(rawBytes.toString('utf8'));
+    let event;
+    if (sourceKind === 'summary') {
+      requireTruth(doc.header?.league?.slug === providerSlug &&
+        String(doc.header?.id) === native &&
+        Array.isArray(doc.header?.competitions) && doc.header.competitions.length === 1,
+        'summary_identity_mismatch');
+      const comp = doc.header.competitions[0];
+      event = {id:doc.header.id,date:comp.date,competitions:[comp]};
+    } else if (sourceKind === 'scoreboard') {
+      requireTruth([dayKey,shiftDay(dayKey,-1),shiftDay(dayKey,1)].includes(sourceDate) &&
+        Array.isArray(doc.leagues) && doc.leagues.filter(l=>l.slug===providerSlug).length===1 &&
+        Array.isArray(doc.events), 'scoreboard_league_or_date_mismatch');
+      const matches = doc.events.filter(e => String(e.id) === native);
+      requireTruth(matches.length === 1, 'scoreboard_exact_event_not_unique');
+      event = matches[0];
+    } else throw Error('source_kind_denied');
+    requireTruth(String(event.id)===native && Array.isArray(event.competitions) &&
+      event.competitions.length===1 && String(event.competitions[0].id)===native,
+      'competition_identity_mismatch');
+    const comp=event.competitions[0];
+    requireTruth(instant(event.date) && instant(comp.date) &&
+      Date.parse(event.date)===Date.parse(comp.date),'source_kickoff_invalid');
+    const sides=comp.competitors;
+    requireTruth(Array.isArray(sides) && sides.length===2 &&
+      sides.filter(s=>s.homeAway==='home').length===1 &&
+      sides.filter(s=>s.homeAway==='away').length===1,'source_orientation_invalid');
+    for (const side of sides) requireTruth(String(side.team?.id)===teamIds[side.homeAway],
+      'source_team_identity_mismatch');
+    const sourceDay=athensDayFromKickoff(event.date);
+    const normalized=normalizeFixture(event,providerSlug);
+    requireTruth(normalized?.sourceId===native && normalized.dayKey===sourceDay &&
+      equal(normalized.providerTeamIds?.espn,teamIds),'source_normalization_mismatch');
+    const evidence={sourceKind,sourceDay,sourceKickoffUtc:normalized.kickoffUtc,
+      normalizedStatus:semanticStatus(normalized),responseSha256,observedAt};
+    if (after === null) {
+      requireTruth(sourceKind==='summary' && sourceDay!==dayKey &&
+        classifyOperationalMatchState(before)===OPERATIONAL_MATCH_STATE.SCHEDULED &&
+        !hasProtectedNonPlayedSignal(before) && !before.authoritativeTerminalWriteback &&
+        before.scoreHome==null && before.scoreAway==null,'wrong_day_removal_denied');
+      const records=verifiedExactWrongDayFetches(dayKey,leagueSlug,currentMeta);
+      requireTruth(currentMeta?.exactEventSummaryReconciliation?.removalEvidenceSchema===
+        'ai-matchlab.exact-wrongday-removal.v2' && Array.isArray(records) &&
+        records.filter(r=>r.providerSlug===providerSlug && r.providerMatchId===native &&
+          r.authoritativeDayKey===sourceDay && equal(r.removedCanonicalFixtureIds,[before.canonicalId])).length===1,
+        'wrong_day_producer_proof_missing');
+      return {...base,...evidence,boundedTruthQualified:true,decision:'EXACT_WRONG_DAY_REMOVAL'};
+    }
+    requireTruth(after && equal(frozen(before),frozen(after)), 'frozen_or_identity_drift');
+    requireTruth(instant(before.lastSeenAt) && instant(after.lastSeenAt) &&
+      Date.parse(before.lastSeenAt)<=Date.parse(after.lastSeenAt) &&
+      Date.parse(after.lastSeenAt)<=Date.parse(observedAt),'observation_chronology_invalid');
+    requireTruth(sourceDay===dayKey && Date.parse(normalized.kickoffUtc)===Date.parse(before.kickoffUtc),
+      'source_day_or_kickoff_mismatch');
+    const previousState=classifyOperationalMatchState(before);
+    requireTruth(!hasProtectedNonPlayedSignal(before) && !before.authoritativeTerminalWriteback &&
+      [OPERATIONAL_MATCH_STATE.SCHEDULED,OPERATIONAL_MATCH_STATE.LIVE].includes(previousState),
+      'protected_or_terminal_previous_state');
+    requireTruth(after.status==='FT' && isPlayedFinal(after) && isPlayedFinal(normalized) &&
+      comp.status?.type?.completed===true && comp.status?.type?.state==='post' &&
+      sides.every(s=>score(s.score)) &&
+      [after.scoreHome,after.scoreAway,normalized.scoreHome,normalized.scoreAway]
+        .every(x=>Number.isSafeInteger(x)&&x>=0),'not_exact_played_terminal_truth');
+    requireTruth(typeof normalized.minute==='string' && normalized.minute.length>0,
+      'source_terminal_clock_missing');
+    const actual=semanticStatus(after), expected=semanticStatus(normalized);
+    const mismatches=statusFields.filter(k=>!equal(actual[k],expected[k]));
+    requireTruth(mismatches.length===0,'terminal_bundle_mismatch:'+mismatches.join(','));
+    if (expected.penalties!==null) requireTruth(
+      [expected.penalties.home,expected.penalties.away].every(x=>Number.isSafeInteger(x)&&x>=0) &&
+      sides.every(s=>score(s.shootoutScore)), 'invalid_source_penalty_score');
+    return {...base,...evidence,boundedTruthQualified:true,decision:'EXACT_TERMINAL_BUNDLE'};
+  } catch(error) {
+    return {...base,decision:'HOLD',reason:error.message};
+  }
+}

@@ -5,6 +5,7 @@ on:
       - ".github/workflows/replay-saved-daily-publication.yml"
       - "engine-v1/core/canonical-terminal-replay*"
       - "engine-v1/jobs/qualify-canonical-terminal-replay.mjs"
+      - "engine-v1/jobs/qualify-espn-replay-evidence.mjs"
       - "engine-v1/core/daily-resume-plan-c-equivalence*"
       - "engine-v1/jobs/qualify-plan-c-interrupted-equivalence.mjs"
 permissions:
@@ -45,7 +46,7 @@ jobs:
       - run: npm ci --prefix engine-v1 --no-audit --no-fund
       - name: Qualify real Plan C interruption and negative contracts
         run: |
-          node --test engine-v1/core/canonical-terminal-replay.test.mjs engine-v1/core/daily-resume-plan-c-equivalence.test.mjs engine-v1/core/daily-resume-fresh-runner-sandbox.test.mjs engine-v1/jobs/settle-plan-c-shadow.test.js
+          node --test engine-v1/core/canonical-terminal-replay.test.mjs engine-v1/core/canonical-terminal-replay-espn.test.mjs engine-v1/core/daily-resume-plan-c-equivalence.test.mjs engine-v1/core/daily-resume-fresh-runner-sandbox.test.mjs engine-v1/jobs/settle-plan-c-shadow.test.js
           node engine-v1/jobs/qualify-plan-c-interrupted-equivalence.mjs "$DAY_KEY" | tee "$RUNNER_TEMP/plan-c-equivalence.json"
 
       - name: Download exact recovery artifact
@@ -376,6 +377,10 @@ jobs:
                             sum(x.get('exactEventAndSidesVerified', False) for x in observations)}))
           PY
 
+      - name: Qualify exact ESPN truth using existing production normalization
+        if: failure()
+        run: node engine-v1/jobs/qualify-espn-replay-evidence.mjs
+
       - name: Preserve bounded qualification and reconciliation evidence
         if: always()
         uses: actions/upload-artifact@v7
@@ -385,4 +390,5 @@ jobs:
             ${{ runner.temp }}/plan-c-equivalence.json
             ${{ runner.temp }}/canonical-reconciliation.json
             ${{ runner.temp }}/independent-espn-observations.json
+            ${{ runner.temp }}/espn-bounded-truth-qualification.json
           if-no-files-found: error
