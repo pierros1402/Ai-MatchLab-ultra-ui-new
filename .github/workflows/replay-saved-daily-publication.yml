@@ -133,6 +133,40 @@ jobs:
                       index[key] = row
                   return index
 
+              def source_bindings(before, after):
+                  old, new = fixture_index(before['fixtures']), fixture_index(after['fixtures'])
+                  bindings = []
+                  for cid in sorted(old.keys() | new.keys()):
+                      a, b = old.get(cid), new.get(cid)
+                      if a == b:
+                          continue
+                      row = a if a is not None else b
+                      provider = row.get('source')
+                      native = (row.get('providerIds') or {}).get(provider)
+                      teams = (row.get('providerTeamIds') or {}).get(provider) or {}
+                      league = row.get('providerLeagueSlug') or row.get('leagueSlug')
+                      stable = a is not None and (b is None or all(
+                          a.get(k) == b.get(k) for k in (
+                              'canonicalId', 'source', 'sourceId', 'sourceMatchId',
+                              'providerIds', 'providerTeamIds', 'homeTeam', 'awayTeam',
+                              'leagueSlug', 'providerLeagueSlug', 'kickoffUtc')))
+                      exact = (stable and provider in ('espn', 'flashscore')
+                               and isinstance(native, str) and bool(native)
+                               and row.get('sourceId') == native == row.get('sourceMatchId')
+                               and all(isinstance(teams.get(side), str) and teams[side]
+                                       for side in ('home', 'away'))
+                               and teams.get('home') != teams.get('away'))
+                      bindings.append({
+                          'canonicalId': cid, 'provider': provider, 'nativeId': native,
+                          'providerLeagueSlug': league, 'orderedTeamIds': teams,
+                          'archivedKickoffUtc': row.get('kickoffUtc'),
+                          'operation': 'removed' if b is None else 'added' if a is None else 'changed',
+                          'exactArchivedBinding': bool(exact),
+                          'sourceAuthorityVerified': False,
+                          'independentObservationRequired': True,
+                      })
+                  return bindings
+
               def full_diff(before, after):
                   old, new = fixture_index(before['fixtures']), fixture_index(after['fixtures'])
                   return {
@@ -171,9 +205,10 @@ jobs:
                                     'currentSha256': sha256(Path(name).read_bytes()).hexdigest(),
                                     'removed': sorted(old_ids - new_ids), 'added': sorted(new_ids - old_ids),
                                     'fieldDiff': full_diff(before, after),
+                                    'sourceBindings': source_bindings(before, after),
                                     'evidence': json.loads(result.stdout) if result.returncode == 0 else None,
                                     'rejection': result.stderr if result.returncode else None})
-              report = {'schema': 'ai-matchlab.canonical-replay-reconciliation-audit.v2',
+              report = {'schema': 'ai-matchlab.canonical-replay-reconciliation-audit.v3',
                         'dayKey': day, 'changedFiles': len(audit), 'files': audit,
                         'fullCurrentTruthQualified': all(row['qualified'] for row in audit),
                         'publicationAuthorized': False}
