@@ -25,8 +25,8 @@ function archiveBase(storeRoot, dayKey, stageId) {
     "resume_archive_identity_invalid");
   return path.join(path.resolve(storeRoot), dayKey, stageId);
 }
-function assertInventory(entries) {
-  invariant(Array.isArray(entries) && entries.length > 0, "resume_archive_inventory_invalid");
+function assertInventory(entries, allowEmpty = false) {
+  invariant(Array.isArray(entries) && (allowEmpty || entries.length > 0), "resume_archive_inventory_invalid");
   for (const e of entries) invariant(e && safeRel(e.path) &&
     Number.isSafeInteger(e.bytes) && e.bytes >= 0 && /^[0-9a-f]{64}$/.test(e.sha256),
     "resume_archive_inventory_invalid");
@@ -44,7 +44,7 @@ function checkRecord(cp, stage, binding, deps) {
   invariant(JSON.stringify(cp.inputs.map(x => x.path).sort()) === JSON.stringify([...stage.inputs].sort()) &&
     JSON.stringify(cp.outputs.map(x => x.path).sort()) === JSON.stringify([...stage.outputs].sort()),
     "resume_archive_stage_inventory_changed");
-  assertInventory(cp.inputs); assertInventory(cp.outputs);
+  assertInventory(cp.inputs, true); assertInventory(cp.outputs);
 }
 export function archiveStage(stage, binding, dependencies, storeRoot) {
   const checkpoint = createCheckpoint(stage, binding, dependencies);
@@ -100,6 +100,8 @@ export function stageArchive(stage, binding, dependencies, storeRoot, evidenceSh
   try {
     for (const entry of checked.checkpoint.outputs) {
       const bytes = bytesAt(checked.folder, `outputs/${entry.path}`);
+      invariant(bytes.length === entry.bytes && digest(bytes) === entry.sha256,
+        "resume_archive_output_changed");
       const dest = path.join(staging, entry.path);
       fs.mkdirSync(path.dirname(dest), { recursive: true });
       fs.writeFileSync(dest, bytes, { flag: "wx", mode: 0o600 });

@@ -4,6 +4,7 @@ import { fileURLToPath } from "url";
 import path from "path";
 
 import { refreshIntradayCoverageReadiness } from "./prepare-intraday-runtime-release.js";
+import { recoverIntradayDiscoveryDay } from "./recover-intraday-discovery-day.js";
 import { exportDeploySnapshotDay } from "./export-deploy-snapshot-day.js";
 import { syncCanonicalFixturesToJsonDbDay } from "./sync-canonical-fixtures-to-json-db-day.js";
 import { rebuildReconciledFixturesDay } from "./rebuild-reconciled-fixtures-day.js";
@@ -847,6 +848,8 @@ export async function runIntradaySnapshotRefresh(dayKey, options = {}) {
   // preserveValue:true, so the frozen daily value.json is carried through
   // unchanged. The old intraday deriveValueFromOdds call was REMOVED.
 
+  const discoveryRecovery = await recoverIntradayDiscoveryDay(safeDayKey);
+  console.log("[intraday-snapshot-refresh] discovery-recovery:done", {dayKey:safeDayKey,...discoveryRecovery});
   const coverageReadiness = refreshIntradayCoverageReadiness(safeDayKey);
   console.log("[intraday-snapshot-refresh] coverage-readiness:done", { dayKey: safeDayKey, changed: coverageReadiness.changed });
 
