@@ -386,6 +386,12 @@ jobs:
         if: failure()
         run: node engine-v1/jobs/observe-flashscore-replay-evidence.mjs
 
+      - name: Bind all provider qualification rows to canonical file coverage
+        if: failure()
+        run: |
+          node --test engine-v1/core/replay-reconciliation-coverage.test.mjs
+          node engine-v1/jobs/build-replay-reconciliation-coverage.mjs
+
       - name: Preserve bounded qualification and reconciliation evidence
         if: always()
         uses: actions/upload-artifact@v7
@@ -397,4 +403,5 @@ jobs:
             ${{ runner.temp }}/independent-espn-observations.json
             ${{ runner.temp }}/espn-bounded-truth-qualification.json
             ${{ runner.temp }}/independent-flashscore-observations.json
+            ${{ runner.temp }}/replay-reconciliation-coverage.json
           if-no-files-found: error
