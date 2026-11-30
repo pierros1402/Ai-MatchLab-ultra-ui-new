@@ -1,0 +1,132 @@
+name: Replay saved Daily publication
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/replay-saved-daily-publication.yml"
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DAY_KEY: "2026-11-29"
+      SOURCE_RUN: "46239729048"
+      SOURCE_ATTEMPT: "1"
+      ARTIFACT_ID: "15309795259"
+      ARTIFACT_SHA256: "4ae68eaacf572b9fc97225743c1a9aaccfaff705c91875e6667b32ecc6fce89a"
+      SOURCE_CHECKOUT: "5d51299016215cbd004f6fce6f5c51cfad55db6d"
+      SOURCE_TRUTH_COMMIT: "43adcb63689036a18790a26b706645d44f591dcd"
+      SNAPSHOT_HASH: "929a0f2517e28d5f8ed716b3872e4381caf8baaa74c69b672e3372337530a616"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - run: npm ci --no-audit --no-fund
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund
+
+      - name: Download exact recovery artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > "$RUNNER_TEMP/saved-daily.zip"
+          echo "$ARTIFACT_SHA256  $RUNNER_TEMP/saved-daily.zip" | sha256sum --check
+
+      - name: Verify current canonical files and load saved publication in the runner
+        run: |
+          python3 - <<'PY'
+          from hashlib import sha256
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile
+          import json
+          import os
+
+          day = os.environ["DAY_KEY"]
+          snapshot = f"data/deploy-snapshots/{day}/"
+          canonical = f"data/canonical-fixtures/{day}/"
+          plan_root = f"data/value-plans/{day}/"
+          source_details = f"data/details/{day}/"
+          required = {
+              f"data/value/{day}.json", f"data/value/_audit/{day}.json",
+              f"data/value-comparison/{day}.json", f"data/build-reports/{day}.json",
+              f"data/foundation-integrity/{day}.json", f"data/system-health/{day}.json",
+              f"data/day-truth-ledger/{day}.json",
+              *(plan_root + f"plan-{plan}{suffix}.json"
+                for plan in ("a", "a2", "b", "b2") for suffix in ("", "-audit")),
+              *(snapshot + name for name in (
+                  "manifest.json", "fixtures.json", "fixtures-all.json",
+                  "value.json", "value-audit.json", "freshness-report.json",
+                  "invariant-report.json", "plan-c-shadow.json", "plan-c-shadow-audit.json")),
+          }
+          with ZipFile(Path(os.environ["RUNNER_TEMP"]) / "saved-daily.zip") as z:
+              manifest = json.loads(z.read("manifest.json"))
+              expected = {
+                  "schema": "ai-matchlab.history-recovery-bundle.v1", "dayKey": day,
+                  "runId": os.environ["SOURCE_RUN"], "attempt": os.environ["SOURCE_ATTEMPT"],
+                  "baselineCommit": os.environ["SOURCE_CHECKOUT"],
+                  "sourceCommit": os.environ["SOURCE_TRUTH_COMMIT"],
+                  "purpose": "recovery_evidence_only", "publicationApproved": False,
+              }
+              if any(manifest.get(k) != v for k, v in expected.items()):
+                  raise SystemExit("Unexpected recovery artifact provenance")
+              files = {row["path"]: row for row in manifest["files"]}
+              if len(files) != len(manifest["files"]) or len(z.namelist()) != len(set(z.namelist())):
+                  raise SystemExit("Duplicate recovery paths")
+
+              def checked_bytes(name):
+                  raw = z.read(name)
+                  item = files[name]
+                  if len(raw) != item["bytes"] or sha256(raw).hexdigest() != item["sha256"]:
+                      raise SystemExit(f"Recovery file integrity failure: {name}")
+                  return raw
+
+              canonical_files = sorted(name for name in files if name.startswith(canonical))
+              if not canonical_files:
+                  raise SystemExit("No canonical evidence for replay")
+              for name in canonical_files:
+                  path = PurePosixPath(name)
+                  if len(path.parts) != 4 or ".." in path.parts or path.suffix != ".json":
+                      raise SystemExit(f"Unexpected canonical evidence path: {name}")
+                  if not Path(name).is_file() or Path(name).read_bytes() != checked_bytes(name):
+                      raise SystemExit(f"Current canonical input differs from the saved run: {name}")
+
+              release = json.loads(checked_bytes(snapshot + "manifest.json"))
+              if release.get("hash") != os.environ["SNAPSHOT_HASH"]:
+                  raise SystemExit("Snapshot hash differs from saved run")
+              details = {
+                  name for name in files
+                  if name.startswith(snapshot + "details/") and name.endswith(".json")
+                  and len(PurePosixPath(name).parts) == 5
+                  and ".." not in PurePosixPath(name).parts
+              }
+              if len(details) != release["counts"]["details"]:
+                  raise SystemExit("Incomplete saved Details set")
+              source_mirrors = {source_details + PurePosixPath(name).name for name in details}
+              replay = {name: checked_bytes(name) for name in sorted(required | details | source_mirrors)}
+              for root in (Path(snapshot) / "details", Path(source_details)):
+                  for existing in root.glob("*.json"):
+                      if existing.as_posix() not in replay:
+                          existing.unlink()
+              for name, raw in replay.items():
+                  target = Path(name)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(raw)
+              print(f"Validated {len(canonical_files)} canonical files and restored {len(replay)} replay files")
+          PY
+
+      - name: Verify original snapshot and all publication gates
+        run: |
+          node engine-v1/jobs/verify-daily-publish-contract.js --date="$DAY_KEY" --prepublish --gate
+          node engine-v1/jobs/check-publication-ft.mjs --day="$DAY_KEY" --root="$GITHUB_WORKSPACE"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import { validateStagedRelease } from './engine-v1/jobs/sync-deploy-snapshot-from-github.js';
+          const dir = 'data/deploy-snapshots/' + process.env.DAY_KEY;
+          await validateStagedRelease(dir, JSON.parse(fs.readFileSync(dir + '/manifest.json')));
+          NODE
+          node engine-v1/jobs/promote-deploy-snapshot-latest-day.js --date="$DAY_KEY"
+          node engine-v1/jobs/verify-daily-publish-contract.js --date="$DAY_KEY" --gate
