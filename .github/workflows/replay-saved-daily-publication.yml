@@ -283,7 +283,8 @@ jobs:
         if: failure()
         run: |
           python3 - <<'PY'
-          import hashlib, json, os, re, urllib.request, urllib.parse
+          import base64, hashlib, json, os, re, urllib.request, urllib.parse
+          from zoneinfo import ZoneInfo
           from concurrent.futures import ThreadPoolExecutor
           from datetime import datetime, timezone
           from pathlib import Path
@@ -321,17 +322,52 @@ jobs:
                   teams = {x['homeAway']: str((x.get('team') or {}).get('id')) for x in sides}
                   if teams != binding['orderedTeamIds']:
                       raise ValueError('team_identity_mismatch')
+                  if (header.get('league') or {}).get('slug') != slug:
+                      raise ValueError('league_identity_mismatch')
+                  source_date = datetime.fromisoformat(event['date'].replace('Z', '+00:00'))
+                  if source_date.tzinfo is None:
+                      raise ValueError('source_date_without_timezone')
+                  source_day = source_date.astimezone(ZoneInfo('Europe/Athens')).date().isoformat()
+                  status = (event.get('status') or {}).get('type') or {}
+                  def score(value):
+                      if isinstance(value, bool) or not re.fullmatch(r'[0-9]+', str(value)):
+                          return None
+                      return int(value)
+                  scores = {x['homeAway']: score(x.get('score')) for x in sides}
+                  current_rows = current_index.get((slug, binding['canonicalId']), [])
+                  row = current_rows[0] if len(current_rows) == 1 else None
+                  comparison = {'sourceDayKey': source_day, 'sourceStatus': status.get('name'),
+                                'sourceState': status.get('state'), 'sourceScores': scores,
+                                'currentRowCount': len(current_rows),
+                                'terminalScoreCorroborated': False, 'wrongDayCorroborated': False,
+                                'historicalObservationVerified': False}
+                  if row is not None and row.get('status') == 'FT':
+                      comparison['terminalScoreCorroborated'] = (
+                          status.get('completed') is True and status.get('state') == 'post'
+                          and status.get('name') in ('STATUS_FULL_TIME', 'STATUS_FINAL', 'STATUS_FINAL_PEN', 'STATUS_FINAL_AET')
+                          and source_day == audit['dayKey']
+                          and all(scores[s] is not None for s in ('home', 'away'))
+                          and [row.get('scoreHome'), row.get('scoreAway')] == [scores['home'], scores['away']])
+                  if binding['operation'] == 'removed' and not current_rows:
+                      comparison['wrongDayCorroborated'] = source_day != audit['dayKey']
                   return dict(out, endpoint=url, observedAt=datetime.now(timezone.utc).isoformat(),
                               responseSha256=hashlib.sha256(body).hexdigest(),
-                              response=doc, exactEventAndSidesVerified=True,
+                              response=doc, responseBase64=base64.b64encode(body).decode('ascii'),
+                              comparison=comparison, exactEventAndSidesVerified=True,
                               reason='observation_captured_not_reconciled')
               except Exception as exc:
                   return dict(out, endpoint=url, reason=type(exc).__name__ + ':' + str(exc))
+          current_index = {}
+          for item in audit['files']:
+              canonical = json.loads(Path(item['path']).read_bytes())
+              for row in canonical['fixtures']:
+                  key = (row.get('providerLeagueSlug') or row.get('leagueSlug'), row['canonicalId'])
+                  current_index.setdefault(key, []).append(row)
           candidates = [b for row in audit['files'] if not row['qualified']
                         for b in row.get('sourceBindings', []) if b.get('provider') == 'espn']
           with ThreadPoolExecutor(max_workers=4) as pool:
               observations = list(pool.map(observe, candidates))
-          result = {'schema': 'ai-matchlab.independent-espn-replay-observations.v1',
+          result = {'schema': 'ai-matchlab.independent-espn-replay-observations.v2',
                     'reconciliationSha256': hashlib.sha256(raw).hexdigest(),
                     'producerCommit': os.environ['GITHUB_SHA'],
                     'observations': observations, 'publicationAuthorized': False}
