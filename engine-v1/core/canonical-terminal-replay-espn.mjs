@@ -4,7 +4,7 @@ import { isDeepStrictEqual as equal } from 'node:util';
 import { normalizeFixture } from './normalize.js';
 import { athensDayFromKickoff, shiftDay } from './daykey.js';
 import { classifyOperationalMatchState, OPERATIONAL_MATCH_STATE,
-  hasProtectedNonPlayedSignal, isPlayedFinal } from './non-played-state.js';
+  hasProtectedNonPlayedSignal, isPlayedFinal, isPreKickoffNonPlayed, matchStateTokens } from './non-played-state.js';
 import { verifiedExactWrongDayFetches } from './exact-wrongday-removal-evidence.js';
 
 export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -20,6 +20,23 @@ const statusFields = [...mutable].filter(k => k !== 'lastSeenAt');
 const frozen = r => Object.fromEntries(Object.entries(r).filter(([k]) => !mutable.has(k)));
 const semanticStatus = r => Object.fromEntries(statusFields.map(k => [k,r[k] ?? null]));
 function requireTruth(ok,reason) { if (!ok) throw Error(reason); }
+
+// A verified move to another Athens day is membership reconciliation, not
+// permission to promote a postponed status. Only a genuinely unplayed,
+// explicitly postponed occurrence can use this additional path.
+function isExactUnplayedPostponement(row) {
+  const tokens=matchStateTokens(row);
+  return isPreKickoffNonPlayed(row) &&
+    tokens.some(t=>t==='STATUS_POSTPONED'||t==='POSTPONED') &&
+    tokens.every(t=>['SPECIAL','STATUS_POSTPONED','POSTPONED','NON_PLAYED_TERMINAL'].includes(t)) &&
+    row.minute==null;
+}
+function hasNoPlayedTruth(row) {
+  return !row.authoritativeTerminalWriteback && !isPlayedFinal(row) &&
+    row.scoreHome==null && row.scoreAway==null && row.homeScore==null && row.awayScore==null &&
+    row.finalScore==null && row.penalties==null && row.decidedBy==null &&
+    row.isDisplayFinal!==true && row.finalized!==true && row.finalized!==1;
+}
 
 export function qualifyEspnReplayObservation({before,after,dayKey,leagueSlug,currentMeta,
   sourceKind,sourceDate,rawBytes,responseSha256,observedAt}) {
@@ -77,10 +94,11 @@ export function qualifyEspnReplayObservation({before,after,dayKey,leagueSlug,cur
     const evidence={sourceKind,sourceDay,sourceKickoffUtc:normalized.kickoffUtc,
       normalizedStatus:semanticStatus(normalized),responseSha256,observedAt};
     if (after === null) {
+      const scheduled=classifyOperationalMatchState(before)===OPERATIONAL_MATCH_STATE.SCHEDULED &&
+        !hasProtectedNonPlayedSignal(before);
+      const postponed=isExactUnplayedPostponement(before);
       requireTruth(sourceKind==='summary' && sourceDay!==dayKey &&
-        classifyOperationalMatchState(before)===OPERATIONAL_MATCH_STATE.SCHEDULED &&
-        !hasProtectedNonPlayedSignal(before) && !before.authoritativeTerminalWriteback &&
-        before.scoreHome==null && before.scoreAway==null,'wrong_day_removal_denied');
+        (scheduled||postponed) && hasNoPlayedTruth(before),'wrong_day_removal_denied');
       const records=verifiedExactWrongDayFetches(dayKey,leagueSlug,currentMeta);
       requireTruth(currentMeta?.exactEventSummaryReconciliation?.removalEvidenceSchema===
         'ai-matchlab.exact-wrongday-removal.v2' && Array.isArray(records) &&

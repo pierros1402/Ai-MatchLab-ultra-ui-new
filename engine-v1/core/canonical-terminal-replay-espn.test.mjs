@@ -55,6 +55,8 @@ test('rejects forged digest',()=>assert.equal(run(fixture(),'0'.repeat(64)).reas
 function wrongDay() {
   const f=fixture();
   f.after=null;f.sourceKind='summary';f.comp.date='2026-10-13T12:00:00Z';
+  f.comp.status={type:{name:'STATUS_SCHEDULED',state:'pre',completed:false},displayClock:"0'"};
+  for(const side of f.comp.competitors)delete side.score;
   f.doc={header:{id:'123',league:{slug:'test.1'},competitions:[f.comp]}};
   f.currentMeta={acquisitionProvider:'espn_direct_league_status',
     requestedLeagueSlug:'test.1',requestedDayKey:f.dayKey,providerFetchSlugs:['test.1'],
@@ -79,3 +81,24 @@ for(const [label,mutate] of Object.entries({
   terminalRemoval:f=>{f.before.status='FT';f.before.rawStatus='STATUS_FINAL'},
   swappedTeams:f=>{f.comp.competitors[0].team.id='22'}
 }))test('rejects wrong-day '+label,()=>{const f=wrongDay();mutate(f);assert.equal(run(f).boundedTruthQualified,false);});
+
+test('exact unplayed postponement can be removed from its old day without status promotion',()=>{
+  const f=wrongDay();Object.assign(f.before,{status:'SPECIAL',rawStatus:'STATUS_POSTPONED',minute:null});
+  const r=run(f);assert.equal(r.decision,'EXACT_WRONG_DAY_REMOVAL',r.reason);
+  assert.equal(r.publicationAuthorized,false);assert.equal(r.canonicalWriteAuthorized,false);
+});
+for(const [label,mutate] of Object.entries({
+  cancelled:f=>{f.before.rawStatus='STATUS_CANCELLED'},
+  abandoned:f=>{f.before.rawStatus='STATUS_ABANDONED'},
+  contradictory:f=>{f.before.statusType='STATUS_CANCELLED'},
+  scored:f=>{f.before.scoreHome=0},
+  aliasScore:f=>{f.before.homeScore=0},
+  terminalWriteback:f=>{f.before.authoritativeTerminalWriteback={observation:{scoreHome:0}}},
+  playedMinute:f=>{f.before.minute="45'"},
+  missingProof:f=>{delete f.currentMeta},
+  sameDay:f=>{f.comp.date=f.before.kickoffUtc},
+  swappedTeams:f=>{f.comp.competitors[1].team.id='11'}
+}))test('rejects postponed wrong-day '+label,()=>{
+  const f=wrongDay();Object.assign(f.before,{status:'SPECIAL',rawStatus:'STATUS_POSTPONED',minute:null});
+  mutate(f);assert.equal(run(f).boundedTruthQualified,false);
+});
