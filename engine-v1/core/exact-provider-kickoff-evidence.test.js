@@ -90,3 +90,55 @@ test("identity rejection identifies exact mismatches without admitting kickoff",
   assert.equal(rejected.kickoffUtc, undefined);
   assert.equal(parseFlashscoreExactKickoffPage(html, fixture).ok, true);
 });
+
+function certifiedFlashscoreRow(){
+ const primaryProof=parseFlashscoreExactKickoffPage(html,fixture);
+ assert.equal(primaryProof.ok,true);
+ return {canonicalId:"FS-CID",dayKey:fixture.dayKey,leagueSlug:"eng.1",source:"flashscore",
+  providerIds:{flashscore:fixture.providerFixtureId},
+  providerTeamIds:{flashscore:{home:fixture.home.providerTeamId,away:fixture.away.providerTeamId}},
+  kickoffUtc:primaryProof.kickoffUtc,
+  exactProviderKickoffEvidence:{schema:"ai-matchlab.exact-provider-kickoff.v1",provider:"flashscore",
+   canonicalId:"FS-CID",dayKey:fixture.dayKey,leagueSlug:"eng.1",providerFixtureId:fixture.providerFixtureId,
+   primaryProof,sourceUrl:primaryProof.sourceUrl,independentKickoffUtc:fixture.kickoffUtc,
+   independentNativeIds:{home:fixture.home.providerTeamId,away:fixture.away.providerTeamId}}};
+}
+test("Flashscore certified kickoff survives a stale same-day clock without changing identity",()=>{
+ const prior=certifiedFlashscoreRow(),incoming={...prior,kickoffUtc:"2026-11-28T13:00Z",status:"FT",scoreHome:2,scoreAway:1};
+ delete incoming.exactProviderKickoffEvidence;
+ const retained=retainCertifiedKickoff(prior,incoming);
+ assert.equal(retained.kickoffUtc,prior.kickoffUtc);
+ assert.deepEqual(retained.providerTeamIds,prior.providerTeamIds);
+ assert.equal(retained.scoreHome,2);
+ assert.equal(retained.scoreAway,1);
+});
+test("Flashscore retained certificate rejects mismatched independent clock, identity, URL or proof",()=>{
+ const mutations=[
+  e=>{e.independentKickoffUtc="2026-11-28T13:00Z"},
+  e=>{delete e.independentKickoffUtc},
+  e=>{e.independentNativeIds.home="other"},
+  e=>{delete e.independentNativeIds},
+  e=>{e.primaryProof.providerCompetitionId=""},
+  e=>{e.primaryProof.rawSourceSha256="bad"},
+  e=>{e.sourceUrl="https://example.invalid"},
+  e=>{e.primaryProof.sourceUrl=e.sourceUrl=e.sourceUrl.replace("https:","http:")},
+  e=>{e.primaryProof.sourceUrl=e.sourceUrl=e.sourceUrl.replace("home-nativeH1/away-nativeA1","away-nativeA1/home-nativeH1")},
+  e=>{e.primaryProof.sourceUrl=e.sourceUrl=e.sourceUrl+"&mid=other"}
+ ];
+ for(const mutate of mutations){
+  const row=certifiedFlashscoreRow();
+  mutate(row.exactProviderKickoffEvidence);
+  assert.equal(certifiedProviderKickoffUtc(row),null);
+  const merged=retainCertifiedKickoff(row,{...row,kickoffUtc:"2026-11-28T13:00Z"});
+  assert.equal(merged.kickoffUtc,"2026-11-28T13:00Z");
+  assert.equal("exactProviderKickoffEvidence" in merged,false);
+ }
+});
+test("Flashscore certificate is removed when merged ordered identity becomes contradictory",()=>{
+ const prior=certifiedFlashscoreRow(),incoming={...prior,kickoffUtc:"2026-11-28T13:00Z",
+  providerTeamIdentityConflict:true};
+ const merged=retainCertifiedKickoff(prior,incoming);
+ assert.equal(merged.providerTeamIdentityConflict,true);
+ assert.equal(merged.kickoffUtc,incoming.kickoffUtc);
+ assert.equal("exactProviderKickoffEvidence" in merged,false);
+});
