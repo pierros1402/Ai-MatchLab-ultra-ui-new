@@ -190,8 +190,18 @@ jobs:
       # by this run (2026-08-07 regression: the runner saw truth, then Value
       # self-heal failed and the canonical status changes disappeared with it).
       - name: Reconcile exact primary provider kickoff evidence
+        id: exact-provider-reconciliation
         if: env.SKIP_BUILD != 'true'
         run: node ./engine-v1/jobs/reconcile-exact-provider-kickoffs-day.js "$DAY_KEY" --write
+
+      - name: Preserve exact provider reconciliation conflict evidence
+        if: ${{ failure() && steps.exact-provider-reconciliation.outcome == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: intraday-exact-provider-conflict-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/exact-provider-conflict-report.json
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Refresh authoritative intraday truth checkpoint
         if: env.SKIP_BUILD != 'true'
