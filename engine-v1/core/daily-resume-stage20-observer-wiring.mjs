@@ -52,7 +52,8 @@ export function auditStage20ObserverWiring(workflow) {
     summary.body.includes("name: aiml-stage20-failure-summary-") &&
     summary.body.includes("path: ${{ runner.temp }}/aiml-stage20-failure-summary.json") &&
     summary.body.includes("if-no-files-found: error") &&
-    summary.body.includes("retention-days: 1") &&
+    (/^\s*retention-days:\s*1\s*$/m.test(summary.body)) &&
+    (summary.body.match(/^\s*retention-days\s*:/gm)||[]).length===1 &&
     !summary.body.includes("aiml-stage20-failure-delta.json") &&
     !summary.body.includes("aiml-stage20-failure-post.json") &&
     !summary.body.includes("data/") &&
