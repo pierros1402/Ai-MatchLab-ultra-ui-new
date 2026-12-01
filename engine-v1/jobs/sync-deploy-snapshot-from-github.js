@@ -1036,12 +1036,17 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
         let pinned;
         try {
           pinned = await readPinnedImmutableGeneration(resolveDataPath(), day);
-        } catch {
-          // No independently verified active generation: identical legacy rebind only.
+        } catch (error) {
+          if (error?.message !== "runtime_generation_pointer_missing") throw error;
+          // Absent pointer: identical legacy rebind only.
         }
-        if (pinned && pinned.manifestHash === activeManifest.hash) {
+        if (pinned && pinned.manifestHash !== activeManifest.hash)
+          throw new Error("publication_order_generation_unbound");
+        if (pinned) {
           const pinnedManifest = JSON.parse(await fsp.readFile(path.join(pinned.directory, "manifest.json"), "utf8"));
-          if (pinnedManifest.generatedAt === activeManifest.generatedAt) {
+          if (pinnedManifest.generatedAt !== activeManifest.generatedAt)
+            throw new Error("publication_order_generation_unbound");
+          {
             witness = { schema: "ai-matchlab.runtime-snapshot-sync.v2", days: {
               [day]: { ref: pinned.ref, manifestHash: pinned.manifestHash, generatedAt: pinnedManifest.generatedAt }
             }};
