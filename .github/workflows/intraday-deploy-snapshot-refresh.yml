@@ -192,6 +192,8 @@ jobs:
       - name: Reconcile exact primary provider kickoff evidence
         id: exact-provider-reconciliation
         if: env.SKIP_BUILD != 'true'
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: node ./engine-v1/jobs/reconcile-exact-provider-kickoffs-day.js "$DAY_KEY" --write
 
       - name: Preserve exact provider reconciliation conflict evidence
