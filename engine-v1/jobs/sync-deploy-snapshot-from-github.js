@@ -1030,14 +1030,18 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
           throw new Error("publication_order_witness_unbound");
         }
         if (previous.ref !== ref) {
-          const response = await fetchWithTimeout(
-            `https://api.github.com/repos/${repo}/compare/${previous.ref}...${ref}?per_page=1`
-          );
-          if (!response.ok) {
+          let comparison;
+          try {
+            const response = await fetchWithTimeout(
+              `https://api.github.com/repos/${repo}/compare/${previous.ref}...${ref}?per_page=1`
+            );
+            if (!response.ok) throw new Error("publication_order_ancestry_http_failure");
+            comparison = await response.json();
+          } catch (error) {
+            // No live writes yet: transient transport or decoding failure is retryable.
             await finishPublication(resolveDataPath(), publication);
-            throw new Error("publication_order_ancestry_unavailable");
+            throw new Error("publication_order_ancestry_unavailable", { cause: error });
           }
-          const comparison = await response.json();
           if (comparison?.status !== "ahead" || comparison?.behind_by !== 0 ||
               comparison?.merge_base_commit?.sha !== previous.ref) {
             await finishPublication(resolveDataPath(), publication);
