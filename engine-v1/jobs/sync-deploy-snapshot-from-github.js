@@ -1029,7 +1029,14 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
         if (error?.code !== "ENOENT") throw error;
       }
       if (witness !== undefined) {
-        const previous = witness?.days?.[day];
+        if (!witness || witness.schema !== "ai-matchlab.runtime-snapshot-sync.v2" ||
+            !witness.days || typeof witness.days !== "object" || Array.isArray(witness.days)) {
+          throw new Error("publication_order_witness_invalid");
+        }
+        const previous = witness.days[day];
+        if (Object.hasOwn(witness.days, day) && !previous) {
+          throw new Error("publication_order_witness_unbound");
+        }
         if (previous && (!SHA_RE.test(previous.ref || "") ||
             previous.manifestHash !== activeManifest.hash ||
             previous.generatedAt !== activeManifest.generatedAt)) {
