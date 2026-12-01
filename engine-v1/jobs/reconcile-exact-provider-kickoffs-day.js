@@ -3,6 +3,7 @@ import path from "node:path";
 import { athensDayKey, athensDayFromKickoff } from "../core/daykey.js";
 import { buildMatchKey } from "../core/normalize.js";
 import { parseFlashscoreExactKickoffPage, validateEspnExactKickoffEvidence } from "../core/exact-provider-kickoff-evidence.js";
+import { fetchExactProviderEvidence } from "../core/exact-provider-transport-recovery.js";
 import { classifyProviderObservations } from "../core/provider-observation-conflicts.js";
 import { fetchFlashscoreFixtures } from "../odds/flashscore-fixtures-source.js";
 import { resolveFlashscoreCompetitionIdentity } from "../core/flashscore-competition-identity.js";
@@ -47,17 +48,16 @@ for(const file of fs.readdirSync(root).filter(f=>f.endsWith(".json")).sort()){
    let kickoff;
    if(c.source==="espn"&&/^\d+$/.test(c.providerIds?.espn||"")){
     const url="https://site.api.espn.com/apis/site/v2/sports/soccer/"+encodeURIComponent(c.providerLeagueSlug||c.leagueSlug)+"/summary?event="+c.providerIds.espn;
-    const response=await fetch(url,{signal:AbortSignal.timeout(20000)});
-    if(!response.ok)throw Error("exact_espn_summary_http_"+response.status);
-    const body=await response.json();evidence.header=body.header;evidence.sourceUrl=url;
+    const {body,attempts}=await fetchExactProviderEvidence(url,{format:"json",errorPrefix:"exact_espn_summary_http_"});
+    evidence.header=body.header;evidence.sourceUrl=url;evidence.transportAttempts=attempts;
     const proof=validateEspnExactKickoffEvidence(c,evidence,day);
     if(!proof.ok)throw Error(proof.reason);kickoff=proof.kickoffUtc;
    }else if(c.source==="flashscore"){
-    const response=await fetch("https://www.flashscore.com/match/"+encodeURIComponent(id)+"/",
-      {signal:AbortSignal.timeout(20000),headers:{"user-agent":"Mozilla/5.0","accept-language":"en-US,en;q=0.9"}});
-    if(!response.ok)throw Error("exact_match_page_http_"+response.status);
-    const proof=parseFlashscoreExactKickoffPage(await response.text(),f);
-    if(!proof.ok){const error=Error(proof.reason);error.identityConflicts=proof.identityConflicts;error.observed=proof.observed;error.expected=f;throw error;}evidence.primaryProof=proof;evidence.sourceUrl=proof.sourceUrl;kickoff=proof.kickoffUtc;
+    const {body,attempts}=await fetchExactProviderEvidence("https://www.flashscore.com/match/"+encodeURIComponent(id)+"/",
+      {format:"text",errorPrefix:"exact_match_page_http_",headers:{"user-agent":"Mozilla/5.0","accept-language":"en-US,en;q=0.9"}});
+    evidence.transportAttempts=attempts;
+    const proof=parseFlashscoreExactKickoffPage(body,f);
+    if(!proof.ok){const error=Error(proof.reason);error.identityConflicts=proof.identityConflicts;error.observed=proof.observed;error.expected=f;error.transportAttempts=attempts;throw error;}evidence.primaryProof=proof;evidence.sourceUrl=proof.sourceUrl;kickoff=proof.kickoffUtc;
    }else continue;
    const before=c.kickoffUtc;
    c.exactProviderKickoffEvidence=evidence;
@@ -68,7 +68,7 @@ for(const file of fs.readdirSync(root).filter(f=>f.endsWith(".json")).sort()){
    }
    verified.push({canonicalId:c.canonicalId,primary:kickoff,independent:raw.kickoffUtc});
    dirty=true;
-  }catch(error){errors.push({canonicalId:c.canonicalId,error:String(error.message),identityConflicts:error.identityConflicts,observed:error.observed,expected:error.expected});}
+  }catch(error){errors.push({canonicalId:c.canonicalId,error:String(error.message),identityConflicts:error.identityConflicts,observed:error.observed,expected:error.expected,transportAttempts:error.transportAttempts||evidence.transportAttempts});}
  }
  if(dirty&&write)pendingWrites.push({pathname,content:JSON.stringify(payload,null,2)+"\n"});
 }
