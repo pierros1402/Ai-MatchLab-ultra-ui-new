@@ -80,3 +80,72 @@ test("all four module writers enter a shared transaction before reading",()=>{
  assert.match(tx,/fs\.openSync\(dbTmpPath,"wx"\)/);
  assert.match(tx,/fs\.renameSync\(dbTmpPath,dbPath\)/);
 });
+
+
+// Execute the actual module in a disposable copy with its original relative
+// layout. Symlink only the read-only dependency trees; the DB path is local
+// to the sandbox. Never import a writer against repository data.
+import {spawn} from "node:child_process";
+import {fileURLToPath,pathToFileURL} from "node:url";
+async function withWriterSandbox(fn){
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),"aiml-writers-"));
+ try{
+  const engine=path.join(dir,"engine-v1"),storage=path.join(engine,"storage"),data=path.join(dir,"data");
+  fs.mkdirSync(storage,{recursive:true});fs.mkdirSync(data);
+  const original=fileURLToPath(new URL("../",import.meta.url));
+  // Copy module dependency tree so transitive relative imports remain valid.
+  // Exclude data, node_modules and test files; dependencies resolve via link.
+  fs.cpSync(original,engine,{recursive:true,filter:src=>{
+   const name=path.basename(src);
+   return name!=="node_modules"&&name!=="data"&&name!==".git"&&!/\.test\.[cm]?js$/.test(name);
+  }});
+  fs.writeFileSync(path.join(engine,"package.json"),JSON.stringify({type:"module"}));
+  for(const [from,to] of [[path.join(original,"node_modules"),path.join(engine,"node_modules")],[path.join(original,"..","node_modules"),path.join(dir,"node_modules")]]){
+   if(fs.existsSync(from))fs.symlinkSync(from,to,"junction");
+  }
+  const moduleUrl=pathToFileURL(path.join(storage,"json-db.js")).href;
+  const file=path.join(data,"fixtures.json");
+  fs.writeFileSync(file,JSON.stringify({fixtures:[blocked,open],otherMetadata:"preserved"}));
+  const run=body=>new Promise((resolve,reject)=>{
+   const child=spawn(process.execPath,["--input-type=module","-e","import * as db from "+JSON.stringify(moduleUrl)+";\n"+body],{cwd:dir,stdio:["ignore","pipe","pipe"]});
+   let out="",err="";
+   child.stdout.on("data",v=>out+=v);child.stderr.on("data",v=>err+=v);
+   child.on("error",reject);
+   child.on("close",code=>code===0?resolve(out):reject(Error("writer_exit_"+code+":"+err)));
+  });
+  await fn({file,data,run});
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+}
+test("actual concurrent module writers preserve independent updates",async()=>withWriterSandbox(async({file,data,run})=>{
+ const independent=Array.from({length:8},(_,i)=>({...row("extra-"+i,"Home "+i,"Away "+i),kickoffUtc:"2026-12-01T"+String(i).padStart(2,"0")+":00:00Z"}));
+ await Promise.all(independent.map((r,i)=>run("db."+ (i%2?"upsertFixtureWithMeta":"upsertFixture")+"("+JSON.stringify(r)+");")));
+ let actual=JSON.parse(fs.readFileSync(file,"utf8"));
+ assert.equal(actual.fixtures.length,10);
+ assert.deepEqual(actual.fixtures.find(x=>x.matchId==="blocked"),blocked);
+ assert.deepEqual(actual.fixtures.find(x=>x.matchId==="open"),open);
+ assert.equal(actual.otherMetadata,"preserved");
+ for(const r of independent)assert.deepEqual(actual.fixtures.find(x=>x.matchId===r.matchId),r);
+ await Promise.all([
+  run("db.markDayFinal('2026-12-01');"),
+  run("if(!db.patchFixtureAssessment('Gamma FC','Delta FC','2026-12-01',{test:true}))throw Error('assessment_missing');")
+ ]);
+ actual=JSON.parse(fs.readFileSync(file,"utf8"));
+ assert.equal(actual.fixtures.length,10);
+ assert.ok(actual.fixtures.every(x=>x.state==="final"&&x.finalized===1));
+ assert.deepEqual(actual.fixtures.find(x=>x.matchId==="open").aiAssessment,{test:true});
+ assert.equal(fs.existsSync(path.join(data,".fixtures.lock")),false);
+ assert.equal(fs.existsSync(path.join(data,"fixtures.json.tmp")),false);
+}));
+test("actual writer rejects invalid primary and foreign temporary file without replacing them",async()=>withWriterSandbox(async({file,data,run})=>{
+ const raw=fs.readFileSync(file);
+ const temp=path.join(data,"fixtures.json.tmp");
+ fs.writeFileSync(temp,"foreign");
+ await assert.rejects(run("db.upsertFixture("+JSON.stringify(open)+");"),/EEXIST/);
+ assert.equal(fs.readFileSync(temp,"utf8"),"foreign");
+ assert.deepEqual(fs.readFileSync(file),raw);
+ fs.unlinkSync(temp);
+ fs.writeFileSync(file,'{"fixtures":null}');
+ await assert.rejects(run("db.upsertFixture("+JSON.stringify(open)+");"),/db_invalid_primary/);
+ assert.equal(fs.readFileSync(file,"utf8"),'{"fixtures":null}');
+ assert.equal(fs.existsSync(path.join(data,".fixtures.lock")),false);
+}));
