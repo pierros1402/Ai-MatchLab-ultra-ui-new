@@ -1,6 +1,7 @@
 ﻿import fs from "fs";
 import { assessPublicationIdentity } from "../core/assessment-publication-identity.js";
 import path from "path";
+import os from "node:os";
 import { fileURLToPath } from "node:url";
 import { normalizeTeamKey } from "../core/normalize.js";
 
@@ -287,7 +288,7 @@ export function findFixtureIndex(db, row) {
 }
 // Read-only simulation using the actual legacy match selector, including
 // fuzzy kickoff/team matching. No DB initialization or backup fallback.
-export function planIsolatedRuntimeSync(existingRows, canonicalRows, protectedCanonicalIds) {
+function buildIsolatedRuntimeCandidate(existingRows, canonicalRows, protectedCanonicalIds) {
   const fail=reason=>{throw Error("exact_provider_runtime_isolation:"+reason);};
   if(!Array.isArray(existingRows)||!Array.isArray(canonicalRows)||
     !Array.isArray(protectedCanonicalIds)||!protectedCanonicalIds.length||
@@ -339,8 +340,46 @@ export function planIsolatedRuntimeSync(existingRows, canonicalRows, protectedCa
     planned++;
   }
   for(const [idx,raw] of frozen)if(JSON.stringify(db.fixtures[idx])!==raw)fail("protected_runtime_changed");
-  return {ok:true,status:"RUNTIME_ISOLATION_PREFLIGHT_PASS",planned,held,
-    protectedRuntimeRows:frozen.size,authority:{runtimeWrite:false,settlement:false,publication:false}};
+  return {rows:db.fixtures,report:{ok:true,status:"RUNTIME_ISOLATION_PREFLIGHT_PASS",planned,held,
+    protectedRuntimeRows:frozen.size,authority:{runtimeWrite:false,settlement:false,publication:false}}};
+}
+export function planIsolatedRuntimeSync(existingRows, canonicalRows, protectedCanonicalIds) {
+  return buildIsolatedRuntimeCandidate(existingRows,canonicalRows,protectedCanonicalIds).report;
+}
+// Sandbox-only transaction. The sandbox directory must be a dedicated
+// mkdtemp child of the system temp directory; never accept the live DB path.
+// Production activation requires a separate all-writer concurrency contract.
+export function applyIsolatedRuntimeSandbox({directory,canonicalRows,protectedCanonicalIds,expectedBytes}) {
+  const fail=reason=>{throw Error("exact_provider_runtime_isolation:"+reason);};
+  if(typeof directory!=="string"||!Buffer.isBuffer(expectedBytes))fail("invalid_sandbox_input");
+  const dir=fs.realpathSync(directory),tmpRoot=fs.realpathSync(os.tmpdir());
+  if(path.dirname(dir)!==tmpRoot||!path.basename(dir).startsWith("aiml-runtime-isolation-")||
+     path.resolve(dataDir)===dir)fail("invalid_sandbox_directory");
+  const file=path.join(dir,"fixtures.json"),lock=path.join(dir,".fixtures.lock"),temp=path.join(dir,"fixtures.json.tmp");
+  fs.mkdirSync(lock);
+  let ownsTemp=false;
+  try {
+    const stat=fs.lstatSync(file);
+    if(!stat.isFile()||stat.isSymbolicLink()||stat.nlink!==1)fail("invalid_sandbox_db");
+    const raw=fs.readFileSync(file);
+    if(!raw.equals(expectedBytes))fail("db_drift");
+    const db=JSON.parse(raw.toString("utf8"));
+    if(!Array.isArray(db?.fixtures))fail("invalid_db");
+    const candidate=buildIsolatedRuntimeCandidate(db.fixtures,canonicalRows,protectedCanonicalIds);
+    const next=Buffer.from(JSON.stringify({...db,fixtures:candidate.rows},null,2));
+    if(!fs.readFileSync(file).equals(raw))fail("db_drift");
+    const fd=fs.openSync(temp,"wx");
+    ownsTemp=true;
+    try{fs.writeFileSync(fd,next);fs.fsyncSync(fd);}finally{fs.closeSync(fd);}
+    if(!fs.readFileSync(temp).equals(next)||!fs.readFileSync(file).equals(raw))fail("db_drift");
+    fs.renameSync(temp,file);
+    ownsTemp=false;
+    if(!fs.readFileSync(file).equals(next))fail("post_write_mismatch");
+    return {...candidate.report,status:"RUNTIME_ISOLATION_SANDBOX_COMMITTED",
+      sandboxWrite:true,authority:{runtimeWrite:false,settlement:false,publication:false}};
+  }finally{
+    try{if(ownsTemp)fs.unlinkSync(temp);}finally{fs.rmdirSync(lock);}
+  }
 }
 export function preflightIsolatedRuntimeSync(canonicalRows, protectedCanonicalIds) {
   if(!fs.existsSync(dbPath)||fs.existsSync(lockDir))throw Error("exact_provider_runtime_isolation:db_unavailable");
