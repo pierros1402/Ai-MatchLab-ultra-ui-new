@@ -15,6 +15,7 @@ function indexRows(rows,dayKey){
     byId.set(row.canonicalId,row);
     const aliases=Object.entries(row.providerIds||{});
     if(id(row.source)&&id(row.sourceMatchId))aliases.push([row.source,row.sourceMatchId]);
+    if(id(row.source)&&id(row.sourceId))aliases.push([row.source,row.sourceId]);
     for(const [provider,native] of aliases){
       if(!id(provider)||!id(native))continue;
       const key=JSON.stringify([provider,native]);
@@ -62,6 +63,7 @@ export function buildExactProviderIsolationBoundary({dayKey,report,rows}){
   return Object.freeze({
     dayKey,
     protectedCanonicalIds:Object.freeze([...protectedIds].sort()),
+    isProtected(row){return protectedIds.has(canonicalId(row));},
     // The entire candidate day must be supplied, not a filtered subset.
     // Missing or changed protected rows and aliases fail closed.
     verifyCandidateRows(candidateRows){
@@ -77,4 +79,15 @@ export function buildExactProviderIsolationBoundary({dayKey,report,rows}){
         protectedCount:frozen.size,authority:Object.freeze({canonicalWrite:false,settlement:false,publication:false})});
     }
   });
+}
+
+
+// The caller supplies the complete current day from its canonical storage.
+// Replace exactly one league in memory and validate BEFORE its write.
+export function verifyIsolatedLeagueReplacement(boundary,rows,leagueSlug,replacement){
+  if(!id(leagueSlug)||!Array.isArray(rows)||!Array.isArray(replacement)||
+    replacement.some(row=>row?.leagueSlug!==leagueSlug))fail("invalid_league_replacement");
+  return boundary.verifyCandidateRows([
+    ...rows.filter(row=>row?.leagueSlug!==leagueSlug),...replacement
+  ]);
 }

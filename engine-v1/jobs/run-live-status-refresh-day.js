@@ -1,6 +1,7 @@
 import { verifiedExactWrongDayFetches } from "../core/exact-wrongday-removal-evidence.js";
 import { hasExactPublishedEspnLineage, strictPublishedEspnProviderId } from "../core/intraday-publication-universe.js";
 import { retainCertifiedKickoff } from "../core/exact-provider-kickoff-evidence.js";
+import { buildExactProviderIsolationBoundary, verifyIsolatedLeagueReplacement } from "../core/exact-provider-isolation-boundary.js";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -197,7 +198,22 @@ function readCanonicalLeague(dayKey, slug) {
   return payload;
 }
 
-function writeCanonicalLeague(dayKey, slug, fixtures, sourceMeta = {}) {
+// Strict full-day read: unlike the ordinary tolerant readers, isolation
+// must not treat a missing or malformed canonical file as an empty league.
+function readIsolationDayRows(dayKey) {
+  const dir=canonicalDir(dayKey);
+  const files=fs.readdirSync(dir).filter(name=>name.endsWith(".json")).sort();
+  if(!files.length)throw Error("exact_provider_isolation:missing_canonical_day");
+  return files.flatMap(name=>{
+    const payload=JSON.parse(fs.readFileSync(path.join(dir,name),"utf8"));
+    if(!Array.isArray(payload.fixtures)||payload.dayKey!==dayKey||
+      payload.leagueSlug!==name.slice(0,-5)||
+      payload.fixtures.some(row=>row?.leagueSlug!==payload.leagueSlug))
+      throw Error("exact_provider_isolation:invalid_canonical_file");
+    return payload.fixtures;
+  });
+}
+function writeCanonicalLeague(dayKey, slug, fixtures, sourceMeta = {}, isolation = null) {
   const cleanFixtures = fixtures
     .filter(Boolean)
     .sort((a, b) => String(a?.kickoffUtc || "").localeCompare(String(b?.kickoffUtc || "")) ||
@@ -215,6 +231,7 @@ function writeCanonicalLeague(dayKey, slug, fixtures, sourceMeta = {}) {
 
   const file = canonicalLeagueFile(dayKey, slug);
   assertCanonicalStatusCoherence(payload, { path: file });
+  if(isolation)verifyIsolatedLeagueReplacement(isolation,readIsolationDayRows(dayKey),slug,cleanFixtures);
   writeJson(file, payload);
   return payload;
 }
@@ -1601,6 +1618,9 @@ export async function runLiveStatusRefreshDay(dayKey, options = {}) {
     throw new Error("invalid dayKey: " + dayKey);
   }
 
+  // Explicit programmatic opt-in only. No CLI, environment or production workflow activation.
+  const isolation=options.exactProviderConflictReport===undefined ? null :
+    buildExactProviderIsolationBoundary({dayKey:safeDayKey,report:options.exactProviderConflictReport,rows:readIsolationDayRows(safeDayKey)});
   const startedAt = new Date().toISOString();
 
   const targetLeagues =
@@ -2103,6 +2123,7 @@ export async function runLiveStatusRefreshDay(dayKey, options = {}) {
 
       const wrongDayIdRows =
         [...currentFixtures, ...removalRecoveryRows.values()].filter(row => {
+          if(isolation?.isProtected(row))return false;
           const id = stableFixtureId(row);
           return Boolean(id) && wrongDayExactIds.has(id);
         });
@@ -2162,6 +2183,7 @@ export async function runLiveStatusRefreshDay(dayKey, options = {}) {
       let nextFixtures =
         currentFixtures
           .filter(row => {
+            if(isolation?.isProtected(row))return true;
             const id =
               stableFixtureId(row);
 
@@ -2180,6 +2202,10 @@ export async function runLiveStatusRefreshDay(dayKey, options = {}) {
           })
           .map(row => {
         const id = stableFixtureId(row);
+        if(isolation?.isProtected(row)){
+          if(id)matchedIds.add(id);
+          return row;
+        }
         const incoming = id ? sourceById.get(id) : null;
         if (!incoming) return row;
 
@@ -2297,7 +2323,7 @@ export async function runLiveStatusRefreshDay(dayKey, options = {}) {
           nextFixtures,
           incomingProviderIds: [...sourceById.keys()]
         });
-        writeCanonicalLeague(safeDayKey, slug, nextFixtures, nextSourceMeta);
+        writeCanonicalLeague(safeDayKey, slug, nextFixtures, nextSourceMeta, isolation);
 
         leagueStats.written = true;
         stats.writtenLeagueCount++;
@@ -2408,6 +2434,7 @@ export async function runLiveStatusRefreshDay(dayKey, options = {}) {
         let leagueChangedRows = 0;
 
         const nextFixtures = currentFixtures.map(row => {
+          if(isolation?.isProtected(row))return row;
           const canonicalSource = normalizeText(row?.source)
             .toLowerCase();
 
@@ -2617,7 +2644,8 @@ export async function runLiveStatusRefreshDay(dayKey, options = {}) {
               changedRows: leagueChangedRows,
               mergedAt: new Date().toISOString()
             }
-          }
+          },
+          isolation
         );
 
         writtenLeagueSlugs.add(slug);
@@ -2655,6 +2683,15 @@ export async function runLiveStatusRefreshDay(dayKey, options = {}) {
   // fixture DB in the same state before any caller can rebuild details or a
   // deploy snapshot; otherwise stale runtime status fields can be overlaid onto
   // newer canonical non-played/final truth and create a false state conflict.
+  // No database write in isolated mode: canonical preservation does not
+  // authorize downstream state. A later gate must bind the runtime consumer.
+  if(isolation){
+    stats.isolation=isolation.verifyCandidateRows(readIsolationDayRows(safeDayKey));
+    stats.canonicalRuntimeSync={ok:false,skipped:true,reason:"EXACT_PROVIDER_ISOLATION_RUNTIME_HOLD"};
+    stats.finishedAt=new Date().toISOString();
+    stats.errors.push({error:"EXACT_PROVIDER_ISOLATION_RUNTIME_HOLD"});
+    return finalizeLiveStatusRefreshStats(stats);
+  }
   const canonicalRuntimeSync =
     syncCanonicalFixturesToJsonDbDay(
       safeDayKey,

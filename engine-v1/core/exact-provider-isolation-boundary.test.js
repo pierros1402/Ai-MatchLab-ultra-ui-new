@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {buildExactProviderIsolationBoundary} from "./exact-provider-isolation-boundary.js";
+import {buildExactProviderIsolationBoundary,verifyIsolatedLeagueReplacement} from "./exact-provider-isolation-boundary.js";
 const dayKey="2026-12-01";
 const row=(canonicalId,native)=>({canonicalId,matchId:canonicalId,dayKey,leagueSlug:"test.1",source:"flashscore",sourceMatchId:native,providerIds:{flashscore:native},status:"PRE",scoreHome:null,scoreAway:null});
 const rows=[row("blocked","native01"),row("open","native02")];
@@ -45,4 +45,18 @@ test("boundary owns its frozen baseline and rejects later caller mutation",()=>{
  input[0].status="FT";
  assert.throws(()=>guard.verifyCandidateRows(input),/protected_row_changed_or_missing/);
  assert.equal(guard.verifyCandidateRows(rows).ok,true);
+});
+
+
+test("whole-day league replacement guard checks protected rows and aliases across leagues",()=>{
+ const initial=structuredClone(rows);initial[1].leagueSlug="other.1";
+ const guard=build(report,initial);
+ assert.equal(guard.isProtected(initial[0]),true);
+ assert.equal(guard.isProtected(initial[1]),false);
+ const next={...initial[1],status:"FT",scoreHome:1,scoreAway:0};
+ assert.equal(verifyIsolatedLeagueReplacement(guard,initial,"other.1",[next]).ok,true);
+ assert.throws(()=>verifyIsolatedLeagueReplacement(guard,initial,"test.1",[]),/protected_row_changed_or_missing/);
+ assert.throws(()=>verifyIsolatedLeagueReplacement(guard,initial,"other.1",[{...next,sourceId:"native01"}]),/protected_alias_changed/);
+ assert.throws(()=>verifyIsolatedLeagueReplacement(guard,initial,"other.1",[initial[0]]),/invalid_league_replacement/);
+ assert.throws(()=>verifyIsolatedLeagueReplacement(guard,initial,"test.1",[{...initial[0],scoreHome:1}]),/protected_row_changed_or_missing/);
 });
