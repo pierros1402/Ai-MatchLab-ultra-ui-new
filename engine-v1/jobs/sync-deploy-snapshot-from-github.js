@@ -997,6 +997,27 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
         }
       }
     }
+    // Same-day floor applies to historical and latest releases alike.
+    // Timestamp ordering is a conservative rejection rule, not ancestry proof.
+    let activeManifest;
+    try {
+      activeManifest = JSON.parse(await fsp.readFile(path.join(targetDayDir, "manifest.json"), "utf8"));
+    } catch (error) {
+      if (error?.code !== "ENOENT" || fs.existsSync(targetDayDir)) throw error;
+    }
+    if (activeManifest !== undefined) {
+      const previousTime = Date.parse(activeManifest?.generatedAt);
+      const incomingTime = Date.parse(manifest.generatedAt);
+      if (!Number.isFinite(previousTime) || !Number.isFinite(incomingTime) ||
+          typeof activeManifest?.hash !== "string" || !/^[a-f0-9]{64}$/i.test(activeManifest.hash)) {
+        throw new Error("publication_order_invalid_manifest_evidence");
+      }
+      if (incomingTime < previousTime ||
+          (incomingTime === previousTime && activeManifest.hash !== manifest.hash)) {
+        await finishPublication(resolveDataPath(), publication);
+        throw new Error("publication_order_manifest_regression_or_conflict");
+      }
+    }
     await promoteDirectory(stageDayDir, targetDayDir, backupDir);
 
     await mirrorRuntimeReleaseArtifacts({
