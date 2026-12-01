@@ -64,11 +64,21 @@ export function certifiedProviderKickoffUtc(row, previousDate) {
   let result;
   if(e.provider==="espn")result=validateEspnExactKickoffEvidence(row,e,row.dayKey);
   else if(e.provider==="flashscore"){
-    const p=e.primaryProof;
+    const p=e.primaryProof, pair=row.providerTeamIds?.flashscore;
+    let url;
+    try { url=new URL(p?.sourceUrl); } catch { return null; }
+    const parts=url.pathname.split("/").filter(Boolean);
     result={ok:p?.ok===true&&p.providerFixtureId===row.providerIds?.flashscore&&
-      p.provider==="flashscore"&&Boolean(row.providerTeamIds?.flashscore?.home)&&
-      p.homeProviderTeamId===row.providerTeamIds?.flashscore?.home&&
-      p.awayProviderTeamId===row.providerTeamIds?.flashscore?.away&&
+      p.provider==="flashscore"&&Boolean(text(pair?.home))&&Boolean(text(pair?.away))&&
+      pair.home!==pair.away&&p.homeProviderTeamId===pair.home&&p.awayProviderTeamId===pair.away&&
+      e.independentNativeIds?.home===pair.home&&e.independentNativeIds?.away===pair.away&&
+      Boolean(text(p.providerCompetitionId))&&
+      Number.isFinite(Date.parse(e.independentKickoffUtc))&&
+      Date.parse(e.independentKickoffUtc)===Date.parse(p.kickoffUtc)&&
+      e.sourceUrl===p.sourceUrl&&url.protocol==="https:"&&url.hostname==="www.flashscore.com"&&
+      !url.username&&!url.password&&!url.port&&parts[0]==="match"&&parts[1]==="football"&&
+      url.searchParams.getAll("mid").length===1&&url.searchParams.get("mid")===p.providerFixtureId&&
+      parts[2]?.endsWith("-"+pair.home)&&parts[3]?.endsWith("-"+pair.away)&&
       p.timestampField==="common_feed.DC"&&/^[a-f0-9]{64}$/.test(p.rawSourceSha256||""),
       kickoffUtc:p?.kickoffUtc};
   }
@@ -81,7 +91,12 @@ export function certifiedProviderKickoffUtc(row, previousDate) {
 export function retainCertifiedKickoff(previous, merged) {
   const candidate={...merged,exactProviderKickoffEvidence:merged.exactProviderKickoffEvidence||previous?.exactProviderKickoffEvidence};
   const kickoff=certifiedProviderKickoffUtc(candidate);
-  if(!kickoff)return merged;
+  if(!kickoff){
+    if(!merged.exactProviderKickoffEvidence)return merged;
+    const rejected={...merged};
+    delete rejected.exactProviderKickoffEvidence;
+    return rejected;
+  }
   if(Date.parse(candidate.kickoffUtc)===Date.parse(kickoff))return candidate;
   const result={...candidate,kickoffUtc:kickoff};
   if(typeof result.matchKey==="string"&&result.matchKey.includes("|")){
