@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/workflows/publication-watchdog.yml"
       - "engine-v1/core/publication-recovery-admission*.mjs"
+      - "engine-v1/core/publication-runtime-coherence*.mjs"
       - "tools/publication-recovery-admission.sh"
       - ".github/workflows/current-day-publication-guard.yml"
   workflow_dispatch:
@@ -44,7 +45,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
-      - run: node --test engine-v1/core/publication-recovery-admission.test.mjs
+      - run: node --test engine-v1/core/publication-recovery-admission.test.mjs engine-v1/core/publication-runtime-coherence.test.mjs
 
   history-protection:
     if: github.event_name != 'pull_request'
@@ -88,7 +89,7 @@ jobs:
           node-version: "24"
 
       - name: Validate recovery admission contract
-        run: node --test engine-v1/core/publication-recovery-admission.test.mjs
+        run: node --test engine-v1/core/publication-recovery-admission.test.mjs engine-v1/core/publication-runtime-coherence.test.mjs
 
       - name: Inspect publication state
         id: state
@@ -219,24 +220,9 @@ jobs:
                   # Detection only: do not grant sync authority from missing runtime evidence.
                   READY_STATE="$(curl -fsS --connect-timeout 10 --max-time 30 https://ai-matchlab-engine.onrender.com/ready 2>/dev/null || true)"
                   RELEASE_STATE="$(curl -fsS --connect-timeout 10 --max-time 30 https://ai-matchlab-engine.onrender.com/release 2>/dev/null || true)"
-                  if ! READY_STATE="$READY_STATE" RELEASE_STATE="$RELEASE_STATE" DAY_KEY="$TARGET_DAY" EXPECTED_HASH="$EXPECTED_HASH" node -e '
-                    try {
-                      const a=JSON.parse(process.env.READY_STATE), b=JSON.parse(process.env.RELEASE_STATE);
-                      const x=a.runtimeGenerationReadiness, y=b.runtimeGenerationReadiness, c=b.runtimePublicationConsistency;
-                      const day=process.env.DAY_KEY, hash=process.env.EXPECTED_HASH;
-                      const sha=v=>typeof v==="string" && /^[a-f0-9]{40}$/.test(v);
-                      const ok=a.ok===true && a.ready===true && b.ok===true &&
-                        sha(a.gitCommit) && a.gitCommit===b.gitCommit &&
-                        a.latestPublishedDay===day && a.latestHash===hash &&
-                        b.latestSnapshot?.date===day && b.latestSnapshot?.hash===hash &&
-                        x?.ok===true && y?.ok===true && x.mode==="PINNED" && y.mode==="PINNED" &&
-                        x.day===day && y.day===day && sha(x.ref) && x.ref===y.ref &&
-                        typeof x.generation==="string" && x.generation.length>0 && x.generation===y.generation &&
-                        b.runtimeSync?.latestDay===day && b.runtimeSync?.latestRef===x.ref &&
-                        c?.verified===true && c.status==="PASS" && c.day===day &&
-                        Array.isArray(c.reasonCodes) && c.reasonCodes.length===0;
-                      process.exit(ok?0:1);
-                    } catch { process.exit(1); }
+                  if ! READY_STATE="$READY_STATE" RELEASE_STATE="$RELEASE_STATE" DAY_KEY="$TARGET_DAY" EXPECTED_HASH="$EXPECTED_HASH" node --input-type=module -e '
+                    import { runtimeCoherent } from "./engine-v1/core/publication-runtime-coherence.mjs";
+                    process.exit(runtimeCoherent(process.env.READY_STATE,process.env.RELEASE_STATE,process.env.DAY_KEY,process.env.EXPECTED_HASH)?0:1);
                   '; then
                     echo "MODE=hold" >> "$GITHUB_ENV"
                     echo "mode=hold" >> "$GITHUB_OUTPUT"
