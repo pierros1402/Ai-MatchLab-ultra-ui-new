@@ -80,6 +80,40 @@ jobs:
           echo "READ_ONLY_INPUT_PARITY=PASS" >> "$OUT/binding.txt"
           cat "$OUT/binding.txt"
           cat "$OUT/replay.log"
+          # Public exact-match response only; no secrets, cookies or writer access.
+          # Capture a fresh observation, not the historical replay response.
+          if [ -f "$OUT/exact-provider-conflict-report.json" ]; then
+            OUT="$OUT" node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import crypto from 'node:crypto';
+          import path from 'node:path';
+          const out = process.env.OUT;
+          const report = JSON.parse(fs.readFileSync(path.join(out,'exact-provider-conflict-report.json'),'utf8'));
+          const ids = [...new Set((report.fixtureQuarantineCandidates || []).flatMap(c => (c.errors || []).filter(e => e.error === 'exact_match_page_identity_conflict').map(e => e.expected?.providerFixtureId)).filter(id => typeof id === 'string' && /^[A-Za-z0-9]{8}$/.test(id)))];
+          for (const id of ids.slice(0,20)) {
+            const url = 'https://www.flashscore.com/match/' + id + '/';
+            const evidence = { id, requestedUrl: url, observedAt: new Date().toISOString(), authority: false };
+            try {
+              const res = await fetch(url,{headers:{'user-agent':'Mozilla/5.0','accept-language':'en-US,en;q=0.9'},redirect:'follow',signal:AbortSignal.timeout(15000)});
+              evidence.status = res.status;
+              evidence.finalUrl = res.url;
+              if (!res.ok || new URL(res.url).origin !== 'https://www.flashscore.com') throw Error('unexpected_response');
+              const chunks = [];
+              let size = 0;
+              for await (const chunk of res.body) {
+                size += chunk.length;
+                if (size > 4000000) throw Error('response_size_limit');
+                chunks.push(Buffer.from(chunk));
+              }
+              const bytes = Buffer.concat(chunks);
+              evidence.byteCount = bytes.length;
+              evidence.rawSourceSha256 = crypto.createHash('sha256').update(bytes).digest('hex');
+              fs.writeFileSync(path.join(out,'primary-'+id+'.html'),bytes);
+            } catch (e) { evidence.error = String(e.message); }
+            fs.writeFileSync(path.join(out,'primary-'+id+'.json'),JSON.stringify(evidence,null,2)+'\n');
+          }
+          JS
+          fi
           # A semantic reconciliation failure remains visible, never coerced to PASS.
           exit "$RC"
       - name: Preserve evidence regardless of reconciliation outcome
