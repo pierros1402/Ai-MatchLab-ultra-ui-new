@@ -25,7 +25,7 @@ import {
 } from "../core/deploy-snapshot-release-contract.js";
 import { resolveDataPath } from "../storage/data-root.js";
 import { beginPublication, finishPublication, waitForPublicationReadersToDrain } from "../system-health/runtime-publication-guard.js";
-import { prepareImmutableGeneration, activateImmutableGeneration } from "./runtime-immutable-generation.js";
+import { prepareImmutableGeneration, activateImmutableGeneration, readPinnedImmutableGeneration } from "./runtime-immutable-generation.js";
 import { prepareSettlementRevision, activateSettlementRevision } from "./runtime-settlement-generation.js";
 import { athensDayKey, shiftDay } from "../core/daykey.js";
 import { validatePlanCShadowExportPayload } from "../value/plan-c-shadow-export.js";
@@ -1028,10 +1028,27 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
       } catch (error) {
         if (error?.code !== "ENOENT") throw error;
       }
+      // A verified active generation can supply a missing per-day witness.
+      // Never use a staged generation or override an existing malformed witness.
       if (witness === undefined || (witness?.schema === "ai-matchlab.runtime-snapshot-sync.v2" &&
           witness.days && typeof witness.days === "object" && !Array.isArray(witness.days) &&
           !Object.hasOwn(witness.days, day))) {
-        if (activeManifest.hash !== manifest.hash || activeManifest.generatedAt !== manifest.generatedAt) {
+        let pinned;
+        try {
+          pinned = await readPinnedImmutableGeneration(resolveDataPath(), day);
+        } catch {
+          // No independently verified active generation: identical legacy rebind only.
+        }
+        if (pinned && pinned.manifestHash === activeManifest.hash) {
+          const pinnedManifest = JSON.parse(await fsp.readFile(path.join(pinned.directory, "manifest.json"), "utf8"));
+          if (pinnedManifest.generatedAt === activeManifest.generatedAt) {
+            witness = { schema: "ai-matchlab.runtime-snapshot-sync.v2", days: {
+              [day]: { ref: pinned.ref, manifestHash: pinned.manifestHash, generatedAt: pinnedManifest.generatedAt }
+            }};
+          }
+        }
+        if (!witness?.days?.[day] &&
+            (activeManifest.hash !== manifest.hash || activeManifest.generatedAt !== manifest.generatedAt)) {
           await finishPublication(resolveDataPath(), publication);
           throw new Error("publication_order_legacy_replacement_unproven");
         }
