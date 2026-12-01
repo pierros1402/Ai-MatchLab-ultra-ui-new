@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/workflows/publication-watchdog.yml"
       - "engine-v1/core/publication-recovery-admission*.mjs"
+      - "engine-v1/core/publication-runtime-coherence*.mjs"
       - "tools/publication-recovery-admission.sh"
       - ".github/workflows/current-day-publication-guard.yml"
   workflow_dispatch:
@@ -44,7 +45,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
-      - run: node --test engine-v1/core/publication-recovery-admission.test.mjs
+      - run: node --test engine-v1/core/publication-recovery-admission.test.mjs engine-v1/core/publication-runtime-coherence.test.mjs
 
   history-protection:
     if: github.event_name != 'pull_request'
@@ -88,7 +89,7 @@ jobs:
           node-version: "24"
 
       - name: Validate recovery admission contract
-        run: node --test engine-v1/core/publication-recovery-admission.test.mjs
+        run: node --test engine-v1/core/publication-recovery-admission.test.mjs engine-v1/core/publication-runtime-coherence.test.mjs
 
       - name: Inspect publication state
         id: state
@@ -216,6 +217,18 @@ jobs:
                 echo "PUBLIC_BINDING=${PUBLIC_BINDING}"
 
                 if [[ "${PUBLIC_BINDING}" == "match" ]]; then
+                  # Detection only: do not grant sync authority from missing runtime evidence.
+                  READY_STATE="$(curl -fsS --connect-timeout 10 --max-time 30 https://ai-matchlab-engine.onrender.com/ready 2>/dev/null || true)"
+                  RELEASE_STATE="$(curl -fsS --connect-timeout 10 --max-time 30 https://ai-matchlab-engine.onrender.com/release 2>/dev/null || true)"
+                  if ! READY_STATE="$READY_STATE" RELEASE_STATE="$RELEASE_STATE" DAY_KEY="$TARGET_DAY" EXPECTED_HASH="$EXPECTED_HASH" node --input-type=module -e '
+                    import { runtimeCoherent } from "./engine-v1/core/publication-runtime-coherence.mjs";
+                    process.exit(runtimeCoherent(process.env.READY_STATE,process.env.RELEASE_STATE,process.env.DAY_KEY,process.env.EXPECTED_HASH)?0:1);
+                  '; then
+                    echo "MODE=hold" >> "$GITHUB_ENV"
+                    echo "mode=hold" >> "$GITHUB_OUTPUT"
+                    echo "::error::Matching public snapshot lacks verified runtime coherence; automatic recovery not authorized."
+                    exit 1
+                  fi
                   ATHENS_HOUR="$(TZ=Europe/Athens date +%H)"
                   ATHENS_MINUTE="$(TZ=Europe/Athens date +%M)"
                   ATHENS_TOTAL_MINUTES=$((10#$ATHENS_HOUR * 60 + 10#$ATHENS_MINUTE))
