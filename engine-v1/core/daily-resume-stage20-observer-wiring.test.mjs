@@ -89,8 +89,21 @@ test("failure summary upload cannot occur without verified failed-cycle observat
   assert.throws(()=>auditStage20ObserverWiring(broken),
     /stage20_failed_cycle_summary_upload_unsafe/);
 });
-test("failure summary upload retention cannot become indefinite",()=>{
-  const broken=source.replace("retention-days: 1","retention-days: 90");
-  assert.throws(()=>auditStage20ObserverWiring(broken),
+test("failure summary upload retention must be exactly one day in its own step",()=>{
+  const start=source.indexOf("      - name: Preserve incomplete Stage20 failure summary only (default OFF)");
+  assert.ok(start>=0);
+  const end=source.indexOf("\n      - name:",start+1);
+  assert.ok(end>start);
+  const step=source.slice(start,end);
+  const retention=/^([ \t]*retention-days:[ \t]*)1[ \t]*$/m;
+  assert.match(step,retention);
+  for(const value of ["0","10","14","90","1.5","1\n          retention-days: 90"]){
+    const changed=step.replace(retention,(_,prefix)=>prefix+value);
+    assert.notEqual(changed,step);
+    const broken=source.slice(0,start)+changed+source.slice(end);
+    assert.throws(()=>auditStage20ObserverWiring(broken),
+      /stage20_failed_cycle_summary_upload_unsafe/);
+  }
+  assert.throws(()=>auditStage20ObserverWiring(source.slice(0,start)+step.replace(retention,"")+source.slice(end)),
     /stage20_failed_cycle_summary_upload_unsafe/);
 });
