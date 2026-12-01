@@ -22,3 +22,22 @@ test("reject wrong provenance, wrong day, odds and incomplete native identities"
  for(const bad of [{homeTeamId:null},{awayTeamId:"11"},{providerLeagueId:40},{evidenceUrl:"https://example.invalid"},{requestedDayKey:"2026-12-02"},{oddsRequested:true}])assert.equal(classify(c,{...result,rows:[{...row,...bad}]}).status,"INDEPENDENT_FIXTURE_EVIDENCE_INVALID");
  assert.equal(classify({...c,dayKey:"2026-12-02"},result).status,"INVALID_CANDIDATE");
 });
+
+import {classifyExactReversedUrlRecovery as recovery} from "./exact-provider-ordered-identity-confirmation.js";
+const fixture={providerFixtureId:"fs1",providerCompetitionId:"league1",dayKey:c.dayKey,kickoffUtc:c.kickoffUtc,home:{providerTeamId:"home1"},away:{providerTeamId:"away1"}};
+const rejected={reason:"exact_match_page_identity_conflict",identityConflicts:["home_native_id","away_native_id"],observed:{fixtureId:"fs1",urlFixtureId:"fs1",tournament:"league1",sport:"soccer",hostname:"www.flashscore.com",homePath:"south-away1",awayPath:"north-home1"}};
+test("exact reversed URL with independent ordered clock is a diagnostic candidate only",()=>{
+ const r=recovery(fixture,rejected,classify(c,result));
+ assert.equal(r.ok,true);
+ assert.equal(r.disposition,"REQUIRE_ORDERED_PRIMARY_PARTICIPANT_PROOF");
+ assert.equal(r.mutationAuthorized,false);
+ assert.equal(r.publicationAuthorized,false);
+});
+test("unrelated native IDs, different fixture, competition, and clock cannot qualify",()=>{
+ for(const bad of [{homePath:"south-other"},{fixtureId:"other"},{tournament:"other"},{hostname:"example.invalid"},{urlFixtureId:"other"}]){
+  assert.equal(recovery(fixture,{...rejected,observed:{...rejected.observed,...bad}},classify(c,result)).ok,false);
+ }
+ for(const bad of [{status:"INDEPENDENT_SUPPORTS_REVERSED_ORDER"},{dayKey:"2026-12-02"},{evidence:{kickoffUtc:"2026-12-01T12:00:30Z"}}])
+  assert.equal(recovery(fixture,rejected,{...classify(c,result),...bad}).ok,false);
+ assert.equal(recovery(fixture,{...rejected,identityConflicts:["home_native_id","away_native_id","sport"]},classify(c,result)).ok,false);
+});
