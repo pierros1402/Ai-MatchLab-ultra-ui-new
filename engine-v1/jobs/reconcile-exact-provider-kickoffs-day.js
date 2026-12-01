@@ -93,7 +93,9 @@ for(const file of fs.readdirSync(root).filter(f=>f.endsWith(".json")).sort()){
       canonicalId:c.canonicalId,leagueSlug:c.leagueSlug,dayKey:day,kickoffUtc:raw.kickoffUtc,
       homeTeam:c.homeTeam,awayTeam:c.awayTeam
      },independentByLeague.get(c.leagueSlug));
-     failure.recoveryDisposition=classifyExactReversedUrlRecovery(f,error,failure.independentConfirmation);
+     failure.recoveryDisposition=classifyExactReversedUrlRecovery(f,{
+      reason:failure.error,identityConflicts:failure.identityConflicts,observed:failure.observed
+     },failure.independentConfirmation);
     }catch{failure.independentConfirmation={status:"INDEPENDENT_CONFIRMATION_FAILED"};}
    }
    errors.push(failure);
