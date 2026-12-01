@@ -9,6 +9,7 @@ on:
       - '.github/workflows/exact-provider-evidence-replay.yml'
 permissions:
   contents: read
+  actions: read
 
 jobs:
   replay:
@@ -41,6 +42,70 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm ci --prefix engine-v1 --no-audit --no-fund
+      - name: Download frozen V92 primary evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: exact-provider-replay-46685892554-1
+          run-id: 46685892554
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/exact-provider-frozen-v92
+      - name: Verify frozen real incident bytes and candidate recovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/exact-provider-replay"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import crypto from 'node:crypto';
+          import assert from 'node:assert/strict';
+          import {parseFlashscoreExactKickoffPage,certifiedProviderKickoffUtc,retainCertifiedKickoff} from './engine-v1/core/exact-provider-kickoff-evidence.js';
+          const root=path.join(process.env.RUNNER_TEMP,'exact-provider-frozen-v92');
+          const read=n=>fs.readFileSync(path.join(root,n));
+          const binding=read('binding.txt').toString();
+          for(const line of ['candidate=e901d4b562a9b70ab584c8bf9474ea081fc5189c','production_input=c6acce1fad66aa1f153f751587746f8fcdf071eb','day=2026-12-01','reconciliation_exit=1','READ_ONLY_INPUT_PARITY=PASS'])assert(binding.split(/\r?\n/).includes(line));
+          assert(read('input.sha256').equals(read('output.sha256')));
+          const report=JSON.parse(read('exact-provider-conflict-report.json'));
+          assert.equal(report.dayKey,process.env.DAY_KEY);
+          assert.equal(report.writesApplied,0);
+          const failures=report.fixtureQuarantineCandidates.flatMap(x=>x.errors).filter(x=>x.error==='exact_match_page_identity_conflict');
+          assert.equal(failures.length,1);
+          const failure=failures[0],fixture=failure.expected,id=fixture.providerFixtureId;
+          assert.equal(id,'QVz8jnM5');
+          const raw=read('primary-'+id+'.html'),meta=JSON.parse(read('primary-'+id+'.json'));
+          const digest=crypto.createHash('sha256').update(raw).digest('hex');
+          assert.equal(digest,'3cd2860666ac2fa25eeeeb50917722396f171174053d533f70e64e14159c0820');
+          assert.equal(meta.rawSourceSha256,digest);
+          assert.equal(meta.status,200);
+          assert.equal(meta.byteCount,raw.length);
+          assert.equal(meta.requestedUrl,'https://www.flashscore.com/match/'+id+'/');
+          assert.equal(meta.authority,false);
+          const rows=JSON.parse(fs.readFileSync('replay-production-input/data/canonical-fixtures/2026-12-01/syr.1.json','utf8')).fixtures;
+          const matches=rows.filter(x=>x.canonicalId===failure.canonicalId);
+          assert.equal(matches.length,1);
+          const row=matches[0];
+          assert.equal(row.providerIds.flashscore,id);
+          assert.equal(row.providerTeamIds.flashscore.home,fixture.home.providerTeamId);
+          assert.equal(row.providerTeamIds.flashscore.away,fixture.away.providerTeamId);
+          assert.equal(row.dayKey,fixture.dayKey);
+          const proof=parseFlashscoreExactKickoffPage(raw.toString('utf8'),fixture);
+          assert.equal(proof.ok,true,JSON.stringify(proof));
+          assert.equal(proof.sourceUrl,meta.finalUrl);
+          assert.equal(proof.rawSourceSha256,digest);
+          assert.equal(Date.parse(proof.kickoffUtc),Date.parse(fixture.kickoffUtc));
+          assert(proof.structuredIdentityProof);
+          const certificate={schema:'ai-matchlab.exact-provider-kickoff.v1',provider:row.source,canonicalId:row.canonicalId,
+            leagueSlug:row.leagueSlug,dayKey:row.dayKey,providerFixtureId:id,primaryProof:proof,
+            sourceUrl:proof.sourceUrl,independentKickoffUtc:fixture.kickoffUtc,independentNativeIds:row.providerTeamIds.flashscore};
+          const certified={...row,exactProviderKickoffEvidence:certificate};
+          assert.equal(certifiedProviderKickoffUtc(certified),proof.kickoffUtc);
+          const merged=retainCertifiedKickoff(certified,row);
+          assert.equal(merged.kickoffUtc,proof.kickoffUtc);
+          for(const field of ['canonicalId','providerTeamIds','homeTeam','awayTeam','status','rawStatus','scoreHome','scoreAway','minute'])assert.deepEqual(merged[field],row[field]);
+          const output={status:'FROZEN_PRIMARY_RECOVERY_PASS',sourceRun:46685892554,sourceArtifact:15510785647,canonicalId:row.canonicalId,oldKickoff:row.kickoffUtc,proof,authority:{productionWrite:false,publication:false}};
+          fs.writeFileSync(path.join(process.env.RUNNER_TEMP,'exact-provider-replay','frozen-primary-proof.json'),JSON.stringify(output,null,2)+'\n');
+          console.log(JSON.stringify(output));
+          JS
       - name: Bind isolated input and execute read-only reconciliation
         id: replay
         shell: bash
