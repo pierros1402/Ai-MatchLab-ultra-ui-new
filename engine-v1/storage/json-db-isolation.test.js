@@ -99,6 +99,10 @@ async function withWriterSandbox(fn){
    const name=path.basename(src);
    return name!=="node_modules"&&name!=="data"&&name!==".git"&&!/\.test\.[cm]?js$/.test(name);
   }});
+  // Preserve the actual cross-root shared league dependencies as copies,
+  // not links into a live repository. Root package marks these .js as ESM.
+  fs.cpSync(path.join(original,"..","workers","_shared"),path.join(dir,"workers","_shared"),{recursive:true});
+  fs.writeFileSync(path.join(dir,"package.json"),JSON.stringify({type:"module"}));
   fs.writeFileSync(path.join(engine,"package.json"),JSON.stringify({type:"module"}));
   for(const [from,to] of [[path.join(original,"node_modules"),path.join(engine,"node_modules")],[path.join(original,"..","node_modules"),path.join(dir,"node_modules")]]){
    if(fs.existsSync(from))fs.symlinkSync(from,to,"junction");
@@ -118,7 +122,8 @@ async function withWriterSandbox(fn){
 }
 test("actual concurrent module writers preserve independent updates",async()=>withWriterSandbox(async({file,data,run})=>{
  const independent=Array.from({length:8},(_,i)=>({...row("extra-"+i,"Home "+i,"Away "+i),kickoffUtc:"2026-12-01T"+String(i).padStart(2,"0")+":00:00Z"}));
- await Promise.all(independent.map((r,i)=>run("db."+ (i%2?"upsertFixtureWithMeta":"upsertFixture")+"("+JSON.stringify(r)+");")));
+ const results=await Promise.allSettled(independent.map((r,i)=>run("db."+ (i%2?"upsertFixtureWithMeta":"upsertFixture")+"("+JSON.stringify(r)+");")));
+ for(const result of results)if(result.status==="rejected")throw result.reason;
  let actual=JSON.parse(fs.readFileSync(file,"utf8"));
  assert.equal(actual.fixtures.length,10);
  assert.deepEqual(actual.fixtures.find(x=>x.matchId==="blocked"),blocked);
