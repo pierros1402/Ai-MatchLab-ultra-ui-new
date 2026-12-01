@@ -16,6 +16,12 @@ test("runtime preflight rejects exact and fuzzy target collisions",()=>{
 });
 test("runtime preflight freezes legacy fuzzy alias and refuses missing canonical baseline",()=>{
  const legacy={...blocked,canonicalId:"legacy",matchId:"legacy",matchKey:"legacy",providerIds:{}};
- assert.throws(()=>planIsolatedRuntimeSync([legacy],[blocked,{...open,homeTeam:"Alpha FC",awayTeam:"Beta FC"}],["blocked"]),/protected_runtime_target/);
+ assert.throws(()=>planIsolatedRuntimeSync([legacy],[blocked,{...open,homeTeam:"Alpha FC",awayTeam:"Beta FC"}],["blocked"]),/protected_identity_collision|protected_runtime_target/);
  assert.throws(()=>planIsolatedRuntimeSync([], [open],["blocked"]),/missing_protected_canonical/);
+});
+
+test("higher priority matchKey cannot mask a protected fuzzy collision in either row order",()=>{
+ const bad={...open,homeTeam:blocked.homeTeam,awayTeam:blocked.awayTeam};
+ for(const existing of [[blocked,open],[open,blocked],[]])
+  assert.throws(()=>planIsolatedRuntimeSync(existing,[blocked,bad],["blocked"]),/protected_identity_collision/);
 });

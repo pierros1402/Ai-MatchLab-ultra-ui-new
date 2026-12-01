@@ -310,7 +310,10 @@ export function planIsolatedRuntimeSync(existingRows, canonicalRows, protectedCa
       Boolean(a?.matchKey&&a.matchKey===b?.matchKey)||
       [...aliases(a)].some(x=>aliases(b).has(x));
   };
-  const touches=row=>protectedRows.some(p=>overlaps(row,p));
+  // Evaluate the legacy selector against each row individually. A higher
+  // priority matchKey elsewhere must not hide a fuzzy protected collision.
+  const collides=(a,b)=>overlaps(a,b)||findFixtureIndex({fixtures:[a]},b)!==-1;
+  const touches=row=>protectedRows.some(p=>collides(p,row));
   const db={fixtures:structuredClone(existingRows)};
   const frozen=new Map();
   for(let i=0;i<db.fixtures.length;i++){
@@ -330,7 +333,7 @@ export function planIsolatedRuntimeSync(existingRows, canonicalRows, protectedCa
     if(!row?.canonicalId||!row.matchId)fail("invalid_candidate");
     if(touches(row))fail("protected_identity_collision");
     const idx=findFixtureIndex(db,row);
-    if(frozen.has(idx))fail("protected_runtime_target");
+    if(frozen.has(idx)||[...frozen.keys()].some(i=>collides(db.fixtures[i],row)))fail("protected_runtime_target");
     if(idx===-1)db.fixtures.push(structuredClone(row));
     else db.fixtures[idx]=structuredClone(row);
     planned++;
