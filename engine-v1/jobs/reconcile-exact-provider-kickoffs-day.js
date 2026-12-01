@@ -3,6 +3,7 @@ import path from "node:path";
 import { athensDayKey, athensDayFromKickoff } from "../core/daykey.js";
 import { buildMatchKey } from "../core/normalize.js";
 import { parseFlashscoreExactKickoffPage, validateEspnExactKickoffEvidence } from "../core/exact-provider-kickoff-evidence.js";
+import { buildExactProviderConflictReport } from "../core/exact-provider-conflict-report.js";
 import { fetchExactProviderEvidence } from "../core/exact-provider-transport-recovery.js";
 import { classifyProviderObservations } from "../core/provider-observation-conflicts.js";
 import { fetchFlashscoreFixtures } from "../odds/flashscore-fixtures-source.js";
@@ -13,7 +14,16 @@ const day=process.argv[2]||athensDayKey(),write=process.argv.includes("--write")
 if(!/^\d{4}-\d{2}-\d{2}$/.test(day))throw Error("invalid_kickoff_reconciliation_day");
 const offset=Math.round((Date.parse(day+"T12:00Z")-Date.parse(athensDayKey()+"T12:00Z"))/86400000);
 const feed=await fetchFlashscoreFixtures({offsets:[offset],preserveObservations:true});
-if(feed.ok!==true)throw Error("independent_kickoff_feed_unavailable");
+function emitConflictReport(errors,candidateWriteCount,writesApplied){
+ const report=buildExactProviderConflictReport({dayKey:day,errors,writeRequested:write,candidateWriteCount,writesApplied});
+ if(process.env.RUNNER_TEMP && process.env.GITHUB_ACTIONS==="true")
+  fs.writeFileSync(path.join(process.env.RUNNER_TEMP,"exact-provider-conflict-report.json"),JSON.stringify(report,null,2)+"\n");
+ return report;
+}
+if(feed.ok!==true){
+ emitConflictReport([{error:"independent_kickoff_feed_unavailable",attempts:feed.attempts}],0,0);
+ throw Error("independent_kickoff_feed_unavailable");
+}
 const {accepted,conflicts}=classifyProviderObservations(feed.observations.map(raw=>({
  providerFixtureId:String(raw.matchId||""),competitionId:String(raw.leagueId||raw.tournamentId||raw.competitionId||""),
  homeTeamId:raw.homeProviderTeamId,awayTeamId:raw.awayProviderTeamId,kickoffUtc:raw.kickoffUtc,raw
@@ -74,5 +84,7 @@ for(const file of fs.readdirSync(root).filter(f=>f.endsWith(".json")).sort()){
 }
 // Never persist a partially reconciled candidate when any evidence check failed.
 if(!errors.length&&write)for(const item of pendingWrites)fs.writeFileSync(item.pathname,item.content);
-console.log(JSON.stringify({dayKey:day,write,changed,verified,errors,writesApplied:errors.length||!write?0:pendingWrites.length},null,2));
+const writesApplied=errors.length||!write?0:pendingWrites.length;
+const conflictReport=emitConflictReport(errors,pendingWrites.length,writesApplied);
+console.log(JSON.stringify({dayKey:day,write,changed,verified,errors,writesApplied,conflictReport},null,2));
 if(errors.length)process.exitCode=1;
