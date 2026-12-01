@@ -1013,6 +1013,39 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
         await finishPublication(resolveDataPath(), publication);
       throw new Error(rejection);
     }
+    // Bind same-day ancestry to the existing runtime witness, when present.
+    // A legacy installation without a witness retains the timestamp floor only.
+    if (activeManifest !== undefined) {
+      let witness;
+      try {
+        witness = JSON.parse(await fsp.readFile(resolveDataPath("deploy-snapshots", "runtime-sync-state.json"), "utf8"));
+      } catch (error) {
+        if (error?.code !== "ENOENT") throw error;
+      }
+      if (witness !== undefined) {
+        const previous = witness?.days?.[day];
+        if (!previous || !SHA_RE.test(previous.ref || "") ||
+            previous.manifestHash !== activeManifest.hash ||
+            previous.generatedAt !== activeManifest.generatedAt) {
+          throw new Error("publication_order_witness_unbound");
+        }
+        if (previous.ref !== ref) {
+          const response = await fetchWithTimeout(
+            `https://api.github.com/repos/${repo}/compare/${previous.ref}...${ref}?per_page=1`
+          );
+          if (!response.ok) {
+            await finishPublication(resolveDataPath(), publication);
+            throw new Error("publication_order_ancestry_unavailable");
+          }
+          const comparison = await response.json();
+          if (comparison?.status !== "ahead" || comparison?.behind_by !== 0 ||
+              comparison?.merge_base_commit?.sha !== previous.ref) {
+            await finishPublication(resolveDataPath(), publication);
+            throw new Error("publication_order_ancestry_unproven");
+          }
+        }
+      }
+    }
     await promoteDirectory(stageDayDir, targetDayDir, backupDir);
 
     await mirrorRuntimeReleaseArtifacts({
