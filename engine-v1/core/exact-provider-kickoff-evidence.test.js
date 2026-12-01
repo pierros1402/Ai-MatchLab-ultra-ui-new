@@ -142,3 +142,72 @@ test("Flashscore certificate is removed when merged ordered identity becomes con
  assert.equal(merged.kickoffUtc,incoming.kickoffUtc);
  assert.equal("exactProviderKickoffEvidence" in merged,false);
 });
+
+
+// Minimal synthetic reproduction of the observed window.environment contract.
+function reversedStructuredHtml(overrides={}){
+ const participant=(id,eventParticipantId)=>({id,eventParticipantId,sport_id:1,is_team:true});
+ const env={event_id_c:"fixture1",sport:"soccer",sport_id:1,
+  participantsData:{sport_id:1,home:[participant("nativeH1","eventPH1")],away:[participant("nativeA1","eventPA1")]},
+  common_feed:[{DC:1795867200}],...overrides};
+ return html.replace("home-nativeH1/away-nativeA1","away-nativeA1/home-nativeH1")
+  .replace('"sport":"soccer","tournament"','"sport":"soccer","type":"detail_page","tournament"')
+  .replace('{"common_feed":[{"DC":1795867200}]}','<script>window.environment = '+JSON.stringify(env)+';</script>');
+}
+test("exact reversed URL admits ordered structured primary participants and exact independent clock",()=>{
+ const proof=parseFlashscoreExactKickoffPage(reversedStructuredHtml(),fixture);
+ assert.equal(proof.ok,true);
+ assert.equal(proof.kickoffUtc,"2026-11-28T12:00:00.000Z");
+ assert.equal(proof.structuredIdentityProof.homeId,"nativeH1");
+ assert.equal(proof.structuredIdentityProof.awayId,"nativeA1");
+ assert.equal(proof.structuredIdentityProof.eventId,"fixture1");
+});
+test("structured reversal fails closed for contradictory, missing, duplicate or unbound evidence",()=>{
+ const good=reversedStructuredHtml();
+ const bad=[
+  good.replace('"event_id_c":"fixture1"','"event_id_c":"other001"'),
+  good.replace('"id":"nativeH1"','"id":"nativeA1"').replace('"id":"nativeA1","eventParticipantId":"eventPA1"','"id":"nativeH1","eventParticipantId":"eventPA1"'),
+  good.replace('"id":"nativeH1"','"id":"other001"'),
+  good.replace('"eventParticipantId":"eventPA1"','"eventParticipantId":"eventPH1"'),
+  good.replace('"is_team":true','"is_team":false'),
+  good.replace('"id":"nativeH1"','"id":"other001","id":"nativeH1"'),
+  good.replace('"event_id_c":"fixture1"','"event_id_c":"other001","event_id_c":"fixture1"'),
+  good.replace('"DC":1795867200','"DC":1795870800'),
+  good.replace('[{"DC":1795867200}]','[{"DC":1795867200},{"DC":1795867200}]'),
+  good.replace('https://','http://'),
+  good.replace('?mid=fixture1','?mid=fixture1&mid=fixture1'),
+  good.replace('away-nativeA1/home-nativeH1','away-other001/home-nativeH1'),
+  good+good,
+  good.replace('window.environment','window.other'),
+  good.replace('"type":"detail_page"','"type":"other"'),
+  reversedStructuredHtml({participantsData:{sport_id:1,home:[],away:[]}})
+ ];
+ for(const body of bad)assert.equal(parseFlashscoreExactKickoffPage(body,fixture).ok,false,body.slice(0,200));
+ assert.equal(parseFlashscoreExactKickoffPage(good,{...fixture,dayKey:"2026-11-29"}).ok,false);
+ assert.equal(parseFlashscoreExactKickoffPage(good,{...fixture,providerCompetitionId:"other001"}).ok,false);
+});
+test("reversed URL certificate retention binds structured proof without modifying terminal truth",()=>{
+ const row=certifiedFlashscoreRow(),e=row.exactProviderKickoffEvidence;
+ e.primaryProof=parseFlashscoreExactKickoffPage(reversedStructuredHtml(),fixture);
+ e.sourceUrl=e.primaryProof.sourceUrl;
+ assert.equal(certifiedProviderKickoffUtc(row),row.kickoffUtc);
+ const incoming={...row,kickoffUtc:"2026-11-28T13:00Z",status:"FT",scoreHome:2,scoreAway:1};
+ delete incoming.exactProviderKickoffEvidence;
+ const result=retainCertifiedKickoff(row,incoming);
+ assert.equal(result.kickoffUtc,row.kickoffUtc);
+ assert.equal(result.status,"FT");
+ assert.equal(result.scoreHome,2);
+ assert.equal(result.scoreAway,1);
+ assert.deepEqual(result.providerTeamIds,row.providerTeamIds);
+ for(const mutate of [
+  p=>{delete p.structuredIdentityProof},
+  p=>{p.structuredIdentityProof.homeId="nativeA1"},
+  p=>{p.structuredIdentityProof.eventId="other001"},
+  p=>{p.structuredIdentityProof.competitionId="other001"},
+  p=>{p.structuredIdentityProof.kind="unknown"},
+  p=>{p.structuredIdentityProof.awayEventParticipantId=p.structuredIdentityProof.homeEventParticipantId}
+ ]){
+  const copy=structuredClone(row);mutate(copy.exactProviderKickoffEvidence.primaryProof);
+  assert.equal(certifiedProviderKickoffUtc(copy),null);
+ }
+});
