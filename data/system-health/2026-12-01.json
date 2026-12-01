@@ -1,25 +1,25 @@
 {
   "schema": "ai-matchlab.system-health-alerts.v1",
   "dayKey": "2026-12-01",
-  "generatedAt": "2026-12-01T21:02:38.851Z",
+  "generatedAt": "2026-12-01T21:27:42.829Z",
   "severity": "error",
   "issueCounts": {
-    "error": 2,
+    "error": 4,
     "warning": 4,
-    "info": 10
+    "info": 8
   },
   "alert": true,
   "alertCounts": {
-    "error": 1,
+    "error": 3,
     "warning": 0,
     "info": 0
   },
   "activeIssueCount": 16,
-  "actionableIssueCount": 6,
-  "newIssueCount": 1,
-  "newActionableIssueCount": 1,
-  "resolvedIssueCount": 1,
-  "persistentIssueCount": 15,
+  "actionableIssueCount": 8,
+  "newIssueCount": 3,
+  "newActionableIssueCount": 3,
+  "resolvedIssueCount": 3,
+  "persistentIssueCount": 13,
   "activeIssues": [
     {
       "severity": "info",
@@ -188,6 +188,20 @@
       }
     },
     {
+      "severity": "error",
+      "source": "foundation-integrity",
+      "type": "foundation_publication_not_ready",
+      "message": "Publication foundation is not ready.",
+      "details": {
+        "blocked": [
+          {
+            "component": "details",
+            "reason": "details_foundation_not_ready"
+          }
+        ]
+      }
+    },
+    {
       "severity": "info",
       "source": "foundation-integrity",
       "type": "age_expired_results_rows_present",
@@ -225,139 +239,20 @@
     },
     {
       "severity": "error",
-      "source": "live-status-completeness",
-      "type": "stale_open_exact_provider_ids",
-      "message": "Exact-provider fixtures remain non-terminal beyond the conservative completeness window.",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "foundation_publication_not_ready",
       "details": {
-        "raw": "live_status_stale_open_exact_provider_ids:cid_afcchampions_beijingguoan_ratchaburi_20261201,cid_afcchampions_buriramunited_kyotosanga_20261201,cid_afcchampions_johordarultazim_daejeonhanacitizen_20261201,cid_afcchampions_kashiwareysol_conganhanoi_20261201,cid_afcchampions_pohangsteelers_shanghaiport_20261201,cid_afcchampions_visselkobe_newcastlejets_20261201,cid_gerdfbpokal_holsteinkiel_cologne_20261201,cid_gerdfbpokal_vfbstuttgart_dynamodresden_20261201",
-        "canonicalIds": [
-          "cid_afcchampions_beijingguoan_ratchaburi_20261201",
-          "cid_afcchampions_buriramunited_kyotosanga_20261201",
-          "cid_afcchampions_johordarultazim_daejeonhanacitizen_20261201",
-          "cid_afcchampions_kashiwareysol_conganhanoi_20261201",
-          "cid_afcchampions_pohangsteelers_shanghaiport_20261201",
-          "cid_afcchampions_visselkobe_newcastlejets_20261201",
-          "cid_gerdfbpokal_holsteinkiel_cologne_20261201",
-          "cid_gerdfbpokal_vfbstuttgart_dynamodresden_20261201"
-        ],
-        "count": 8,
-        "staleAfterHours": 4,
-        "exactProviderIdOnly": true,
-        "heuristicFinalPromotion": false,
-        "fixtures": [
-          {
-            "canonicalId": "cid_afcchampions_beijingguoan_ratchaburi_20261201",
-            "providerId": "401912593",
-            "source": "espn",
-            "leagueSlug": "afc.champions",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T12:15Z",
-            "ageHours": 8.794,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_afcchampions_buriramunited_kyotosanga_20261201",
-            "providerId": "401912581",
-            "source": "espn",
-            "leagueSlug": "afc.champions",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T12:15Z",
-            "ageHours": 8.794,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_afcchampions_johordarultazim_daejeonhanacitizen_20261201",
-            "providerId": "401912582",
-            "source": "espn",
-            "leagueSlug": "afc.champions",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T12:15Z",
-            "ageHours": 8.794,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_afcchampions_kashiwareysol_conganhanoi_20261201",
-            "providerId": "401912594",
-            "source": "espn",
-            "leagueSlug": "afc.champions",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T10:00Z",
-            "ageHours": 11.044,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_afcchampions_pohangsteelers_shanghaiport_20261201",
-            "providerId": "401912583",
-            "source": "espn",
-            "leagueSlug": "afc.champions",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T10:00Z",
-            "ageHours": 11.044,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_afcchampions_visselkobe_newcastlejets_20261201",
-            "providerId": "401912595",
-            "source": "espn",
-            "leagueSlug": "afc.champions",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T10:00Z",
-            "ageHours": 11.044,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_gerdfbpokal_holsteinkiel_cologne_20261201",
-            "providerId": "401932919",
-            "source": "espn",
-            "leagueSlug": "ger.dfb_pokal",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T17:00Z",
-            "ageHours": 4.044,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_gerdfbpokal_vfbstuttgart_dynamodresden_20261201",
-            "providerId": "401932937",
-            "source": "espn",
-            "leagueSlug": "ger.dfb_pokal",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T17:00Z",
-            "ageHours": 4.044,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          }
-        ]
+        "failure": "foundation_publication_not_ready"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "snapshot_stale",
+      "details": {
+        "failure": "snapshot_stale"
       }
     },
     {
@@ -368,38 +263,6 @@
       "details": {
         "clean": false,
         "cleanStrict": false
-      }
-    },
-    {
-      "severity": "info",
-      "source": "value-comparison",
-      "type": "plan_a_unresolved_settlement",
-      "message": "Plan A picks are still unresolved.",
-      "details": {
-        "dayKey": "2026-12-01",
-        "todayDayKey": "2026-12-01",
-        "ageDays": 0,
-        "overdue": false,
-        "settlementSource": "value-comparison",
-        "picks": 2,
-        "settled": 0,
-        "unresolved": 2
-      }
-    },
-    {
-      "severity": "info",
-      "source": "value-comparison",
-      "type": "plan_a2_unresolved_settlement",
-      "message": "Plan A2 picks are still unresolved.",
-      "details": {
-        "dayKey": "2026-12-01",
-        "todayDayKey": "2026-12-01",
-        "ageDays": 0,
-        "overdue": false,
-        "settlementSource": "value-comparison",
-        "picks": 2,
-        "settled": 0,
-        "unresolved": 2
       }
     },
     {
@@ -986,13 +849,13 @@
           "summary": {
             "picks": 2,
             "uniqueMatches": 1,
-            "settled": 0,
+            "settled": 2,
             "wins": 0,
-            "losses": 0,
+            "losses": 2,
             "voids": 0,
-            "unresolved": 2,
+            "unresolved": 0,
             "unsupported": 0,
-            "hitRate": null,
+            "hitRate": 0,
             "oddsAvailable": 0,
             "averageOdds": null,
             "totalStake": null,
@@ -1006,13 +869,13 @@
           "summary": {
             "picks": 2,
             "uniqueMatches": 1,
-            "settled": 0,
+            "settled": 2,
             "wins": 0,
-            "losses": 0,
+            "losses": 2,
             "voids": 0,
-            "unresolved": 2,
+            "unresolved": 0,
             "unsupported": 0,
-            "hitRate": null,
+            "hitRate": 0,
             "oddsAvailable": 0,
             "averageOdds": null,
             "totalStake": null,
@@ -1145,139 +1008,34 @@
     },
     {
       "severity": "error",
-      "source": "live-status-completeness",
-      "type": "stale_open_exact_provider_ids",
-      "message": "Exact-provider fixtures remain non-terminal beyond the conservative completeness window.",
+      "source": "foundation-integrity",
+      "type": "foundation_publication_not_ready",
+      "message": "Publication foundation is not ready.",
       "details": {
-        "raw": "live_status_stale_open_exact_provider_ids:cid_afcchampions_beijingguoan_ratchaburi_20261201,cid_afcchampions_buriramunited_kyotosanga_20261201,cid_afcchampions_johordarultazim_daejeonhanacitizen_20261201,cid_afcchampions_kashiwareysol_conganhanoi_20261201,cid_afcchampions_pohangsteelers_shanghaiport_20261201,cid_afcchampions_visselkobe_newcastlejets_20261201,cid_gerdfbpokal_holsteinkiel_cologne_20261201,cid_gerdfbpokal_vfbstuttgart_dynamodresden_20261201",
-        "canonicalIds": [
-          "cid_afcchampions_beijingguoan_ratchaburi_20261201",
-          "cid_afcchampions_buriramunited_kyotosanga_20261201",
-          "cid_afcchampions_johordarultazim_daejeonhanacitizen_20261201",
-          "cid_afcchampions_kashiwareysol_conganhanoi_20261201",
-          "cid_afcchampions_pohangsteelers_shanghaiport_20261201",
-          "cid_afcchampions_visselkobe_newcastlejets_20261201",
-          "cid_gerdfbpokal_holsteinkiel_cologne_20261201",
-          "cid_gerdfbpokal_vfbstuttgart_dynamodresden_20261201"
-        ],
-        "count": 8,
-        "staleAfterHours": 4,
-        "exactProviderIdOnly": true,
-        "heuristicFinalPromotion": false,
-        "fixtures": [
+        "blocked": [
           {
-            "canonicalId": "cid_afcchampions_beijingguoan_ratchaburi_20261201",
-            "providerId": "401912593",
-            "source": "espn",
-            "leagueSlug": "afc.champions",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T12:15Z",
-            "ageHours": 8.794,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_afcchampions_buriramunited_kyotosanga_20261201",
-            "providerId": "401912581",
-            "source": "espn",
-            "leagueSlug": "afc.champions",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T12:15Z",
-            "ageHours": 8.794,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_afcchampions_johordarultazim_daejeonhanacitizen_20261201",
-            "providerId": "401912582",
-            "source": "espn",
-            "leagueSlug": "afc.champions",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T12:15Z",
-            "ageHours": 8.794,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_afcchampions_kashiwareysol_conganhanoi_20261201",
-            "providerId": "401912594",
-            "source": "espn",
-            "leagueSlug": "afc.champions",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T10:00Z",
-            "ageHours": 11.044,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_afcchampions_pohangsteelers_shanghaiport_20261201",
-            "providerId": "401912583",
-            "source": "espn",
-            "leagueSlug": "afc.champions",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T10:00Z",
-            "ageHours": 11.044,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_afcchampions_visselkobe_newcastlejets_20261201",
-            "providerId": "401912595",
-            "source": "espn",
-            "leagueSlug": "afc.champions",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T10:00Z",
-            "ageHours": 11.044,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_gerdfbpokal_holsteinkiel_cologne_20261201",
-            "providerId": "401932919",
-            "source": "espn",
-            "leagueSlug": "ger.dfb_pokal",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T17:00Z",
-            "ageHours": 4.044,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_gerdfbpokal_vfbstuttgart_dynamodresden_20261201",
-            "providerId": "401932937",
-            "source": "espn",
-            "leagueSlug": "ger.dfb_pokal",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T17:00Z",
-            "ageHours": 4.044,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
+            "component": "details",
+            "reason": "details_foundation_not_ready"
           }
         ]
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "foundation_publication_not_ready",
+      "details": {
+        "failure": "foundation_publication_not_ready"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "snapshot_stale",
+      "details": {
+        "failure": "snapshot_stale"
       }
     },
     {
@@ -1853,278 +1611,68 @@
   "newIssues": [
     {
       "severity": "error",
-      "source": "live-status-completeness",
-      "type": "stale_open_exact_provider_ids",
-      "message": "Exact-provider fixtures remain non-terminal beyond the conservative completeness window.",
+      "source": "foundation-integrity",
+      "type": "foundation_publication_not_ready",
+      "message": "Publication foundation is not ready.",
       "details": {
-        "raw": "live_status_stale_open_exact_provider_ids:cid_afcchampions_beijingguoan_ratchaburi_20261201,cid_afcchampions_buriramunited_kyotosanga_20261201,cid_afcchampions_johordarultazim_daejeonhanacitizen_20261201,cid_afcchampions_kashiwareysol_conganhanoi_20261201,cid_afcchampions_pohangsteelers_shanghaiport_20261201,cid_afcchampions_visselkobe_newcastlejets_20261201,cid_gerdfbpokal_holsteinkiel_cologne_20261201,cid_gerdfbpokal_vfbstuttgart_dynamodresden_20261201",
-        "canonicalIds": [
-          "cid_afcchampions_beijingguoan_ratchaburi_20261201",
-          "cid_afcchampions_buriramunited_kyotosanga_20261201",
-          "cid_afcchampions_johordarultazim_daejeonhanacitizen_20261201",
-          "cid_afcchampions_kashiwareysol_conganhanoi_20261201",
-          "cid_afcchampions_pohangsteelers_shanghaiport_20261201",
-          "cid_afcchampions_visselkobe_newcastlejets_20261201",
-          "cid_gerdfbpokal_holsteinkiel_cologne_20261201",
-          "cid_gerdfbpokal_vfbstuttgart_dynamodresden_20261201"
-        ],
-        "count": 8,
-        "staleAfterHours": 4,
-        "exactProviderIdOnly": true,
-        "heuristicFinalPromotion": false,
-        "fixtures": [
+        "blocked": [
           {
-            "canonicalId": "cid_afcchampions_beijingguoan_ratchaburi_20261201",
-            "providerId": "401912593",
-            "source": "espn",
-            "leagueSlug": "afc.champions",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T12:15Z",
-            "ageHours": 8.794,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_afcchampions_buriramunited_kyotosanga_20261201",
-            "providerId": "401912581",
-            "source": "espn",
-            "leagueSlug": "afc.champions",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T12:15Z",
-            "ageHours": 8.794,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_afcchampions_johordarultazim_daejeonhanacitizen_20261201",
-            "providerId": "401912582",
-            "source": "espn",
-            "leagueSlug": "afc.champions",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T12:15Z",
-            "ageHours": 8.794,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_afcchampions_kashiwareysol_conganhanoi_20261201",
-            "providerId": "401912594",
-            "source": "espn",
-            "leagueSlug": "afc.champions",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T10:00Z",
-            "ageHours": 11.044,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_afcchampions_pohangsteelers_shanghaiport_20261201",
-            "providerId": "401912583",
-            "source": "espn",
-            "leagueSlug": "afc.champions",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T10:00Z",
-            "ageHours": 11.044,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_afcchampions_visselkobe_newcastlejets_20261201",
-            "providerId": "401912595",
-            "source": "espn",
-            "leagueSlug": "afc.champions",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T10:00Z",
-            "ageHours": 11.044,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_gerdfbpokal_holsteinkiel_cologne_20261201",
-            "providerId": "401932919",
-            "source": "espn",
-            "leagueSlug": "ger.dfb_pokal",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T17:00Z",
-            "ageHours": 4.044,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_gerdfbpokal_vfbstuttgart_dynamodresden_20261201",
-            "providerId": "401932937",
-            "source": "espn",
-            "leagueSlug": "ger.dfb_pokal",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T17:00Z",
-            "ageHours": 4.044,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
+            "component": "details",
+            "reason": "details_foundation_not_ready"
           }
         ]
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "foundation_publication_not_ready",
+      "details": {
+        "failure": "foundation_publication_not_ready"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "snapshot_stale",
+      "details": {
+        "failure": "snapshot_stale"
       }
     }
   ],
   "newActionableIssues": [
     {
       "severity": "error",
-      "source": "live-status-completeness",
-      "type": "stale_open_exact_provider_ids",
-      "message": "Exact-provider fixtures remain non-terminal beyond the conservative completeness window.",
+      "source": "foundation-integrity",
+      "type": "foundation_publication_not_ready",
+      "message": "Publication foundation is not ready.",
       "details": {
-        "raw": "live_status_stale_open_exact_provider_ids:cid_afcchampions_beijingguoan_ratchaburi_20261201,cid_afcchampions_buriramunited_kyotosanga_20261201,cid_afcchampions_johordarultazim_daejeonhanacitizen_20261201,cid_afcchampions_kashiwareysol_conganhanoi_20261201,cid_afcchampions_pohangsteelers_shanghaiport_20261201,cid_afcchampions_visselkobe_newcastlejets_20261201,cid_gerdfbpokal_holsteinkiel_cologne_20261201,cid_gerdfbpokal_vfbstuttgart_dynamodresden_20261201",
-        "canonicalIds": [
-          "cid_afcchampions_beijingguoan_ratchaburi_20261201",
-          "cid_afcchampions_buriramunited_kyotosanga_20261201",
-          "cid_afcchampions_johordarultazim_daejeonhanacitizen_20261201",
-          "cid_afcchampions_kashiwareysol_conganhanoi_20261201",
-          "cid_afcchampions_pohangsteelers_shanghaiport_20261201",
-          "cid_afcchampions_visselkobe_newcastlejets_20261201",
-          "cid_gerdfbpokal_holsteinkiel_cologne_20261201",
-          "cid_gerdfbpokal_vfbstuttgart_dynamodresden_20261201"
-        ],
-        "count": 8,
-        "staleAfterHours": 4,
-        "exactProviderIdOnly": true,
-        "heuristicFinalPromotion": false,
-        "fixtures": [
+        "blocked": [
           {
-            "canonicalId": "cid_afcchampions_beijingguoan_ratchaburi_20261201",
-            "providerId": "401912593",
-            "source": "espn",
-            "leagueSlug": "afc.champions",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T12:15Z",
-            "ageHours": 8.794,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_afcchampions_buriramunited_kyotosanga_20261201",
-            "providerId": "401912581",
-            "source": "espn",
-            "leagueSlug": "afc.champions",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T12:15Z",
-            "ageHours": 8.794,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_afcchampions_johordarultazim_daejeonhanacitizen_20261201",
-            "providerId": "401912582",
-            "source": "espn",
-            "leagueSlug": "afc.champions",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T12:15Z",
-            "ageHours": 8.794,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_afcchampions_kashiwareysol_conganhanoi_20261201",
-            "providerId": "401912594",
-            "source": "espn",
-            "leagueSlug": "afc.champions",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T10:00Z",
-            "ageHours": 11.044,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_afcchampions_pohangsteelers_shanghaiport_20261201",
-            "providerId": "401912583",
-            "source": "espn",
-            "leagueSlug": "afc.champions",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T10:00Z",
-            "ageHours": 11.044,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_afcchampions_visselkobe_newcastlejets_20261201",
-            "providerId": "401912595",
-            "source": "espn",
-            "leagueSlug": "afc.champions",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T10:00Z",
-            "ageHours": 11.044,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_gerdfbpokal_holsteinkiel_cologne_20261201",
-            "providerId": "401932919",
-            "source": "espn",
-            "leagueSlug": "ger.dfb_pokal",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T17:00Z",
-            "ageHours": 4.044,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_gerdfbpokal_vfbstuttgart_dynamodresden_20261201",
-            "providerId": "401932937",
-            "source": "espn",
-            "leagueSlug": "ger.dfb_pokal",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-01T17:00Z",
-            "ageHours": 4.044,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
+            "component": "details",
+            "reason": "details_foundation_not_ready"
           }
         ]
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "foundation_publication_not_ready",
+      "details": {
+        "failure": "foundation_publication_not_ready"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "snapshot_stale",
+      "details": {
+        "failure": "snapshot_stale"
       }
     }
   ],
@@ -2135,16 +1683,18 @@
       "type": "stale_open_exact_provider_ids",
       "message": "Exact-provider fixtures remain non-terminal beyond the conservative completeness window.",
       "details": {
-        "raw": "live_status_stale_open_exact_provider_ids:cid_afcchampions_beijingguoan_ratchaburi_20261201,cid_afcchampions_buriramunited_kyotosanga_20261201,cid_afcchampions_johordarultazim_daejeonhanacitizen_20261201,cid_afcchampions_kashiwareysol_conganhanoi_20261201,cid_afcchampions_pohangsteelers_shanghaiport_20261201,cid_afcchampions_visselkobe_newcastlejets_20261201",
+        "raw": "live_status_stale_open_exact_provider_ids:cid_afcchampions_beijingguoan_ratchaburi_20261201,cid_afcchampions_buriramunited_kyotosanga_20261201,cid_afcchampions_johordarultazim_daejeonhanacitizen_20261201,cid_afcchampions_kashiwareysol_conganhanoi_20261201,cid_afcchampions_pohangsteelers_shanghaiport_20261201,cid_afcchampions_visselkobe_newcastlejets_20261201,cid_gerdfbpokal_holsteinkiel_cologne_20261201,cid_gerdfbpokal_vfbstuttgart_dynamodresden_20261201",
         "canonicalIds": [
           "cid_afcchampions_beijingguoan_ratchaburi_20261201",
           "cid_afcchampions_buriramunited_kyotosanga_20261201",
           "cid_afcchampions_johordarultazim_daejeonhanacitizen_20261201",
           "cid_afcchampions_kashiwareysol_conganhanoi_20261201",
           "cid_afcchampions_pohangsteelers_shanghaiport_20261201",
-          "cid_afcchampions_visselkobe_newcastlejets_20261201"
+          "cid_afcchampions_visselkobe_newcastlejets_20261201",
+          "cid_gerdfbpokal_holsteinkiel_cologne_20261201",
+          "cid_gerdfbpokal_vfbstuttgart_dynamodresden_20261201"
         ],
-        "count": 6,
+        "count": 8,
         "staleAfterHours": 4,
         "exactProviderIdOnly": true,
         "heuristicFinalPromotion": false,
@@ -2156,7 +1706,7 @@
             "leagueSlug": "afc.champions",
             "providerLeagueSlug": null,
             "kickoffUtc": "2026-12-01T12:15Z",
-            "ageHours": 8.309,
+            "ageHours": 8.794,
             "status": "PRE",
             "rawStatus": "STATUS_SCHEDULED",
             "statusType": null,
@@ -2170,7 +1720,7 @@
             "leagueSlug": "afc.champions",
             "providerLeagueSlug": null,
             "kickoffUtc": "2026-12-01T12:15Z",
-            "ageHours": 8.309,
+            "ageHours": 8.794,
             "status": "PRE",
             "rawStatus": "STATUS_SCHEDULED",
             "statusType": null,
@@ -2184,7 +1734,7 @@
             "leagueSlug": "afc.champions",
             "providerLeagueSlug": null,
             "kickoffUtc": "2026-12-01T12:15Z",
-            "ageHours": 8.309,
+            "ageHours": 8.794,
             "status": "PRE",
             "rawStatus": "STATUS_SCHEDULED",
             "statusType": null,
@@ -2198,7 +1748,7 @@
             "leagueSlug": "afc.champions",
             "providerLeagueSlug": null,
             "kickoffUtc": "2026-12-01T10:00Z",
-            "ageHours": 10.559,
+            "ageHours": 11.044,
             "status": "PRE",
             "rawStatus": "STATUS_SCHEDULED",
             "statusType": null,
@@ -2212,7 +1762,7 @@
             "leagueSlug": "afc.champions",
             "providerLeagueSlug": null,
             "kickoffUtc": "2026-12-01T10:00Z",
-            "ageHours": 10.559,
+            "ageHours": 11.044,
             "status": "PRE",
             "rawStatus": "STATUS_SCHEDULED",
             "statusType": null,
@@ -2226,7 +1776,35 @@
             "leagueSlug": "afc.champions",
             "providerLeagueSlug": null,
             "kickoffUtc": "2026-12-01T10:00Z",
-            "ageHours": 10.559,
+            "ageHours": 11.044,
+            "status": "PRE",
+            "rawStatus": "STATUS_SCHEDULED",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_gerdfbpokal_holsteinkiel_cologne_20261201",
+            "providerId": "401932919",
+            "source": "espn",
+            "leagueSlug": "ger.dfb_pokal",
+            "providerLeagueSlug": null,
+            "kickoffUtc": "2026-12-01T17:00Z",
+            "ageHours": 4.044,
+            "status": "PRE",
+            "rawStatus": "STATUS_SCHEDULED",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_gerdfbpokal_vfbstuttgart_dynamodresden_20261201",
+            "providerId": "401932937",
+            "source": "espn",
+            "leagueSlug": "ger.dfb_pokal",
+            "providerLeagueSlug": null,
+            "kickoffUtc": "2026-12-01T17:00Z",
+            "ageHours": 4.044,
             "status": "PRE",
             "rawStatus": "STATUS_SCHEDULED",
             "statusType": null,
@@ -2234,6 +1812,38 @@
             "classification": "stale_open_exact_provider_id"
           }
         ]
+      }
+    },
+    {
+      "severity": "info",
+      "source": "value-comparison",
+      "type": "plan_a_unresolved_settlement",
+      "message": "Plan A picks are still unresolved.",
+      "details": {
+        "dayKey": "2026-12-01",
+        "todayDayKey": "2026-12-01",
+        "ageDays": 0,
+        "overdue": false,
+        "settlementSource": "value-comparison",
+        "picks": 2,
+        "settled": 0,
+        "unresolved": 2
+      }
+    },
+    {
+      "severity": "info",
+      "source": "value-comparison",
+      "type": "plan_a2_unresolved_settlement",
+      "message": "Plan A2 picks are still unresolved.",
+      "details": {
+        "dayKey": "2026-12-01",
+        "todayDayKey": "2026-12-01",
+        "ageDays": 0,
+        "overdue": false,
+        "settlementSource": "value-comparison",
+        "picks": 2,
+        "settled": 0,
+        "unresolved": 2
       }
     }
   ],
@@ -2448,38 +2058,6 @@
       "details": {
         "clean": false,
         "cleanStrict": false
-      }
-    },
-    {
-      "severity": "info",
-      "source": "value-comparison",
-      "type": "plan_a_unresolved_settlement",
-      "message": "Plan A picks are still unresolved.",
-      "details": {
-        "dayKey": "2026-12-01",
-        "todayDayKey": "2026-12-01",
-        "ageDays": 0,
-        "overdue": false,
-        "settlementSource": "value-comparison",
-        "picks": 2,
-        "settled": 0,
-        "unresolved": 2
-      }
-    },
-    {
-      "severity": "info",
-      "source": "value-comparison",
-      "type": "plan_a2_unresolved_settlement",
-      "message": "Plan A2 picks are still unresolved.",
-      "details": {
-        "dayKey": "2026-12-01",
-        "todayDayKey": "2026-12-01",
-        "ageDays": 0,
-        "overdue": false,
-        "settlementSource": "value-comparison",
-        "picks": 2,
-        "settled": 0,
-        "unresolved": 2
       }
     },
     {
@@ -3066,13 +2644,13 @@
           "summary": {
             "picks": 2,
             "uniqueMatches": 1,
-            "settled": 0,
+            "settled": 2,
             "wins": 0,
-            "losses": 0,
+            "losses": 2,
             "voids": 0,
-            "unresolved": 2,
+            "unresolved": 0,
             "unsupported": 0,
-            "hitRate": null,
+            "hitRate": 0,
             "oddsAvailable": 0,
             "averageOdds": null,
             "totalStake": null,
@@ -3086,13 +2664,13 @@
           "summary": {
             "picks": 2,
             "uniqueMatches": 1,
-            "settled": 0,
+            "settled": 2,
             "wins": 0,
-            "losses": 0,
+            "losses": 2,
             "voids": 0,
-            "unresolved": 2,
+            "unresolved": 0,
             "unsupported": 0,
-            "hitRate": null,
+            "hitRate": 0,
             "oddsAvailable": 0,
             "averageOdds": null,
             "totalStake": null,
