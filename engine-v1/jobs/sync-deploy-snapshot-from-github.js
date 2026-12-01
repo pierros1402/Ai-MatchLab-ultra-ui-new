@@ -1024,12 +1024,12 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
       }
       if (witness !== undefined) {
         const previous = witness?.days?.[day];
-        if (!previous || !SHA_RE.test(previous.ref || "") ||
+        if (previous && (!SHA_RE.test(previous.ref || "") ||
             previous.manifestHash !== activeManifest.hash ||
-            previous.generatedAt !== activeManifest.generatedAt) {
+            previous.generatedAt !== activeManifest.generatedAt)) {
           throw new Error("publication_order_witness_unbound");
         }
-        if (previous.ref !== ref) {
+        if (previous && previous.ref !== ref) {
           let comparison;
           try {
             const response = await fetchWithTimeout(
