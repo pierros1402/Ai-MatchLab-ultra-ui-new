@@ -1,8 +1,8 @@
 {
-  "ok": true,
+  "ok": false,
   "schema": "ai-matchlab.day-build-report.v1",
   "dayKey": "2026-12-01",
-  "generatedAt": "2026-12-01T13:48:23.043Z",
+  "generatedAt": "2026-12-01T14:08:20.577Z",
   "universe": {
     "expected": null,
     "canonical": 86,
@@ -188,7 +188,7 @@
   },
   "foundationIntegrity": {
     "schema": "ai-matchlab.foundation-integrity.v1",
-    "generatedAt": "2026-12-01T13:48:22.694Z",
+    "generatedAt": "2026-12-01T14:08:20.201Z",
     "season": "2026-2027",
     "modelReady": true,
     "publicationReady": true,
@@ -197,7 +197,7 @@
       {
         "component": "historySemantic",
         "reason": "age_expired_results_rows_present",
-        "count": 26266,
+        "count": 26268,
         "informational": true
       },
       {
@@ -216,22 +216,71 @@
   },
   "liveStatusCompleteness": {
     "schema": "ai-matchlab.live-status-completeness.v1",
-    "ok": true,
+    "ok": false,
     "policy": {
       "staleAfterHours": 4,
       "exactProviderIdOnly": true,
       "exactProviderLineageSupersession": true,
       "heuristicFinalPromotion": false
     },
-    "staleOpenCount": 0,
-    "staleOpenCanonicalIds": [],
-    "staleOpenFixtures": [],
+    "staleOpenCount": 3,
+    "staleOpenCanonicalIds": [
+      "cid_afcchampions_kashiwareysol_conganhanoi_20261201",
+      "cid_afcchampions_pohangsteelers_shanghaiport_20261201",
+      "cid_afcchampions_visselkobe_newcastlejets_20261201"
+    ],
+    "staleOpenFixtures": [
+      {
+        "canonicalId": "cid_afcchampions_kashiwareysol_conganhanoi_20261201",
+        "providerId": "401912594",
+        "source": "espn",
+        "leagueSlug": "afc.champions",
+        "providerLeagueSlug": null,
+        "kickoffUtc": "2026-12-01T10:00Z",
+        "ageHours": 4.139,
+        "status": "PRE",
+        "rawStatus": "STATUS_SCHEDULED",
+        "statusType": null,
+        "operationalState": null,
+        "classification": "stale_open_exact_provider_id"
+      },
+      {
+        "canonicalId": "cid_afcchampions_pohangsteelers_shanghaiport_20261201",
+        "providerId": "401912583",
+        "source": "espn",
+        "leagueSlug": "afc.champions",
+        "providerLeagueSlug": null,
+        "kickoffUtc": "2026-12-01T10:00Z",
+        "ageHours": 4.139,
+        "status": "PRE",
+        "rawStatus": "STATUS_SCHEDULED",
+        "statusType": null,
+        "operationalState": null,
+        "classification": "stale_open_exact_provider_id"
+      },
+      {
+        "canonicalId": "cid_afcchampions_visselkobe_newcastlejets_20261201",
+        "providerId": "401912595",
+        "source": "espn",
+        "leagueSlug": "afc.champions",
+        "providerLeagueSlug": null,
+        "kickoffUtc": "2026-12-01T10:00Z",
+        "ageHours": 4.139,
+        "status": "PRE",
+        "rawStatus": "STATUS_SCHEDULED",
+        "statusType": null,
+        "operationalState": null,
+        "classification": "stale_open_exact_provider_id"
+      }
+    ],
     "supersededOpenCount": 0,
     "supersededOpenCanonicalIds": [],
     "supersededOpenFixtures": []
   },
-  "hardFailures": [],
+  "hardFailures": [
+    "live_status_stale_open_exact_provider_ids:cid_afcchampions_kashiwareysol_conganhanoi_20261201,cid_afcchampions_pohangsteelers_shanghaiport_20261201,cid_afcchampions_visselkobe_newcastlejets_20261201"
+  ],
   "warnings": [],
-  "clean": true,
-  "cleanStrict": true
+  "clean": false,
+  "cleanStrict": false
 }
