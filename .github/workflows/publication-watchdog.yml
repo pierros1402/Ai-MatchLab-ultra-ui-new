@@ -216,6 +216,33 @@ jobs:
                 echo "PUBLIC_BINDING=${PUBLIC_BINDING}"
 
                 if [[ "${PUBLIC_BINDING}" == "match" ]]; then
+                  # Detection only: do not grant sync authority from missing runtime evidence.
+                  READY_STATE="$(curl -fsS --connect-timeout 10 --max-time 30 https://ai-matchlab-engine.onrender.com/ready 2>/dev/null || true)"
+                  RELEASE_STATE="$(curl -fsS --connect-timeout 10 --max-time 30 https://ai-matchlab-engine.onrender.com/release 2>/dev/null || true)"
+                  if ! READY_STATE="$READY_STATE" RELEASE_STATE="$RELEASE_STATE" DAY_KEY="$TARGET_DAY" EXPECTED_HASH="$EXPECTED_HASH" node -e '
+                    try {
+                      const a=JSON.parse(process.env.READY_STATE), b=JSON.parse(process.env.RELEASE_STATE);
+                      const x=a.runtimeGenerationReadiness, y=b.runtimeGenerationReadiness, c=b.runtimePublicationConsistency;
+                      const day=process.env.DAY_KEY, hash=process.env.EXPECTED_HASH;
+                      const sha=v=>typeof v==="string" && /^[a-f0-9]{40}$/.test(v);
+                      const ok=a.ok===true && a.ready===true && b.ok===true &&
+                        sha(a.gitCommit) && a.gitCommit===b.gitCommit &&
+                        a.latestPublishedDay===day && a.latestHash===hash &&
+                        b.latestSnapshot?.date===day && b.latestSnapshot?.hash===hash &&
+                        x?.ok===true && y?.ok===true && x.mode==="PINNED" && y.mode==="PINNED" &&
+                        x.day===day && y.day===day && sha(x.ref) && x.ref===y.ref &&
+                        typeof x.generation==="string" && x.generation.length>0 && x.generation===y.generation &&
+                        b.runtimeSync?.latestDay===day && b.runtimeSync?.latestRef===x.ref &&
+                        c?.verified===true && c.status==="PASS" && c.day===day &&
+                        Array.isArray(c.reasonCodes) && c.reasonCodes.length===0;
+                      process.exit(ok?0:1);
+                    } catch { process.exit(1); }
+                  '; then
+                    echo "MODE=hold" >> "$GITHUB_ENV"
+                    echo "mode=hold" >> "$GITHUB_OUTPUT"
+                    echo "::error::Matching public snapshot lacks verified runtime coherence; automatic recovery not authorized."
+                    exit 1
+                  fi
                   ATHENS_HOUR="$(TZ=Europe/Athens date +%H)"
                   ATHENS_MINUTE="$(TZ=Europe/Athens date +%M)"
                   ATHENS_TOTAL_MINUTES=$((10#$ATHENS_HOUR * 60 + 10#$ATHENS_MINUTE))
