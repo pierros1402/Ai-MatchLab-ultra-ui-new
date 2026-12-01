@@ -3,7 +3,7 @@ import path from "node:path";
 import { athensDayKey, athensDayFromKickoff } from "../core/daykey.js";
 import { buildMatchKey } from "../core/normalize.js";
 import { parseFlashscoreExactKickoffPage, validateEspnExactKickoffEvidence } from "../core/exact-provider-kickoff-evidence.js";
-import { classifyOrderedIdentityConfirmation } from "../core/exact-provider-ordered-identity-confirmation.js";
+import { classifyOrderedIdentityConfirmation, classifyExactReversedUrlRecovery } from "../core/exact-provider-ordered-identity-confirmation.js";
 import { fetchIdentityConfirmationFixturesSource2 } from "../adapters/source2.js";
 import { buildExactProviderConflictReport } from "../core/exact-provider-conflict-report.js";
 import { fetchExactProviderEvidence } from "../core/exact-provider-transport-recovery.js";
@@ -93,6 +93,7 @@ for(const file of fs.readdirSync(root).filter(f=>f.endsWith(".json")).sort()){
       canonicalId:c.canonicalId,leagueSlug:c.leagueSlug,dayKey:day,kickoffUtc:raw.kickoffUtc,
       homeTeam:c.homeTeam,awayTeam:c.awayTeam
      },independentByLeague.get(c.leagueSlug));
+     failure.recoveryDisposition=classifyExactReversedUrlRecovery(f,error,failure.independentConfirmation);
     }catch{failure.independentConfirmation={status:"INDEPENDENT_CONFIRMATION_FAILED"};}
    }
    errors.push(failure);
