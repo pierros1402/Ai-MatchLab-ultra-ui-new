@@ -976,6 +976,27 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
       day, ref, manifestHash: manifest.hash, mode: "snapshot"
     });
     await waitForPublicationReadersToDrain(resolveDataPath());
+    // Reject a backwards latest-day promotion under the exclusive writer marker.
+    // This is a date floor, not proof of same-day commit ancestry.
+    if (promoteLatest) {
+      let activeLatest = null;
+      try {
+        activeLatest = JSON.parse(await fsp.readFile(resolveDataPath("deploy-snapshots", "latest.json"), "utf8"));
+      } catch (error) {
+        if (error?.code !== "ENOENT") throw error;
+      }
+      if (activeLatest !== null) {
+        const activeDay = activeLatest?.date;
+        if (typeof activeDay !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(activeDay)) {
+          throw new Error("publication_order_invalid_active_day");
+        }
+        if (activeDay > day) {
+          // No live mutation has occurred; release only our own marker.
+          await finishPublication(resolveDataPath(), publication);
+          throw new Error("publication_order_latest_day_regression");
+        }
+      }
+    }
     await promoteDirectory(stageDayDir, targetDayDir, backupDir);
 
     await mirrorRuntimeReleaseArtifacts({
