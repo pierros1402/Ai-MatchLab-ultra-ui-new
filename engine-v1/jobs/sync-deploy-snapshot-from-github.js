@@ -71,6 +71,23 @@ export const REQUIRED_VALUE_COMPARISON_PLANS =
 
 // A historical release may legitimately lack a comparison from before its
 // original publication. Never relax this for the pinned release's latest day.
+export function publicationOrderRejection({ day, promoteLatest, activeLatest, activeManifest, manifest }) {
+  const validDay = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v;
+  const validManifest = v => v && typeof v.hash === "string" && /^[a-f0-9]{64}$/i.test(v.hash) && typeof v.generatedAt === "string" && Number.isFinite(Date.parse(v.generatedAt));
+  if (!validDay(day) || !validManifest(manifest)) return "publication_order_invalid_incoming";
+  if (promoteLatest && activeLatest !== undefined) {
+    if (!validDay(activeLatest?.date)) return "publication_order_invalid_active_day";
+    if (activeLatest.date > day) return "publication_order_latest_day_regression";
+  }
+  if (activeManifest !== undefined) {
+    if (!validManifest(activeManifest)) return "publication_order_invalid_manifest_evidence";
+    const previous = Date.parse(activeManifest.generatedAt), incoming = Date.parse(manifest.generatedAt);
+    if (incoming < previous || (incoming === previous && activeManifest.hash !== manifest.hash))
+      return "publication_order_manifest_regression_or_conflict";
+  }
+  return null;
+}
+
 export function shouldSyncRollingOddsForRelease(promoteLatest) {
   return promoteLatest === true;
 }
@@ -976,47 +993,25 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
       day, ref, manifestHash: manifest.hash, mode: "snapshot"
     });
     await waitForPublicationReadersToDrain(resolveDataPath());
-    // Reject a backwards latest-day promotion under the exclusive writer marker.
-    // This is a date floor, not proof of same-day commit ancestry.
+    let activeLatest, activeManifest;
     if (promoteLatest) {
-      let activeLatest = null;
       try {
         activeLatest = JSON.parse(await fsp.readFile(resolveDataPath("deploy-snapshots", "latest.json"), "utf8"));
       } catch (error) {
         if (error?.code !== "ENOENT") throw error;
       }
-      if (activeLatest !== null) {
-        const activeDay = activeLatest?.date;
-        if (typeof activeDay !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(activeDay)) {
-          throw new Error("publication_order_invalid_active_day");
-        }
-        if (activeDay > day) {
-          // No live mutation has occurred; release only our own marker.
-          await finishPublication(resolveDataPath(), publication);
-          throw new Error("publication_order_latest_day_regression");
-        }
-      }
     }
-    // Same-day floor applies to historical and latest releases alike.
-    // Timestamp ordering is a conservative rejection rule, not ancestry proof.
-    let activeManifest;
     try {
       activeManifest = JSON.parse(await fsp.readFile(path.join(targetDayDir, "manifest.json"), "utf8"));
     } catch (error) {
       if (error?.code !== "ENOENT" || fs.existsSync(targetDayDir)) throw error;
     }
-    if (activeManifest !== undefined) {
-      const previousTime = Date.parse(activeManifest?.generatedAt);
-      const incomingTime = Date.parse(manifest.generatedAt);
-      if (!Number.isFinite(previousTime) || !Number.isFinite(incomingTime) ||
-          typeof activeManifest?.hash !== "string" || !/^[a-f0-9]{64}$/i.test(activeManifest.hash)) {
-        throw new Error("publication_order_invalid_manifest_evidence");
-      }
-      if (incomingTime < previousTime ||
-          (incomingTime === previousTime && activeManifest.hash !== manifest.hash)) {
+    const rejection = publicationOrderRejection({ day, promoteLatest, activeLatest, activeManifest, manifest });
+    if (rejection) {
+      // Only proven ordering conflicts release the marker; invalid evidence remains HOLD.
+      if (rejection === "publication_order_latest_day_regression" || rejection === "publication_order_manifest_regression_or_conflict")
         await finishPublication(resolveDataPath(), publication);
-        throw new Error("publication_order_manifest_regression_or_conflict");
-      }
+      throw new Error(rejection);
     }
     await promoteDirectory(stageDayDir, targetDayDir, backupDir);
 
