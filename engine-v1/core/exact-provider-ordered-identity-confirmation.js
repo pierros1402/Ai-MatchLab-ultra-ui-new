@@ -54,3 +54,29 @@ export function classifyOrderedIdentityConfirmation(candidate, result) {
   return finish(status,{evidence,evidenceSha256:sha256Canonical({canonicalId:base.canonicalId,
     candidate:{dayKey:base.dayKey,leagueSlug:base.leagueSlug,kickoffUtc:candidate.kickoffUtc,homeTeam:candidate.homeTeam,awayTeam:candidate.awayTeam},status,evidence})});
 }
+
+// Only admit an exact reversal of URL tokens as a recovery candidate.
+// This is not a primary proof and cannot grant kickoff or publication authority.
+export function classifyExactReversedUrlRecovery(fixture, rejection, confirmation) {
+  const deny = reason => ({ok:false,reason,mutationAuthorized:false,publicationAuthorized:false});
+  const obs=rejection?.observed, conflicts=rejection?.identityConflicts;
+  if(rejection?.reason!=="exact_match_page_identity_conflict"||
+     !Array.isArray(conflicts)||conflicts.length!==2||
+     !conflicts.includes("home_native_id")||!conflicts.includes("away_native_id"))
+    return deny("NOT_EXACT_ORDER_CONFLICT");
+  const home=fixture?.home?.providerTeamId,away=fixture?.away?.providerTeamId;
+  if(!/^[A-Za-z0-9]+$/.test(home||"")||!/^[A-Za-z0-9]+$/.test(away||"")||home===away||
+     obs?.fixtureId!==fixture.providerFixtureId||obs?.urlFixtureId!==fixture.providerFixtureId||
+     obs?.tournament!==fixture.providerCompetitionId||obs?.sport!=="soccer"||
+     obs?.hostname!=="www.flashscore.com"||
+     !obs?.homePath?.endsWith("-"+away)||!obs?.awayPath?.endsWith("-"+home))
+    return deny("REVERSED_NATIVE_PAIR_NOT_PROVEN");
+  if(confirmation?.status!=="INDEPENDENT_SUPPORTS_CANONICAL_ORDER"||
+     confirmation?.dayKey!==fixture.dayKey||
+     !Number.isFinite(clock(confirmation?.evidence?.kickoffUtc))||
+     clock(confirmation.evidence.kickoffUtc)!==clock(fixture.kickoffUtc))
+    return deny("INDEPENDENT_EXACT_CLOCK_AND_ORDER_NOT_PROVEN");
+  return {ok:true,reason:"EXACT_REVERSED_URL_WITH_INDEPENDENT_ORDER_SUPPORT",
+    disposition:"REQUIRE_ORDERED_PRIMARY_PARTICIPANT_PROOF",
+    mutationAuthorized:false,publicationAuthorized:false};
+}
