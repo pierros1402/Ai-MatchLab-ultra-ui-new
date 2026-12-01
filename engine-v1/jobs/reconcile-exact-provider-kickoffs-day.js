@@ -3,6 +3,7 @@ import path from "node:path";
 import { athensDayKey, athensDayFromKickoff } from "../core/daykey.js";
 import { buildMatchKey } from "../core/normalize.js";
 import { parseFlashscoreExactKickoffPage, validateEspnExactKickoffEvidence } from "../core/exact-provider-kickoff-evidence.js";
+import { classifyProviderObservations } from "../core/provider-observation-conflicts.js";
 import { fetchFlashscoreFixtures } from "../odds/flashscore-fixtures-source.js";
 import { resolveFlashscoreCompetitionIdentity } from "../core/flashscore-competition-identity.js";
 import { isDisabledLeague } from "../source-discovery/disabled-leagues.js";
@@ -10,17 +11,27 @@ import { resolveDataPath } from "../storage/data-root.js";
 const day=process.argv[2]||athensDayKey(),write=process.argv.includes("--write");
 if(!/^\d{4}-\d{2}-\d{2}$/.test(day))throw Error("invalid_kickoff_reconciliation_day");
 const offset=Math.round((Date.parse(day+"T12:00Z")-Date.parse(athensDayKey()+"T12:00Z"))/86400000);
-const feed=await fetchFlashscoreFixtures({offsets:[offset]});
+const feed=await fetchFlashscoreFixtures({offsets:[offset],preserveObservations:true});
 if(feed.ok!==true)throw Error("independent_kickoff_feed_unavailable");
-const byId=new Map(),duplicates=new Set();
-for(const row of feed.rows){const id=String(row.matchId);if(byId.has(id))duplicates.add(id);byId.set(id,row);}
-const root=resolveDataPath("canonical-fixtures",day),changed=[],verified=[],errors=[];
+const {accepted,conflicts}=classifyProviderObservations(feed.observations.map(raw=>({
+ providerFixtureId:String(raw.matchId||""),competitionId:String(raw.leagueId||raw.tournamentId||raw.competitionId||""),
+ homeTeamId:raw.homeProviderTeamId,awayTeamId:raw.awayProviderTeamId,kickoffUtc:raw.kickoffUtc,raw
+})));
+const root=resolveDataPath("canonical-fixtures",day),changed=[],verified=[],errors=[],pendingWrites=[];
 for(const file of fs.readdirSync(root).filter(f=>f.endsWith(".json")).sort()){
  const pathname=path.join(root,file),payload=JSON.parse(fs.readFileSync(pathname,"utf8"));let dirty=false;
  payload.fixtures=(payload.fixtures||[]).map(c=>({...c}));
  for(const c of payload.fixtures){
-  const id=String(c.providerIds?.flashscore||""),raw=byId.get(id);
-  if(duplicates.has(id)||!raw||isDisabledLeague(c.leagueSlug)||c.hasConflict||c.providerTeamIdentityConflict)continue;
+  const id=String(c.providerIds?.flashscore||"");
+  if(isDisabledLeague(c.leagueSlug)||c.hasConflict||c.providerTeamIdentityConflict)continue;
+  if(conflicts.has(id)){
+   const conflict=conflicts.get(id);
+   errors.push({canonicalId:c.canonicalId,providerFixtureId:id,error:"independent_provider_observation_conflict",
+    identityConflicts:conflict.reasons,observations:conflict.observations});
+   continue;
+  }
+  const raw=accepted.get(id)?.raw;
+  if(!raw)continue;
   if(Date.parse(c.kickoffUtc)===Date.parse(raw.kickoffUtc))continue;
   const identity=resolveFlashscoreCompetitionIdentity(raw);
   if(identity.canonicalSlug!==c.leagueSlug||athensDayFromKickoff(raw.kickoffUtc)!==day||
@@ -59,7 +70,9 @@ for(const file of fs.readdirSync(root).filter(f=>f.endsWith(".json")).sort()){
    dirty=true;
   }catch(error){errors.push({canonicalId:c.canonicalId,error:String(error.message),identityConflicts:error.identityConflicts,observed:error.observed,expected:error.expected});}
  }
- if(dirty&&write)fs.writeFileSync(pathname,JSON.stringify(payload,null,2)+"\n");
+ if(dirty&&write)pendingWrites.push({pathname,content:JSON.stringify(payload,null,2)+"\n"});
 }
-console.log(JSON.stringify({dayKey:day,write,changed,verified,errors},null,2));
+// Never persist a partially reconciled candidate when any evidence check failed.
+if(!errors.length&&write)for(const item of pendingWrites)fs.writeFileSync(item.pathname,item.content);
+console.log(JSON.stringify({dayKey:day,write,changed,verified,errors,writesApplied:errors.length||!write?0:pendingWrites.length},null,2));
 if(errors.length)process.exitCode=1;
