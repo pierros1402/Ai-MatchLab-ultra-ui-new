@@ -1,7 +1,7 @@
 {
   "ok": true,
   "schema": "ai-matchlab.value-plan-comparison-cumulative.v1",
-  "generatedAt": "2026-12-01T05:26:21.156Z",
+  "generatedAt": "2026-12-01T22:57:49.721Z",
   "note": "Rolled-up immutable Plan A vs Plan B observations for the full trial window. Historical minimum-sample exclusions are applied only to derived statistics; frozen observations remain immutable. Snapshot-integrity warnings remain diagnostics.",
   "historicalStatisticsCorrection": {
     "active": true,
@@ -39,9 +39,9 @@
     "correctedStatisticalPopulation": 401
   },
   "trialStartDay": "2026-07-05",
-  "dayCount": 138,
+  "dayCount": 139,
   "firstDay": "2026-07-05",
-  "lastDay": "2026-12-01",
+  "lastDay": "2026-12-02",
   "requireIntegrityClean": false,
   "requireImmutablePlanA": true,
   "daysIncluded": [
@@ -182,7 +182,8 @@
     "2026-11-26",
     "2026-11-28",
     "2026-11-30",
-    "2026-12-01"
+    "2026-12-01",
+    "2026-12-02"
   ],
   "daysExcluded": [
     {
@@ -1635,9 +1636,21 @@
           "live_status_stale_open_exact_provider_ids:cid_arg2_gimnasiayesgrimajujuy_tbdaway_20261128,cid_bra2_tbdhome_tbdaway_20261128"
         ]
       }
+    },
+    {
+      "dayKey": "2026-12-01",
+      "reason": "build_report_not_clean",
+      "details": {
+        "ok": false,
+        "reason": "build_report_not_clean",
+        "hardFailures": [
+          "foundation_publication_not_ready",
+          "snapshot_stale"
+        ]
+      }
     }
   ],
-  "integrityWarningDayCount": 122,
+  "integrityWarningDayCount": 123,
   "plans": {
     "A": {
       "id": "plan-a",
@@ -1645,17 +1658,17 @@
       "totals": {
         "picks": 392,
         "uniqueMatches": 376,
-        "settled": 383,
+        "settled": 385,
         "wins": 247,
-        "losses": 136,
+        "losses": 138,
         "voids": 5,
-        "unresolved": 4,
+        "unresolved": 2,
         "unsupported": 0,
         "oddsAvailable": 205,
         "totalStake": 205,
         "totalReturn": 204.06,
         "profit": -0.9399999999999993,
-        "hitRate": 0.6449,
+        "hitRate": 0.6416,
         "roi": -0.0046
       }
     },
@@ -1663,13 +1676,13 @@
       "id": "plan-b",
       "label": "Plan B - strict value-policy-v2.3 observation",
       "totals": {
-        "picks": 258,
-        "uniqueMatches": 157,
+        "picks": 259,
+        "uniqueMatches": 158,
         "settled": 257,
         "wins": 183,
         "losses": 74,
         "voids": 0,
-        "unresolved": 1,
+        "unresolved": 2,
         "unsupported": 0,
         "oddsAvailable": 97,
         "totalStake": 97,
@@ -1681,11 +1694,11 @@
     }
   },
   "comparison": {
-    "picksDeltaPlanBMinusPlanA": -134,
-    "settledDeltaPlanBMinusPlanA": -126,
+    "picksDeltaPlanBMinusPlanA": -133,
+    "settledDeltaPlanBMinusPlanA": -128,
     "winsDeltaPlanBMinusPlanA": -64,
-    "lossesDeltaPlanBMinusPlanA": -62,
-    "hitRateDeltaPlanBMinusPlanA": 0.0672,
+    "lossesDeltaPlanBMinusPlanA": -64,
+    "hitRateDeltaPlanBMinusPlanA": 0.0705,
     "roiDeltaPlanBMinusPlanA": 0.3697
   }
 }
