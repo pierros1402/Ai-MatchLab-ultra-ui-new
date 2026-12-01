@@ -1,0 +1,92 @@
+name: Exact provider production evidence replay (read only)
+
+# Temporary, source-bound diagnostic. No production writer, no deploy, no
+# publication authority. Remove after the incident evidence is reviewed.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/exact-provider-evidence-replay.yml'
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/global-provider-observation-conflicts-v85' && github.event.pull_request.number == 396
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DAY_KEY: '2026-12-01'
+      PRODUCTION_INPUT_SHA: 'c6acce1fad66aa1f153f751587746f8fcdf071eb'
+    steps:
+      - name: Checkout exact candidate code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Checkout pinned production input separately
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.PRODUCTION_INPUT_SHA }}
+          path: replay-production-input
+          persist-credentials: false
+          sparse-checkout: data/canonical-fixtures/2026-12-01
+          fetch-depth: 1
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Install dependencies
+        run: |
+          npm ci --no-audit --no-fund
+          npm ci --prefix engine-v1 --no-audit --no-fund
+      - name: Bind isolated input and execute read-only reconciliation
+        id: replay
+        shell: bash
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          test "$(git -C replay-production-input rev-parse HEAD)" = "$PRODUCTION_INPUT_SHA"
+          test "$DAY_KEY" = "2026-12-01"
+          SOURCE="replay-production-input/data/canonical-fixtures/$DAY_KEY"
+          TARGET="data/canonical-fixtures/$DAY_KEY"
+          test -d "$SOURCE"
+          test "$(find "$SOURCE" -maxdepth 1 -name '*.json' -type f | wc -l)" -gt 0
+          rm -rf -- "$TARGET"
+          mkdir -p -- "$TARGET"
+          cp -a "$SOURCE/." "$TARGET/"
+          OUT="$RUNNER_TEMP/exact-provider-replay"
+          mkdir -p "$OUT"
+          printf '%s\n' "candidate=$CANDIDATE_SHA" "production_input=$PRODUCTION_INPUT_SHA" "day=$DAY_KEY" > "$OUT/binding.txt"
+          (cd "$TARGET" && find . -type f -print0 | sort -z | xargs -0 sha256sum) > "$OUT/input.sha256"
+          git diff --binary > "$OUT/workspace-before.diff"
+          set +e
+          node engine-v1/jobs/reconcile-exact-provider-kickoffs-day.js "$DAY_KEY" > "$OUT/replay.log" 2>&1
+          RC=$?
+          set -e
+          printf '%s\n' "reconciliation_exit=$RC" >> "$OUT/binding.txt"
+          (cd "$TARGET" && find . -type f -print0 | sort -z | xargs -0 sha256sum) > "$OUT/output.sha256"
+          git diff --binary > "$OUT/workspace-after.diff"
+          cmp "$OUT/input.sha256" "$OUT/output.sha256"
+          cmp "$OUT/workspace-before.diff" "$OUT/workspace-after.diff"
+          if [ -f "$RUNNER_TEMP/exact-provider-conflict-report.json" ]; then
+            cp "$RUNNER_TEMP/exact-provider-conflict-report.json" "$OUT/"
+          fi
+          rm -f "$OUT/workspace-before.diff" "$OUT/workspace-after.diff"
+          echo "READ_ONLY_INPUT_PARITY=PASS" >> "$OUT/binding.txt"
+          cat "$OUT/binding.txt"
+          cat "$OUT/replay.log"
+          # A semantic reconciliation failure remains visible, never coerced to PASS.
+          exit "$RC"
+      - name: Preserve evidence regardless of reconciliation outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exact-provider-replay-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/exact-provider-replay/
+          if-no-files-found: warn
+          retention-days: 14
