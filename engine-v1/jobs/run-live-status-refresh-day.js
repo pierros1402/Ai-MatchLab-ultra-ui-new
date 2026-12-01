@@ -2687,10 +2687,12 @@ export async function runLiveStatusRefreshDay(dayKey, options = {}) {
   // authorize downstream state. A later gate must bind the runtime consumer.
   if(isolation){
     stats.isolation=isolation.verifyCandidateRows(readIsolationDayRows(safeDayKey));
-    stats.canonicalRuntimeSync={ok:false,skipped:true,reason:"EXACT_PROVIDER_ISOLATION_RUNTIME_HOLD",
-      preflight:syncCanonicalFixturesToJsonDbDay(safeDayKey,{write:false,exactProviderIsolation:isolation}).isolationPreflight};
+    const applyRuntime=options.applyIsolatedRuntime===true && finalizeLiveStatusRefreshStats(stats).ok===true;
+    const isolatedSync=syncCanonicalFixturesToJsonDbDay(safeDayKey,{write:applyRuntime,exactProviderIsolation:isolation,applyIsolatedRuntime:applyRuntime});
+    stats.canonicalRuntimeSync={ok:applyRuntime,skipped:!applyRuntime,reason:applyRuntime?"EXACT_PROVIDER_ISOLATION_DOWNSTREAM_HOLD":"EXACT_PROVIDER_ISOLATION_RUNTIME_HOLD",
+      preflight:isolatedSync.isolationPreflight};
     stats.finishedAt=new Date().toISOString();
-    stats.errors.push({error:"EXACT_PROVIDER_ISOLATION_RUNTIME_HOLD"});
+    stats.errors.push({error:stats.canonicalRuntimeSync.reason});
     return finalizeLiveStatusRefreshStats(stats);
   }
   const canonicalRuntimeSync =

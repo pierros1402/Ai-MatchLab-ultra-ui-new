@@ -136,11 +136,13 @@ function readDb() {
 
 // All module writers must hold the same lock from read through replacement.
 // Strict primary read: never write a backup fallback or malformed empty DB.
-function transactDb(mutate) {
+function transactDb(mutate, {requireExisting=false}={}) {
   acquireLock();
   let ownsTemp=false;
   try {
-    ensureDb();
+    if(requireExisting){
+      if(!fs.existsSync(dbPath))throw Error("db_missing_primary");
+    }else ensureDb();
     const raw=fs.readFileSync(dbPath);
     const db=JSON.parse(raw.toString("utf8"));
     if(!Array.isArray(db?.fixtures))throw Error("db_invalid_primary");
@@ -373,6 +375,23 @@ export function applyIsolatedRuntimeSandbox({directory,canonicalRows,protectedCa
   }finally{
     try{if(ownsTemp)fs.unlinkSync(temp);}finally{fs.rmdirSync(lock);}
   }
+}
+// An explicit canonical isolation caller may apply a single guarded batch.
+// Recompute the candidate UNDER the common writer lock; never replay a
+// previously prepared, potentially stale runtime candidate.
+export function applyIsolatedRuntimeSync({canonicalRows,protectedCanonicalIds,verifyCanonicalInput}) {
+  if(typeof verifyCanonicalInput!=="function")throw Error("exact_provider_runtime_isolation:missing_canonical_verifier");
+  return transactDb(db=>{
+    verifyCanonicalInput();
+    const candidate=buildIsolatedRuntimeCandidate(db.fixtures,canonicalRows,protectedCanonicalIds);
+    verifyCanonicalInput();
+    const changed=JSON.stringify(db.fixtures)!==JSON.stringify(candidate.rows);
+    db.fixtures=candidate.rows;
+    return {write:changed,value:{...candidate.report,
+      status:changed?"RUNTIME_ISOLATION_BATCH_COMMITTED":"RUNTIME_ISOLATION_BATCH_UNCHANGED",
+      runtimeChanged:changed,
+      authority:{runtimeWrite:true,settlement:false,publication:false}}};
+  },{requireExisting:true});
 }
 export function preflightIsolatedRuntimeSync(canonicalRows, protectedCanonicalIds) {
   if(!fs.existsSync(dbPath)||fs.existsSync(lockDir))throw Error("exact_provider_runtime_isolation:db_unavailable");

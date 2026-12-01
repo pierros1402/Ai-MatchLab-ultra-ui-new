@@ -154,3 +154,22 @@ test("actual writer rejects invalid primary and foreign temporary file without r
  assert.equal(fs.readFileSync(file,"utf8"),'{"fixtures":null}');
  assert.equal(fs.existsSync(path.join(data,".fixtures.lock")),false);
 }));
+
+
+test("actual isolated batch uses common lock and retains held row",async()=>withWriterSandbox(async({file,data,run})=>{
+ const request={canonicalRows:[blocked,{...open,status:"FT",scoreHome:2,scoreAway:1}],protectedCanonicalIds:["blocked"]};
+ const out=await run("console.log(JSON.stringify(db.applyIsolatedRuntimeSync({..."+JSON.stringify(request)+",verifyCanonicalInput:()=>{}})));");
+ const result=JSON.parse(out.trim());
+ assert.equal(result.status,"RUNTIME_ISOLATION_BATCH_COMMITTED");
+ assert.equal(result.authority.publication,false);
+ const actual=JSON.parse(fs.readFileSync(file,"utf8"));
+ assert.deepEqual(actual.fixtures[0],blocked);
+ assert.equal(actual.fixtures[1].status,"FT");
+ assert.equal(actual.otherMetadata,"preserved");
+ const before=fs.readFileSync(file);
+ await assert.rejects(run("db.applyIsolatedRuntimeSync({..."+JSON.stringify(request)+",verifyCanonicalInput:()=>{throw Error('canonical_drift')}});"),/canonical_drift/);
+ assert.deepEqual(fs.readFileSync(file),before);
+ await assert.rejects(run("db.applyIsolatedRuntimeSync({..."+JSON.stringify({...request,canonicalRows:[blocked,{...open,matchKey:blocked.matchKey}]})+",verifyCanonicalInput:()=>{}});"),/protected_identity_collision/);
+ assert.deepEqual(fs.readFileSync(file),before);
+ assert.equal(fs.existsSync(path.join(data,".fixtures.lock")),false);
+}));
