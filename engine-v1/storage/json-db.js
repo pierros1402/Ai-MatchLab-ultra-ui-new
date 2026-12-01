@@ -42,7 +42,7 @@ function ensureDb() {
 }
 
 function acquireLock(timeoutMs = 5000) {
-  ensureDb();
+  fs.mkdirSync(dataDir,{recursive:true});
   const started = Date.now();
 
   while (true) {
@@ -134,43 +134,34 @@ function readDb() {
   );
 }
 
-function writeDb(data) {
-  ensureDb();
+// All module writers must hold the same lock from read through replacement.
+// Strict primary read: never write a backup fallback or malformed empty DB.
+function transactDb(mutate) {
   acquireLock();
-
+  let ownsTemp=false;
   try {
-    const payload = JSON.stringify(
-      {
-        fixtures: Array.isArray(data?.fixtures) ? data.fixtures : []
-      },
-      null,
-      2
-    );
-
-    // γράψε temp
-    fs.writeFileSync(dbTmpPath, payload, "utf8");
-
-    // backup του προηγούμενου stable snapshot
-    if (fs.existsSync(dbPath)) {
-      fs.copyFileSync(dbPath, dbBakPath);
-    }
-
-    // replace
-    try {
-      if (fs.existsSync(dbPath)) {
-        fs.unlinkSync(dbPath);
-      }
-    } catch (_) {}
-
-    fs.renameSync(dbTmpPath, dbPath);
-  } finally {
-    try {
-      if (fs.existsSync(dbTmpPath)) {
-        fs.unlinkSync(dbTmpPath);
-      }
-    } catch (_) {}
-
-    releaseLock();
+    ensureDb();
+    const raw=fs.readFileSync(dbPath);
+    const db=JSON.parse(raw.toString("utf8"));
+    if(!Array.isArray(db?.fixtures))throw Error("db_invalid_primary");
+    const result=mutate(db);
+    if(result?.write===false)return result.value;
+    if(!Array.isArray(db.fixtures))throw Error("db_invalid_candidate");
+    const next=Buffer.from(JSON.stringify({ ...db, fixtures:db.fixtures },null,2));
+    if(!fs.readFileSync(dbPath).equals(raw))throw Error("db_transaction_drift");
+    const fd=fs.openSync(dbTmpPath,"wx");
+    ownsTemp=true;
+    try{fs.writeFileSync(fd,next);fs.fsyncSync(fd);}finally{fs.closeSync(fd);}
+    if(!fs.readFileSync(dbTmpPath).equals(next)||!fs.readFileSync(dbPath).equals(raw))
+      throw Error("db_transaction_drift");
+    fs.copyFileSync(dbPath,dbBakPath);
+    // Replace without unlinking the previous valid primary.
+    fs.renameSync(dbTmpPath,dbPath);
+    ownsTemp=false;
+    if(!fs.readFileSync(dbPath).equals(next))throw Error("db_transaction_post_write_mismatch");
+    return result?.value;
+  }finally{
+    try{if(ownsTemp)fs.unlinkSync(dbTmpPath);}finally{releaseLock();}
   }
 }
 
@@ -185,7 +176,7 @@ export function getFixtureByMatchKey(matchKey) {
 }
 
 export function upsertFixture(row) {
-  const db = readDb();
+  return transactDb(db=>{
 
   const idx = db.fixtures.findIndex(
     x => String(x.matchId) === String(row.matchId)
@@ -197,7 +188,8 @@ export function upsertFixture(row) {
     db.fixtures[idx] = row;
   }
 
-  writeDb(db);
+  return {value:undefined};
+  });
 }
 
 export function getFixturesByDay(dayKey) {
@@ -229,7 +221,7 @@ export function getActiveByDay(dayKey) {
 }
 
 export function markDayFinal(dayKey) {
-  const db = readDb();
+  return transactDb(db=>{
   const now = Date.now();
 
   db.fixtures = db.fixtures.map(row => {
@@ -243,7 +235,8 @@ export function markDayFinal(dayKey) {
     };
   });
 
-  writeDb(db);
+  return {value:undefined};
+  });
 }
 
 // =====================================================
@@ -392,7 +385,7 @@ export function preflightIsolatedRuntimeSync(canonicalRows, protectedCanonicalId
 }
 
 export function upsertFixtureWithMeta(row) {
-  const db = readDb();
+  return transactDb(db=>{
 
   const idx = findFixtureIndex(db, row);
 
@@ -451,9 +444,8 @@ export function upsertFixtureWithMeta(row) {
     }
   }
 
-  writeDb(db);
-
-  return action;
+  return {value:action};
+  });
 }
 /**
  * Patch the aiAssessment field on a canonical fixture, looked up by team names
@@ -463,19 +455,19 @@ export function upsertFixtureWithMeta(row) {
  */
 export function patchFixtureAssessment(homeTeam, awayTeam, dayKey, aiAssessment, identity = null) {
   if (!aiAssessment || !homeTeam || !awayTeam || !dayKey) return false;
-  const db = readDb();
+  return transactDb(db=>{
   const outcome = identity && assessPublicationIdentity({
     ...identity, home: homeTeam, away: awayTeam, dayKey, aiAssessment
   }, db.fixtures.filter(row => row.dayKey === dayKey));
-  if (identity && outcome.status !== "publish") return false;
+  if (identity && outcome.status !== "publish") return {write:false,value:false};
   const nh = normalizeTeamKey(homeTeam), na = normalizeTeamKey(awayTeam);
   const idx = db.fixtures.findIndex(x => {
     if (identity) return x === outcome.fixture;
     if (x.dayKey !== dayKey) return false;
     return normalizeTeamKey(x.homeTeam) === nh && normalizeTeamKey(x.awayTeam) === na;
   });
-  if (idx === -1) return false;
+  if (idx === -1) return {write:false,value:false};
   db.fixtures[idx] = { ...db.fixtures[idx], aiAssessment, aiAssessmentAt: new Date().toISOString() };
-  writeDb(db);
-  return true;
+  return {value:true};
+  });
 }

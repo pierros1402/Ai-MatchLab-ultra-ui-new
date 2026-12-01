@@ -59,3 +59,24 @@ test("sandbox rejects stale baseline, collision, existing lock and temp without 
  assert.equal(fs.readFileSync(temp,"utf8"),"foreign");
  assert.deepEqual(fs.readFileSync(file),raw);
 }));
+
+
+// Verify source boundaries as a narrow guard against accidentally adding a
+// legacy read-before-lock writer. Behavioral isolated integration follows
+// separately; this test deliberately does not touch the live fixture DB.
+test("all four module writers enter a shared transaction before reading",()=>{
+ const source=fs.readFileSync(new URL("./json-db.js",import.meta.url),"utf8");
+ for(const name of ["upsertFixture","upsertFixtureWithMeta","markDayFinal","patchFixtureAssessment"]){
+  const start=source.indexOf("export function "+name+"(");
+  assert.notEqual(start,-1);
+  const end=source.indexOf("\nexport function ",start+1);
+  const body=source.slice(start,end<0?undefined:end);
+  assert.match(body,/return transactDb\(db=>\{/);
+  assert.doesNotMatch(body,/readDb\(\)|writeDb\(/);
+ }
+ const tx=source.slice(source.indexOf("function transactDb("),source.indexOf("export function getFixtureById("));
+ assert.ok(tx.indexOf("acquireLock()")<tx.indexOf("fs.readFileSync(dbPath)"));
+ assert.doesNotMatch(tx,/unlinkSync\(dbPath\)/);
+ assert.match(tx,/fs\.openSync\(dbTmpPath,"wx"\)/);
+ assert.match(tx,/fs\.renameSync\(dbTmpPath,dbPath\)/);
+});
