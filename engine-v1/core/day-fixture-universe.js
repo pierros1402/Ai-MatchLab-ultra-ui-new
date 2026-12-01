@@ -1069,9 +1069,47 @@ function backfillCanonicalIds(rows, canonicalRows, dayKey) {
  * an exact canonical/provider identity resolves to one canonical fixture.
  * Runtime-only rows and archived snapshot rescue rows never create fixtures.
  */
+// A shared downstream read view must keep canonical membership unchanged.
+// For held fixtures retain the entire last-published row, not a mixture
+// of old identity and newly observed mutable fields. This is a read view;
+// it confers no authority to write details, picks or a public snapshot.
+export function buildIsolatedDownstreamFixtureView({dayKey,fixtures,publishedFixtures,protectedCanonicalIds}){
+  const fail=reason=>{throw Error("exact_provider_downstream_isolation:"+reason);};
+  if(!Array.isArray(fixtures)||!Array.isArray(publishedFixtures)||!Array.isArray(protectedCanonicalIds)||
+    !protectedCanonicalIds.length||new Set(protectedCanonicalIds).size!==protectedCanonicalIds.length)
+    fail("invalid_input");
+  const held=new Set(protectedCanonicalIds);
+  const keys=row=>new Set([row?.canonicalId,row?.matchId,row?.sourceId,row?.sourceMatchId,row?.providerMatchId,row?.matchKey,
+    ...Object.values(row?.providerIds||{})].filter(x=>typeof x==="string"&&x.length));
+  const index=rows=>{
+    const byId=new Map();
+    for(const row of rows){
+      if(!row?.canonicalId||row.dayKey!==dayKey||byId.has(row.canonicalId))fail("invalid_fixture_identity");
+      byId.set(row.canonicalId,row);
+    }
+    return byId;
+  };
+  const current=index(fixtures),previous=index(publishedFixtures);
+  const heldKeys=new Set();
+  for(const id of held){
+    const row=current.get(id),prior=previous.get(id);
+    if(!row||!prior)fail("missing_held_baseline");
+    if(row.matchId!==prior.matchId||row.leagueSlug!==prior.leagueSlug)fail("held_identity_drift");
+    for(const key of [...keys(row),...keys(prior)])heldKeys.add(key);
+  }
+  for(const row of [...fixtures,...publishedFixtures])
+    if(!held.has(row.canonicalId)&&[...keys(row)].some(key=>heldKeys.has(key)))fail("held_alias_collision");
+  const rows=fixtures.map(row=>structuredClone(held.has(row.canonicalId)?previous.get(row.canonicalId):row));
+  return {fixtures:rows,heldCanonicalIds:[...held].sort(),eligibleCanonicalIds:rows.filter(r=>!held.has(r.canonicalId)).map(r=>r.canonicalId),
+    authority:{valueWrite:false,detailsWrite:false,publication:false}};
+}
 export function fixturesForSnapshotDay(
-  dayKey
+  dayKey,
+  options={}
 ) {
+  // Do not silently drop an isolation request on the normal read path.
+  if("exactProviderConflictReport" in options||"exactProviderIsolation" in options)
+    throw Error("EXACT_PROVIDER_DOWNSTREAM_VIEW_HOLD");
   const fixturesPayload =
     readJsonSafe(
       resolveDataPath(
@@ -1153,6 +1191,6 @@ export function fixturesForSnapshotDay(
  * Convenience: just the published fixture rows for a day. This is the set the
  * details builder must iterate so every publishable fixture gets a detail.
  */
-export function resolveDayFixtureRows(dayKey) {
-  return fixturesForSnapshotDay(dayKey).fixtures;
+export function resolveDayFixtureRows(dayKey, options={}) {
+  return fixturesForSnapshotDay(dayKey, options).fixtures;
 }
