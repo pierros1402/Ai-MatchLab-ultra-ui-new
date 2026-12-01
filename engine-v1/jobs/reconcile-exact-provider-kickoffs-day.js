@@ -3,6 +3,8 @@ import path from "node:path";
 import { athensDayKey, athensDayFromKickoff } from "../core/daykey.js";
 import { buildMatchKey } from "../core/normalize.js";
 import { parseFlashscoreExactKickoffPage, validateEspnExactKickoffEvidence } from "../core/exact-provider-kickoff-evidence.js";
+import { classifyOrderedIdentityConfirmation } from "../core/exact-provider-ordered-identity-confirmation.js";
+import { fetchIdentityConfirmationFixturesSource2 } from "../adapters/source2.js";
 import { buildExactProviderConflictReport } from "../core/exact-provider-conflict-report.js";
 import { fetchExactProviderEvidence } from "../core/exact-provider-transport-recovery.js";
 import { classifyProviderObservations } from "../core/provider-observation-conflicts.js";
@@ -28,6 +30,7 @@ const {accepted,conflicts}=classifyProviderObservations(feed.observations.map(ra
  providerFixtureId:String(raw.matchId||""),competitionId:String(raw.leagueId||raw.tournamentId||raw.competitionId||""),
  homeTeamId:raw.homeProviderTeamId,awayTeamId:raw.awayProviderTeamId,kickoffUtc:raw.kickoffUtc,raw
 })));
+const independentByLeague=new Map();
 const root=resolveDataPath("canonical-fixtures",day),changed=[],verified=[],errors=[],pendingWrites=[];
 for(const file of fs.readdirSync(root).filter(f=>f.endsWith(".json")).sort()){
  const pathname=path.join(root,file),payload=JSON.parse(fs.readFileSync(pathname,"utf8"));let dirty=false;
@@ -78,7 +81,22 @@ for(const file of fs.readdirSync(root).filter(f=>f.endsWith(".json")).sort()){
    }
    verified.push({canonicalId:c.canonicalId,primary:kickoff,independent:raw.kickoffUtc});
    dirty=true;
-  }catch(error){errors.push({canonicalId:c.canonicalId,error:String(error.message),identityConflicts:error.identityConflicts,observed:error.observed,expected:error.expected,transportAttempts:error.transportAttempts||evidence.transportAttempts});}
+  }catch(error){
+   const failure={canonicalId:c.canonicalId,error:String(error.message),identityConflicts:error.identityConflicts,observed:error.observed,expected:error.expected,transportAttempts:error.transportAttempts||evidence.transportAttempts};
+   if(failure.error==="exact_match_page_identity_conflict" &&
+      Array.isArray(error.identityConflicts) && error.identityConflicts.length===2 &&
+      error.identityConflicts.includes("home_native_id") && error.identityConflicts.includes("away_native_id")){
+    try{
+     if(!independentByLeague.has(c.leagueSlug))
+      independentByLeague.set(c.leagueSlug,await fetchIdentityConfirmationFixturesSource2(c.leagueSlug,day));
+     failure.independentConfirmation=classifyOrderedIdentityConfirmation({
+      canonicalId:c.canonicalId,leagueSlug:c.leagueSlug,dayKey:day,kickoffUtc:raw.kickoffUtc,
+      homeTeam:c.homeTeam,awayTeam:c.awayTeam
+     },independentByLeague.get(c.leagueSlug));
+    }catch{failure.independentConfirmation={status:"INDEPENDENT_CONFIRMATION_FAILED"};}
+   }
+   errors.push(failure);
+  }
  }
  if(dirty&&write)pendingWrites.push({pathname,content:JSON.stringify(payload,null,2)+"\n"});
 }
