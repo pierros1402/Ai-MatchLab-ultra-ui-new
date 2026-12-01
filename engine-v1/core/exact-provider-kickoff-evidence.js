@@ -49,6 +49,11 @@ function readReversedUrlProof(html,page,url,fixture) {
     if(matches.length!==1||[...source.matchAll(/window\.environment\s*=/g)].length!==1||
       [...source.matchAll(/var\s+pageinfo\s*=/g)].length!==1||
       [...source.matchAll(/<meta\b(?=[^>]*property=["']og:url["'])[^>]*>/gi)].length!==1)return null;
+    const pageRaw=source.match(/var\s+pageinfo\s*=\s*(\{[^;]+\});/)?.[1];
+    const canonicalTag=source.match(/<meta\b(?=[^>]*property=["']og:url["'])[^>]*>/i)?.[0];
+    if(!pageRaw||!uniqueJsonObjectKeys(pageRaw)||!canonicalTag||
+      [...canonicalTag.matchAll(/\scontent\s*=/gi)].length!==1||
+      [...canonicalTag.matchAll(/\sproperty\s*=/gi)].length!==1)return null;
     const raw=matches[0][1],env=JSON.parse(raw);
     if(!uniqueJsonObjectKeys(raw)||env.event_id_c!==id||env.sport!=="soccer"||env.sport_id!==1)return null;
     const pd=env.participantsData;

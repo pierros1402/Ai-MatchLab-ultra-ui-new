@@ -165,6 +165,10 @@ test("exact reversed URL admits ordered structured primary participants and exac
 test("structured reversal fails closed for contradictory, missing, duplicate or unbound evidence",()=>{
  const good=reversedStructuredHtml();
  const bad=[
+  good.replace('"id":"fixture1","sport"','"id":"other001","id":"fixture1","sport"'),
+  good.replace('"id":"fixture1","sport"','"\\u0069d":"other001","id":"fixture1","sport"'),
+  good.replace('content="https://','content="https://www.flashscore.com/" content="https://'),
+  good.replace('property="og:url"','property="other" property="og:url"'),
   good.replace('"event_id_c":"fixture1"','"event_id_c":"other001"'),
   good.replace('"id":"nativeH1"','"id":"nativeA1"').replace('"id":"nativeA1","eventParticipantId":"eventPA1"','"id":"nativeH1","eventParticipantId":"eventPA1"'),
   good.replace('"id":"nativeH1"','"id":"other001"'),
