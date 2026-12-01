@@ -285,6 +285,70 @@ export function findFixtureIndex(db, row) {
     x => String(x.matchId) === String(row.matchId)
   );
 }
+// Read-only simulation using the actual legacy match selector, including
+// fuzzy kickoff/team matching. No DB initialization or backup fallback.
+export function planIsolatedRuntimeSync(existingRows, canonicalRows, protectedCanonicalIds) {
+  const fail=reason=>{throw Error("exact_provider_runtime_isolation:"+reason);};
+  if(!Array.isArray(existingRows)||!Array.isArray(canonicalRows)||
+    !Array.isArray(protectedCanonicalIds)||!protectedCanonicalIds.length||
+    new Set(protectedCanonicalIds).size!==protectedCanonicalIds.length)fail("invalid_input");
+  const ids=new Set(protectedCanonicalIds);
+  const protectedRows=canonicalRows.filter(row=>ids.has(row?.canonicalId));
+  if(protectedRows.length!==ids.size||new Set(protectedRows.map(row=>row.canonicalId)).size!==ids.size)fail("missing_protected_canonical");
+  const aliases=row=>{
+    const out=new Set();
+    for(const [provider,native] of Object.entries(row?.providerIds||{}))
+      if(typeof native==="string"&&native)out.add(JSON.stringify([provider,native]));
+    for(const native of [row?.sourceId,row?.sourceMatchId])
+      if(typeof row?.source==="string"&&row.source&&typeof native==="string"&&native)
+        out.add(JSON.stringify([row.source,native]));
+    return out;
+  };
+  const overlaps=(a,b)=>{
+    const aIds=[a?.canonicalId,a?.matchId].filter(Boolean),bIds=[b?.canonicalId,b?.matchId].filter(Boolean);
+    return aIds.some(x=>bIds.includes(x))||
+      Boolean(a?.matchKey&&a.matchKey===b?.matchKey)||
+      [...aliases(a)].some(x=>aliases(b).has(x));
+  };
+  const touches=row=>protectedRows.some(p=>overlaps(row,p));
+  const db={fixtures:structuredClone(existingRows)};
+  const frozen=new Map();
+  for(let i=0;i<db.fixtures.length;i++){
+    const row=db.fixtures[i];
+    if(!row||typeof row!=="object")fail("invalid_runtime_row");
+    if(touches(row))frozen.set(i,JSON.stringify(row));
+  }
+  // Also freeze any row the actual matcher would select for the protected
+  // canonical row, even when it lacks explicit provider IDs.
+  for(const row of protectedRows){
+    const idx=findFixtureIndex(db,row);
+    if(idx!==-1)frozen.set(idx,JSON.stringify(db.fixtures[idx]));
+  }
+  let planned=0,held=0;
+  for(const row of canonicalRows){
+    if(ids.has(row?.canonicalId)){held++;continue;}
+    if(!row?.canonicalId||!row.matchId)fail("invalid_candidate");
+    if(touches(row))fail("protected_identity_collision");
+    const idx=findFixtureIndex(db,row);
+    if(frozen.has(idx))fail("protected_runtime_target");
+    if(idx===-1)db.fixtures.push(structuredClone(row));
+    else db.fixtures[idx]=structuredClone(row);
+    planned++;
+  }
+  for(const [idx,raw] of frozen)if(JSON.stringify(db.fixtures[idx])!==raw)fail("protected_runtime_changed");
+  return {ok:true,status:"RUNTIME_ISOLATION_PREFLIGHT_PASS",planned,held,
+    protectedRuntimeRows:frozen.size,authority:{runtimeWrite:false,settlement:false,publication:false}};
+}
+export function preflightIsolatedRuntimeSync(canonicalRows, protectedCanonicalIds) {
+  if(!fs.existsSync(dbPath)||fs.existsSync(lockDir))throw Error("exact_provider_runtime_isolation:db_unavailable");
+  const raw=fs.readFileSync(dbPath,"utf8"),db=JSON.parse(raw);
+  if(!Array.isArray(db?.fixtures))throw Error("exact_provider_runtime_isolation:invalid_db");
+  const result=planIsolatedRuntimeSync(db.fixtures,canonicalRows,protectedCanonicalIds);
+  if(fs.existsSync(lockDir)||fs.readFileSync(dbPath,"utf8")!==raw)
+    throw Error("exact_provider_runtime_isolation:db_drift");
+  return result;
+}
+
 export function upsertFixtureWithMeta(row) {
   const db = readDb();
 

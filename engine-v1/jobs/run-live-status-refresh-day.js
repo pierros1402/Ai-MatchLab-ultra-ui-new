@@ -2687,7 +2687,8 @@ export async function runLiveStatusRefreshDay(dayKey, options = {}) {
   // authorize downstream state. A later gate must bind the runtime consumer.
   if(isolation){
     stats.isolation=isolation.verifyCandidateRows(readIsolationDayRows(safeDayKey));
-    stats.canonicalRuntimeSync={ok:false,skipped:true,reason:"EXACT_PROVIDER_ISOLATION_RUNTIME_HOLD"};
+    stats.canonicalRuntimeSync={ok:false,skipped:true,reason:"EXACT_PROVIDER_ISOLATION_RUNTIME_HOLD",
+      preflight:syncCanonicalFixturesToJsonDbDay(safeDayKey,{write:false,exactProviderIsolation:isolation}).isolationPreflight};
     stats.finishedAt=new Date().toISOString();
     stats.errors.push({error:"EXACT_PROVIDER_ISOLATION_RUNTIME_HOLD"});
     return finalizeLiveStatusRefreshStats(stats);

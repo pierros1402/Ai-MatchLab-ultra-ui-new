@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { resolveDataPath } from "../storage/data-root.js";
-import { upsertFixtureWithMeta } from "../storage/json-db.js";
+import { upsertFixtureWithMeta, preflightIsolatedRuntimeSync } from "../storage/json-db.js";
 
 function isValidDayKey(value) {
   return /^\d{4}-\d{2}-\d{2}$/.test(String(value || ""));
@@ -108,6 +108,9 @@ export function syncCanonicalFixturesToJsonDbDay(dayKey, options = {}) {
   const root = resolveDataPath("canonical-fixtures", dayKey);
   const files = listJsonFilesRecursive(root);
 
+  const isolation=options.exactProviderIsolation;
+  if(isolation!==undefined&&write)throw Error("exact_provider_runtime_isolation:write_not_authorized");
+  const isolatedRows=[],rawIsolationRows=[];
   let rawRows = 0;
   let acceptedRows = 0;
   let skippedRows = 0;
@@ -117,7 +120,8 @@ export function syncCanonicalFixturesToJsonDbDay(dayKey, options = {}) {
   const byFile = [];
 
   for (const file of files) {
-    const payload = readJsonSafe(file, null);
+    const payload = isolation!==undefined?JSON.parse(fs.readFileSync(file,"utf8")):readJsonSafe(file, null);
+    if(isolation!==undefined&&(!Array.isArray(payload?.fixtures)||payload.dayKey!==dayKey))throw Error("exact_provider_runtime_isolation:invalid_canonical_file");
     const rows = unwrapFixtureRows(payload);
 
     let fileAccepted = 0;
@@ -137,6 +141,7 @@ export function syncCanonicalFixturesToJsonDbDay(dayKey, options = {}) {
       acceptedRows++;
       fileAccepted++;
 
+      if(isolation!==undefined){isolatedRows.push(normalized);rawIsolationRows.push(row);}
       if (!write) continue;
 
       const action = String(upsertFixtureWithMeta(normalized) || "");
@@ -154,7 +159,14 @@ export function syncCanonicalFixturesToJsonDbDay(dayKey, options = {}) {
     });
   }
 
+  let isolationPreflight;
+  if(isolation!==undefined){
+    if(skippedRows||!files.length||isolation.dayKey!==dayKey)throw Error("exact_provider_runtime_isolation:invalid_canonical_input");
+    isolation.verifyCandidateRows(rawIsolationRows);
+    isolationPreflight=preflightIsolatedRuntimeSync(isolatedRows,isolation.protectedCanonicalIds);
+  }
   return {
+    ...(isolationPreflight?{isolationPreflight}:{}),
     ok: true,
     dayKey,
     write,
