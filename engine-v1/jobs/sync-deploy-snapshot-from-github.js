@@ -1020,13 +1020,21 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
       throw new Error(rejection);
     }
     // Bind same-day ancestry to the existing runtime witness, when present.
-    // A legacy installation without a witness retains the timestamp floor only.
+    // A legacy installation may rebind the identical manifest, not replace unproven truth.
     if (activeManifest !== undefined) {
       let witness;
       try {
         witness = JSON.parse(await fsp.readFile(resolveDataPath("deploy-snapshots", "runtime-sync-state.json"), "utf8"));
       } catch (error) {
         if (error?.code !== "ENOENT") throw error;
+      }
+      if (witness === undefined || (witness?.schema === "ai-matchlab.runtime-snapshot-sync.v2" &&
+          witness.days && typeof witness.days === "object" && !Array.isArray(witness.days) &&
+          !Object.hasOwn(witness.days, day))) {
+        if (activeManifest.hash !== manifest.hash || activeManifest.generatedAt !== manifest.generatedAt) {
+          await finishPublication(resolveDataPath(), publication);
+          throw new Error("publication_order_legacy_replacement_unproven");
+        }
       }
       if (witness !== undefined) {
         if (!witness || witness.schema !== "ai-matchlab.runtime-snapshot-sync.v2" ||
