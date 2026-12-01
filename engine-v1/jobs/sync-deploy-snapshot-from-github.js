@@ -71,6 +71,12 @@ export const REQUIRED_VALUE_COMPARISON_PLANS =
 
 // A historical release may legitimately lack a comparison from before its
 // original publication. Never relax this for the pinned release's latest day.
+export function publicationAncestryProven(comparison, previousRef) {
+  return SHA_RE.test(previousRef || "") &&
+    comparison?.status === "ahead" && comparison?.behind_by === 0 &&
+    comparison?.merge_base_commit?.sha === previousRef;
+}
+
 export function publicationOrderRejection({ day, promoteLatest, activeLatest, activeManifest, manifest }) {
   const validDay = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v;
   const validManifest = v => v && typeof v.hash === "string" && /^[a-f0-9]{64}$/i.test(v.hash) && typeof v.generatedAt === "string" && Number.isFinite(Date.parse(v.generatedAt));
@@ -1042,8 +1048,7 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
             await finishPublication(resolveDataPath(), publication);
             throw new Error("publication_order_ancestry_unavailable", { cause: error });
           }
-          if (comparison?.status !== "ahead" || comparison?.behind_by !== 0 ||
-              comparison?.merge_base_commit?.sha !== previous.ref) {
+          if (!publicationAncestryProven(comparison, previous.ref)) {
             await finishPublication(resolveDataPath(), publication);
             throw new Error("publication_order_ancestry_unproven");
           }
