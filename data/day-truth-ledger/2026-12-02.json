@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-02",
-  "generatedAt": "2026-12-02T16:41:14.731Z",
+  "generatedAt": "2026-12-02T17:32:20.964Z",
   "role": "derived_control_plane",
   "ledgerState": "OPEN",
-  "truthFingerprint": "193969b183decefc0e3b0a3e7f1c6fa548e0022c6da583984c7d200adb183b1d",
+  "truthFingerprint": "aec40830376c587ba376ce9a6d444b1ee7441f89e98b6eb46d2d613a3e356a26",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -19,8 +19,8 @@
     "canonicalRows": 43,
     "playedTerminal": 6,
     "nonPlayedTerminal": 0,
-    "scheduled": 37,
-    "live": 0,
+    "scheduled": 35,
+    "live": 2,
     "interrupted": 0,
     "delayed": 0,
     "operationalConflict": 0,
@@ -1418,14 +1418,14 @@
       "homeTeam": "Bayer Leverkusen",
       "awayTeam": "RB Leipzig",
       "kickoffUtc": "2026-12-02T17:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -1439,7 +1439,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -1516,14 +1516,14 @@
       "homeTeam": "Kaiserslautern",
       "awayTeam": "SC Freiburg",
       "kickoffUtc": "2026-12-02T17:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -1537,7 +1537,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -2162,12 +2162,12 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-02",
-      "generatedAt": "2026-12-02T16:41:13.924Z",
+      "generatedAt": "2026-12-02T17:32:20.074Z",
       "severity": "error",
       "issueCounts": {
         "error": 19,
         "warning": 4,
-        "info": 12
+        "info": 11
       },
       "alert": false,
       "alertCounts": {
@@ -2175,44 +2175,13 @@
         "warning": 0,
         "info": 0
       },
-      "activeIssueCount": 35,
+      "activeIssueCount": 34,
       "actionableIssueCount": 23,
-      "newIssueCount": 1,
+      "newIssueCount": 0,
       "newActionableIssueCount": 0,
-      "resolvedIssueCount": 0,
+      "resolvedIssueCount": 1,
       "persistentIssueCount": 34,
       "activeIssues": [
-        {
-          "severity": "info",
-          "source": "manifest",
-          "type": "frozen_value_age_preserved",
-          "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
-          "details": {
-            "fixtures": 43,
-            "valuePicks": 0,
-            "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-12-02T14:40:48.221Z",
-            "valueArtifactAt": "2026-12-01T22:22:08.198Z",
-            "valueFreshAgainstCanonical": false,
-            "mode": "frozen_snapshot",
-            "frozenIdentityBound": true,
-            "frozenReleaseSafe": true,
-            "frozenPickCount": 0,
-            "orphanPickCount": 0,
-            "orphanPickIds": [],
-            "missingMatchIdPickCount": 0,
-            "missingMatchIdPickIndexes": [],
-            "dayBound": true,
-            "canonicalSourceBound": true,
-            "recoveryContractBound": false,
-            "recoveryPublishedUniverseBound": false,
-            "recoveryUniverseEvidenceSource": null,
-            "recoveryUniverseEvidenceCount": null,
-            "recoveryUniverseEvidenceHash": null,
-            "recoveryUniverseEvidencePlans": [],
-            "ok": true
-          }
-        },
         {
           "severity": "info",
           "source": "invariant-report",
@@ -2392,7 +2361,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 26422,
+            "count": 26432,
             "informational": true
           }
         },
@@ -5153,7 +5122,9 @@
           }
         }
       ],
-      "newIssues": [
+      "newIssues": [],
+      "newActionableIssues": [],
+      "resolvedIssues": [
         {
           "severity": "info",
           "source": "manifest",
@@ -5163,7 +5134,7 @@
             "fixtures": 43,
             "valuePicks": 0,
             "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-12-02T13:49:22.165Z",
+            "latestCanonicalUpdatedAt": "2026-12-02T14:40:48.221Z",
             "valueArtifactAt": "2026-12-01T22:22:08.198Z",
             "valueFreshAgainstCanonical": false,
             "mode": "frozen_snapshot",
@@ -5186,8 +5157,6 @@
           }
         }
       ],
-      "newActionableIssues": [],
-      "resolvedIssues": [],
       "persistentIssues": [
         {
           "severity": "info",
@@ -5368,7 +5337,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 26360,
+            "count": 26432,
             "informational": true
           }
         },
@@ -6798,7 +6767,7 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "193969b183decefc0e3b0a3e7f1c6fa548e0022c6da583984c7d200adb183b1d",
+      "truthFingerprint": "aec40830376c587ba376ce9a6d444b1ee7441f89e98b6eb46d2d613a3e356a26",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
@@ -6852,7 +6821,7 @@
         "sourcePath": "data/system-health/2026-12-02.json",
         "severity": "error",
         "alert": false,
-        "activeIssueCount": 35,
+        "activeIssueCount": 34,
         "actionableIssueCount": 23
       },
       "authority": {
