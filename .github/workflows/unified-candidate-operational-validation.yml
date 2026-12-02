@@ -199,6 +199,53 @@ jobs:
           fs.writeFileSync(path.join(process.env.RUNNER_TEMP,'operational-evidence','frozen-boundary.json'),JSON.stringify(receipt,null,2)+'\n',{flag:'wx'});
           console.log(JSON.stringify(receipt));
           JS
+      - name: Capture actual retrospective provider response and bind native identities
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import crypto from 'node:crypto';
+          import assert from 'node:assert/strict';
+          import {captureHistoricalFeed,replayHistoricalFeed} from './engine-v1/core/isolated-historical-feed-evidence.js';
+          import {buildExactProviderIsolationBoundary} from './engine-v1/core/exact-provider-isolation-boundary.js';
+          const day='2026-12-01',root=process.env.RUNNER_TEMP,out=path.join(root,'operational-evidence');
+          const evidence=await captureHistoricalFeed({day});
+          const bytes=Buffer.from(JSON.stringify(evidence,null,2)+'\n');
+          const file=path.join(out,'historical-feed-evidence.json');
+          fs.writeFileSync(file,bytes,{flag:'wx'});
+          assert(fs.readFileSync(file).equals(bytes));
+          const replay=replayHistoricalFeed(JSON.parse(fs.readFileSync(file,'utf8')),day);
+          const dir='../frozen-input/data/canonical-fixtures/'+day;
+          const rows=fs.readdirSync(dir).filter(n=>n.endsWith('.json')).sort().flatMap(n=>JSON.parse(fs.readFileSync(path.join(dir,n),'utf8')).fixtures);
+          const reportBytes=fs.readFileSync(path.join(root,'frozen-incident','exact-provider-conflict-report.json'));
+          const boundary=buildExactProviderIsolationBoundary({dayKey:day,report:JSON.parse(reportBytes),rows});
+          const held=new Set(boundary.protectedCanonicalIds),byNative=new Map();
+          for(const row of replay.observations){
+            const list=byNative.get(row.matchId)||[];
+            list.push(row);byNative.set(row.matchId,list);
+          }
+          const eligibleFinals=[],unresolved=[];
+          for(const row of rows){
+            if(held.has(row.canonicalId))continue;
+            const native=row.providerIds?.flashscore,pair=row.providerTeamIds?.flashscore;
+            const observed=byNative.get(native)||[];
+            if(!native||!pair?.home||!pair?.away||!observed.length)continue;
+            const first=observed[0];
+            const valid=observed.every(o=>o.homeProviderTeamId===pair.home&&o.awayProviderTeamId===pair.away&&o.kickoffUtc===row.kickoffUtc&&o.finished===true&&o.playedFinal===true&&o.nonPlayedTerminal===false&&Number.isInteger(o.scoreHome)&&o.scoreHome>=0&&Number.isInteger(o.scoreAway)&&o.scoreAway>=0&&o.scoreHome===first.scoreHome&&o.scoreAway===first.scoreAway);
+            if(!valid){unresolved.push(row.canonicalId);continue;}
+            if(!replay.dayRows.includes(first))continue;
+            eligibleFinals.push({canonicalId:row.canonicalId,providerFixtureId:native,kickoffUtc:first.kickoffUtc,homeProviderTeamId:pair.home,awayProviderTeamId:pair.away,scoreHome:first.scoreHome,scoreAway:first.scoreAway,observationCount:observed.length});
+          }
+          const unique=new Set(eligibleFinals.map(o=>o.providerFixtureId));
+          assert.equal(unique.size,eligibleFinals.length);
+          const receipt={status:'RETROSPECTIVE_PROVIDER_EVIDENCE_CAPTURED',codeCommit:process.env.CANDIDATE_SHA,canonicalInput:'c6acce1fad66aa1f153f751587746f8fcdf071eb',dayKey:day,observedAt:evidence.observedAt,rawSha256:evidence.sha256,evidenceSha256:crypto.createHash('sha256').update(bytes).digest('hex'),conflictReportSha256:crypto.createHash('sha256').update(reportBytes).digest('hex'),targetDayObservationCount:replay.dayRows.length,protectedCanonicalIds:[...held],eligibleFinals,unresolved,authority:evidence.authority,fullOperationalCoverage:false};
+          fs.writeFileSync(path.join(out,'historical-feed-receipt.json'),JSON.stringify(receipt,null,2)+'\n',{flag:'wx'});
+          console.log(JSON.stringify({status:receipt.status,dayKey:day,observedAt:evidence.observedAt,rawSha256:evidence.sha256,targetDayObservationCount:replay.dayRows.length,exactFinalCandidateCount:eligibleFinals.length,unresolvedCount:unresolved.length,fullOperationalCoverage:false}));
+          JS
+          test -z "$(git status --porcelain --untracked-files=all)"
+          test -z "$(git -C ../frozen-input status --porcelain --untracked-files=all)"
       - name: Run deterministic unified transaction integration regression
         shell: bash
         run: |
@@ -216,7 +263,7 @@ jobs:
           import path from 'node:path';
           const dir=path.join(process.env.RUNNER_TEMP,'operational-evidence');
           const full=fs.existsSync(path.join(dir,'receipt.json'));
-          const coverage={status:full?'OPERATIONAL_UNIFIED_CANDIDATE_PASS':'OPERATIONAL_COVERAGE_PENDING_REAL_CONFLICT_TRANSACTION',liveObservation:JSON.parse(fs.readFileSync(path.join(dir,'live-observation.json'))).status,frozenRealBoundary:'PASS',syntheticUnifiedRegression:'PASS',realUnifiedTransaction:full?'PASS':'NOT_EXERCISED',productionAuthorization:false};
+          const coverage={status:full?'OPERATIONAL_UNIFIED_CANDIDATE_PASS':'OPERATIONAL_COVERAGE_PENDING_REAL_CONFLICT_TRANSACTION',liveObservation:JSON.parse(fs.readFileSync(path.join(dir,'live-observation.json'))).status,frozenRealBoundary:'PASS',syntheticUnifiedRegression:'PASS',retrospectiveEvidence:JSON.parse(fs.readFileSync(path.join(dir,'historical-feed-receipt.json'))).status,realUnifiedTransaction:full?'PASS':'NOT_EXERCISED',productionAuthorization:false};
           fs.writeFileSync(path.join(dir,'coverage.json'),JSON.stringify(coverage,null,2)+'\n',{flag:'wx'});
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## '+coverage.status+'\n\nReal unified transaction: '+coverage.realUnifiedTransaction+'\n\nNo production authorization.\n');
           console.log(JSON.stringify(coverage));
