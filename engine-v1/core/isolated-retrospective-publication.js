@@ -38,7 +38,7 @@ export function buildRetrospectivePublication({settlementArgs,settlement,settlem
   if(Object.hasOwn(old,"isDisplayLive"))next.isDisplayLive=false;
   return next;
  });
- const existingDeployDetails=manifest.details.map(d=>({path:"data/deploy-snapshots/"+day+"/details/"+d.file,detail:json("details/"+d.file)}));
+ const existingDeployDetails=manifest.details.map(d=>({path:"data/deploy-snapshots/"+day+"/details/"+d.file,detail:json("details/"+d.file),originalBytes:get("details/"+d.file)}));
  const universe={source:"canonical_with_isolated_runtime_overlay",snapshotRescuedCount:0,canonicalFixtureCount:fixtures.length,fixtures,exactProviderIsolation:{status:"DOWNSTREAM_ISOLATED_READ_ONLY",heldCanonicalIds:held,eligibleCanonicalIds:[...admitted],authority:{valueWrite:false,detailsWrite:false,publication:false}}};
  const preview=buildAutonomousRepairPublicationCoupledMaterialBundle({dayKey:day,sourceManifestBytes:get("manifest.json"),fixtureUniverse:universe,fixturesAll:{matches:[]},detailInventoryPaths:existingDeployDetails.map(r=>r.path),sourceDetails:[],existingDeployDetails,preserveExistingDetails:true,overlay,valueBytes:get("value.json"),valueAuditBytes:baseline.get("value-audit.json")??null,priorFixturesBytes:get("fixtures.json"),priorPlanCBytes:baseline.get("plan-c-shadow.json")??null,priorPlanCAuditBytes:baseline.get("plan-c-shadow-audit.json")??null,isolatedPreview:true,buildTimestamp:settlementArgs.generatedAt});
  const files=new Map(preview.candidateFiles.map(r=>[r.name,Buffer.from(r.contentBase64,"base64")]));

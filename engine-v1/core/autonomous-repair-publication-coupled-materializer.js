@@ -415,10 +415,11 @@ export function assertIsolatedPublicationPreservation({
     if(records.length!==1||outputs.length!==1||manifestRows.length!==1||outputs[0].action!=="write")
       fail("held_detail_missing:"+id);
     const original=records[0].detail??records[0].payload??records[0].content;
-    const originalBytes=outputBytes(original,"isolated_detail");
+    const originalBytes=records[0].originalBytes===undefined?outputBytes(original,"isolated_detail"):exactInputBytes(records[0].originalBytes,"held_detail");
+    if(sha256Value(parseJsonObject(originalBytes,"held_detail"))!==sha256Value(original))fail("held_detail_source_mismatch:"+id);
     const nextBytes=outputBytes(outputs[0].content,"isolated_detail");
     if(!original||typeof original!=="object"||Array.isArray(original)||
-      canonicalBufferSha256(originalBytes)!==manifestRows[0].sha256||
+      originalBytes.length!==manifestRows[0].bytes||canonicalBufferSha256(originalBytes)!==manifestRows[0].sha256||
       !originalBytes.equals(nextBytes))fail("held_detail_changed:"+id);
   }
   return Object.freeze({ok:true,status:"ISOLATED_PUBLICATION_PRESERVATION_PASS",
@@ -565,15 +566,21 @@ export function buildAutonomousRepairPublicationCoupledMaterialBundle({
     }
   }
 
+  // Held details must not enter the mutable producer at all. The ordinary
+  // producer can normalize a stale signature or identity even with unchanged
+  // fixture status. Keep those exact historical bytes instead.
+  const heldPaths=new Set(isolatedPreview?(fixtureUniverse.exactProviderIsolation?.heldCanonicalIds||[]).map(id=>"data/deploy-snapshots/"+day+"/details/"+id+".json"):[]);
+  const mutableDetailPaths=normalizedInventoryPaths.filter(p=>!heldPaths.has(p));
+  const mutableRecords=records=>records.filter(r=>!heldPaths.has(normalizePath(r.path||r.relativePath)));
   const detailsFamily =
     buildP0CP4DeploySnapshotDetails({
       dayKey: day,
       inventoryPaths:
-        normalizedInventoryPaths,
-      sourceDetails,
-      existingDeployDetails,
+        mutableDetailPaths,
+      sourceDetails:mutableRecords(sourceDetails),
+      existingDeployDetails:mutableRecords(existingDeployDetails),
       fixtureRows:
-        fixturesDocument.fixtures,
+        fixturesDocument.fixtures.filter(row=>!heldPaths.has("data/deploy-snapshots/"+day+"/details/"+row.canonicalId+".json")),
       preserveExistingDetails,
       patchedAt:
         clean(buildTimestamp),
@@ -589,8 +596,14 @@ export function buildAutonomousRepairPublicationCoupledMaterialBundle({
       "autonomous_repair_publication_coupled_material_detail_family_incomplete",
     );
   }
-  const detailOutputs =
-    detailsFamily.outputs;
+  const detailOutputs = [...detailsFamily.outputs,...[...heldPaths].map(relativePath=>{
+    const records=existingDeployDetails.filter(r=>normalizePath(r.path||r.relativePath)===relativePath);
+    if(records.length!==1||!inventoryPathSet.has(relativePath))throw Error("exact_provider_publication_isolation:held_detail_missing:"+relativePath);
+    const original=records[0].detail??records[0].payload??records[0].content;
+    const content=records[0].originalBytes===undefined?outputBytes(original,"held_detail"):exactInputBytes(records[0].originalBytes,"held_detail");
+    if(sha256Value(parseJsonObject(content,"held_detail"))!==sha256Value(original))throw Error("exact_provider_publication_isolation:held_detail_source_mismatch:"+relativePath);
+    return {relativePath,action:"write",content};
+  })].sort((a,b)=>a.relativePath.localeCompare(b.relativePath));
 
   const producerProof = Object.freeze({
     sourceDigestMode:

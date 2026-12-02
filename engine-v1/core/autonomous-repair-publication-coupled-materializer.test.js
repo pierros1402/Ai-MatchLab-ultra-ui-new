@@ -768,6 +768,25 @@ test("isolated publication preserves a legitimate unavailable Plan C pair and re
  assert.throws(()=>buildAutonomousRepairPublicationCoupledMaterialBundle(inputFor(shadow,{...audit,available:true})),/plan_c_audit_invalid/);
 });
 
+test("isolated builder excludes held details from mutation and preserves exact historical bytes",()=>{
+ const fixture=fixtureRow(),detail=detailPayload(),priorFixturesBytes=prettyBytes({date:DAY,fixtures:[fixture]});
+ detail.basic={...detail.basic,status:"PRE",rawStatus:"STATUS_SCHEDULED",scoreHome:0,scoreAway:0,minute:null};
+ detail.meta={...detail.meta,signature:JSON.stringify({status:"FT",rawStatus:"STATUS_FINAL",minute:"FT",scoreHome:4,scoreAway:0})};
+ const originalBytes=prettyBytes(detail,false),value=valueBytes(),manifest=sourceManifest();
+ const hash=b=>createHash("sha256").update(b).digest("hex");
+ manifest.fileHashes["fixtures.json"]=hash(priorFixturesBytes);
+ manifest.fileHashes["value.json"]=hash(value);
+ manifest.details=[{file:ID+".json",bytes:originalBytes.length,sha256:hash(originalBytes)}];
+ manifest.hash=computeDeploySnapshotManifestHash(manifest);
+ const path=detailInventory()[0];
+ const input=buildInput({sourceManifestBytes:prettyBytes(manifest),planCSourceMissing:false,
+  fixtureUniverse:{...fixtureUniverse(),source:"canonical_with_isolated_runtime_overlay",exactProviderIsolation:{status:"DOWNSTREAM_ISOLATED_READ_ONLY",heldCanonicalIds:[ID],eligibleCanonicalIds:[],authority:{valueWrite:false,detailsWrite:false,publication:false}}},
+  existingDeployDetails:[{...detailRecord(path,detail),originalBytes}],isolatedPreview:true,priorFixturesBytes});
+ const result=buildAutonomousRepairPublicationCoupledMaterialBundle(input);
+ assert.equal(result.candidateFiles.find(r=>r.name==="details/"+ID+".json").sha256,hash(originalBytes));
+ assert.throws(()=>buildAutonomousRepairPublicationCoupledMaterialBundle({...input,existingDeployDetails:[{...detailRecord(path,detail),originalBytes:prettyBytes({...detail,unexpected:true},false)}]}),/held_detail_source_mismatch/);
+});
+
 test("unified offline candidate uses real Git import, raw settlement replay, staged materializer and independent receiver",async()=>{
  const fs=await import("node:fs"),os=await import("node:os"),path=await import("node:path");
  const {execFileSync}=await import("node:child_process");
