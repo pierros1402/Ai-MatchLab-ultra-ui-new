@@ -772,7 +772,7 @@ test("isolated builder excludes held details from mutation and preserves exact h
  const fixture=fixtureRow(),detail=detailPayload(),priorFixturesBytes=prettyBytes({date:DAY,fixtures:[fixture]});
  detail.basic={...detail.basic,status:"PRE",rawStatus:"STATUS_SCHEDULED",scoreHome:0,scoreAway:0,minute:null};
  detail.meta={...detail.meta,signature:JSON.stringify({status:"FT",rawStatus:"STATUS_FINAL",minute:"FT",scoreHome:4,scoreAway:0})};
- const originalBytes=prettyBytes(detail,false),value=valueBytes(),manifest=sourceManifest();
+ const originalBytes=prettyBytes(detail,false),value=valueBytes(),manifest=sourceManifest({planC:false});
  const hash=b=>createHash("sha256").update(b).digest("hex");
  manifest.fileHashes["fixtures.json"]=hash(priorFixturesBytes);
  manifest.fileHashes["value.json"]=hash(value);
