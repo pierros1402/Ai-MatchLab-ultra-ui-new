@@ -164,7 +164,9 @@ jobs:
           path: frozen-input
           persist-credentials: false
           fetch-depth: 1
-          sparse-checkout: data/canonical-fixtures/2026-12-01
+          sparse-checkout: |
+            data/canonical-fixtures/2026-12-01
+            data/final-results/2026-12-01
       - name: Replay real historical quarantine boundary
         shell: bash
         run: |
@@ -284,6 +286,75 @@ jobs:
           JS
           test -z "$(git status --porcelain --untracked-files=all)"
           test -z "$(git -C ../frozen-input status --porcelain --untracked-files=all)"
+      - name: Construct and verify retrospective admission plan from frozen provider evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C ../frozen-input rev-parse HEAD)" = "c6acce1fad66aa1f153f751587746f8fcdf071eb"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import crypto from 'node:crypto';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {planRetrospectiveAdmission,verifyRetrospectiveAdmission} from './engine-v1/core/isolated-retrospective-admission.js';
+          const day='2026-12-01',root=process.env.RUNNER_TEMP,out=path.join(root,'operational-evidence');
+          const evidence=JSON.parse(fs.readFileSync(path.join(root,'reviewed-wire-input','operational-evidence','historical-feed-evidence.json'),'utf8'));
+          assert.equal(evidence.sha256,'048d97fcb4c0d34619a9dab167dbff7ad402a09b7931639494512e0a25af0d63');
+          const reportBytes=fs.readFileSync(path.join(root,'frozen-incident','exact-provider-conflict-report.json'));
+          const git=args=>execFileSync('git',['-C','../frozen-input',...args],{maxBuffer:128*1024*1024});
+          const prefix='data/final-results/'+day+'/';
+          const canonicalPrefix='data/canonical-fixtures/'+day+'/';
+          function inputs(){
+            const names=git(['ls-tree','-r','--name-only','HEAD','--',canonicalPrefix,prefix]).toString().trim().split('\n').filter(Boolean).sort();
+            const rows=[],existingFinals=new Map(),inventory=[];
+            for(const name of names){
+              const bytes=git(['show','HEAD:'+name]);
+              assert(fs.readFileSync(path.join('../frozen-input',name)).equals(bytes),'checkout byte drift');
+              inventory.push({path:name,bytes:bytes.length,sha256:crypto.createHash('sha256').update(bytes).digest('hex')});
+              if(name.startsWith(canonicalPrefix)){
+                assert(name.endsWith('.json'));
+                const payload=JSON.parse(bytes);
+                assert.equal(payload.dayKey,day);
+                assert.equal(payload.leagueSlug,path.basename(name,'.json'));
+                assert(Array.isArray(payload.fixtures));
+                assert(payload.fixtures.every(row=>row.leagueSlug===payload.leagueSlug));
+                rows.push(...payload.fixtures);
+              }else{
+                assert(name.startsWith(prefix));
+                const id=name.slice(prefix.length,-5);
+                assert(/^[A-Za-z0-9._~-]+\.json$/u.test(name.slice(prefix.length))&&!id.includes('..'));
+                assert(!existingFinals.has(id));
+                existingFinals.set(id,bytes);
+              }
+            }
+            assert(rows.length>0);
+            return {input:{day,evidence,reportBytes,rows,existingFinals},inventory};
+          }
+          const first=inputs(),plan=planRetrospectiveAdmission(first.input);
+          const file=path.join(out,'retrospective-admission-plan.json');
+          fs.writeFileSync(file,JSON.stringify(plan,null,2)+'\n',{flag:'wx'});
+          const second=inputs();
+          assert.deepEqual(second.inventory,first.inventory);
+          const verified=verifyRetrospectiveAdmission(JSON.parse(fs.readFileSync(file,'utf8')),second.input);
+          assert.equal(plan.admitted.length+plan.held.length+plan.existing.length,first.input.rows.length);
+          assert(plan.held.some(r=>r.canonicalId==='cid_syr1_homsalfidaa_damascusalahli_20261201'&&r.reason==='PROTECTED_CANONICAL_ID'));
+          assert(plan.admitted.every(r=>!first.input.existingFinals.has(r.canonicalId)));
+          const captured=JSON.parse(fs.readFileSync(path.join(out,'historical-feed-receipt.json'),'utf8'));
+          if(captured.rawSha256===plan.rawSha256){
+            const originals=new Map(captured.eligibleFinals.map(r=>[r.canonicalId,r]));
+            for(const r of plan.admitted){
+              const original=originals.get(r.canonicalId);
+              assert(original);
+              for(const k of ['providerFixtureId','kickoffUtc','scoreHome','scoreAway','observationCount'])assert.equal(r[k],original[k]);
+            }
+          }
+          const receipt={...verified,sourceArtifact:15587912293,sourceCommit:'c6acce1fad66aa1f153f751587746f8fcdf071eb',codeCommit:process.env.CANDIDATE_SHA,canonicalCount:first.input.rows.length,existingFinalInventoryCount:first.input.existingFinals.size,planSha256:crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex'),inventory:first.inventory,fullOperationalCoverage:false};
+          fs.writeFileSync(path.join(out,'retrospective-admission-receipt.json'),JSON.stringify(receipt,null,2)+'\n',{flag:'wx'});
+          console.log(JSON.stringify({...receipt,inventory:undefined,heldReasons:plan.held.reduce((acc,r)=>(acc[r.reason]=(acc[r.reason]||0)+1,acc),{})}));
+          JS
+          test -z "$(git status --porcelain --untracked-files=all)"
+          test -z "$(git -C ../frozen-input status --porcelain --untracked-files=all)"
       - name: Run deterministic unified transaction integration regression
         shell: bash
         run: |
@@ -301,7 +372,7 @@ jobs:
           import path from 'node:path';
           const dir=path.join(process.env.RUNNER_TEMP,'operational-evidence');
           const full=fs.existsSync(path.join(dir,'receipt.json'));
-          const coverage={status:full?'OPERATIONAL_UNIFIED_CANDIDATE_PASS':'OPERATIONAL_COVERAGE_PENDING_REAL_CONFLICT_TRANSACTION',liveObservation:JSON.parse(fs.readFileSync(path.join(dir,'live-observation.json'))).status,frozenRealBoundary:'PASS',syntheticUnifiedRegression:'PASS',retrospectiveEvidence:JSON.parse(fs.readFileSync(path.join(dir,'historical-feed-receipt.json'))).status,realUnifiedTransaction:full?'PASS':'NOT_EXERCISED',productionAuthorization:false};
+          const coverage={status:full?'OPERATIONAL_UNIFIED_CANDIDATE_PASS':'OPERATIONAL_COVERAGE_PENDING_REAL_CONFLICT_TRANSACTION',liveObservation:JSON.parse(fs.readFileSync(path.join(dir,'live-observation.json'))).status,frozenRealBoundary:'PASS',syntheticUnifiedRegression:'PASS',retrospectiveEvidence:JSON.parse(fs.readFileSync(path.join(dir,'historical-feed-receipt.json'))).status,retrospectiveAdmission:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-admission-receipt.json'))).status,realUnifiedTransaction:full?'PASS':'NOT_EXERCISED',productionAuthorization:false};
           fs.writeFileSync(path.join(dir,'coverage.json'),JSON.stringify(coverage,null,2)+'\n',{flag:'wx'});
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## '+coverage.status+'\n\nReal unified transaction: '+coverage.realUnifiedTransaction+'\n\nNo production authorization.\n');
           console.log(JSON.stringify(coverage));
