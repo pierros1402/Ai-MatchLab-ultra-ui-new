@@ -220,6 +220,8 @@ jobs:
       - name: Independently import and verify isolated truth candidate
         if: ${{ failure() && steps.exact-provider-reconciliation.outcome == 'failure' }}
         shell: bash
+        env:
+          AIML_ISOLATED_SETTLEMENT_PREVIEW: "1"
         run: |
           set -euo pipefail
           node engine-v1/jobs/verify-isolated-truth-candidate.js "$DAY_KEY" "$RUNNER_TEMP/exact-provider-conflict-report.json"

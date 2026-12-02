@@ -6,6 +6,7 @@ import {execFileSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {buildExactProviderIsolationBoundary} from "../core/exact-provider-isolation-boundary.js";
 import {verifyIsolatedRuntimeSemantics} from "../core/isolated-runtime-semantic-verifier.js";
+import {assertIsolatedSettlementResult,verifyNewFinalInventory} from "../core/isolated-settlement-candidate.js";
 import {assertCandidatePaths} from "./run-isolated-truth-candidate.js";
 
 const fail=reason=>{throw Error("isolated_truth_verifier:"+reason);};
@@ -93,6 +94,45 @@ export function verifyIsolatedTruthCandidate({source,day,reportPath,inputDirecto
     const runtime=JSON.parse(git(receiver,["show",m.candidateCommit+":data/fixtures.json"],true));
     const runtimeSemantics=verifyIsolatedRuntimeSemantics({before:runtimeBefore,after:runtime,
       canonicalRows:candidateRows,protectedCanonicalIds:boundary.protectedCanonicalIds,day});
+    let settlement=null;
+    if(process.env.AIML_ISOLATED_SETTLEMENT_PREVIEW==="1"){
+      // Run only after semantic admission, on the exact imported commit.
+      git(receiver,["checkout","--quiet","--detach",m.candidateCommit]);
+      for(const dir of ["node_modules","engine-v1/node_modules"]){
+        const target=path.join(source,dir);
+        if(fs.existsSync(target))fs.symlinkSync(target,path.join(receiver,dir),"dir");
+      }
+      const prefix="data/final-results/"+day+"/";
+      const inventory=()=>{
+        const dir=path.join(receiver,prefix),out=new Map();
+        if(!fs.existsSync(dir))return out;
+        for(const name of fs.readdirSync(dir).sort()){
+          const file=path.join(dir,name);
+          if(!fs.lstatSync(file).isFile())fail("invalid_final_inventory");
+          out.set(prefix+name,fs.readFileSync(file));
+        }
+        return out;
+      };
+      const before=inventory(),privateReport=path.join(temporary,"settlement-report.json"),resultPath=path.join(temporary,"settlement-result.json");
+      fs.writeFileSync(privateReport,reportBytes,{flag:"wx",mode:0o600});
+      const script="import {exportVerifiedFinalResultsDay} from './engine-v1/jobs/export-verified-final-results-day.js';"+
+        "import fs from 'node:fs';const report=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));"+
+        "const result=await exportVerifiedFinalResultsDay(process.argv[1],{allFixtures:true,write:true,exactProviderConflictReport:report,applyIsolatedSettlement:true,"+
+        "dependencies:{checkpointHistoryIfRequired:()=>({enabled:false,reason:'isolated_candidate_no_archive'})}});"+
+        "fs.writeFileSync(process.argv[3],JSON.stringify(result));";
+      execFileSync(process.execPath,["--input-type=module","-e",script,day,privateReport,resultPath],
+        {cwd:receiver,stdio:["ignore","inherit","inherit"],timeout:20*60*1000});
+      const result=JSON.parse(read(resultPath));
+      assertIsolatedSettlementResult(result,day,boundary.protectedCanonicalIds);
+      const after=inventory();
+      settlement=verifyNewFinalInventory({day,before,after,canonicalRows:candidateRows,held:boundary.protectedCanonicalIds,written:result.written});
+      if(str(receiver,["diff","--name-only","HEAD"]))fail("settlement_modified_tracked_files");
+      const added=str(receiver,["ls-files","--others","--exclude-standard"]).split("\n").filter(Boolean).sort();
+      const expected=[...after.keys()].filter(name=>!before.has(name)).sort();
+      if(JSON.stringify(added)!==JSON.stringify(expected))fail("settlement_unexpected_paths");
+      // Diagnostic only. Do not retain or promote new finals until the
+      // independent provenance gate and unified publication candidate exist.
+    }
     if(str(source,["rev-parse","HEAD"])!==sourceHead||
       str(source,["status","--porcelain","--untracked-files=normal"])||
       !read(reportPath).equals(reportBytes)||
@@ -100,7 +140,7 @@ export function verifyIsolatedTruthCandidate({source,day,reportPath,inputDirecto
     return Object.freeze({status:"ISOLATED_TRUTH_BUNDLE_VERIFIED",ok:true,dayKey:day,
       baseCommit:sourceHead,candidateCommit:m.candidateCommit,candidateTree:m.candidateTree,
       manifestSha256:sha(manifestBytes),bundleSha256:m.bundleSha256,fileCount:names.length,
-      protectedCount:boundary.protectedCanonicalIds.length,runtimeSemantics,
+      protectedCount:boundary.protectedCanonicalIds.length,runtimeSemantics,settlement,
       authority:Object.freeze({productionWrite:false,publication:false,settlement:false})});
   }finally{fs.rmSync(temporary,{recursive:true,force:true});}
 }
