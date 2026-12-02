@@ -11,6 +11,7 @@ import {
 } from "../value/plan-c-shadow-export.js";
 import {
   AUTONOMOUS_REPAIR_PUBLICATION_COUPLED_MATERIAL_SCHEMA,
+  assertIsolatedPublicationPreservation,
   AUTONOMOUS_REPAIR_PUBLICATION_PRODUCER_POLICY,
   buildAutonomousRepairPublicationCoupledMaterialBundle,
   validateAutonomousRepairPublicationCoupledMaterialBundle,
@@ -640,4 +641,28 @@ test("validator rejects content tampering and latest remains outside the bundle"
       "bundle_fingerprint_mismatch",
     ),
   );
+});
+
+
+test("isolation publication preservation binds prior fixture, detail and Value bytes",()=>{
+ const fixture=fixtureRow(),detail=detailPayload(),priorFixturesBytes=prettyBytes({date:DAY,fixtures:[fixture]});
+ const detailBytes=prettyBytes(detail),value=valueBytes();
+ const manifest=sourceManifest({planC:false});
+ const hash=b=>createHash("sha256").update(b).digest("hex");
+ manifest.fileHashes["fixtures.json"]=hash(priorFixturesBytes);
+ manifest.fileHashes["value.json"]=hash(value);
+ manifest.details=[{file:ID+".json",bytes:detailBytes.length,sha256:hash(detailBytes)}];
+ manifest.hash=computeDeploySnapshotManifestHash(manifest);
+ const path=detailInventory()[0];
+ const input={dayKey:DAY,fixtureUniverse:{...fixtureUniverse(),source:"canonical_with_isolated_runtime_overlay",
+  exactProviderIsolation:{status:"DOWNSTREAM_ISOLATED_READ_ONLY",heldCanonicalIds:[ID],eligibleCanonicalIds:[],
+   authority:{valueWrite:false,detailsWrite:false,publication:false}}},
+  fixturesDocument:{fixtures:[fixture]},detailOutputs:[{relativePath:path,action:"write",content:detail}],
+  existingDeployDetails:[detailRecord(path,detail)],sourceManifest:manifest,priorFixturesBytes,valueBytes:value,valueAuditBytes:null};
+ assert.equal(assertIsolatedPublicationPreservation(input).ok,true);
+ assert.throws(()=>assertIsolatedPublicationPreservation({...input,fixturesDocument:{fixtures:[{...fixture,status:"FT"}]}}),/held_fixture_changed/);
+ assert.throws(()=>assertIsolatedPublicationPreservation({...input,detailOutputs:[{relativePath:path,action:"delete"}]}),/held_detail_missing/);
+ assert.throws(()=>assertIsolatedPublicationPreservation({...input,detailOutputs:[{relativePath:path,action:"write",content:{...detail,other:true}}]}),/held_detail_changed/);
+ assert.throws(()=>assertIsolatedPublicationPreservation({...input,valueBytes:Buffer.from("{}")}),/baseline_hash_mismatch:value.json/);
+ assert.throws(()=>assertIsolatedPublicationPreservation({...input,priorFixturesBytes:Buffer.from("{}")}),/baseline_hash_mismatch:fixtures.json/);
 });

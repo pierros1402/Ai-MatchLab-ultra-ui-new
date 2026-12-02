@@ -340,6 +340,77 @@ function clone(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
+// Read-only preservation gate for an explicitly isolated candidate. Bind
+// held detail bytes and the unchanged official Value payload to the prior
+// manifest before admitting any derived material. This does not authorize
+// execution of a repair, or publication of the resulting candidate.
+export function assertIsolatedPublicationPreservation({
+  dayKey,fixtureUniverse,fixturesDocument,detailOutputs,existingDeployDetails,
+  sourceManifest,priorFixturesBytes,valueBytes,valueAuditBytes
+}){
+  const fail=reason=>{throw Error("exact_provider_publication_isolation:"+reason);};
+  const isolation=fixtureUniverse?.exactProviderIsolation;
+  if(fixtureUniverse?.source!=="canonical_with_isolated_runtime_overlay"||
+    isolation?.status!=="DOWNSTREAM_ISOLATED_READ_ONLY"||
+    isolation.authority?.valueWrite!==false||isolation.authority?.detailsWrite!==false||
+    isolation.authority?.publication!==false||!Array.isArray(isolation.heldCanonicalIds)||
+    !isolation.heldCanonicalIds.length||!Array.isArray(isolation.eligibleCanonicalIds))
+    fail("invalid_view");
+  const held=new Set(isolation.heldCanonicalIds),eligible=new Set(isolation.eligibleCanonicalIds);
+  if(held.size!==isolation.heldCanonicalIds.length||eligible.size!==isolation.eligibleCanonicalIds.length||
+    [...held].some(id=>typeof id!=="string"||!/^[A-Za-z0-9._~-]+$/u.test(id)||id.includes("..")||eligible.has(id)))
+    fail("invalid_partition");
+  if(sourceManifest?.version!=="deploy-snapshot-v2"||!validateDeploySnapshotManifest(sourceManifest,dayKey).ok)
+    fail("invalid_baseline_manifest");
+  const bind=(name,bytes)=>{
+    if(!Buffer.isBuffer(bytes)||canonicalBufferSha256(bytes)!==sourceManifest.fileHashes?.[name])
+      fail("baseline_hash_mismatch:"+name);
+  };
+  bind("fixtures.json",priorFixturesBytes);
+  bind("value.json",valueBytes);
+  if(sourceManifest.files?.valueAudit)bind("value-audit.json",valueAuditBytes);
+  else if(valueAuditBytes!==null)fail("unexpected_value_audit");
+  // Plan C has independent settlement content and is deliberately not yet
+  // admitted by this gate. A separately verified preservation lane is needed.
+  if(sourceManifest.files?.planCShadow||sourceManifest.files?.planCShadowAudit||
+    sourceManifest.fileHashes?.["plan-c-shadow.json"]||sourceManifest.fileHashes?.["plan-c-shadow-audit.json"])
+    fail("plan_c_isolation_not_admitted");
+  const prior=parseJsonObject(priorFixturesBytes,"isolated_prior_fixtures");
+  if(prior.date!==dayKey||!Array.isArray(prior.fixtures))fail("invalid_baseline_fixtures");
+  const index=rows=>{
+    if(!Array.isArray(rows))fail("invalid_rows");
+    const result=new Map();
+    for(const row of rows){
+      const id=row?.canonicalId;
+      if(typeof id!=="string"||!id||result.has(id))fail("invalid_identity");
+      result.set(id,row);
+    }
+    return result;
+  };
+  const old=index(prior.fixtures),view=index(fixtureUniverse.fixtures),next=index(fixturesDocument?.fixtures);
+  if(view.size!==held.size+eligible.size||next.size!==view.size||
+    [...view.keys()].some(id=>!held.has(id)&&!eligible.has(id)||!next.has(id)))fail("membership_drift");
+  for(const id of held){
+    if(!old.has(id)||!view.has(id)||!next.has(id)||
+      sha256Value(old.get(id))!==sha256Value(view.get(id))||
+      sha256Value(old.get(id))!==sha256Value(next.get(id)))fail("held_fixture_changed:"+id);
+    const targetPath="data/deploy-snapshots/"+dayKey+"/details/"+id+".json";
+    const records=existingDeployDetails.filter(r=>normalizePath(r.path||r.relativePath)===targetPath);
+    const outputs=detailOutputs.filter(r=>normalizePath(r.relativePath)===targetPath);
+    const manifestRows=sourceManifest.details.filter(r=>r.file===id+".json");
+    if(records.length!==1||outputs.length!==1||manifestRows.length!==1||outputs[0].action!=="write")
+      fail("held_detail_missing:"+id);
+    const original=records[0].detail??records[0].payload??records[0].content;
+    const originalBytes=outputBytes(original,"isolated_detail");
+    const nextBytes=outputBytes(outputs[0].content,"isolated_detail");
+    if(!original||typeof original!=="object"||Array.isArray(original)||
+      canonicalBufferSha256(originalBytes)!==manifestRows[0].sha256||
+      !originalBytes.equals(nextBytes))fail("held_detail_changed:"+id);
+  }
+  return Object.freeze({ok:true,status:"ISOLATED_PUBLICATION_PRESERVATION_PASS",
+    heldCount:held.size,authority:Object.freeze({publication:false,filesystemWrite:false})});
+}
+
 export function buildAutonomousRepairPublicationCoupledMaterialBundle({
   dayKey,
   sourceManifestBytes,
