@@ -52,13 +52,47 @@ export function inspectHistoricalWire(evidence,day){
  return {recordCount:recordIndex,duplicateKeyCount:duplicates.length,
   identicalCount:duplicates.filter(d=>d.identical).length,conflictingCount:duplicates.filter(d=>!d.identical).length,duplicates};
 }
+// V94.4.32: narrow wire projection, reviewed against artifact 15587912293.
+// Preserve raw bytes; only the parser input excludes recognized auxiliary lists.
+// Never select a winner for conflicting match fields or league context.
+function projectHistoricalWire(text){
+ const records=[],auxiliaryLists=[];
+ let identicalMetadataCount=0,recordIndex=0;
+ for(const record of text.split("~")){
+  const fields=record.split("¬").filter(Boolean);
+  if(fields[0]==="QA÷1"){
+   if(fields.length<3||fields.length%2!==1)fail("invalid_auxiliary_list");
+   const ids=new Set();
+   for(let i=1;i<fields.length;i+=2){
+    if(!/^QB÷[A-Za-z0-9]{8}$/u.test(fields[i])||!/^QC÷[0-9]{10}\|$/u.test(fields[i+1]))fail("invalid_auxiliary_list");
+    const id=fields[i].slice(3);
+    if(ids.has(id))fail("invalid_auxiliary_list");ids.add(id);
+   }
+   auxiliaryLists.push({recordIndex,pairCount:ids.size,sha256:sha(Buffer.from(record))});
+   recordIndex++;continue;
+  }
+  const seen=new Map(),output=[];
+  const match=fields.some(f=>f.startsWith("AA÷"))&&fields.some(f=>f.startsWith("AE÷"))&&fields.some(f=>f.startsWith("AF÷"))&&!fields.some(f=>f.startsWith("ZA÷")||f.startsWith("QA÷"));
+  for(const field of fields){
+   const i=field.indexOf("÷");if(i<=0){output.push(field);continue;}
+   const key=field.slice(0,i),value=field.slice(i+1);
+   if(seen.has(key)){
+    if(!match||!["AZ","AS"].includes(key)||seen.get(key)!==value)fail("duplicate_wire_key");
+    identicalMetadataCount++;continue;
+   }
+   seen.set(key,value);output.push(field);
+  }
+  records.push(output.join("¬"));recordIndex++;
+ }
+ return {text:records.join("~"),auxiliaryLists,identicalMetadataCount};
+}
 export function replayHistoricalFeed(evidence,day){
  const text=validatedHistoricalText(evidence,day);
- if(inspectHistoricalWire(evidence,day).duplicateKeyCount)fail("duplicate_wire_key");
- const observations=parseFlashscoreFeed(text);
+ const projection=projectHistoricalWire(text);
+ const observations=parseFlashscoreFeed(projection.text);
  const dayRows=observations.filter(row=>row.kickoffUtc&&dayOf(row.kickoffUtc)===day);
  if(!dayRows.length)fail("no_target_day_observations");
- return {observations,dayRows};
+ return {observations,dayRows,wireProjection:{auxiliaryLists:projection.auxiliaryLists,identicalMetadataCount:projection.identicalMetadataCount}};
 }
 export async function captureHistoricalFeed({day,fetchImpl=fetch,now=()=>new Date(),onCaptured}={}){
  const requestStartedAt=now().toISOString(),offset=checkOffset(day,requestStartedAt),url=urlFor(offset);

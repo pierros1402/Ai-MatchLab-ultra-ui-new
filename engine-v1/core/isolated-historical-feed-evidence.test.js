@@ -40,3 +40,18 @@ test("rejected raw historical response is retained and duplicate classifications
  assert.throws(()=>replayHistoricalFeed(retained,day),/duplicate_wire_key/);
  assert.throws(()=>inspectHistoricalWire({...retained,sha256:"0".repeat(64)},day),/digest_mismatch/);
 });
+
+test("reviewed identical match metadata and exact auxiliary list grammar are safely projected",async()=>{
+ const raw=row+"¬AZ÷1¬AZ÷1¬AS÷0¬AS÷0~QA÷1¬QB÷dIqT8oRr¬QC÷1796061600|¬QB÷8Cs1uFRp¬QC÷1796296500|¬";
+ const e=await capture(raw),r=replayHistoricalFeed(e,day);
+ assert.equal(r.dayRows.length,1);assert.equal(r.dayRows[0].scoreHome,2);
+ assert.equal(r.wireProjection.identicalMetadataCount,2);
+ assert.equal(r.wireProjection.auxiliaryLists[0].pairCount,2);
+ assert.equal(Buffer.from(e.contentBase64,"base64").toString(),raw);
+ for(const malformed of [row+"¬AZ÷1¬AZ÷2",row+"¬AG÷2",row+"¬AA÷native123",row+"¬ZZ÷1¬ZZ÷1",
+  row+"~ZA÷League¬AS÷1¬AS÷1",row+"~QA÷1¬QB÷dIqT8oRr¬QC÷1796061600|¬AA÷bad",
+  row+"~QA÷1¬QB÷dIqT8oRr¬QC÷1796061600|¬QB÷dIqT8oRr¬QC÷1796061700|",
+  row+"~QA÷1¬QB÷dIqT8oRr¬QC÷1796061600|¬QB÷8Cs1uFRp"]){
+  await assert.rejects(capture(malformed),/duplicate_wire_key|invalid_auxiliary_list/);
+ }
+});

@@ -199,6 +199,39 @@ jobs:
           fs.writeFileSync(path.join(process.env.RUNNER_TEMP,'operational-evidence','frozen-boundary.json'),JSON.stringify(receipt,null,2)+'\n',{flag:'wx'});
           console.log(JSON.stringify(receipt));
           JS
+      - name: Replay exact rejected historical artifact with reviewed wire projection
+        uses: actions/download-artifact@v4
+        with:
+          name: unified-operational-46848497711-1
+          run-id: 46848497711
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/reviewed-wire-input
+      - name: Verify frozen raw response and reviewed projection
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import {replayHistoricalFeed,inspectHistoricalWire} from './engine-v1/core/isolated-historical-feed-evidence.js';
+          const root=process.env.RUNNER_TEMP;
+          const file=path.join(root,'reviewed-wire-input','operational-evidence','historical-feed-evidence.json');
+          const evidence=JSON.parse(fs.readFileSync(file,'utf8'));
+          assert.equal(evidence.sha256,'048d97fcb4c0d34619a9dab167dbff7ad402a09b7931639494512e0a25af0d63');
+          const diagnostic=inspectHistoricalWire(evidence,'2026-12-01');
+          assert.equal(diagnostic.recordCount,352);
+          assert.equal(diagnostic.duplicateKeyCount,89);
+          assert.equal(diagnostic.identicalCount,87);
+          assert.equal(diagnostic.conflictingCount,2);
+          const replay=replayHistoricalFeed(evidence,'2026-12-01');
+          assert.equal(replay.wireProjection.identicalMetadataCount,87);
+          assert.equal(replay.wireProjection.auxiliaryLists.length,1);
+          assert.equal(replay.wireProjection.auxiliaryLists[0].pairCount,120);
+          const receipt={status:'FROZEN_REAL_WIRE_PROJECTION_PASS',sourceArtifact:15587912293,rawSha256:evidence.sha256,observedAt:evidence.observedAt,targetDayObservationCount:replay.dayRows.length,wireProjection:replay.wireProjection,authority:evidence.authority};
+          fs.writeFileSync(path.join(root,'operational-evidence','frozen-wire-projection.json'),JSON.stringify(receipt,null,2)+'\n',{flag:'wx'});
+          console.log(JSON.stringify(receipt));
+          JS
       - name: Capture actual retrospective provider response and bind native identities
         shell: bash
         run: |
@@ -245,7 +278,7 @@ jobs:
           }
           const unique=new Set(eligibleFinals.map(o=>o.providerFixtureId));
           assert.equal(unique.size,eligibleFinals.length);
-          const receipt={status:'RETROSPECTIVE_PROVIDER_EVIDENCE_CAPTURED',codeCommit:process.env.CANDIDATE_SHA,canonicalInput:'c6acce1fad66aa1f153f751587746f8fcdf071eb',dayKey:day,observedAt:evidence.observedAt,rawSha256:evidence.sha256,evidenceSha256:crypto.createHash('sha256').update(bytes).digest('hex'),conflictReportSha256:crypto.createHash('sha256').update(reportBytes).digest('hex'),targetDayObservationCount:replay.dayRows.length,protectedCanonicalIds:[...held],eligibleFinals,unresolved,authority:evidence.authority,fullOperationalCoverage:false};
+          const receipt={status:'RETROSPECTIVE_PROVIDER_EVIDENCE_CAPTURED',codeCommit:process.env.CANDIDATE_SHA,canonicalInput:'c6acce1fad66aa1f153f751587746f8fcdf071eb',dayKey:day,observedAt:evidence.observedAt,rawSha256:evidence.sha256,evidenceSha256:crypto.createHash('sha256').update(bytes).digest('hex'),conflictReportSha256:crypto.createHash('sha256').update(reportBytes).digest('hex'),targetDayObservationCount:replay.dayRows.length,wireProjection:replay.wireProjection,protectedCanonicalIds:[...held],eligibleFinals,unresolved,authority:evidence.authority,fullOperationalCoverage:false};
           fs.writeFileSync(path.join(out,'historical-feed-receipt.json'),JSON.stringify(receipt,null,2)+'\n',{flag:'wx'});
           console.log(JSON.stringify({status:receipt.status,dayKey:day,observedAt:evidence.observedAt,rawSha256:evidence.sha256,targetDayObservationCount:replay.dayRows.length,exactFinalCandidateCount:eligibleFinals.length,unresolvedCount:unresolved.length,fullOperationalCoverage:false}));
           JS
