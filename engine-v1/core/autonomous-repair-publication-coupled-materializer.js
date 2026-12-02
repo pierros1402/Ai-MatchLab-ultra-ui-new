@@ -18,6 +18,8 @@ import {
   buildPlanCShadowExportAudit,
   unavailablePlanCShadowDay,
   validatePlanCShadowDay,
+  validatePlanCShadowExportPayload,
+  validatePlanCShadowPreservedAudit,
 } from "../value/plan-c-shadow-export.js";
 
 export const AUTONOMOUS_REPAIR_PUBLICATION_COUPLED_MATERIAL_SCHEMA =
@@ -382,8 +384,10 @@ export function assertIsolatedPublicationPreservation({
     bind("plan-c-shadow.json",priorPlanCBytes);
     bind("plan-c-shadow-audit.json",priorPlanCAuditBytes);
     const shadow=parseJsonObject(priorPlanCBytes,"isolated_prior_plan_c");
-    if(!validatePlanCShadowDay(shadow,dayKey).ok)fail("plan_c_payload_invalid");
-    parseJsonObject(priorPlanCAuditBytes,"isolated_prior_plan_c_audit");
+    if(!validatePlanCShadowExportPayload(shadow,dayKey).ok)fail("plan_c_payload_invalid");
+    if(shadow.available===false&&(shadow.generatedAt!==null||shadow.sourcePredictionSetHash!==null))fail("plan_c_unavailable_metadata_invalid");
+    const audit=parseJsonObject(priorPlanCAuditBytes,"isolated_prior_plan_c_audit");
+    if(!validatePlanCShadowPreservedAudit(audit,shadow,dayKey).ok)fail("plan_c_audit_invalid");
   }else if(priorPlanCBytes!==null||priorPlanCAuditBytes!==null)fail("unexpected_plan_c_pair");
   const prior=parseJsonObject(priorFixturesBytes,"isolated_prior_fixtures");
   if(prior.date!==dayKey||!Array.isArray(prior.fixtures))fail("invalid_baseline_fixtures");

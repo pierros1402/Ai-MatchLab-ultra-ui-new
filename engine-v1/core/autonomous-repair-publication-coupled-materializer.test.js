@@ -11,6 +11,7 @@ import {
 import {
   planCPredictionSignature,
   buildPlanCShadowExportAudit,
+  unavailablePlanCShadowDay,
 } from "../value/plan-c-shadow-export.js";
 import {
   AUTONOMOUS_REPAIR_PUBLICATION_COUPLED_MATERIAL_SCHEMA,
@@ -740,6 +741,32 @@ test("isolated preview freezes the manifest-bound Plan C pair without regenerati
  assert.throws(()=>buildAutonomousRepairPublicationCoupledMaterialBundle({...input,planCSourceMissing:true}),/plan_c_regeneration_forbidden/);
 });
 
+
+test("isolated publication preserves a legitimate unavailable Plan C pair and rejects forged absence or audit",()=>{
+ const fixture=fixtureRow(),detail=detailPayload(),priorFixturesBytes=prettyBytes({date:DAY,fixtures:[fixture]});
+ const detailBytes=prettyBytes(detail),value=valueBytes(),shadow=unavailablePlanCShadowDay(DAY);
+ const audit=buildPlanCShadowExportAudit(DAY,{payload:shadow,sourceMissing:true,sourceSha256:null},BUILD_AT);
+ const hash=b=>createHash("sha256").update(b).digest("hex");
+ const path=detailInventory()[0];
+ function inputFor(payload,auditPayload){
+  const priorPlanCBytes=prettyBytes(payload),priorPlanCAuditBytes=prettyBytes(auditPayload);
+  const manifest=sourceManifest({planC:true});
+  for(const [name,bytes] of [["fixtures.json",priorFixturesBytes],["value.json",value],["plan-c-shadow.json",priorPlanCBytes],["plan-c-shadow-audit.json",priorPlanCAuditBytes]])manifest.fileHashes[name]=hash(bytes);
+  manifest.details=[{file:ID+".json",bytes:detailBytes.length,sha256:hash(detailBytes)}];
+  manifest.hash=computeDeploySnapshotManifestHash(manifest);
+  return buildInput({sourceManifestBytes:prettyBytes(manifest),planCSourceMissing:false,
+   fixtureUniverse:{...fixtureUniverse(),source:"canonical_with_isolated_runtime_overlay",exactProviderIsolation:{status:"DOWNSTREAM_ISOLATED_READ_ONLY",heldCanonicalIds:[ID],eligibleCanonicalIds:[],authority:{valueWrite:false,detailsWrite:false,publication:false}}},
+   existingDeployDetails:[detailRecord(path,detail)],isolatedPreview:true,priorFixturesBytes,priorPlanCBytes,priorPlanCAuditBytes});
+ }
+ const result=buildAutonomousRepairPublicationCoupledMaterialBundle(inputFor(shadow,audit));
+ assert.equal(result.frozenPlanCSha256,hash(prettyBytes(shadow)));
+ assert.equal(result.frozenPlanCAuditSha256,hash(prettyBytes(audit)));
+ assert.equal(result.authority.publication,false);
+ assert.throws(()=>buildAutonomousRepairPublicationCoupledMaterialBundle(inputFor({...shadow,count:1},audit)),/plan_c_payload_invalid/);
+ assert.throws(()=>buildAutonomousRepairPublicationCoupledMaterialBundle(inputFor({...shadow,generatedAt:BUILD_AT},audit)),/plan_c_unavailable_metadata_invalid/);
+ assert.throws(()=>buildAutonomousRepairPublicationCoupledMaterialBundle(inputFor(shadow,{...audit,sourceSha256:"a".repeat(64)})),/plan_c_audit_invalid/);
+ assert.throws(()=>buildAutonomousRepairPublicationCoupledMaterialBundle(inputFor(shadow,{...audit,available:true})),/plan_c_audit_invalid/);
+});
 
 test("unified offline candidate uses real Git import, raw settlement replay, staged materializer and independent receiver",async()=>{
  const fs=await import("node:fs"),os=await import("node:os"),path=await import("node:path");
