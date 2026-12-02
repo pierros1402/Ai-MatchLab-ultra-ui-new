@@ -692,3 +692,32 @@ test("materializer routes isolated candidates through preservation and returns o
  assert.throws(()=>buildAutonomousRepairPublicationCoupledMaterialBundle({...input,valueBytes:Buffer.from("{}")}),/baseline_hash_mismatch:value.json/);
  assert.throws(()=>buildAutonomousRepairPublicationCoupledMaterialBundle({...input,fixturesAll:{matches:[{...fixture,providerRound:{verified:true,roundNumber:7}}]}}),/held_fixture_changed/);
 });
+
+
+test("isolated preview freezes the manifest-bound Plan C pair without regenerating it",()=>{
+ const fixture=fixtureRow(),detail=detailPayload(),priorFixturesBytes=prettyBytes({date:DAY,fixtures:[fixture]});
+ const detailBytes=prettyBytes(detail),value=valueBytes();
+ const priorPlanCBytes=validPlanCSourceBytes(),priorPlanCAuditBytes=prettyBytes({date:DAY,source:"previous_export"});
+ const manifest=sourceManifest({planC:true});
+ const hash=b=>createHash("sha256").update(b).digest("hex");
+ for(const [name,bytes] of [["fixtures.json",priorFixturesBytes],["value.json",value],
+  ["plan-c-shadow.json",priorPlanCBytes],["plan-c-shadow-audit.json",priorPlanCAuditBytes]])manifest.fileHashes[name]=hash(bytes);
+ manifest.details=[{file:ID+".json",bytes:detailBytes.length,sha256:hash(detailBytes)}];
+ manifest.hash=computeDeploySnapshotManifestHash(manifest);
+ const path=detailInventory()[0];
+ const input=buildInput({sourceManifestBytes:prettyBytes(manifest),planCSourceMissing:false,
+  fixtureUniverse:{...fixtureUniverse(),source:"canonical_with_isolated_runtime_overlay",
+  exactProviderIsolation:{status:"DOWNSTREAM_ISOLATED_READ_ONLY",heldCanonicalIds:[ID],eligibleCanonicalIds:[],
+   authority:{valueWrite:false,detailsWrite:false,publication:false}}},
+  existingDeployDetails:[detailRecord(path,detail)],isolatedPreview:true,priorFixturesBytes,priorPlanCBytes,priorPlanCAuditBytes});
+ const result=buildAutonomousRepairPublicationCoupledMaterialBundle(input);
+ assert.equal(result.preservation.planCPreserved,true);
+ assert.equal(result.frozenPlanCSha256,hash(priorPlanCBytes));
+ assert.equal(result.frozenPlanCAuditSha256,hash(priorPlanCAuditBytes));
+ assert.equal(result.authority.publication,false);
+ assert.equal(result.mutations,undefined);
+ assert.throws(()=>buildAutonomousRepairPublicationCoupledMaterialBundle({...input,priorPlanCAuditBytes:null}),/baseline_hash_mismatch:plan-c-shadow-audit.json/);
+ assert.throws(()=>buildAutonomousRepairPublicationCoupledMaterialBundle({...input,priorPlanCBytes:Buffer.from("{}")}),/baseline_hash_mismatch:plan-c-shadow.json/);
+ assert.throws(()=>buildAutonomousRepairPublicationCoupledMaterialBundle({...input,planCSourceBytes:priorPlanCBytes}),/plan_c_regeneration_forbidden/);
+ assert.throws(()=>buildAutonomousRepairPublicationCoupledMaterialBundle({...input,planCSourceMissing:true}),/plan_c_regeneration_forbidden/);
+});

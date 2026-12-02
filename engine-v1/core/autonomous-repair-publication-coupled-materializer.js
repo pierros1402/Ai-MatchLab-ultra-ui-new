@@ -346,7 +346,8 @@ function clone(value) {
 // execution of a repair, or publication of the resulting candidate.
 export function assertIsolatedPublicationPreservation({
   dayKey,fixtureUniverse,fixturesDocument,detailOutputs,existingDeployDetails,
-  sourceManifest,priorFixturesBytes,valueBytes,valueAuditBytes
+  sourceManifest,priorFixturesBytes,valueBytes,valueAuditBytes,
+  priorPlanCBytes=null,priorPlanCAuditBytes=null
 }){
   const fail=reason=>{throw Error("exact_provider_publication_isolation:"+reason);};
   const isolation=fixtureUniverse?.exactProviderIsolation;
@@ -370,11 +371,20 @@ export function assertIsolatedPublicationPreservation({
   bind("value.json",valueBytes);
   if(sourceManifest.files?.valueAudit)bind("value-audit.json",valueAuditBytes);
   else if(valueAuditBytes!==null)fail("unexpected_value_audit");
-  // Plan C has independent settlement content and is deliberately not yet
-  // admitted by this gate. A separately verified preservation lane is needed.
-  if(sourceManifest.files?.planCShadow||sourceManifest.files?.planCShadowAudit||
-    sourceManifest.fileHashes?.["plan-c-shadow.json"]||sourceManifest.fileHashes?.["plan-c-shadow-audit.json"])
-    fail("plan_c_isolation_not_admitted");
+  // Freeze the entire previously published Plan C pair. Do not regenerate
+  // settlement or infer new predictions while the exact-provider hold exists.
+  const planCDeclared=Boolean(sourceManifest.files?.planCShadow||sourceManifest.files?.planCShadowAudit||
+    sourceManifest.fileHashes?.["plan-c-shadow.json"]||sourceManifest.fileHashes?.["plan-c-shadow-audit.json"]);
+  if(planCDeclared){
+    if(sourceManifest.files?.planCShadow!=="plan-c-shadow.json"||
+      sourceManifest.files?.planCShadowAudit!=="plan-c-shadow-audit.json")
+      fail("plan_c_pair_invalid");
+    bind("plan-c-shadow.json",priorPlanCBytes);
+    bind("plan-c-shadow-audit.json",priorPlanCAuditBytes);
+    const shadow=parseJsonObject(priorPlanCBytes,"isolated_prior_plan_c");
+    if(!validatePlanCShadowDay(shadow,dayKey).ok)fail("plan_c_payload_invalid");
+    parseJsonObject(priorPlanCAuditBytes,"isolated_prior_plan_c_audit");
+  }else if(priorPlanCBytes!==null||priorPlanCAuditBytes!==null)fail("unexpected_plan_c_pair");
   const prior=parseJsonObject(priorFixturesBytes,"isolated_prior_fixtures");
   if(prior.date!==dayKey||!Array.isArray(prior.fixtures))fail("invalid_baseline_fixtures");
   const index=rows=>{
@@ -408,7 +418,7 @@ export function assertIsolatedPublicationPreservation({
       !originalBytes.equals(nextBytes))fail("held_detail_changed:"+id);
   }
   return Object.freeze({ok:true,status:"ISOLATED_PUBLICATION_PRESERVATION_PASS",
-    heldCount:held.size,authority:Object.freeze({publication:false,filesystemWrite:false})});
+    heldCount:held.size,planCPreserved:planCDeclared,authority:Object.freeze({publication:false,filesystemWrite:false})});
 }
 
 export function buildAutonomousRepairPublicationCoupledMaterialBundle({
@@ -428,6 +438,8 @@ export function buildAutonomousRepairPublicationCoupledMaterialBundle({
   buildTimestamp,
   isolatedPreview = false,
   priorFixturesBytes = null,
+  priorPlanCBytes = null,
+  priorPlanCAuditBytes = null,
   ...unsupportedInputs
 } = {}) {
   const unsupportedNames = Object.keys(unsupportedInputs).sort();
@@ -440,7 +452,7 @@ export function buildAutonomousRepairPublicationCoupledMaterialBundle({
   const isolated=fixtureUniverse?.source==="canonical_with_isolated_runtime_overlay"||
     Boolean(fixtureUniverse&&"exactProviderIsolation" in fixtureUniverse);
   if(typeof isolatedPreview!=="boolean"||isolated!==isolatedPreview||
-    (isolatedPreview? !Buffer.isBuffer(priorFixturesBytes):priorFixturesBytes!==null))
+    (isolatedPreview? !Buffer.isBuffer(priorFixturesBytes):priorFixturesBytes!==null||priorPlanCBytes!==null||priorPlanCAuditBytes!==null))
     throw Error("exact_provider_publication_isolation:preview_admission_required");
   const day = clean(dayKey);
   if (!VALID_DAY.test(day)) {
@@ -653,6 +665,30 @@ export function buildAutonomousRepairPublicationCoupledMaterialBundle({
     ? exactInputBytes(valueAuditBytes, "value_audit")
     : null;
 
+  if(isolatedPreview){
+    if(planCSourceMissing!==false||planCSourceBytes!==null)
+      throw Error("exact_provider_publication_isolation:plan_c_regeneration_forbidden");
+    const preservation=assertIsolatedPublicationPreservation({
+      dayKey:day,fixtureUniverse,fixturesDocument,detailOutputs,existingDeployDetails,
+      sourceManifest,priorFixturesBytes,valueBytes:valueBuffer,valueAuditBytes:valueAuditBuffer,
+      priorPlanCBytes,priorPlanCAuditBytes
+    });
+    // Isolated preview deliberately returns no ordinary executable bundle.
+    // Even a passing check cannot be consumed by existing repair executors.
+    return Object.freeze({
+      schema:"ai-matchlab.isolated-publication-preview.v1",
+      dayKey:day,status:"ISOLATED_PUBLICATION_PREVIEW_PASS",ok:true,
+      preservation,fixtureCount:fixturesDocument.fixtures.length,
+      candidateFixturesSha256:sha256(outputBytes(fixturesDocument,"fixtures")),
+      candidateDetailsSha256:sha256Value(detailOutputs),
+      baselineManifestSha256:sha256(sourceManifestBuffer),
+      baselineFixturesSha256:sha256(priorFixturesBytes),
+      frozenValueSha256:sha256(valueBuffer),
+      frozenPlanCSha256:priorPlanCBytes===null?null:sha256(priorPlanCBytes),
+      frozenPlanCAuditSha256:priorPlanCAuditBytes===null?null:sha256(priorPlanCAuditBytes),
+      authority:Object.freeze({...authority(),publication:false})
+    });
+  }
   if (!planCDeclared && (planCSourceMissing === true || planCSourceBytes !== null)) {
     throw new Error(
       "autonomous_repair_publication_coupled_material_plan_c_source_unexpected",
@@ -754,25 +790,6 @@ export function buildAutonomousRepairPublicationCoupledMaterialBundle({
       }
     : null;
 
-  if(isolatedPreview){
-    const preservation=assertIsolatedPublicationPreservation({
-      dayKey:day,fixtureUniverse,fixturesDocument,detailOutputs,existingDeployDetails,
-      sourceManifest,priorFixturesBytes,valueBytes:valueBuffer,valueAuditBytes:valueAuditBuffer
-    });
-    // Isolated preview deliberately returns no ordinary executable bundle.
-    // Even a passing check cannot be consumed by existing repair executors.
-    return Object.freeze({
-      schema:"ai-matchlab.isolated-publication-preview.v1",
-      dayKey:day,status:"ISOLATED_PUBLICATION_PREVIEW_PASS",ok:true,
-      preservation,fixtureCount:fixturesDocument.fixtures.length,
-      candidateFixturesSha256:sha256(outputBytes(fixturesDocument,"fixtures")),
-      candidateDetailsSha256:sha256Value(detailOutputs),
-      baselineManifestSha256:sha256(sourceManifestBuffer),
-      baselineFixturesSha256:sha256(priorFixturesBytes),
-      frozenValueSha256:sha256(valueBuffer),
-      authority:Object.freeze({...authority(),publication:false})
-    });
-  }
   const manifestResult = buildP0CP4DeploySnapshotManifest({
     relativePath: manifestPath,
     dayKey: day,
