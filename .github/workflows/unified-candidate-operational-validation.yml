@@ -15,11 +15,24 @@ jobs:
     env:
       CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
       AIML_ISOLATED_SETTLEMENT_PREVIEW: '1'
+      PRODUCTION_INPUT_SHA: '75bc254ad859e8d9fae9a55b6ab7266f914f938f'
+      PRODUCTION_INPUT_DAY: '2026-12-02'
+    defaults:
+      run:
+        working-directory: candidate
     steps:
       - name: Checkout exact candidate
         uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          path: candidate
+      - name: Checkout pinned production input separately
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.PRODUCTION_INPUT_SHA }}
+          path: production-input
           persist-credentials: false
           fetch-depth: 1
       - uses: actions/setup-node@v7
@@ -29,20 +42,41 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm ci --prefix engine-v1 --no-audit --no-fund
-      - name: Bind exact source and current Athens day
+      - name: Bind candidate code and exact production data in private checkout
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
-          test -z "$(git status --porcelain --untracked-files=all)"
-          DAY_KEY="$(TZ=Europe/Athens date +%F)"
-          echo "DAY_KEY=$DAY_KEY" >> "$GITHUB_ENV"
           OUT="$RUNNER_TEMP/operational-evidence"
           mkdir "$OUT"
-          printf '%s\n' "source=$CANDIDATE_SHA" "day=$DAY_KEY" "tree=$(git rev-parse HEAD^{tree})" > "$OUT/binding.txt"
-          git ls-files --error-unmatch data/fixtures.json
-          test -d "data/canonical-fixtures/$DAY_KEY"
-          test -f "data/deploy-snapshots/$DAY_KEY/manifest.json"
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          test "$(git -C ../production-input rev-parse HEAD)" = "$PRODUCTION_INPUT_SHA"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          test -z "$(git -C ../production-input status --porcelain --untracked-files=all)"
+          DAY_KEY="$(TZ=Europe/Athens date +%F)"
+          printf '%s\n' "candidate=$CANDIDATE_SHA" "production_input=$PRODUCTION_INPUT_SHA" "day=$DAY_KEY" "production_input_day=$PRODUCTION_INPUT_DAY" > "$OUT/binding.txt"
+          test "$DAY_KEY" = "$PRODUCTION_INPUT_DAY" || { echo "PRODUCTION_INPUT_DAY_MISMATCH"; exit 1; }
+          echo "DAY_KEY=$DAY_KEY" >> "$GITHUB_ENV"
+          git -C ../production-input ls-files --error-unmatch data/fixtures.json "data/deploy-snapshots/$DAY_KEY/manifest.json"
+          test -d "../production-input/data/canonical-fixtures/$DAY_KEY" || { echo "MISSING_PRODUCTION_CANONICAL_DAY"; exit 1; }
+          # Import only Git objects into this private checkout. No remote ref update.
+          git fetch --no-tags --no-write-fetch-head --update-shallow --depth=1 ../production-input "$PRODUCTION_INPUT_SHA"
+          test "$(git rev-parse "$PRODUCTION_INPUT_SHA^{commit}")" = "$PRODUCTION_INPUT_SHA"
+          PROD_DATA="$(git rev-parse "$PRODUCTION_INPUT_SHA:data")"
+          git restore --source="$PRODUCTION_INPUT_SHA" --staged --worktree -- data
+          TREE="$(git write-tree)"
+          test "$(git rev-parse "$TREE:data")" = "$PROD_DATA"
+          git diff --cached --exit-code "$CANDIDATE_SHA" -- . ':(exclude)data'
+          # All tracked data are exactly one production tree; all non-data paths
+          # are exactly the candidate tree. No mix of independently timed inputs.
+          git -c user.name="AI MatchLab Validation" -c user.email=validation@invalid -c core.hooksPath=/dev/null commit --allow-empty --no-gpg-sign -m "Private operational validation input"
+          VALIDATION_SHA="$(git rev-parse HEAD)"
+          test "$(git rev-parse HEAD^)" = "$CANDIDATE_SHA"
+          test "$(git rev-parse HEAD:data)" = "$PROD_DATA"
+          git diff --exit-code "$CANDIDATE_SHA" HEAD -- . ':(exclude)data'
+          test -z "$(git status --porcelain --untracked-files=all)"
+          printf '%s\n' "validation_source=$VALIDATION_SHA" "validation_tree=$(git rev-parse HEAD^{tree})" "production_data_tree=$PROD_DATA" "CODE_AND_DATA_TREE_PARITY=PASS" >> "$OUT/binding.txt"
+          echo "VALIDATION_SHA=$VALIDATION_SHA" >> "$GITHUB_ENV"
+          cat "$OUT/binding.txt"
       - name: Observe actual provider conflict without writes
         id: observation
         shell: bash
@@ -63,6 +97,7 @@ jobs:
           const r=JSON.parse(fs.readFileSync(p,'utf8'));
           assert.equal(r.dayKey,process.env.DAY_KEY);
           assert.equal(r.writesApplied,0);
+          assert.equal(r.writeRequested,false);
           assert.equal(r.authority.publication,false);
           assert.equal(r.status,'BLOCKED_PENDING_EVIDENCE','No qualifying real conflict observed; operational coverage not established');
           assert.equal(r.runErrors.length,0);
@@ -81,21 +116,21 @@ jobs:
           set -euo pipefail
           node engine-v1/jobs/verify-isolated-truth-candidate.js "$DAY_KEY" "$RUNNER_TEMP/exact-provider-conflict-report.json" 2>&1 | tee "$RUNNER_TEMP/operational-evidence/verification.log"
           test -z "$(git status --porcelain --untracked-files=all)"
-          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          test "$(git rev-parse HEAD)" = "$VALIDATION_SHA"
           node --input-type=module <<'JS'
           import fs from 'node:fs';
           import path from 'node:path';
           import assert from 'node:assert/strict';
           const root=process.env.RUNNER_TEMP;
           const v=JSON.parse(fs.readFileSync(path.join(root,'isolated-truth-verification.json'),'utf8'));
-          assert.equal(v.baseCommit,process.env.CANDIDATE_SHA);
+          assert.equal(v.baseCommit,process.env.VALIDATION_SHA);
           assert.equal(v.dayKey,process.env.DAY_KEY);
           assert.equal(v.unifiedReadback.status,'ISOLATED_UNIFIED_SOURCE_REPLAY_VERIFIED');
           assert.equal(v.unifiedReadback.manifestSha256,v.unified.manifestSha256);
           assert(v.unifiedReadback.protectedCount>0);
           assert(v.unifiedReadback.admittedFinalCount>0,'No admitted real final; positive settlement coverage not established');
           assert.deepEqual(v.unifiedReadback.authority,{productionWrite:false,publication:false,settlement:false});
-          const receipt={status:'OPERATIONAL_UNIFIED_CANDIDATE_PASS',source:v.baseCommit,dayKey:v.dayKey,candidateCommit:v.candidateCommit,independent:v.unifiedReadback};
+          const receipt={status:'OPERATIONAL_UNIFIED_CANDIDATE_PASS',codeCommit:process.env.CANDIDATE_SHA,productionInput:process.env.PRODUCTION_INPUT_SHA,source:v.baseCommit,dayKey:v.dayKey,candidateCommit:v.candidateCommit,independent:v.unifiedReadback};
           fs.writeFileSync(path.join(root,'operational-evidence','receipt.json'),JSON.stringify(receipt,null,2)+'\n',{flag:'wx'});
           console.log(JSON.stringify(receipt));
           JS
