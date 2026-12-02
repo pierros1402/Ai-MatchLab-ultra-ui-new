@@ -22,3 +22,11 @@ test("ordinary shared read entrypoints reject explicit isolation instead of sile
  for(const fn of [fixturesForSnapshotDay,resolveDayFixtureRows])
   assert.throws(()=>fn(dayKey,{exactProviderConflictReport:undefined}),/EXACT_PROVIDER_DOWNSTREAM_VIEW_HOLD/);
 });
+
+test("isolated read admission requires an explicit read-only report and rejects bare ID overrides",()=>{
+ for(const options of [{exactProviderConflictReport:{}},{exactProviderIsolation:{protectedCanonicalIds:["a"]}},
+  {exactProviderConflictReport:null,readOnlyIsolation:true}]){
+  assert.throws(()=>fixturesForSnapshotDay(dayKey,options),/EXACT_PROVIDER_DOWNSTREAM_VIEW_HOLD/);
+ }
+ assert.throws(()=>resolveDayFixtureRows(dayKey,{exactProviderConflictReport:{},readOnlyIsolation:true}),/EXACT_PROVIDER_DOWNSTREAM_VIEW_HOLD/);
+});

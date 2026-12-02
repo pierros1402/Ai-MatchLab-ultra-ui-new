@@ -14,6 +14,7 @@
  */
 
 import fs from "fs";
+import { buildExactProviderIsolationBoundary } from "./exact-provider-isolation-boundary.js";
 import { retainPublishedCanonicalIds } from "./published-canonical-continuity.js";
 import path from "path";
 import { resolveDataPath } from "../storage/data-root.js";
@@ -1107,9 +1108,36 @@ export function fixturesForSnapshotDay(
   dayKey,
   options={}
 ) {
-  // Do not silently drop an isolation request on the normal read path.
-  if("exactProviderConflictReport" in options||"exactProviderIsolation" in options)
+  // A report, not a caller-supplied list of held IDs, is required.
+  // Read-only candidate view: no consumer gains write authority here.
+  const isolated="exactProviderConflictReport" in options;
+  if("exactProviderIsolation" in options||(isolated&&(!options.exactProviderConflictReport||options.readOnlyIsolation!==true)))
     throw Error("EXACT_PROVIDER_DOWNSTREAM_VIEW_HOLD");
+  let isolationInput=null;
+  if(isolated){
+    const root=resolveDataPath("canonical-fixtures",dayKey);
+    const files=fs.readdirSync(root).filter(n=>n.endsWith(".json")).sort();
+    if(!files.length)throw Error("exact_provider_downstream_isolation:missing_canonical_day");
+    const bytes=files.map(name=>fs.readFileSync(path.join(root,name)));
+    const rawRows=bytes.flatMap((raw,i)=>{
+      const p=JSON.parse(raw.toString("utf8"));
+      if(p?.dayKey!==dayKey||p.leagueSlug!==files[i].slice(0,-5)||!Array.isArray(p.fixtures)||
+        p.fixtures.some(row=>row?.leagueSlug!==p.leagueSlug))
+        throw Error("exact_provider_downstream_isolation:invalid_canonical_file");
+      return p.fixtures;
+    });
+    const boundary=buildExactProviderIsolationBoundary({dayKey,report:options.exactProviderConflictReport,rows:rawRows});
+    const snapshotFile=resolveDataPath("deploy-snapshots",dayKey,"fixtures.json");
+    const snapshotBytes=fs.readFileSync(snapshotFile);
+    const snapshot=JSON.parse(snapshotBytes.toString("utf8"));
+    const publishedFixtures=Array.isArray(snapshot)?snapshot:snapshot?.fixtures;
+    isolationInput={boundary,publishedFixtures,verify(){
+      if(JSON.stringify(fs.readdirSync(root).filter(n=>n.endsWith(".json")).sort())!==JSON.stringify(files)||
+        files.some((n,i)=>!fs.readFileSync(path.join(root,n)).equals(bytes[i]))||
+        !fs.readFileSync(snapshotFile).equals(snapshotBytes))
+        throw Error("exact_provider_downstream_isolation:input_drift");
+    }};
+  }
   const fixturesPayload =
     readJsonSafe(
       resolveDataPath(
@@ -1142,9 +1170,22 @@ export function fixturesForSnapshotDay(
       dayKey
     );
 
+  let isolatedView=null;
+  if(isolationInput){
+    isolationInput.verify();
+    isolatedView=buildIsolatedDownstreamFixtureView({dayKey,fixtures:merged.fixtures,
+      publishedFixtures:isolationInput.publishedFixtures,
+      protectedCanonicalIds:isolationInput.boundary.protectedCanonicalIds});
+    isolationInput.verify();
+  }
   return {
+    ...(isolatedView?{exactProviderIsolation:{
+      status:"DOWNSTREAM_ISOLATED_READ_ONLY",
+      heldCanonicalIds:isolatedView.heldCanonicalIds,
+      eligibleCanonicalIds:isolatedView.eligibleCanonicalIds,
+      authority:isolatedView.authority}}:{}),
     source:
-      "canonical_with_runtime_overlay",
+      isolatedView?"canonical_with_isolated_runtime_overlay":"canonical_with_runtime_overlay",
 
     canonicalFixtureCount:
       fixturesFromCanonical.length,
@@ -1183,7 +1224,7 @@ export function fixturesForSnapshotDay(
         .ambiguousCanonicalAliasCount,
 
     fixtures:
-      merged.fixtures
+      isolatedView?isolatedView.fixtures:merged.fixtures
   };
 }
 
@@ -1192,5 +1233,9 @@ export function fixturesForSnapshotDay(
  * details builder must iterate so every publishable fixture gets a detail.
  */
 export function resolveDayFixtureRows(dayKey, options={}) {
+  // The array-only API discards isolation metadata. Keep it closed until
+  // the individual writer is explicitly migrated to the structured view.
+  if("exactProviderConflictReport" in options||"exactProviderIsolation" in options)
+    throw Error("EXACT_PROVIDER_DOWNSTREAM_VIEW_HOLD");
   return fixturesForSnapshotDay(dayKey, options).fixtures;
 }
