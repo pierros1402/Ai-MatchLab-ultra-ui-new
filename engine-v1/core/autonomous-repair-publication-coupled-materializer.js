@@ -673,6 +673,36 @@ export function buildAutonomousRepairPublicationCoupledMaterialBundle({
       sourceManifest,priorFixturesBytes,valueBytes:valueBuffer,valueAuditBytes:valueAuditBuffer,
       priorPlanCBytes,priorPlanCAuditBytes
     });
+    const frozenOutput=(name,bytes)=>bytes===null?null:{
+      relativePath:"data/deploy-snapshots/"+day+"/"+name,action:"write",content:bytes
+    };
+    const candidateManifest=buildP0CP4DeploySnapshotManifest({
+      relativePath:"data/deploy-snapshots/"+day+"/manifest.json",
+      dayKey:day,sourceManifestBytes:sourceManifestBuffer,fixedOutputSetComplete:true,
+      fixedOutputFamilies:[...P0C_P4_DEPLOY_SNAPSHOT_MANIFEST_REQUIRED_FAMILIES],
+      fixturesOutput,valueOutput:frozenOutput("value.json",valueBuffer),
+      valueAuditOutput:frozenOutput("value-audit.json",valueAuditBuffer),
+      planCShadowOutput:frozenOutput("plan-c-shadow.json",priorPlanCBytes),
+      planCShadowAuditOutput:frozenOutput("plan-c-shadow-audit.json",priorPlanCAuditBytes),
+      detailOutputs,completeDayDetailSet:true,overlay,buildTimestamp:clean(buildTimestamp)
+    });
+    const candidateDocument=parseJsonObject(candidateManifest.content,"isolated_candidate_manifest");
+    const verifyHash=(name,bytes)=>{
+      if(candidateDocument.fileHashes?.[name]!==canonicalBufferSha256(bytes))
+        throw Error("exact_provider_publication_isolation:candidate_hash_mismatch:"+name);
+    };
+    verifyHash("fixtures.json",outputBytes(fixturesDocument,"fixtures"));
+    for(const [name,bytes] of [["value.json",valueBuffer],["value-audit.json",valueAuditBuffer],
+      ["plan-c-shadow.json",priorPlanCBytes],["plan-c-shadow-audit.json",priorPlanCAuditBytes]]){
+      if(bytes!==null)verifyHash(name,bytes);
+    }
+    for(const id of fixtureUniverse.exactProviderIsolation.heldCanonicalIds){
+      const name=id+".json";
+      const before=sourceManifest.details.find(row=>row.file===name);
+      const after=candidateDocument.details.find(row=>row.file===name);
+      if(!before||!after||before.sha256!==after.sha256||before.bytes!==after.bytes)
+        throw Error("exact_provider_publication_isolation:candidate_held_detail_hash_mismatch:"+id);
+    }
     // Isolated preview deliberately returns no ordinary executable bundle.
     // Even a passing check cannot be consumed by existing repair executors.
     return Object.freeze({
@@ -681,6 +711,8 @@ export function buildAutonomousRepairPublicationCoupledMaterialBundle({
       preservation,fixtureCount:fixturesDocument.fixtures.length,
       candidateFixturesSha256:sha256(outputBytes(fixturesDocument,"fixtures")),
       candidateDetailsSha256:sha256Value(detailOutputs),
+      candidateManifestSha256:sha256(candidateManifest.content),
+      candidateManifestHash:candidateManifest.manifestHash,
       baselineManifestSha256:sha256(sourceManifestBuffer),
       baselineFixturesSha256:sha256(priorFixturesBytes),
       frozenValueSha256:sha256(valueBuffer),

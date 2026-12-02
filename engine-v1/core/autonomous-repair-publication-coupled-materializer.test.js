@@ -8,6 +8,7 @@ import {
 } from "./deploy-snapshot-release-contract.js";
 import {
   planCPredictionSignature,
+  buildPlanCShadowExportAudit,
 } from "../value/plan-c-shadow-export.js";
 import {
   AUTONOMOUS_REPAIR_PUBLICATION_COUPLED_MATERIAL_SCHEMA,
@@ -697,7 +698,11 @@ test("materializer routes isolated candidates through preservation and returns o
 test("isolated preview freezes the manifest-bound Plan C pair without regenerating it",()=>{
  const fixture=fixtureRow(),detail=detailPayload(),priorFixturesBytes=prettyBytes({date:DAY,fixtures:[fixture]});
  const detailBytes=prettyBytes(detail),value=valueBytes();
- const priorPlanCBytes=validPlanCSourceBytes(),priorPlanCAuditBytes=prettyBytes({date:DAY,source:"previous_export"});
+ const priorPlanCBytes=validPlanCSourceBytes();
+ const priorPlanCAuditBytes=prettyBytes(buildPlanCShadowExportAudit(DAY,{
+  payload:JSON.parse(priorPlanCBytes.toString("utf8")),sourceFile:null,
+  sourceSha256:createHash("sha256").update(priorPlanCBytes).digest("hex"),sourceMissing:false
+ },BUILD_AT));
  const manifest=sourceManifest({planC:true});
  const hash=b=>createHash("sha256").update(b).digest("hex");
  for(const [name,bytes] of [["fixtures.json",priorFixturesBytes],["value.json",value],
@@ -714,6 +719,8 @@ test("isolated preview freezes the manifest-bound Plan C pair without regenerati
  assert.equal(result.preservation.planCPreserved,true);
  assert.equal(result.frozenPlanCSha256,hash(priorPlanCBytes));
  assert.equal(result.frozenPlanCAuditSha256,hash(priorPlanCAuditBytes));
+ assert.match(result.candidateManifestSha256,/^[a-f0-9]{64}$/);
+ assert.match(result.candidateManifestHash,/^[a-f0-9]{64}$/);
  assert.equal(result.authority.publication,false);
  assert.equal(result.mutations,undefined);
  assert.throws(()=>buildAutonomousRepairPublicationCoupledMaterialBundle({...input,priorPlanCAuditBytes:null}),/baseline_hash_mismatch:plan-c-shadow-audit.json/);
