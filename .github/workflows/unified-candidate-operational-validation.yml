@@ -208,14 +208,19 @@ jobs:
           import path from 'node:path';
           import crypto from 'node:crypto';
           import assert from 'node:assert/strict';
-          import {captureHistoricalFeed,replayHistoricalFeed} from './engine-v1/core/isolated-historical-feed-evidence.js';
+          import {captureHistoricalFeed,replayHistoricalFeed,inspectHistoricalWire} from './engine-v1/core/isolated-historical-feed-evidence.js';
           import {buildExactProviderIsolationBoundary} from './engine-v1/core/exact-provider-isolation-boundary.js';
           const day='2026-12-01',root=process.env.RUNNER_TEMP,out=path.join(root,'operational-evidence');
-          const evidence=await captureHistoricalFeed({day});
-          const bytes=Buffer.from(JSON.stringify(evidence,null,2)+'\n');
           const file=path.join(out,'historical-feed-evidence.json');
-          fs.writeFileSync(file,bytes,{flag:'wx'});
-          assert(fs.readFileSync(file).equals(bytes));
+          const evidence=await captureHistoricalFeed({day,onCaptured:raw=>{
+            const bytes=Buffer.from(JSON.stringify(raw,null,2)+'\n');
+            fs.writeFileSync(file,bytes,{flag:'wx'});
+            assert(fs.readFileSync(file).equals(bytes));
+            const diagnostic=inspectHistoricalWire(raw,day);
+            fs.writeFileSync(path.join(out,'historical-wire-diagnostic.json'),JSON.stringify(diagnostic,null,2)+'\n',{flag:'wx'});
+            console.log(JSON.stringify({status:'RAW_HISTORICAL_RESPONSE_PRESERVED',rawSha256:raw.sha256,observedAt:raw.observedAt,recordCount:diagnostic.recordCount,duplicateKeyCount:diagnostic.duplicateKeyCount,identicalCount:diagnostic.identicalCount,conflictingCount:diagnostic.conflictingCount}));
+          }});
+          const bytes=fs.readFileSync(file);
           const replay=replayHistoricalFeed(JSON.parse(fs.readFileSync(file,'utf8')),day);
           const dir='../frozen-input/data/canonical-fixtures/'+day;
           const rows=fs.readdirSync(dir).filter(n=>n.endsWith('.json')).sort().flatMap(n=>JSON.parse(fs.readFileSync(path.join(dir,n),'utf8')).fixtures);

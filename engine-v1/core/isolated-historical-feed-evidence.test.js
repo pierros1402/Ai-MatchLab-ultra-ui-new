@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
-import {captureHistoricalFeed,replayHistoricalFeed} from "./isolated-historical-feed-evidence.js";
+import {captureHistoricalFeed,replayHistoricalFeed,inspectHistoricalWire} from "./isolated-historical-feed-evidence.js";
 import {replaySettlementFeed} from "./isolated-settlement-feed-evidence.js";
 const day="2026-12-01",observed="2026-12-02T08:00:00.000Z";
 const row="AA÷native123¬AE÷Home¬AF÷Away¬AD÷"+Date.parse(day+"T12:00:00Z")/1000+"¬AB÷3¬AG÷2¬AH÷1";
@@ -26,4 +26,17 @@ test("historical replay rejects tampered clocks, offset, source, authority and b
  await assert.rejects(captureHistoricalFeed({day,now:()=>new Date(day+"T12:00:00Z"),fetchImpl:()=>{throw Error("must not fetch");}}),/unsupported_historical_offset/);
  const times=[new Date("2026-12-01T21:59:59.000Z"),new Date("2026-12-01T22:00:01.000Z")];
  await assert.rejects(captureHistoricalFeed({day:"2026-11-30",now:()=>times.shift(),fetchImpl:async()=>new Response(row)}),/unsupported_historical_offset/);
+});
+
+test("rejected raw historical response is retained and duplicate classifications never grant admission",async()=>{
+ const raw=row+"¬AG÷2¬AG÷0~"+row+"¬ZZ÷same¬ZZ÷same";
+ let retained;
+ await assert.rejects(captureHistoricalFeed({day,now:()=>new Date(observed),fetchImpl:async()=>new Response(raw),onCaptured:e=>{retained=e;}}),/duplicate_wire_key/);
+ assert.equal(Buffer.from(retained.contentBase64,"base64").toString(),raw);
+ assert.equal(retained.sha256,createHash("sha256").update(raw).digest("hex"));
+ const report=inspectHistoricalWire(retained,day);
+ assert.equal(report.duplicateKeyCount,2);assert.equal(report.identicalCount,1);assert.equal(report.conflictingCount,1);
+ assert.deepEqual(report.duplicates.map(d=>[d.key,d.count,d.identical]),[["AG",3,false],["ZZ",2,true]]);
+ assert.throws(()=>replayHistoricalFeed(retained,day),/duplicate_wire_key/);
+ assert.throws(()=>inspectHistoricalWire({...retained,sha256:"0".repeat(64)},day),/digest_mismatch/);
 });

@@ -16,7 +16,7 @@ function checkOffset(day,observed){
  if(offset!==-1)fail("unsupported_historical_offset");
  return offset;
 }
-export function replayHistoricalFeed(evidence,day){
+function validatedHistoricalText(evidence,day){
  if(evidence?.schema!=="ai-matchlab.isolated-historical-feed.v1"||evidence.dayKey!==day||
   evidence.provider!=="flashscore"||evidence.observationKind!=="retrospective_provider_response"||
   evidence.httpStatus!==200||!validTime(evidence.requestStartedAt)||!validTime(evidence.observedAt)||
@@ -28,26 +28,48 @@ export function replayHistoricalFeed(evidence,day){
  if(typeof evidence.contentBase64!=="string"||evidence.contentBase64.length>Math.ceil(32*1024*1024/3)*4)fail("invalid_content");
  const bytes=Buffer.from(evidence.contentBase64,"base64");
  if(bytes.length!==evidence.bytes||bytes.length<11||bytes.length>32*1024*1024||bytes.toString("base64")!==evidence.contentBase64||sha(bytes)!==evidence.sha256)fail("digest_mismatch");
- const text=new TextDecoder("utf-8",{fatal:true}).decode(bytes);
+ return new TextDecoder("utf-8",{fatal:true}).decode(bytes);
+}
+
+// Inventory duplicate keys without choosing a winner. Even unknown fields
+// remain rejected by admission until their actual wire semantics are reviewed.
+export function inspectHistoricalWire(evidence,day){
+ const text=validatedHistoricalText(evidence,day),duplicates=[];
+ let recordIndex=0;
  for(const record of text.split("~")){
-  const keys=new Set();
+  const fields=new Map();
   for(const field of record.split("¬")){
    const i=field.indexOf("÷");if(i<=0)continue;
-   const key=field.slice(0,i);if(keys.has(key))fail("duplicate_wire_key");keys.add(key);
+   const key=field.slice(0,i),value=field.slice(i+1);
+   const values=fields.get(key)||[];values.push(value);fields.set(key,values);
   }
+  for(const [key,values] of fields)if(values.length>1){
+   duplicates.push({recordIndex,key,count:values.length,identical:new Set(values).size===1,
+    valuesSha256:values.map(value=>sha(Buffer.from(value))),fixtureId:fields.get("AA")?.length===1?fields.get("AA")[0]:null});
+  }
+  recordIndex++;
  }
+ return {recordCount:recordIndex,duplicateKeyCount:duplicates.length,
+  identicalCount:duplicates.filter(d=>d.identical).length,conflictingCount:duplicates.filter(d=>!d.identical).length,duplicates};
+}
+export function replayHistoricalFeed(evidence,day){
+ const text=validatedHistoricalText(evidence,day);
+ if(inspectHistoricalWire(evidence,day).duplicateKeyCount)fail("duplicate_wire_key");
  const observations=parseFlashscoreFeed(text);
  const dayRows=observations.filter(row=>row.kickoffUtc&&dayOf(row.kickoffUtc)===day);
  if(!dayRows.length)fail("no_target_day_observations");
  return {observations,dayRows};
 }
-export async function captureHistoricalFeed({day,fetchImpl=fetch,now=()=>new Date()}={}){
+export async function captureHistoricalFeed({day,fetchImpl=fetch,now=()=>new Date(),onCaptured}={}){
  const requestStartedAt=now().toISOString(),offset=checkOffset(day,requestStartedAt),url=urlFor(offset);
  const response=await fetchImpl(url,{redirect:"error",signal:AbortSignal.timeout(15000),headers:{"x-fsign":"SW9D1eZo","user-agent":"Mozilla/5.0","referer":"https://www.flashscore.com/"}});
  if(!response.ok||response.status!==200)fail("http_failure");
  const bytes=Buffer.from(await response.arrayBuffer()),observedAt=now().toISOString();
  const evidence={schema:"ai-matchlab.isolated-historical-feed.v1",dayKey:day,provider:"flashscore",observationKind:"retrospective_provider_response",
   requestedOffset:offset,url,httpStatus:200,requestStartedAt,observedAt,bytes:bytes.length,sha256:sha(bytes),contentBase64:bytes.toString("base64"),authority:authority()};
+ if(bytes.length<11||bytes.length>32*1024*1024)fail("response_size");
+ // Preserve bounded raw response before parsing, including rejected responses.
+ if(onCaptured!==undefined){if(typeof onCaptured!=="function")fail("invalid_capture_sink");await onCaptured(Object.freeze({...evidence,authority:Object.freeze({...evidence.authority})}));}
  replayHistoricalFeed(evidence,day);
  return evidence;
 }
