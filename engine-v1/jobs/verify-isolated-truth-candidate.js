@@ -8,6 +8,7 @@ import {buildExactProviderIsolationBoundary} from "../core/exact-provider-isolat
 import {verifyIsolatedRuntimeSemantics} from "../core/isolated-runtime-semantic-verifier.js";
 import {assertIsolatedSettlementResult,verifyNewFinalInventory,verifyIsolatedFinalProvenance} from "../core/isolated-settlement-candidate.js";
 import {replaySettlementFeed,verifySettlementFeedSource} from "../core/isolated-settlement-feed-evidence.js";
+import {persistIsolatedSettlementEvidence} from "../core/isolated-settlement-persistence.js";
 import {assertCandidatePaths} from "./run-isolated-truth-candidate.js";
 
 const fail=reason=>{throw Error("isolated_truth_verifier:"+reason);};
@@ -148,8 +149,16 @@ export function verifyIsolatedTruthCandidate({source,day,reportPath,inputDirecto
       if(!process.env.RUNNER_TEMP)fail("missing_evidence_directory");
       fs.writeFileSync(path.join(process.env.RUNNER_TEMP,"isolated-settlement-feed-evidence.json"),
         JSON.stringify(feedEvidence,null,2)+"\n",{flag:"wx",mode:0o600});
-      // Diagnostic only. Do not retain or promote new finals until the
-      // independent provenance gate and unified publication candidate exist.
+      if(str(source,["rev-parse","HEAD"])!==sourceHead||
+        str(source,["status","--porcelain","--untracked-files=normal"])||
+        !read(reportPath).equals(reportBytes)||
+        !read(path.join(inputDirectory,"candidate-manifest.json")).equals(manifestBytes))fail("source_or_artifact_drift");
+      const persistence=persistIsolatedSettlementEvidence({day,baseCommit:sourceHead,
+        candidateCommit:m.candidateCommit,candidateTree:m.candidateTree,truthManifestSha256:sha(manifestBytes),
+        reportBytes,feedEvidence,canonicalRows:candidateRows,held:boundary.protectedCanonicalIds,
+        finals:new Map(expected.map(name=>[name,after.get(name)])),
+        outputDirectory:path.join(process.env.RUNNER_TEMP,"isolated-settlement-candidate")});
+      settlement={...settlement,persistence};
     }
     if(str(source,["rev-parse","HEAD"])!==sourceHead||
       str(source,["status","--porcelain","--untracked-files=normal"])||
