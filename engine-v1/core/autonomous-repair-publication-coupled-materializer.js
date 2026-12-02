@@ -426,6 +426,8 @@ export function buildAutonomousRepairPublicationCoupledMaterialBundle({
   planCSourceBytes = null,
   planCSourceMissing = false,
   buildTimestamp,
+  isolatedPreview = false,
+  priorFixturesBytes = null,
   ...unsupportedInputs
 } = {}) {
   const unsupportedNames = Object.keys(unsupportedInputs).sort();
@@ -435,6 +437,11 @@ export function buildAutonomousRepairPublicationCoupledMaterialBundle({
     );
   }
 
+  const isolated=fixtureUniverse?.source==="canonical_with_isolated_runtime_overlay"||
+    Boolean(fixtureUniverse&&"exactProviderIsolation" in fixtureUniverse);
+  if(typeof isolatedPreview!=="boolean"||isolated!==isolatedPreview||
+    (isolatedPreview? !Buffer.isBuffer(priorFixturesBytes):priorFixturesBytes!==null))
+    throw Error("exact_provider_publication_isolation:preview_admission_required");
   const day = clean(dayKey);
   if (!VALID_DAY.test(day)) {
     throw new Error(
@@ -450,7 +457,7 @@ export function buildAutonomousRepairPublicationCoupledMaterialBundle({
     !fixtureUniverse ||
     typeof fixtureUniverse !== "object" ||
     Array.isArray(fixtureUniverse) ||
-    fixtureUniverse.source !== "canonical_with_runtime_overlay" ||
+    fixtureUniverse.source !== (isolatedPreview?"canonical_with_isolated_runtime_overlay":"canonical_with_runtime_overlay") ||
     fixtureUniverse.snapshotRescuedCount !== 0 ||
     !Array.isArray(fixtureUniverse.fixtures)
   ) {
@@ -747,6 +754,25 @@ export function buildAutonomousRepairPublicationCoupledMaterialBundle({
       }
     : null;
 
+  if(isolatedPreview){
+    const preservation=assertIsolatedPublicationPreservation({
+      dayKey:day,fixtureUniverse,fixturesDocument,detailOutputs,existingDeployDetails,
+      sourceManifest,priorFixturesBytes,valueBytes:valueBuffer,valueAuditBytes:valueAuditBuffer
+    });
+    // Isolated preview deliberately returns no ordinary executable bundle.
+    // Even a passing check cannot be consumed by existing repair executors.
+    return Object.freeze({
+      schema:"ai-matchlab.isolated-publication-preview.v1",
+      dayKey:day,status:"ISOLATED_PUBLICATION_PREVIEW_PASS",ok:true,
+      preservation,fixtureCount:fixturesDocument.fixtures.length,
+      candidateFixturesSha256:sha256(outputBytes(fixturesDocument,"fixtures")),
+      candidateDetailsSha256:sha256Value(detailOutputs),
+      baselineManifestSha256:sha256(sourceManifestBuffer),
+      baselineFixturesSha256:sha256(priorFixturesBytes),
+      frozenValueSha256:sha256(valueBuffer),
+      authority:Object.freeze({...authority(),publication:false})
+    });
+  }
   const manifestResult = buildP0CP4DeploySnapshotManifest({
     relativePath: manifestPath,
     dayKey: day,

@@ -666,3 +666,29 @@ test("isolation publication preservation binds prior fixture, detail and Value b
  assert.throws(()=>assertIsolatedPublicationPreservation({...input,valueBytes:Buffer.from("{}")}),/baseline_hash_mismatch:value.json/);
  assert.throws(()=>assertIsolatedPublicationPreservation({...input,priorFixturesBytes:Buffer.from("{}")}),/baseline_hash_mismatch:fixtures.json/);
 });
+
+
+test("materializer routes isolated candidates through preservation and returns only a non-executable preview",()=>{
+ const fixture=fixtureRow(),detail=detailPayload(),priorFixturesBytes=prettyBytes({date:DAY,fixtures:[fixture]});
+ const detailBytes=prettyBytes(detail),value=valueBytes();
+ const manifest=sourceManifest({planC:false});
+ const hash=b=>createHash("sha256").update(b).digest("hex");
+ manifest.fileHashes["fixtures.json"]=hash(priorFixturesBytes);
+ manifest.fileHashes["value.json"]=hash(value);
+ manifest.details=[{file:ID+".json",bytes:detailBytes.length,sha256:hash(detailBytes)}];
+ manifest.hash=computeDeploySnapshotManifestHash(manifest);
+ const path=detailInventory()[0];
+ const input=buildInput({sourceManifestBytes:prettyBytes(manifest),planCSourceMissing:false,
+  fixtureUniverse:{...fixtureUniverse(),source:"canonical_with_isolated_runtime_overlay",
+  exactProviderIsolation:{status:"DOWNSTREAM_ISOLATED_READ_ONLY",heldCanonicalIds:[ID],eligibleCanonicalIds:[],
+   authority:{valueWrite:false,detailsWrite:false,publication:false}}},
+  existingDeployDetails:[detailRecord(path,detail)],isolatedPreview:true,priorFixturesBytes});
+ const result=buildAutonomousRepairPublicationCoupledMaterialBundle(input);
+ assert.equal(result.status,"ISOLATED_PUBLICATION_PREVIEW_PASS");
+ assert.equal(result.authority.publication,false);
+ assert.equal(result.mutations,undefined);
+ assert.equal(validateAutonomousRepairPublicationCoupledMaterialBundle(result).ok,false);
+ assert.throws(()=>buildAutonomousRepairPublicationCoupledMaterialBundle({...input,isolatedPreview:false}),/preview_admission_required/);
+ assert.throws(()=>buildAutonomousRepairPublicationCoupledMaterialBundle({...input,valueBytes:Buffer.from("{}")}),/baseline_hash_mismatch:value.json/);
+ assert.throws(()=>buildAutonomousRepairPublicationCoupledMaterialBundle({...input,fixturesAll:{matches:[{...fixture,providerRound:{verified:true,roundNumber:7}}]}}),/held_fixture_changed/);
+});
