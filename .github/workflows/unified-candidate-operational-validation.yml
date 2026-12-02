@@ -298,6 +298,7 @@ jobs:
           import assert from 'node:assert/strict';
           import {execFileSync} from 'node:child_process';
           import {planRetrospectiveAdmission,verifyRetrospectiveAdmission} from './engine-v1/core/isolated-retrospective-admission.js';
+          import {materializeRetrospectivePreview,verifyRetrospectivePreview} from './engine-v1/core/isolated-retrospective-materializer.js';
           const day='2026-12-01',root=process.env.RUNNER_TEMP,out=path.join(root,'operational-evidence');
           const evidence=JSON.parse(fs.readFileSync(path.join(root,'reviewed-wire-input','operational-evidence','historical-feed-evidence.json'),'utf8'));
           assert.equal(evidence.sha256,'048d97fcb4c0d34619a9dab167dbff7ad402a09b7931639494512e0a25af0d63');
@@ -352,6 +353,39 @@ jobs:
           const receipt={...verified,sourceArtifact:15587912293,sourceCommit:'c6acce1fad66aa1f153f751587746f8fcdf071eb',codeCommit:process.env.CANDIDATE_SHA,canonicalCount:first.input.rows.length,existingFinalInventoryCount:first.input.existingFinals.size,planSha256:crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex'),inventory:first.inventory,fullOperationalCoverage:false};
           fs.writeFileSync(path.join(out,'retrospective-admission-receipt.json'),JSON.stringify(receipt,null,2)+'\n',{flag:'wx'});
           console.log(JSON.stringify({...receipt,inventory:undefined,heldReasons:plan.held.reduce((acc,r)=>(acc[r.reason]=(acc[r.reason]||0)+1,acc),{})}));
+          // Exact reviewed input contract: do not silently accept a changed
+          // population or substitute a new observation for the frozen bytes.
+          assert.equal(receipt.planSha256,'38f60d2501078466c0faa41231e44ee75b29d4423b1403aa1c18de9a1908362a');
+          assert.equal(receipt.canonicalCount,86);
+          assert.equal(verified.admittedCount,28);
+          assert.equal(verified.heldCount,58);
+          assert.equal(receipt.existingFinalInventoryCount,0);
+          const preview=materializeRetrospectivePreview({plan,input:first.input});
+          const digest=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+          const manifestSha256=digest(preview.manifest);
+          const previewFile=path.join(out,'retrospective-materialization-preview.json');
+          fs.writeFileSync(previewFile,JSON.stringify(preview,null,2)+'\n',{flag:'wx'});
+          const third=inputs();
+          assert.deepEqual(third.inventory,first.inventory);
+          const persisted=JSON.parse(fs.readFileSync(previewFile,'utf8'));
+          const readback=verifyRetrospectivePreview({preview:persisted,plan:JSON.parse(fs.readFileSync(file,'utf8')),input:third.input,expectedManifestSha256:manifestSha256});
+          const admitted=new Set(plan.admitted.map(r=>r.canonicalId));
+          assert.equal(persisted.rows.length,86);
+          assert.equal(persisted.finals.length,28);
+          for(const [index,row] of persisted.rows.entries()){
+            assert.deepEqual(row.row,third.input.rows[index]);
+            assert.equal(row.originalRowSha256,digest(third.input.rows[index]));
+            assert.equal(row.proposedFinal!==null,admitted.has(row.canonicalId));
+          }
+          assert(persisted.finals.every(r=>r.verifiedFinalTruth===false&&r.authority.settlement===false&&r.authority.productionWrite===false&&r.authority.publication===false));
+          // Rehash a modified score to exercise semantic rejection on real data.
+          const poisoned=structuredClone(persisted);
+          poisoned.finals[0].scoreHome++;
+          poisoned.manifest.finalsSha256=digest(poisoned.finals);
+          assert.throws(()=>verifyRetrospectivePreview({preview:poisoned,plan,input:third.input,expectedManifestSha256:digest(poisoned.manifest)}),/semantic_replay_mismatch/);
+          const materialReceipt={...readback,sourceArtifact:15587912293,sourceCommit:receipt.sourceCommit,codeCommit:process.env.CANDIDATE_SHA,planFileSha256:receipt.planSha256,previewFileSha256:crypto.createHash('sha256').update(fs.readFileSync(previewFile)).digest('hex'),unchangedOriginalRows:86,heldWithoutProposal:58,negativeRehashedScore:'PASS',nativeWriterExecuted:false,fullOperationalCoverage:false};
+          fs.writeFileSync(path.join(out,'retrospective-materialization-receipt.json'),JSON.stringify(materialReceipt,null,2)+'\n',{flag:'wx'});
+          console.log(JSON.stringify(materialReceipt));
           JS
           test -z "$(git status --porcelain --untracked-files=all)"
           test -z "$(git -C ../frozen-input status --porcelain --untracked-files=all)"
@@ -372,7 +406,7 @@ jobs:
           import path from 'node:path';
           const dir=path.join(process.env.RUNNER_TEMP,'operational-evidence');
           const full=fs.existsSync(path.join(dir,'receipt.json'));
-          const coverage={status:full?'OPERATIONAL_UNIFIED_CANDIDATE_PASS':'OPERATIONAL_COVERAGE_PENDING_REAL_CONFLICT_TRANSACTION',liveObservation:JSON.parse(fs.readFileSync(path.join(dir,'live-observation.json'))).status,frozenRealBoundary:'PASS',syntheticUnifiedRegression:'PASS',retrospectiveEvidence:JSON.parse(fs.readFileSync(path.join(dir,'historical-feed-receipt.json'))).status,retrospectiveAdmission:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-admission-receipt.json'))).status,realUnifiedTransaction:full?'PASS':'NOT_EXERCISED',productionAuthorization:false};
+          const coverage={status:full?'OPERATIONAL_UNIFIED_CANDIDATE_PASS':'OPERATIONAL_COVERAGE_PENDING_REAL_CONFLICT_TRANSACTION',liveObservation:JSON.parse(fs.readFileSync(path.join(dir,'live-observation.json'))).status,frozenRealBoundary:'PASS',syntheticUnifiedRegression:'PASS',retrospectiveEvidence:JSON.parse(fs.readFileSync(path.join(dir,'historical-feed-receipt.json'))).status,retrospectiveAdmission:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-admission-receipt.json'))).status,retrospectiveMaterialization:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-materialization-receipt.json'))).status,realUnifiedTransaction:full?'PASS':'NOT_EXERCISED',productionAuthorization:false};
           fs.writeFileSync(path.join(dir,'coverage.json'),JSON.stringify(coverage,null,2)+'\n',{flag:'wx'});
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## '+coverage.status+'\n\nReal unified transaction: '+coverage.realUnifiedTransaction+'\n\nNo production authorization.\n');
           console.log(JSON.stringify(coverage));
