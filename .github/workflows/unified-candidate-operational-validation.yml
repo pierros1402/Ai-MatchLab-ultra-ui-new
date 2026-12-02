@@ -435,6 +435,8 @@ jobs:
             assert.equal(runtime.held,58);
             assert.equal(runtime.planned,28);
             const after=JSON.parse(fs.readFileSync(db));
+            fs.writeFileSync(path.join(out,'retrospective-native-runtime.json'),fs.readFileSync(db),{flag:'wx'});
+            fs.writeFileSync(path.join(out,'retrospective-runtime-clock.json'),JSON.stringify({syncedAt})+'\n',{flag:'wx'});
             const semantics=verifyIsolatedRuntimeSemantics({before,after,canonicalRows:readRows(),protectedCanonicalIds:projection.boundary.protectedCanonicalIds,day});
             assert.equal(semantics.eligibleCount,28);
             projection.boundary.verifyCandidateRows(readRows());
@@ -489,6 +491,13 @@ jobs:
           JS
           test -z "$(git status --porcelain --untracked-files=all)"
           test -z "$(git -C ../frozen-input status --porcelain --untracked-files=all)"
+      - name: Replay retrospective unified candidate in a separate receiver process
+        shell: bash
+        run: |
+          set -euo pipefail
+          node engine-v1/jobs/verify-retrospective-unified-sandbox.js
+          test -z "$(git status --porcelain --untracked-files=all)"
+          test -z "$(git -C ../frozen-input status --porcelain --untracked-files=all)"
       - name: Run deterministic unified transaction integration regression
         shell: bash
         run: |
@@ -506,7 +515,7 @@ jobs:
           import path from 'node:path';
           const dir=path.join(process.env.RUNNER_TEMP,'operational-evidence');
           const full=fs.existsSync(path.join(dir,'receipt.json'));
-          const coverage={status:full?'OPERATIONAL_UNIFIED_CANDIDATE_PASS':'OPERATIONAL_COVERAGE_PENDING_REAL_CONFLICT_TRANSACTION',liveObservation:JSON.parse(fs.readFileSync(path.join(dir,'live-observation.json'))).status,frozenRealBoundary:'PASS',syntheticUnifiedRegression:'PASS',retrospectiveEvidence:JSON.parse(fs.readFileSync(path.join(dir,'historical-feed-receipt.json'))).status,retrospectiveAdmission:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-admission-receipt.json'))).status,retrospectiveMaterialization:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-materialization-receipt.json'))).status,retrospectiveNative:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-native-receipt.json'))).status,retrospectiveSettlement:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-settlement-receipt.json'))).status,retrospectivePublication:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-publication-receipt.json'))).status,realUnifiedTransaction:full?'PASS':'NOT_EXERCISED',productionAuthorization:false};
+          const coverage={status:full?'OPERATIONAL_UNIFIED_CANDIDATE_PASS':'OPERATIONAL_COVERAGE_PENDING_REAL_CONFLICT_TRANSACTION',liveObservation:JSON.parse(fs.readFileSync(path.join(dir,'live-observation.json'))).status,frozenRealBoundary:'PASS',syntheticUnifiedRegression:'PASS',retrospectiveEvidence:JSON.parse(fs.readFileSync(path.join(dir,'historical-feed-receipt.json'))).status,retrospectiveAdmission:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-admission-receipt.json'))).status,retrospectiveMaterialization:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-materialization-receipt.json'))).status,retrospectiveNative:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-native-receipt.json'))).status,retrospectiveSettlement:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-settlement-receipt.json'))).status,retrospectivePublication:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-publication-receipt.json'))).status,retrospectiveReceiver:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-unified-receiver.json'))).status,realUnifiedTransaction:full?'PASS':'NOT_EXERCISED',productionAuthorization:false};
           fs.writeFileSync(path.join(dir,'coverage.json'),JSON.stringify(coverage,null,2)+'\n',{flag:'wx'});
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## '+coverage.status+'\n\nReal unified transaction: '+coverage.realUnifiedTransaction+'\n\nNo production authorization.\n');
           console.log(JSON.stringify(coverage));
