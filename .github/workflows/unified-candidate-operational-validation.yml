@@ -53,9 +53,13 @@ jobs:
           test "$(git -C ../production-input rev-parse HEAD)" = "$PRODUCTION_INPUT_SHA"
           test -z "$(git status --porcelain --untracked-files=all)"
           test -z "$(git -C ../production-input status --porcelain --untracked-files=all)"
-          DAY_KEY="$(TZ=Europe/Athens date +%F)"
+          DAY_KEY="$PRODUCTION_INPUT_DAY"
+          LIVE_DAY="$(TZ=Europe/Athens date +%F)"
+          echo "LIVE_DAY=$LIVE_DAY" >> "$GITHUB_ENV"
           printf '%s\n' "candidate=$CANDIDATE_SHA" "production_input=$PRODUCTION_INPUT_SHA" "day=$DAY_KEY" "production_input_day=$PRODUCTION_INPUT_DAY" > "$OUT/binding.txt"
-          test "$DAY_KEY" = "$PRODUCTION_INPUT_DAY" || { echo "PRODUCTION_INPUT_DAY_MISMATCH"; exit 1; }
+          if test "$LIVE_DAY" != "$DAY_KEY"; then
+            printf '%s\n' '{"status":"LIVE_OBSERVATION_NOT_EXERCISED_PINNED_DAY_EXPIRED","fullOperationalCoverage":false}' > "$OUT/live-observation.json"
+          fi
           echo "DAY_KEY=$DAY_KEY" >> "$GITHUB_ENV"
           git -C ../production-input ls-files --error-unmatch data/fixtures.json "data/deploy-snapshots/$DAY_KEY/manifest.json"
           test -d "../production-input/data/canonical-fixtures/$DAY_KEY" || { echo "MISSING_PRODUCTION_CANONICAL_DAY"; exit 1; }
@@ -79,6 +83,7 @@ jobs:
           echo "VALIDATION_SHA=$VALIDATION_SHA" >> "$GITHUB_ENV"
           cat "$OUT/binding.txt"
       - name: Observe actual provider conflict without writes
+        if: env.LIVE_DAY == env.DAY_KEY
         id: observation
         shell: bash
         run: |
@@ -247,14 +252,17 @@ jobs:
           import {buildExactProviderIsolationBoundary} from './engine-v1/core/exact-provider-isolation-boundary.js';
           const day='2026-12-01',root=process.env.RUNNER_TEMP,out=path.join(root,'operational-evidence');
           const file=path.join(out,'historical-feed-evidence.json');
-          const evidence=await captureHistoricalFeed({day,onCaptured:raw=>{
+          const fresh=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Athens",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date())==="2026-12-02";
+          const preserve=raw=>{
             const bytes=Buffer.from(JSON.stringify(raw,null,2)+'\n');
             fs.writeFileSync(file,bytes,{flag:'wx'});
             assert(fs.readFileSync(file).equals(bytes));
             const diagnostic=inspectHistoricalWire(raw,day);
             fs.writeFileSync(path.join(out,'historical-wire-diagnostic.json'),JSON.stringify(diagnostic,null,2)+'\n',{flag:'wx'});
             console.log(JSON.stringify({status:'RAW_HISTORICAL_RESPONSE_PRESERVED',rawSha256:raw.sha256,observedAt:raw.observedAt,recordCount:diagnostic.recordCount,duplicateKeyCount:diagnostic.duplicateKeyCount,identicalCount:diagnostic.identicalCount,conflictingCount:diagnostic.conflictingCount}));
-          }});
+          };
+          const evidence=fresh?await captureHistoricalFeed({day,onCaptured:preserve}):JSON.parse(fs.readFileSync(path.join(root,"reviewed-wire-input","operational-evidence","historical-feed-evidence.json"),"utf8"));
+          if(!fresh)preserve(evidence);
           const bytes=fs.readFileSync(file);
           const replay=replayHistoricalFeed(JSON.parse(fs.readFileSync(file,'utf8')),day);
           const dir='../frozen-input/data/canonical-fixtures/'+day;
@@ -280,7 +288,7 @@ jobs:
           }
           const unique=new Set(eligibleFinals.map(o=>o.providerFixtureId));
           assert.equal(unique.size,eligibleFinals.length);
-          const receipt={status:'RETROSPECTIVE_PROVIDER_EVIDENCE_CAPTURED',codeCommit:process.env.CANDIDATE_SHA,canonicalInput:'c6acce1fad66aa1f153f751587746f8fcdf071eb',dayKey:day,observedAt:evidence.observedAt,rawSha256:evidence.sha256,evidenceSha256:crypto.createHash('sha256').update(bytes).digest('hex'),conflictReportSha256:crypto.createHash('sha256').update(reportBytes).digest('hex'),targetDayObservationCount:replay.dayRows.length,wireProjection:replay.wireProjection,protectedCanonicalIds:[...held],eligibleFinals,unresolved,authority:evidence.authority,fullOperationalCoverage:false};
+          const receipt={status:fresh?'RETROSPECTIVE_PROVIDER_EVIDENCE_CAPTURED':'FROZEN_RETROSPECTIVE_PROVIDER_EVIDENCE_REPLAYED',codeCommit:process.env.CANDIDATE_SHA,canonicalInput:'c6acce1fad66aa1f153f751587746f8fcdf071eb',dayKey:day,observedAt:evidence.observedAt,rawSha256:evidence.sha256,evidenceSha256:crypto.createHash('sha256').update(bytes).digest('hex'),conflictReportSha256:crypto.createHash('sha256').update(reportBytes).digest('hex'),targetDayObservationCount:replay.dayRows.length,wireProjection:replay.wireProjection,protectedCanonicalIds:[...held],eligibleFinals,unresolved,authority:evidence.authority,fullOperationalCoverage:false};
           fs.writeFileSync(path.join(out,'historical-feed-receipt.json'),JSON.stringify(receipt,null,2)+'\n',{flag:'wx'});
           console.log(JSON.stringify({status:receipt.status,dayKey:day,observedAt:evidence.observedAt,rawSha256:evidence.sha256,targetDayObservationCount:replay.dayRows.length,exactFinalCandidateCount:eligibleFinals.length,unresolvedCount:unresolved.length,fullOperationalCoverage:false}));
           JS
@@ -299,6 +307,11 @@ jobs:
           import {execFileSync} from 'node:child_process';
           import {planRetrospectiveAdmission,verifyRetrospectiveAdmission} from './engine-v1/core/isolated-retrospective-admission.js';
           import {materializeRetrospectivePreview,verifyRetrospectivePreview} from './engine-v1/core/isolated-retrospective-materializer.js';
+          import {buildRetrospectiveNativeProjection} from './engine-v1/core/isolated-retrospective-native-projection.js';
+          import {assertCanonicalStatusCoherence} from './engine-v1/core/canonical-status-coherence.js';
+          import {applyIsolatedRuntimeSandbox} from './engine-v1/storage/json-db.js';
+          import {verifyIsolatedRuntimeSemantics} from './engine-v1/core/isolated-runtime-semantic-verifier.js';
+          import os from 'node:os';
           const day='2026-12-01',root=process.env.RUNNER_TEMP,out=path.join(root,'operational-evidence');
           const evidence=JSON.parse(fs.readFileSync(path.join(root,'reviewed-wire-input','operational-evidence','historical-feed-evidence.json'),'utf8'));
           assert.equal(evidence.sha256,'048d97fcb4c0d34619a9dab167dbff7ad402a09b7931639494512e0a25af0d63');
@@ -386,6 +399,45 @@ jobs:
           const materialReceipt={...readback,sourceArtifact:15587912293,sourceCommit:receipt.sourceCommit,codeCommit:process.env.CANDIDATE_SHA,planFileSha256:receipt.planSha256,previewFileSha256:crypto.createHash('sha256').update(fs.readFileSync(previewFile)).digest('hex'),unchangedOriginalRows:86,heldWithoutProposal:58,negativeRehashedScore:'PASS',nativeWriterExecuted:false,fullOperationalCoverage:false};
           fs.writeFileSync(path.join(out,'retrospective-materialization-receipt.json'),JSON.stringify(materialReceipt,null,2)+'\n',{flag:'wx'});
           console.log(JSON.stringify(materialReceipt));
+          const projection=buildRetrospectiveNativeProjection({plan,input:third.input});
+          assert.equal(projection.boundary.protectedCanonicalIds.length,58);
+          const sandbox=fs.mkdtempSync(path.join(os.tmpdir(),'aiml-runtime-isolation-'));
+          try{
+            const canonicalDir=path.join(sandbox,'canonical-fixtures',day);
+            fs.mkdirSync(canonicalDir,{recursive:true});
+            const byId=new Map(projection.rows.map(r=>[r.canonicalId,r]));
+            for(const item of first.inventory.filter(r=>r.path.startsWith(canonicalPrefix))){
+              const bytes=git(['show','HEAD:'+item.path]),payload=JSON.parse(bytes);
+              const fixtures=payload.fixtures.map(row=>byId.get(row.canonicalId));
+              assert(fixtures.every(Boolean));
+              const next={...payload,fixtures};
+              assertCanonicalStatusCoherence(next);
+              const target=path.join(canonicalDir,path.basename(item.path));
+              fs.writeFileSync(target,JSON.stringify(next,null,2)+'\n',{flag:'wx'});
+            }
+            const readRows=()=>fs.readdirSync(canonicalDir).sort().flatMap(name=>JSON.parse(fs.readFileSync(path.join(canonicalDir,name),'utf8')).fixtures);
+            const canonical=readRows();
+            projection.boundary.verifyCandidateRows(canonical);
+            const runtimeBytes=git(['show','HEAD:data/fixtures.json']);
+            const db=path.join(sandbox,'fixtures.json');
+            fs.writeFileSync(db,runtimeBytes,{flag:'wx'});
+            const before=JSON.parse(runtimeBytes);
+            const syncedAt=new Date().toISOString();
+            const normalized=canonical.map(row=>({...row,matchId:String(row.matchId||row.id||row.eventId||'').trim(),matchKey:String(row.matchKey||'').trim()||row.matchKey||null,dayKey:String(row.dayKey),state:row.state||'staging',source:row.source||'canonical-fixtures',sources:{...(row.sources&&typeof row.sources==='object'?row.sources:{}),canonicalFixtures:{sourceFile:'canonical-fixtures/'+day+'/'+row.leagueSlug+'.json',syncedAt}},meta:{...(row.meta&&typeof row.meta==='object'?row.meta:{}),canonicalFixtureSync:true}}));
+            const runtime=applyIsolatedRuntimeSandbox({directory:sandbox,canonicalRows:normalized,protectedCanonicalIds:projection.boundary.protectedCanonicalIds,expectedBytes:runtimeBytes});
+            assert.equal(runtime.status,'RUNTIME_ISOLATION_SANDBOX_COMMITTED');
+            assert.equal(runtime.held,58);
+            assert.equal(runtime.planned,28);
+            const after=JSON.parse(fs.readFileSync(db));
+            const semantics=verifyIsolatedRuntimeSemantics({before,after,canonicalRows:readRows(),protectedCanonicalIds:projection.boundary.protectedCanonicalIds,day});
+            assert.equal(semantics.eligibleCount,28);
+            projection.boundary.verifyCandidateRows(readRows());
+            assert.deepEqual(inputs().inventory,first.inventory);
+            const nativeReceipt={status:'RETROSPECTIVE_CANONICAL_RUNTIME_SANDBOX_VERIFIED',sourceCommit:receipt.sourceCommit,codeCommit:process.env.CANDIDATE_SHA,canonicalCount:canonical.length,changedCanonicalCount:projection.changedCount,protectedCount:58,runtime,semantics,canonicalRowsSha256:digest(canonical),runtimeBeforeSha256:crypto.createHash('sha256').update(runtimeBytes).digest('hex'),runtimeAfterSha256:crypto.createHash('sha256').update(fs.readFileSync(db)).digest('hex'),authority:projection.authority,fullOperationalCoverage:false};
+            fs.writeFileSync(path.join(out,'retrospective-native-receipt.json'),JSON.stringify(nativeReceipt,null,2)+'\n',{flag:'wx'});
+            fs.writeFileSync(path.join(out,'retrospective-native-canonical.json'),JSON.stringify(canonical,null,2)+'\n',{flag:'wx'});
+            console.log(JSON.stringify(nativeReceipt));
+          }finally{fs.rmSync(sandbox,{recursive:true,force:true});}
           JS
           test -z "$(git status --porcelain --untracked-files=all)"
           test -z "$(git -C ../frozen-input status --porcelain --untracked-files=all)"
@@ -406,7 +458,7 @@ jobs:
           import path from 'node:path';
           const dir=path.join(process.env.RUNNER_TEMP,'operational-evidence');
           const full=fs.existsSync(path.join(dir,'receipt.json'));
-          const coverage={status:full?'OPERATIONAL_UNIFIED_CANDIDATE_PASS':'OPERATIONAL_COVERAGE_PENDING_REAL_CONFLICT_TRANSACTION',liveObservation:JSON.parse(fs.readFileSync(path.join(dir,'live-observation.json'))).status,frozenRealBoundary:'PASS',syntheticUnifiedRegression:'PASS',retrospectiveEvidence:JSON.parse(fs.readFileSync(path.join(dir,'historical-feed-receipt.json'))).status,retrospectiveAdmission:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-admission-receipt.json'))).status,retrospectiveMaterialization:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-materialization-receipt.json'))).status,realUnifiedTransaction:full?'PASS':'NOT_EXERCISED',productionAuthorization:false};
+          const coverage={status:full?'OPERATIONAL_UNIFIED_CANDIDATE_PASS':'OPERATIONAL_COVERAGE_PENDING_REAL_CONFLICT_TRANSACTION',liveObservation:JSON.parse(fs.readFileSync(path.join(dir,'live-observation.json'))).status,frozenRealBoundary:'PASS',syntheticUnifiedRegression:'PASS',retrospectiveEvidence:JSON.parse(fs.readFileSync(path.join(dir,'historical-feed-receipt.json'))).status,retrospectiveAdmission:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-admission-receipt.json'))).status,retrospectiveMaterialization:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-materialization-receipt.json'))).status,retrospectiveNative:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-native-receipt.json'))).status,realUnifiedTransaction:full?'PASS':'NOT_EXERCISED',productionAuthorization:false};
           fs.writeFileSync(path.join(dir,'coverage.json'),JSON.stringify(coverage,null,2)+'\n',{flag:'wx'});
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## '+coverage.status+'\n\nReal unified transaction: '+coverage.realUnifiedTransaction+'\n\nNo production authorization.\n');
           console.log(JSON.stringify(coverage));
