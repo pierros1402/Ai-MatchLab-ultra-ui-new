@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import {createHash} from "node:crypto";
+import {isDeepStrictEqual as equal} from "node:util";
 import {execFileSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {buildExactProviderIsolationBoundary} from "../core/exact-provider-isolation-boundary.js";
@@ -9,7 +10,7 @@ import {verifyIsolatedRuntimeSemantics} from "../core/isolated-runtime-semantic-
 import {assertIsolatedSettlementResult,verifyNewFinalInventory,verifyIsolatedFinalProvenance} from "../core/isolated-settlement-candidate.js";
 import {replaySettlementFeed,verifySettlementFeedSource} from "../core/isolated-settlement-feed-evidence.js";
 import {persistIsolatedSettlementEvidence} from "../core/isolated-settlement-persistence.js";
-import {persistUnifiedIsolatedCandidate} from "../core/isolated-unified-candidate.js";
+import {persistUnifiedIsolatedCandidate,verifyUnifiedIsolatedCandidate} from "../core/isolated-unified-candidate.js";
 import {assertCandidatePaths} from "./run-isolated-truth-candidate.js";
 
 const fail=reason=>{throw Error("isolated_truth_verifier:"+reason);};
@@ -40,7 +41,9 @@ function canonicalRows(repo,commit,day){
 // Independent receiver: only a disposable repository may import the bundle.
 // The source ref and working tree are never moved. A successful verification
 // grants no publication, settlement or production mutation authority.
-export function verifyIsolatedTruthCandidate({source,day,reportPath,inputDirectory}){
+export function verifyIsolatedTruthCandidate({source,day,reportPath,inputDirectory,
+ executeSettlementPreview=process.env.AIML_ISOLATED_SETTLEMENT_PREVIEW==="1",unifiedPackage=null}){
+  if(typeof executeSettlementPreview!=="boolean"||unifiedPackage&&executeSettlementPreview)fail("invalid_verification_mode");
   if(typeof day!=="string"||!/^\d{4}-\d{2}-\d{2}$/u.test(day))fail("invalid_day");
   const sourceHead=str(source,["rev-parse","HEAD"]);
   if(str(source,["status","--porcelain","--untracked-files=normal"]))fail("dirty_source");
@@ -97,8 +100,62 @@ export function verifyIsolatedTruthCandidate({source,day,reportPath,inputDirecto
     const runtime=JSON.parse(git(receiver,["show",m.candidateCommit+":data/fixtures.json"],true));
     const runtimeSemantics=verifyIsolatedRuntimeSemantics({before:runtimeBefore,after:runtime,
       canonicalRows:candidateRows,protectedCanonicalIds:boundary.protectedCanonicalIds,day});
+    let independentUnifiedSemantics=null;
+    if(unifiedPackage){
+      const directory=unifiedPackage.directory;
+      if(path.resolve(inputDirectory)!==path.resolve(directory,"truth")||
+        path.resolve(reportPath)!==path.resolve(directory,"conflict-report.json"))fail("unified_input_binding");
+      const check=()=>verifyUnifiedIsolatedCandidate({day,directory,expectedManifestSha256:unifiedPackage.expectedManifestSha256});
+      const verifiedPackage=check();
+      const receipt=JSON.parse(read(path.join(directory,"verification.json")));
+      if(receipt.baseCommit!==sourceHead||receipt.candidateCommit!==m.candidateCommit||
+        receipt.candidateTree!==m.candidateTree||receipt.manifestSha256!==sha(manifestBytes)||
+        !equal(receipt.runtimeSemantics,runtimeSemantics))fail("unified_truth_receipt_mismatch");
+      const sm=JSON.parse(read(path.join(directory,"settlement","settlement-manifest.json")));
+      if(!equal(sm.protectedCanonicalIds,[...boundary.protectedCanonicalIds].sort()))fail("unified_protected_partition");
+      const canonical=new Map(candidateRows.map(row=>[row.canonicalId,row]));
+      const observations=replaySettlementFeed(JSON.parse(read(path.join(directory,"settlement","feed-evidence.json"))),day);
+      for(const row of sm.admitted){
+        const payload=JSON.parse(read(path.join(directory,"settlement","finals",row.canonicalId+".json")));
+        const fixture=canonical.get(row.canonicalId);
+        if(!fixture)fail("unified_final_canonical_missing");
+        verifyIsolatedFinalProvenance(payload,fixture,day);
+        const proof=verifySettlementFeedSource(payload,observations,day);
+        if(!proof.verified||proof.observationCount!==row.rawObservationCount)fail("unified_final_replay");
+        if(str(receiver,["ls-tree",sourceHead,"--",row.path]))fail("unified_existing_final_overwrite");
+      }
+      const publication=path.join(directory,"publication"),prefix="data/deploy-snapshots/"+day+"/";
+      const published=JSON.parse(read(path.join(publication,"fixtures.json")));
+      const prior=JSON.parse(git(receiver,["show",sourceHead+":"+prefix+"fixtures.json"],true));
+      const priorRows=new Map(prior.fixtures.map(row=>[row.canonicalId,row]));
+      const held=new Set(boundary.protectedCanonicalIds);
+      const current=new Set(published.fixtures.map(row=>row.canonicalId));
+      if(current.size!==canonical.size||[...canonical.keys()].some(id=>!current.has(id)))fail("unified_publication_membership");
+      for(const row of published.fixtures){
+        const id=row.canonicalId;
+        if(held.has(id)){
+          if(!equal(row,priorRows.get(id))||
+            !read(path.join(publication,"details",id+".json")).equals(git(receiver,["show",sourceHead+":"+prefix+"details/"+id+".json"],true)))
+            fail("unified_held_publication_changed");
+        }else{
+          const expected=canonical.get(id);
+          for(const field of ["status","scoreHome","scoreAway","leagueSlug","dayKey","kickoffUtc"])
+            if(!equal(row[field],expected[field]))fail("unified_publication_truth_mismatch:"+id+":"+field);
+        }
+      }
+      for(const name of ["value.json","value-audit.json","plan-c-shadow.json","plan-c-shadow-audit.json"]){
+        const exists=Boolean(str(receiver,["ls-tree",sourceHead,"--",prefix+name]));
+        const target=path.join(publication,name);
+        if(exists!==fs.existsSync(target)||exists&&!read(target).equals(git(receiver,["show",sourceHead+":"+prefix+name],true)))
+          fail("unified_frozen_artifact_changed:"+name);
+      }
+      if(!equal(check(),verifiedPackage))fail("unified_package_drift");
+      independentUnifiedSemantics=Object.freeze({ok:true,status:"ISOLATED_UNIFIED_SOURCE_REPLAY_VERIFIED",
+        manifestSha256:verifiedPackage.manifestSha256,canonicalCount:canonical.size,
+        protectedCount:held.size,admittedFinalCount:sm.admitted.length,authority:{productionWrite:false,publication:false,settlement:false}});
+    }
     let settlement=null,publicationPreview=null;
-    if(process.env.AIML_ISOLATED_SETTLEMENT_PREVIEW==="1"){
+    if(executeSettlementPreview){
       // Run only after semantic admission, on the exact imported commit.
       git(receiver,["checkout","--quiet","--detach",m.candidateCommit]);
       for(const dir of ["node_modules","engine-v1/node_modules"]){
@@ -193,14 +250,31 @@ export function verifyIsolatedTruthCandidate({source,day,reportPath,inputDirecto
       manifestSha256:sha(manifestBytes),bundleSha256:m.bundleSha256,fileCount:names.length,
       protectedCount:boundary.protectedCanonicalIds.length,runtimeSemantics,settlement,publicationPreview,
       authority:Object.freeze({productionWrite:false,publication:false,settlement:false})};
+    if(independentUnifiedSemantics)verification.independentUnifiedSemantics=independentUnifiedSemantics;
     if(publicationPreview){
       verification.unified=persistUnifiedIsolatedCandidate({day,truthDirectory:inputDirectory,
         settlementDirectory:path.join(process.env.RUNNER_TEMP,"isolated-settlement-candidate"),
         publicationDirectory:path.join(process.env.RUNNER_TEMP,"isolated-publication-candidate"),
         reportBytes,verification,outputDirectory:path.join(process.env.RUNNER_TEMP,"isolated-unified-candidate")});
+      verification.unifiedReadback=verifyUnifiedCandidateFromSource({source,day,reportPath,
+        directory:path.join(process.env.RUNNER_TEMP,"isolated-unified-candidate"),
+        expectedManifestSha256:verification.unified.manifestSha256});
     }
     return Object.freeze(verification);
   }finally{fs.rmSync(temporary,{recursive:true,force:true});}
+}
+
+// Fresh, offline receiver imports the packaged Git bundle again from the exact
+// source. Never execute provider acquisition or publication in this replay.
+export function verifyUnifiedCandidateFromSource({source,day,reportPath,directory,expectedManifestSha256}){
+ const packageReport=path.join(directory,"conflict-report.json");
+ const originalReport=read(reportPath);
+ if(!read(packageReport).equals(originalReport))fail("unified_external_report_binding");
+ const result=verifyIsolatedTruthCandidate({source,day,reportPath:packageReport,
+   inputDirectory:path.join(directory,"truth"),executeSettlementPreview:false,
+   unifiedPackage:{directory,expectedManifestSha256}});
+ if(!read(reportPath).equals(originalReport)||!read(packageReport).equals(originalReport))fail("unified_external_report_drift");
+ return result.independentUnifiedSemantics;
 }
 
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){

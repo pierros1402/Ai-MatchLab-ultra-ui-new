@@ -5,6 +5,7 @@ import {fixturesForSnapshotDay} from "../core/day-fixture-universe.js";
 import {buildAutonomousRepairPublicationCoupledMaterialBundle} from "../core/autonomous-repair-publication-coupled-materializer.js";
 import {getProductionIdentityResolver} from "../core/production-identity-resolver-runtime.js";
 import {stageIsolatedPublicationPreview} from "../core/isolated-publication-sandbox.js";
+import {buildIsolatedPublicationIdentityOverlay,isolatedPublicationDisplayRows} from "../core/isolated-publication-inputs.js";
 
 const [day,reportPath]=process.argv.slice(2);
 if(!/^\d{4}-\d{2}-\d{2}$/u.test(day||"")||!process.env.RUNNER_TEMP||
@@ -48,10 +49,9 @@ for(const target of detailInventoryPaths){
 }
 // Do not perform identity rewrites in the isolated diagnostic lane.
 // Production identity resolution has already been applied by the shared reader.
-const overlay=getProductionIdentityResolver();
-if(typeof overlay.resolveEvidenceFixtureId!=="function")throw Error("isolated_preview_resolver_contract_unavailable");
+const overlay=buildIsolatedPublicationIdentityOverlay(getProductionIdentityResolver());
 const preview=buildAutonomousRepairPublicationCoupledMaterialBundle({
-  dayKey:day,sourceManifestBytes,fixtureUniverse,fixturesAll:{matches:[]},
+  dayKey:day,sourceManifestBytes,fixtureUniverse,fixturesAll:isolatedPublicationDisplayRows(fixtureUniverse),
   detailInventoryPaths,sourceDetails,existingDeployDetails,preserveExistingDetails:true,
   overlay,valueBytes,valueAuditBytes,priorFixturesBytes,priorPlanCBytes,priorPlanCAuditBytes,
   isolatedPreview:true,buildTimestamp:new Date().toISOString()

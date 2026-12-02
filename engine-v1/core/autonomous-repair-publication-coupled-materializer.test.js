@@ -739,3 +739,119 @@ test("isolated preview freezes the manifest-bound Plan C pair without regenerati
  assert.throws(()=>buildAutonomousRepairPublicationCoupledMaterialBundle({...input,planCSourceBytes:priorPlanCBytes}),/plan_c_regeneration_forbidden/);
  assert.throws(()=>buildAutonomousRepairPublicationCoupledMaterialBundle({...input,planCSourceMissing:true}),/plan_c_regeneration_forbidden/);
 });
+
+
+test("unified offline candidate uses real Git import, raw settlement replay, staged materializer and independent receiver",async()=>{
+ const fs=await import("node:fs"),os=await import("node:os"),path=await import("node:path");
+ const {execFileSync}=await import("node:child_process");
+ const {persistIsolatedTruthCandidate}=await import("../jobs/run-isolated-truth-candidate.js");
+ const {verifyIsolatedTruthCandidate,verifyUnifiedCandidateFromSource}=await import("../jobs/verify-isolated-truth-candidate.js");
+ const {persistIsolatedSettlementEvidence}=await import("./isolated-settlement-persistence.js");
+ const {persistUnifiedIsolatedCandidate,verifyUnifiedIsolatedCandidate}=await import("./isolated-unified-candidate.js");
+ const {buildIsolatedPublicationIdentityOverlay,isolatedPublicationDisplayRows}=await import("./isolated-publication-inputs.js");
+ const {getProductionIdentityResolver}=await import("./production-identity-resolver-runtime.js");
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),"aiml-unified-e2e-"));
+ const source=path.join(root,"source"),candidate=path.join(root,"candidate"),truthDirectory=path.join(root,"truth"),
+  settlementDirectory=path.join(root,"settlement"),outputDirectory=path.join(root,"unified"),reportPath=path.join(root,"report.json");
+ const cid="cid_unified_eligible_test",native="native123",kickoffUtc=DAY+"T12:00:00.000Z";
+ const held={...fixtureRow(),providerIds:{flashscore:"native-held"}};
+ const before={...fixtureRow(cid),providerIds:{flashscore:native},source:"flashscore",kickoffUtc};
+ const final={...before,status:"FT",rawStatus:"STATUS_FINAL",minute:"FT",scoreHome:2,scoreAway:1};
+ const report={schema:"ai-matchlab.exact-provider-conflict-report.v1",dayKey:DAY,status:"BLOCKED_PENDING_EVIDENCE",
+  writeRequested:true,writesApplied:0,candidateWriteCount:0,runErrors:[],
+  fixtureQuarantineCandidates:[{canonicalId:ID,disposition:"HOLD_FOR_INDEPENDENT_EVIDENCE",
+   errors:[{canonicalId:ID,error:"independent_provider_observation_conflict",providerFixtureId:"native-held"}]}],
+  authority:{canonicalIdentityMutation:false,fixtureSuppression:false,publication:false}};
+ const reportBytes=prettyBytes(report),hash=b=>createHash("sha256").update(b).digest("hex");
+ const git=(cwd,...args)=>execFileSync("git",args,{cwd,encoding:"utf8",stdio:["ignore","pipe","pipe"]}).trim();
+ const write=(repo,name,bytes)=>{const file=path.join(repo,name);fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,bytes);};
+ const canonicalPath="data/canonical-fixtures/"+DAY+"/test.1.json",runtimePath="data/fixtures.json";
+ const snapshotPrefix="data/deploy-snapshots/"+DAY+"/";
+ const priorFixturesBytes=prettyBytes({date:DAY,fixtures:[held,before]});
+ const frozenValue=valueBytes(),heldDetail=detailPayload(),eligibleDetail=detailPayload(cid);
+ const status={status:before.status,rawStatus:before.rawStatus,minute:before.minute,scoreHome:null,scoreAway:null};
+ Object.assign(eligibleDetail.basic,status);
+ eligibleDetail.meta.signature=JSON.stringify(status);
+ const manifest=sourceManifest({planC:false});
+ manifest.counts={...manifest.counts,fixtures:2,details:2,detailsMatchedToFixtures:2};
+ manifest.fileHashes["fixtures.json"]=hash(priorFixturesBytes);
+ manifest.fileHashes["value.json"]=hash(frozenValue);
+ manifest.details=[{file:ID+".json",bytes:prettyBytes(heldDetail).length,sha256:hash(prettyBytes(heldDetail))},
+  {file:cid+".json",bytes:prettyBytes(eligibleDetail).length,sha256:hash(prettyBytes(eligibleDetail))}];
+ manifest.hash=computeDeploySnapshotManifestHash(manifest);
+ const manifestBytes=prettyBytes(manifest);
+ let staged;
+ try{
+  fs.mkdirSync(source);git(source,"init","-q");git(source,"config","user.name","Test");git(source,"config","user.email","test@invalid");
+  git(source,"config","core.autocrlf","false");
+  write(source,canonicalPath,prettyBytes({dayKey:DAY,leagueSlug:"test.1",fixtures:[held,before]}));
+  write(source,runtimePath,prettyBytes({fixtures:[held,before]}));
+  write(source,snapshotPrefix+"manifest.json",manifestBytes);write(source,snapshotPrefix+"fixtures.json",priorFixturesBytes);
+  write(source,snapshotPrefix+"value.json",frozenValue);
+  write(source,snapshotPrefix+"details/"+ID+".json",prettyBytes(heldDetail));
+  write(source,snapshotPrefix+"details/"+cid+".json",prettyBytes(eligibleDetail));
+  git(source,"add",".");git(source,"commit","-qm","base");
+  const head=git(source,"rev-parse","HEAD");fs.writeFileSync(reportPath,reportBytes);
+  git(source,"clone","--quiet","--no-local",source,candidate);git(candidate,"checkout","--detach",head);
+  write(candidate,canonicalPath,prettyBytes({dayKey:DAY,leagueSlug:"test.1",fixtures:[held,final]}));
+  const runtime={...final,matchKey:null,state:"staging",sources:{canonicalFixtures:{sourceFile:"canonical-fixtures/"+DAY+"/test.1.json",syncedAt:DAY+"T15:00:00.000Z"}},meta:{canonicalFixtureSync:true}};
+  write(candidate,runtimePath,prettyBytes({fixtures:[held,runtime]}));
+  const truth=persistIsolatedTruthCandidate({candidate,head,day:DAY,paths:[canonicalPath,runtimePath],reportBytes,outputDirectory:truthDirectory});
+  const truthVerification=verifyIsolatedTruthCandidate({source,day:DAY,reportPath,inputDirectory:truthDirectory,executeSettlementPreview:false});
+  assert.equal(truthVerification.runtimeSemantics.status,"ISOLATED_RUNTIME_SEMANTICS_VERIFIED");
+  const feedBytes=Buffer.from("AA÷"+native+"¬AE÷Home¬AF÷Away¬AD÷"+Date.parse(kickoffUtc)/1000+"¬AB÷3¬AG÷2¬AH÷1");
+  const feedEvidence={schema:"ai-matchlab.isolated-settlement-feed.v1",dayKey:DAY,provider:"flashscore",requestedOffset:0,
+   url:"https://2.flashscore.ninja/2/x/feed/f_1_0_3_en_1",httpStatus:200,observedAt:DAY+"T15:00:00.000Z",
+   bytes:feedBytes.length,sha256:hash(feedBytes),contentBase64:feedBytes.toString("base64")};
+  const method="flashscore_same_day_exact_team_match";
+  const payload={schema:"ai-matchlab.verified-final-result.v1",verifiedFinalTruth:true,matchId:cid,dayKey:DAY,date:DAY,leagueSlug:"test.1",
+   scoreHome:2,scoreAway:1,homeScore:2,awayScore:1,scoreKey:"2-1",source:method,kickoffUtc,
+   finalScore:{homeScore:2,awayScore:1,scoreKey:"2-1"},finalTruthVerdict:"verified_final_result",
+   verification:{method,verdict:"verified_final_result"},settlement:{state:"verified_final_result"},sourceCount:1,independentSourceCount:1,
+   sources:[{provider:"flashscore",providerMatchId:native,scoreHome:2,scoreAway:1,scoreKey:"2-1",kickoffUtc,
+    home:"Home",away:"Away",finished:true,playedFinal:true,nonPlayedTerminal:false}]};
+  const persistence=persistIsolatedSettlementEvidence({day:DAY,baseCommit:head,candidateCommit:truth.candidateCommit,candidateTree:truth.candidateTree,
+   truthManifestSha256:truthVerification.manifestSha256,reportBytes,feedEvidence,canonicalRows:[held,final],held:[ID],
+   finals:new Map([["data/final-results/"+DAY+"/"+cid+".json",prettyBytes(payload)]]),outputDirectory:settlementDirectory});
+  assert.equal(persistence.admittedCount,1);
+  const universe={...fixtureUniverse([held,final]),source:"canonical_with_isolated_runtime_overlay",
+   exactProviderIsolation:{status:"DOWNSTREAM_ISOLATED_READ_ONLY",heldCanonicalIds:[ID],eligibleCanonicalIds:[cid],
+    authority:{valueWrite:false,detailsWrite:false,publication:false}}};
+  const preview=buildAutonomousRepairPublicationCoupledMaterialBundle(buildInput({
+   sourceManifestBytes:manifestBytes,planCSourceMissing:false,fixtureUniverse:universe,fixturesAll:isolatedPublicationDisplayRows(universe),
+   overlay:buildIsolatedPublicationIdentityOverlay(getProductionIdentityResolver()),valueBytes:frozenValue,
+   detailInventoryPaths:[...detailInventory(),...detailInventory(cid)],
+   sourceDetails:[],existingDeployDetails:[detailRecord(detailInventory()[0],heldDetail),detailRecord(detailInventory(cid)[0],eligibleDetail)],
+   isolatedPreview:true,priorFixturesBytes}));
+  staged=stageIsolatedPublicationPreview(preview);
+  const verification={...truthVerification,settlement:{persistence},publicationPreview:{
+   status:staged.status,manifestSha256:staged.manifestSha256,candidateCommit:truth.candidateCommit,
+   settlementManifestSha256:persistence.manifestSha256}};
+  const args={day:DAY,truthDirectory,settlementDirectory,publicationDirectory:staged.directory,reportBytes,verification,outputDirectory};
+  const saved=persistUnifiedIsolatedCandidate(args);
+  const verifyArgs={source,day:DAY,reportPath,directory:outputDirectory,expectedManifestSha256:saved.manifestSha256};
+  const verified=verifyUnifiedCandidateFromSource(verifyArgs);
+  assert.equal(verified.status,"ISOLATED_UNIFIED_SOURCE_REPLAY_VERIFIED");
+  assert.equal(verified.admittedFinalCount,1);assert.equal(verified.protectedCount,1);
+  assert.equal(verified.authority.publication,false);
+  assert.equal(verifyUnifiedIsolatedCandidate(verifyArgs).fileCount,saved.fileCount);
+  assert.throws(()=>verifyUnifiedIsolatedCandidate({...verifyArgs,expectedManifestSha256:"0".repeat(64)}),/unified_manifest_digest/);
+  const packageFinal=path.join(outputDirectory,"settlement","finals",cid+".json"),original=fs.readFileSync(packageFinal);
+  fs.appendFileSync(packageFinal," ");assert.throws(()=>verifyUnifiedCandidateFromSource(verifyArgs),/settlement_file_binding/);
+  fs.writeFileSync(packageFinal,original);
+  const extra=path.join(outputDirectory,"unexpected.json");fs.writeFileSync(extra,"{}");
+  assert.throws(()=>verifyUnifiedCandidateFromSource(verifyArgs),/unified_inventory/);fs.unlinkSync(extra);
+  assert.throws(()=>persistUnifiedIsolatedCandidate({...args,verification:{...verification,authority:{...verification.authority,publication:true}},outputDirectory:path.join(root,"bad-authority")}),/verification_binding/);
+  const fixtureFile=path.join(staged.directory,"fixtures.json"),manifestFile=path.join(staged.directory,"manifest.json");
+  const oldFixtureBytes=fs.readFileSync(fixtureFile),oldManifestBytes=fs.readFileSync(manifestFile);
+  const badFixtures=JSON.parse(oldFixtureBytes);badFixtures.fixtures.find(row=>row.canonicalId===cid).scoreHome=9;
+  const newFixtureBytes=prettyBytes(badFixtures),badManifest=JSON.parse(oldManifestBytes);
+  badManifest.fileHashes["fixtures.json"]=hash(newFixtureBytes);badManifest.hash=computeDeploySnapshotManifestHash(badManifest);
+  const newManifestBytes=prettyBytes(badManifest);fs.writeFileSync(fixtureFile,newFixtureBytes);fs.writeFileSync(manifestFile,newManifestBytes);
+  assert.throws(()=>persistUnifiedIsolatedCandidate({...args,verification:{...verification,
+   publicationPreview:{...verification.publicationPreview,manifestSha256:hash(newManifestBytes)}},outputDirectory:path.join(root,"bad-semantic")}),/settlement_publication_truth_mismatch/);
+  fs.writeFileSync(fixtureFile,oldFixtureBytes);fs.writeFileSync(manifestFile,oldManifestBytes);
+  assert.equal(fs.existsSync(path.join(root,"bad-semantic")),false);
+  assert.equal(git(source,"rev-parse","HEAD"),head);assert.equal(git(source,"status","--porcelain"),"");
+ }finally{if(staged)fs.rmSync(staged.directory,{recursive:true,force:true});fs.rmSync(root,{recursive:true,force:true});}
+});
