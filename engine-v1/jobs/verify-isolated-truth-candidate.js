@@ -6,7 +6,7 @@ import {execFileSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {buildExactProviderIsolationBoundary} from "../core/exact-provider-isolation-boundary.js";
 import {verifyIsolatedRuntimeSemantics} from "../core/isolated-runtime-semantic-verifier.js";
-import {assertIsolatedSettlementResult,verifyNewFinalInventory} from "../core/isolated-settlement-candidate.js";
+import {assertIsolatedSettlementResult,verifyNewFinalInventory,verifyIsolatedFinalProvenance} from "../core/isolated-settlement-candidate.js";
 import {assertCandidatePaths} from "./run-isolated-truth-candidate.js";
 
 const fail=reason=>{throw Error("isolated_truth_verifier:"+reason);};
@@ -129,6 +129,13 @@ export function verifyIsolatedTruthCandidate({source,day,reportPath,inputDirecto
       if(str(receiver,["diff","--name-only","HEAD"]))fail("settlement_modified_tracked_files");
       const added=str(receiver,["ls-files","--others","--exclude-standard"]).split("\n").filter(Boolean).sort();
       const expected=[...after.keys()].filter(name=>!before.has(name)).sort();
+      for(const name of expected){
+        const cid=name.slice(prefix.length,-5);
+        verifyIsolatedFinalProvenance(JSON.parse(after.get(name)),candidateRows.find(row=>row.canonicalId===cid),day);
+      }
+      settlement={...settlement,provenance:"CANONICAL_TERMINAL_AND_PROVIDER_ID_BOUND",
+        providerRawReplayVerified:false};
+
       if(JSON.stringify(added)!==JSON.stringify(expected))fail("settlement_unexpected_paths");
       // Diagnostic only. Do not retain or promote new finals until the
       // independent provenance gate and unified publication candidate exist.
