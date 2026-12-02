@@ -1,0 +1,114 @@
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import {createHash} from "node:crypto";
+import {execFileSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
+import {buildExactProviderIsolationBoundary} from "../core/exact-provider-isolation-boundary.js";
+import {assertCandidatePaths} from "./run-isolated-truth-candidate.js";
+
+const fail=reason=>{throw Error("isolated_truth_verifier:"+reason);};
+const sha=b=>createHash("sha256").update(b).digest("hex");
+const git=(cwd,args,raw=false)=>execFileSync("git",args,{cwd,encoding:raw?null:"utf8",stdio:["ignore","pipe","pipe"],maxBuffer:128*1024*1024});
+const str=(cwd,args)=>git(cwd,args).trim();
+const hex=x=>typeof x==="string"&&/^[a-f0-9]{64}$/u.test(x);
+const oid=x=>typeof x==="string"&&/^[a-f0-9]{40}$/u.test(x);
+const read=file=>{
+  if(!fs.lstatSync(file).isFile())fail("not_regular_file");
+  return fs.readFileSync(file);
+};
+function canonicalRows(repo,commit,day){
+  const prefix="data/canonical-fixtures/"+day+"/";
+  const names=str(repo,["ls-tree","-r","--name-only",commit,"--",prefix]).split("\n").filter(Boolean);
+  if(!names.length)fail("missing_canonical_day");
+  return names.flatMap(name=>{
+    if(!name.startsWith(prefix)||!/^[A-Za-z0-9._~-]+\.json$/u.test(name.slice(prefix.length))||name.includes(".."))fail("invalid_canonical_path");
+    const entry=str(repo,["ls-tree",commit,"--",name]);
+    if(!/^100644 blob [a-f0-9]{40}\t/u.test(entry))fail("invalid_canonical_mode");
+    const doc=JSON.parse(git(repo,["show",commit+":"+name],true));
+    if(doc.dayKey!==day||doc.leagueSlug!==name.slice(prefix.length,-5)||!Array.isArray(doc.fixtures)||
+       doc.fixtures.some(row=>row.leagueSlug!==doc.leagueSlug))fail("invalid_canonical_document");
+    return doc.fixtures;
+  });
+}
+
+// Independent receiver: only a disposable repository may import the bundle.
+// The source ref and working tree are never moved. A successful verification
+// grants no publication, settlement or production mutation authority.
+export function verifyIsolatedTruthCandidate({source,day,reportPath,inputDirectory}){
+  if(typeof day!=="string"||!/^\d{4}-\d{2}-\d{2}$/u.test(day))fail("invalid_day");
+  const sourceHead=str(source,["rev-parse","HEAD"]);
+  if(str(source,["status","--porcelain","--untracked-files=normal"]))fail("dirty_source");
+  if(!fs.lstatSync(inputDirectory).isDirectory())fail("invalid_input_directory");
+  const manifestBytes=read(path.join(inputDirectory,"candidate-manifest.json"));
+  const m=JSON.parse(manifestBytes);
+  const reportBytes=read(reportPath);
+  if(m.schema!=="ai-matchlab.isolated-truth-candidate.v1"||m.dayKey!==day||m.baseCommit!==sourceHead||
+    !oid(m.baseCommit)||!oid(m.candidateCommit)||!oid(m.candidateTree)||m.reportSha256!==sha(reportBytes)||
+    m.authority?.productionWrite!==false||m.authority?.publication!==false||m.authority?.settlement!==false||
+    !Array.isArray(m.files))fail("manifest_binding");
+  const names=m.files.map(row=>row.path);
+  assertCandidatePaths(names,day);
+  if(new Set(names).size!==names.length||JSON.stringify([...names].sort())!==JSON.stringify(names)||
+    m.files.some(row=>!hex(row.sha256)||!Number.isSafeInteger(row.bytes)||row.bytes<0))fail("invalid_inventory");
+  const expectedFiles=names.length?["candidate-manifest.json","truth-candidate.bundle"]:["candidate-manifest.json"];
+  if(JSON.stringify(fs.readdirSync(inputDirectory).sort())!==JSON.stringify(expectedFiles))fail("unexpected_artifact_inventory");
+  const boundary=buildExactProviderIsolationBoundary({dayKey:day,report:JSON.parse(reportBytes),
+    rows:canonicalRows(source,sourceHead,day)});
+  const temporary=fs.mkdtempSync(path.join(os.tmpdir(),"aiml-truth-verify-"));
+  const receiver=path.join(temporary,"receiver");
+  try{
+    git(source,["clone","--quiet","--no-local","--no-hardlinks","--no-checkout",source,receiver]);
+    git(receiver,["checkout","--quiet","--detach",sourceHead]);
+    if(names.length){
+      if(!hex(m.bundleSha256)||m.candidateCommit===sourceHead)fail("invalid_bundle_contract");
+      const bundle=path.join(temporary,"candidate.bundle");
+      const bundleBytes=read(path.join(inputDirectory,"truth-candidate.bundle"));
+      if(sha(bundleBytes)!==m.bundleSha256)fail("bundle_digest");
+      fs.writeFileSync(bundle,bundleBytes,{flag:"wx",mode:0o600});
+      git(receiver,["bundle","verify",bundle]);
+      if(str(receiver,["bundle","list-heads",bundle])!==m.candidateCommit+" refs/heads/isolated-truth-candidate")fail("bundle_ref");
+      git(receiver,["-c","fetch.fsckObjects=true","fetch","--no-tags","--no-write-fetch-head",bundle,
+        "refs/heads/isolated-truth-candidate:refs/heads/verified-isolated-truth-candidate"]);
+      if(str(receiver,["rev-list","--parents","-n","1",m.candidateCommit])!==m.candidateCommit+" "+sourceHead)fail("candidate_parent");
+      const changes=str(receiver,["diff","--no-renames","--name-status",sourceHead,m.candidateCommit]).split("\n").filter(Boolean);
+      const actual=changes.map(line=>{
+        const parts=line.split("\t");
+        if(parts.length!==2||!["A","M"].includes(parts[0]))fail("invalid_change_type");
+        return parts[1];
+      }).sort();
+      if(JSON.stringify(actual)!==JSON.stringify(names))fail("commit_inventory");
+      for(const row of m.files){
+        const entry=str(receiver,["ls-tree",m.candidateCommit,"--",row.path]);
+        if(!/^100644 blob [a-f0-9]{40}\t/u.test(entry))fail("invalid_blob_mode");
+        const bytes=git(receiver,["show",m.candidateCommit+":"+row.path],true);
+        if(bytes.length!==row.bytes||sha(bytes)!==row.sha256)fail("committed_bytes");
+      }
+    }else if(m.candidateCommit!==sourceHead||m.bundleSha256!==null)fail("invalid_noop_contract");
+    if(str(receiver,["rev-parse",m.candidateCommit+"^{tree}"])!==m.candidateTree)fail("candidate_tree");
+    boundary.verifyCandidateRows(canonicalRows(receiver,m.candidateCommit,day));
+    // Check candidate runtime JSON is at least structurally valid. Independent
+    // semantic runtime replay and provider truth binding remain release gates.
+    const runtime=JSON.parse(git(receiver,["show",m.candidateCommit+":data/fixtures.json"],true));
+    if(!Array.isArray(runtime.fixtures))fail("invalid_runtime");
+    if(str(source,["rev-parse","HEAD"])!==sourceHead||
+      str(source,["status","--porcelain","--untracked-files=normal"])||
+      !read(reportPath).equals(reportBytes)||
+      !read(path.join(inputDirectory,"candidate-manifest.json")).equals(manifestBytes))fail("source_or_artifact_drift");
+    return Object.freeze({status:"ISOLATED_TRUTH_BUNDLE_VERIFIED",ok:true,dayKey:day,
+      baseCommit:sourceHead,candidateCommit:m.candidateCommit,candidateTree:m.candidateTree,
+      manifestSha256:sha(manifestBytes),bundleSha256:m.bundleSha256,fileCount:names.length,
+      protectedCount:boundary.protectedCanonicalIds.length,
+      authority:Object.freeze({productionWrite:false,publication:false,settlement:false})});
+  }finally{fs.rmSync(temporary,{recursive:true,force:true});}
+}
+
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+  const [day,reportPath]=process.argv.slice(2);
+  if(!process.env.RUNNER_TEMP||path.resolve(reportPath||".")!==path.resolve(process.env.RUNNER_TEMP,"exact-provider-conflict-report.json"))fail("invalid_invocation");
+  const source=str(process.cwd(),["rev-parse","--show-toplevel"]);
+  const inputDirectory=path.join(process.env.RUNNER_TEMP,"isolated-truth-candidate");
+  const result=verifyIsolatedTruthCandidate({source,day,reportPath,inputDirectory});
+  fs.writeFileSync(path.join(process.env.RUNNER_TEMP,"isolated-truth-verification.json"),JSON.stringify(result,null,2)+"\n",{flag:"wx",mode:0o600});
+  console.log(JSON.stringify(result));
+}
