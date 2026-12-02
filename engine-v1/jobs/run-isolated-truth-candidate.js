@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import {execFileSync} from "node:child_process";
+import {createHash} from "node:crypto";
 import {fileURLToPath} from "node:url";
 import {buildExactProviderIsolationBoundary} from "../core/exact-provider-isolation-boundary.js";
 
@@ -44,6 +45,58 @@ export function assertCandidatePaths(paths,day){
       fail("unexpected_write:"+name);
   }
 }
+
+// Save a complete candidate as a single Git commit and self-contained bundle.
+// The bundle is evidence only: no import into the source repo, ref update,
+// push, settlement, or publication is authorized by this function.
+export function persistIsolatedTruthCandidate({candidate,head,day,paths,reportBytes,outputDirectory}){
+  assertCandidatePaths(paths,day);
+  if(git(candidate,["rev-parse","HEAD"])!==head)fail("candidate_head_drift");
+  if(fs.existsSync(outputDirectory))fail("output_already_exists");
+  const unique=[...new Set(paths)].sort();
+  const actual=[...new Set([
+    ...git(candidate,["diff","--name-only","HEAD"]).split("\n").filter(Boolean),
+    ...git(candidate,["ls-files","--others","--exclude-standard"]).split("\n").filter(Boolean)
+  ])].sort();
+  if(JSON.stringify(actual)!==JSON.stringify(unique))fail("candidate_inventory_drift");
+  if(git(candidate,["diff","--diff-filter=D","--name-only","HEAD"]))fail("deletion_not_allowed");
+  const sha=bytes=>createHash("sha256").update(bytes).digest("hex");
+  const records=unique.map(name=>{
+    const file=path.join(candidate,name);
+    if(!fs.lstatSync(file).isFile()||fs.realpathSync(file)!==path.join(fs.realpathSync(candidate),name))fail("invalid_candidate_file");
+    const bytes=fs.readFileSync(file);
+    return {path:name,bytes:bytes.length,sha256:sha(bytes)};
+  });
+  fs.mkdirSync(outputDirectory,{mode:0o700});
+  try{
+    let commit=head,bundleSha256=null;
+    if(unique.length){
+      git(candidate,["add","--",...unique]);
+      const staged=git(candidate,["diff","--cached","--name-only"]).split("\n").filter(Boolean).sort();
+      if(JSON.stringify(staged)!==JSON.stringify(unique))fail("staged_inventory_drift");
+      // Bind committed bytes, not just working-tree bytes (Git filters may
+      // normalize line endings). A mismatch is a hard failure.
+      for(const row of records){
+        const bytes=execFileSync("git",["show",":"+row.path],{cwd:candidate});
+        if(sha(bytes)!==row.sha256||bytes.length!==row.bytes)fail("staged_bytes_drift");
+      }
+      git(candidate,["-c","user.name=AI MatchLab Candidate","-c","user.email=candidate@invalid","-c","core.hooksPath=/dev/null","commit","--no-gpg-sign","-m","Isolated truth candidate "+day]);
+      commit=git(candidate,["rev-parse","HEAD"]);
+      if(git(candidate,["rev-parse","HEAD^"])!==head||git(candidate,["status","--porcelain","--untracked-files=normal"]))fail("candidate_commit_drift");
+      const bundle=path.join(outputDirectory,"truth-candidate.bundle");
+      git(candidate,["branch","isolated-truth-candidate",commit]);
+      git(candidate,["bundle","create",bundle,"refs/heads/isolated-truth-candidate","^"+head]);
+      git(candidate,["bundle","verify",bundle]);
+      if(git(candidate,["bundle","list-heads",bundle])!==commit+" refs/heads/isolated-truth-candidate")fail("bundle_ref_drift");
+      bundleSha256=sha(fs.readFileSync(bundle));
+    }
+    const manifest={schema:"ai-matchlab.isolated-truth-candidate.v1",dayKey:day,baseCommit:head,candidateCommit:commit,
+      candidateTree:git(candidate,["rev-parse","HEAD^{tree}"]),reportSha256:sha(reportBytes),bundleSha256,files:records,
+      authority:{productionWrite:false,publication:false,settlement:false}};
+    fs.writeFileSync(path.join(outputDirectory,"candidate-manifest.json"),JSON.stringify(manifest,null,2)+"\n",{flag:"wx",mode:0o600});
+    return manifest;
+  }catch(error){fs.rmSync(outputDirectory,{recursive:true,force:true});throw error;}
+}
 function main(){
   const [day,reportPath]=process.argv.slice(2);
   if(!/^\d{4}-\d{2}-\d{2}$/u.test(day||"")||!process.env.RUNNER_TEMP||
@@ -82,9 +135,11 @@ function main(){
     if(git(candidate,["diff","--diff-filter=D","--name-only","HEAD"]))fail("deletion_not_allowed");
     if(git(source,["rev-parse","HEAD"])!==head||git(source,["status","--porcelain","--untracked-files=normal"])||
       !fs.readFileSync(reportPath).equals(reportBytes))fail("source_drift");
-    console.log(JSON.stringify({status:"ISOLATED_TRUTH_CANDIDATE_PASS",dayKey:day,sourceHead:head,
+    const outputDirectory=path.join(process.env.RUNNER_TEMP,"isolated-truth-candidate");
+    const manifest=persistIsolatedTruthCandidate({candidate,head,day,paths:[...changes,...untracked],reportBytes,outputDirectory});
+    console.log(JSON.stringify({status:"ISOLATED_TRUTH_CANDIDATE_SAVED",dayKey:day,sourceHead:head,
       changedPaths:changes,untrackedPaths:untracked,protectedCount:boundary.protectedCanonicalIds.length,
-      canonicalRuntimeComplete:true,authority:{productionWrite:false,publication:false},candidateDiscarded:true}));
+      canonicalRuntimeComplete:true,authority:manifest.authority,candidateCommit:manifest.candidateCommit,bundleSha256:manifest.bundleSha256}));
   }finally{fs.rmSync(temporary,{recursive:true,force:true});}
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url))main();

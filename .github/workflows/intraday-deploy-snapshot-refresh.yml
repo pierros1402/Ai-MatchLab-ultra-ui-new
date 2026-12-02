@@ -217,6 +217,15 @@ jobs:
           git diff --exit-code
           git diff --cached --exit-code
 
+      - name: Retain verified isolated truth candidate
+        if: ${{ failure() && steps.exact-provider-reconciliation.outcome == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: isolated-truth-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/isolated-truth-candidate/
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Stage isolated downstream publication preview
         if: ${{ failure() && steps.exact-provider-reconciliation.outcome == 'failure' }}
         shell: bash
