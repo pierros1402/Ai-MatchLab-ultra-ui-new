@@ -5,6 +5,7 @@ import {createHash} from "node:crypto";
 import {execFileSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {buildExactProviderIsolationBoundary} from "../core/exact-provider-isolation-boundary.js";
+import {verifyIsolatedRuntimeSemantics} from "../core/isolated-runtime-semantic-verifier.js";
 import {assertCandidatePaths} from "./run-isolated-truth-candidate.js";
 
 const fail=reason=>{throw Error("isolated_truth_verifier:"+reason);};
@@ -86,11 +87,12 @@ export function verifyIsolatedTruthCandidate({source,day,reportPath,inputDirecto
       }
     }else if(m.candidateCommit!==sourceHead||m.bundleSha256!==null)fail("invalid_noop_contract");
     if(str(receiver,["rev-parse",m.candidateCommit+"^{tree}"])!==m.candidateTree)fail("candidate_tree");
-    boundary.verifyCandidateRows(canonicalRows(receiver,m.candidateCommit,day));
-    // Check candidate runtime JSON is at least structurally valid. Independent
-    // semantic runtime replay and provider truth binding remain release gates.
+    const candidateRows=canonicalRows(receiver,m.candidateCommit,day);
+    boundary.verifyCandidateRows(candidateRows);
+    const runtimeBefore=JSON.parse(git(receiver,["show",sourceHead+":data/fixtures.json"],true));
     const runtime=JSON.parse(git(receiver,["show",m.candidateCommit+":data/fixtures.json"],true));
-    if(!Array.isArray(runtime.fixtures))fail("invalid_runtime");
+    const runtimeSemantics=verifyIsolatedRuntimeSemantics({before:runtimeBefore,after:runtime,
+      canonicalRows:candidateRows,protectedCanonicalIds:boundary.protectedCanonicalIds,day});
     if(str(source,["rev-parse","HEAD"])!==sourceHead||
       str(source,["status","--porcelain","--untracked-files=normal"])||
       !read(reportPath).equals(reportBytes)||
@@ -98,7 +100,7 @@ export function verifyIsolatedTruthCandidate({source,day,reportPath,inputDirecto
     return Object.freeze({status:"ISOLATED_TRUTH_BUNDLE_VERIFIED",ok:true,dayKey:day,
       baseCommit:sourceHead,candidateCommit:m.candidateCommit,candidateTree:m.candidateTree,
       manifestSha256:sha(manifestBytes),bundleSha256:m.bundleSha256,fileCount:names.length,
-      protectedCount:boundary.protectedCanonicalIds.length,
+      protectedCount:boundary.protectedCanonicalIds.length,runtimeSemantics,
       authority:Object.freeze({productionWrite:false,publication:false,settlement:false})});
   }finally{fs.rmSync(temporary,{recursive:true,force:true});}
 }

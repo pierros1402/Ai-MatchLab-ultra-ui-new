@@ -26,13 +26,20 @@ test("independent bundle import binds commit, report, paths, bytes and protected
   const head=git(source,"rev-parse","HEAD");
   fs.writeFileSync(reportPath,JSON.stringify(report));const reportBytes=fs.readFileSync(reportPath);
   git(source,"clone","--quiet","--no-local",source,candidate);git(candidate,"checkout","--detach",head);
-  write(candidate,[held,{...eligible,status:"LIVE"}]);
-  const m=persistIsolatedTruthCandidate({candidate,head,day,paths:[file],reportBytes,outputDirectory});
+  const live={...eligible,status:"LIVE"};
+  write(candidate,[held,live]);
+  const runtimeFile="data/fixtures.json";
+  const normalized={...live,matchKey:null,state:"staging",source:"canonical-fixtures",
+    sources:{canonicalFixtures:{sourceFile:"canonical-fixtures/"+day+"/eng.1.json",syncedAt:"2026-12-01T10:00:00.000Z"}},
+    meta:{canonicalFixtureSync:true}};
+  fs.writeFileSync(path.join(candidate,runtimeFile),JSON.stringify({fixtures:[held,normalized]})+"\n");
+  const m=persistIsolatedTruthCandidate({candidate,head,day,paths:[file,runtimeFile],reportBytes,outputDirectory});
   const args={source,day,reportPath,inputDirectory:outputDirectory};
   const verified=verifyIsolatedTruthCandidate(args);
   assert.equal(verified.status,"ISOLATED_TRUTH_BUNDLE_VERIFIED");
   assert.equal(verified.candidateCommit,m.candidateCommit);
   assert.equal(verified.protectedCount,1);
+  assert.equal(verified.runtimeSemantics.status,"ISOLATED_RUNTIME_SEMANTICS_VERIFIED");
   assert.equal(verified.authority.publication,false);
   const mp=path.join(outputDirectory,"candidate-manifest.json"),original=fs.readFileSync(mp);
   for(const mutate of [x=>x.reportSha256="0".repeat(64),x=>x.bundleSha256="0".repeat(64),x=>x.files[0].sha256="0".repeat(64),x=>x.authority.productionWrite=true]){
@@ -40,6 +47,12 @@ test("independent bundle import binds commit, report, paths, bytes and protected
    assert.throws(()=>verifyIsolatedTruthCandidate(args),/isolated_truth_verifier/);
   }
   fs.writeFileSync(mp,original);
+  const staleout=path.join(root,"staleout");
+  git(candidate,"checkout","--detach",head);
+  git(candidate,"branch","-D","isolated-truth-candidate");
+  write(candidate,[held,live]);
+  persistIsolatedTruthCandidate({candidate,head,day,paths:[file],reportBytes,outputDirectory:staleout});
+  assert.throws(()=>verifyIsolatedTruthCandidate({...args,inputDirectory:staleout}),/isolated_runtime_semantics/);
   const badout=path.join(root,"badout");
   git(candidate,"checkout","--detach",head);
   git(candidate,"branch","-D","isolated-truth-candidate");
