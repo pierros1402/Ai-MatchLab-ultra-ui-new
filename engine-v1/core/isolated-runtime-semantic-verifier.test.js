@@ -6,7 +6,21 @@ const held={canonicalId:"held",matchId:"held",dayKey:day,leagueSlug:"eng.1",stat
 const eligible={...held,canonicalId:"eligible",matchId:"eligible",status:"FT",scoreHome:2,scoreAway:1};
 const unrelated={canonicalId:"elsewhere",dayKey:"2026-11-30",status:"FT"};
 const normalized={...eligible,matchKey:null,state:"staging",source:"canonical-fixtures",sources:{canonicalFixtures:{sourceFile:"canonical-fixtures/"+day+"/eng.1.json",syncedAt:"2026-12-01T12:00:00.000Z"}},meta:{canonicalFixtureSync:true}};
-const input=()=>structuredClone({before:{fixtures:[held,{...eligible,status:"PRE"},unrelated]},after:{fixtures:[held,normalized,unrelated]},canonicalRows:[held,eligible],protectedCanonicalIds:["held"],day});
+// Clone each input independently: structuredClone of the entire graph
+// preserves shared references, which made negative mutations alter the
+// trusted baseline and canonical evidence at the same time.
+const input=()=>({before:structuredClone({fixtures:[held,{...eligible,status:"PRE"},unrelated]}),
+ after:structuredClone({fixtures:[held,normalized,unrelated]}),
+ canonicalRows:structuredClone([held,eligible]),protectedCanonicalIds:["held"],day});
+test("negative controls cannot mutate trusted input through shared references",()=>{
+ const x=input();
+ x.after.fixtures[0].status="FT";
+ x.after.fixtures[2].status="PRE";
+ assert.equal(x.before.fixtures[0].status,"PRE");
+ assert.equal(x.canonicalRows[0].status,"PRE");
+ assert.equal(x.before.fixtures[2].status,"FT");
+ assert.throws(()=>verify(x),/unauthorized_runtime_change/);
+});
 test("complete normalized runtime preserves held and unrelated rows",()=>{
  assert.equal(verify(input()).eligibleCount,1);
  for(const mutate of [
