@@ -713,6 +713,22 @@ export function buildAutonomousRepairPublicationCoupledMaterialBundle({
       candidateDetailsSha256:sha256Value(detailOutputs),
       candidateManifestSha256:sha256(candidateManifest.content),
       candidateManifestHash:candidateManifest.manifestHash,
+      // Material bytes are available only in the non-executable preview
+      // schema. Production repair validators must still reject this schema.
+      candidateFiles:Object.freeze([
+        ["fixtures.json",outputBytes(fixturesDocument,"fixtures")],
+        ["manifest.json",candidateManifest.content],
+        ["value.json",valueBuffer],
+        ["value-audit.json",valueAuditBuffer],
+        ["plan-c-shadow.json",priorPlanCBytes],
+        ["plan-c-shadow-audit.json",priorPlanCAuditBytes],
+        ...detailOutputs.filter(row=>row.action==="write").map(row=>[
+          row.relativePath.slice(("data/deploy-snapshots/"+day+"/").length),
+          outputBytes(row.content,"detail")
+        ])
+      ].filter(([,bytes])=>bytes!==null).map(([name,bytes])=>Object.freeze({
+        name,contentBase64:bytes.toString("base64"),sha256:sha256(bytes),bytes:bytes.length
+      }))),
       baselineManifestSha256:sha256(sourceManifestBuffer),
       baselineFixturesSha256:sha256(priorFixturesBytes),
       frozenValueSha256:sha256(valueBuffer),

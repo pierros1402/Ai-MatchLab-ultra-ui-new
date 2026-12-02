@@ -1,4 +1,6 @@
 import test from "node:test";
+import {stageIsolatedPublicationPreview} from "./isolated-publication-sandbox.js";
+import {rmSync} from "node:fs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -721,6 +723,15 @@ test("isolated preview freezes the manifest-bound Plan C pair without regenerati
  assert.equal(result.frozenPlanCAuditSha256,hash(priorPlanCAuditBytes));
  assert.match(result.candidateManifestSha256,/^[a-f0-9]{64}$/);
  assert.match(result.candidateManifestHash,/^[a-f0-9]{64}$/);
+ const staged=stageIsolatedPublicationPreview(result);
+ try{
+  assert.equal(staged.authority.productionWrite,false);
+  assert.equal(staged.authority.publication,false);
+  assert.equal(staged.fileCount,result.candidateFiles.length);
+  assert.throws(()=>stageIsolatedPublicationPreview({...result,candidateFiles:result.candidateFiles.map((row,i)=>i===0?{...row,sha256:"0".repeat(64)}:row)}),/file_digest_mismatch/);
+  assert.throws(()=>stageIsolatedPublicationPreview({...result,candidateFiles:[...result.candidateFiles,{...result.candidateFiles[0],name:"../escape.json"}]}),/file_invalid/);
+ }finally{rmSync(staged.directory,{recursive:true,force:true});}
+
  assert.equal(result.authority.publication,false);
  assert.equal(result.mutations,undefined);
  assert.throws(()=>buildAutonomousRepairPublicationCoupledMaterialBundle({...input,priorPlanCAuditBytes:null}),/baseline_hash_mismatch:plan-c-shadow-audit.json/);
