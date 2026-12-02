@@ -7,6 +7,7 @@ import {fileURLToPath} from "node:url";
 import {buildExactProviderIsolationBoundary} from "../core/exact-provider-isolation-boundary.js";
 import {verifyIsolatedRuntimeSemantics} from "../core/isolated-runtime-semantic-verifier.js";
 import {assertIsolatedSettlementResult,verifyNewFinalInventory,verifyIsolatedFinalProvenance} from "../core/isolated-settlement-candidate.js";
+import {replaySettlementFeed,verifySettlementFeedSource} from "../core/isolated-settlement-feed-evidence.js";
 import {assertCandidatePaths} from "./run-isolated-truth-candidate.js";
 
 const fail=reason=>{throw Error("isolated_truth_verifier:"+reason);};
@@ -115,12 +116,14 @@ export function verifyIsolatedTruthCandidate({source,day,reportPath,inputDirecto
       };
       const before=inventory(),privateReport=path.join(temporary,"settlement-report.json"),resultPath=path.join(temporary,"settlement-result.json");
       fs.writeFileSync(privateReport,reportBytes,{flag:"wx",mode:0o600});
-      const script="import {exportVerifiedFinalResultsDay} from './engine-v1/jobs/export-verified-final-results-day.js';"+
+      const feedEvidencePath=path.join(temporary,"feed-evidence.json");
+      const script="import {captureSettlementFeed} from './engine-v1/core/isolated-settlement-feed-evidence.js';"+
+        "import {exportVerifiedFinalResultsDay} from './engine-v1/jobs/export-verified-final-results-day.js';"+
         "import fs from 'node:fs';const report=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));"+
         "const result=await exportVerifiedFinalResultsDay(process.argv[1],{allFixtures:true,write:true,exactProviderConflictReport:report,applyIsolatedSettlement:true,"+
-        "dependencies:{checkpointHistoryIfRequired:()=>({enabled:false,reason:'isolated_candidate_no_archive'})}});"+
+        "dependencies:{fetchFlashscoreFixtures:async options=>{const captured=await captureSettlementFeed({...options,day:process.argv[1]});fs.writeFileSync(process.argv[4],JSON.stringify(captured.evidence),{flag:'wx'});return captured.feed;},checkpointHistoryIfRequired:()=>({enabled:false,reason:'isolated_candidate_no_archive'})}});"+
         "fs.writeFileSync(process.argv[3],JSON.stringify(result));";
-      execFileSync(process.execPath,["--input-type=module","-e",script,day,privateReport,resultPath],
+      execFileSync(process.execPath,["--input-type=module","-e",script,day,privateReport,resultPath,feedEvidencePath],
         {cwd:receiver,stdio:["ignore","inherit","inherit"],timeout:20*60*1000});
       const result=JSON.parse(read(resultPath));
       assertIsolatedSettlementResult(result,day,boundary.protectedCanonicalIds);
@@ -129,14 +132,22 @@ export function verifyIsolatedTruthCandidate({source,day,reportPath,inputDirecto
       if(str(receiver,["diff","--name-only","HEAD"]))fail("settlement_modified_tracked_files");
       const added=str(receiver,["ls-files","--others","--exclude-standard"]).split("\n").filter(Boolean).sort();
       const expected=[...after.keys()].filter(name=>!before.has(name)).sort();
+      const feedEvidence=JSON.parse(read(feedEvidencePath));
+      const observations=replaySettlementFeed(feedEvidence,day);
+      let replayed=0;
       for(const name of expected){
         const cid=name.slice(prefix.length,-5);
-        verifyIsolatedFinalProvenance(JSON.parse(after.get(name)),candidateRows.find(row=>row.canonicalId===cid),day);
+        const payload=JSON.parse(after.get(name));
+        verifyIsolatedFinalProvenance(payload,candidateRows.find(row=>row.canonicalId===cid),day);
+        if(verifySettlementFeedSource(payload,observations,day).verified)replayed++;
       }
       settlement={...settlement,provenance:"CANONICAL_TERMINAL_AND_PROVIDER_ID_BOUND",
-        providerRawReplayVerified:false};
+        providerRawReplayVerified:expected.length>0&&replayed===expected.length,rawFeedReplayedFinalCount:replayed,rawFeedSha256:feedEvidence.sha256};
 
       if(JSON.stringify(added)!==JSON.stringify(expected))fail("settlement_unexpected_paths");
+      if(!process.env.RUNNER_TEMP)fail("missing_evidence_directory");
+      fs.writeFileSync(path.join(process.env.RUNNER_TEMP,"isolated-settlement-feed-evidence.json"),
+        JSON.stringify(feedEvidence,null,2)+"\n",{flag:"wx",mode:0o600});
       // Diagnostic only. Do not retain or promote new finals until the
       // independent provenance gate and unified publication candidate exist.
     }
