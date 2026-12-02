@@ -203,37 +203,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node --test --test-name-pattern="unified offline candidate uses real Git import" engine-v1/core/autonomous-repair-publication-coupled-materializer.test.js | tee "$RUNNER_TEMP/operational-evidence/deterministic-unified.log"
-          grep -Eq '^# pass 1
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: unified-operational-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            ${{ runner.temp }}/operational-evidence/
-            ${{ runner.temp }}/exact-provider-conflict-report.json
-            ${{ runner.temp }}/isolated-truth-candidate/
-            ${{ runner.temp }}/isolated-truth-verification.json
-            ${{ runner.temp }}/isolated-settlement-candidate/
-            ${{ runner.temp }}/isolated-unified-candidate/
-          if-no-files-found: warn
-          retention-days: 14
- "$RUNNER_TEMP/operational-evidence/deterministic-unified.log"
-          grep -Eq '^# fail 0
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: unified-operational-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            ${{ runner.temp }}/operational-evidence/
-            ${{ runner.temp }}/exact-provider-conflict-report.json
-            ${{ runner.temp }}/isolated-truth-candidate/
-            ${{ runner.temp }}/isolated-truth-verification.json
-            ${{ runner.temp }}/isolated-settlement-candidate/
-            ${{ runner.temp }}/isolated-unified-candidate/
-          if-no-files-found: warn
-          retention-days: 14
- "$RUNNER_TEMP/operational-evidence/deterministic-unified.log"
+          node --test --test-reporter=tap --test-name-pattern="unified offline candidate uses real Git import" engine-v1/core/autonomous-repair-publication-coupled-materializer.test.js | tee "$RUNNER_TEMP/operational-evidence/deterministic-unified.log"
+          grep -Eq '^# pass 1$' "$RUNNER_TEMP/operational-evidence/deterministic-unified.log"
+          grep -Eq '^# fail 0$' "$RUNNER_TEMP/operational-evidence/deterministic-unified.log"
           test -z "$(git status --porcelain --untracked-files=all)"
       - name: Report coverage without conflating synthetic and real evidence
         shell: bash
