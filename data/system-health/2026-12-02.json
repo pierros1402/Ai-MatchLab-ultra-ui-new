@@ -1,57 +1,26 @@
 {
   "schema": "ai-matchlab.system-health-alerts.v1",
   "dayKey": "2026-12-02",
-  "generatedAt": "2026-12-02T11:44:04.196Z",
+  "generatedAt": "2026-12-02T12:31:29.309Z",
   "severity": "error",
   "issueCounts": {
     "error": 19,
-    "warning": 7,
-    "info": 12
+    "warning": 4,
+    "info": 11
   },
-  "alert": true,
+  "alert": false,
   "alertCounts": {
     "error": 0,
-    "warning": 3,
+    "warning": 0,
     "info": 0
   },
-  "activeIssueCount": 38,
-  "actionableIssueCount": 26,
-  "newIssueCount": 4,
-  "newActionableIssueCount": 3,
-  "resolvedIssueCount": 0,
+  "activeIssueCount": 34,
+  "actionableIssueCount": 23,
+  "newIssueCount": 0,
+  "newActionableIssueCount": 0,
+  "resolvedIssueCount": 4,
   "persistentIssueCount": 34,
   "activeIssues": [
-    {
-      "severity": "info",
-      "source": "manifest",
-      "type": "frozen_value_age_preserved",
-      "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
-      "details": {
-        "fixtures": 43,
-        "valuePicks": 0,
-        "valueSource": "canonical_fixtures",
-        "latestCanonicalUpdatedAt": "2026-12-02T11:21:01.310Z",
-        "valueArtifactAt": "2026-12-01T22:22:08.198Z",
-        "valueFreshAgainstCanonical": false,
-        "mode": "frozen_snapshot",
-        "frozenIdentityBound": true,
-        "frozenReleaseSafe": true,
-        "frozenPickCount": 0,
-        "orphanPickCount": 0,
-        "orphanPickIds": [],
-        "missingMatchIdPickCount": 0,
-        "missingMatchIdPickIndexes": [],
-        "dayBound": true,
-        "canonicalSourceBound": true,
-        "recoveryContractBound": false,
-        "recoveryPublishedUniverseBound": false,
-        "recoveryUniverseEvidenceSource": null,
-        "recoveryUniverseEvidenceCount": null,
-        "recoveryUniverseEvidenceHash": null,
-        "recoveryUniverseEvidencePlans": [],
-        "ok": true
-      }
-    },
     {
       "severity": "info",
       "source": "invariant-report",
@@ -65,45 +34,6 @@
         "drop": 5,
         "reason": "canonical_fixture_count_below_static_floor",
         "effectiveFloorMet": true
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "freshness-report",
-      "type": "freshness_not_ok",
-      "message": "Freshness report is not OK.",
-      "details": {
-        "reasons": [
-          "snapshot_value_stale_against_canonical",
-          "snapshot_value_audit_stale_against_canonical"
-        ]
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "freshness-report",
-      "type": "stale_derived_artifact",
-      "message": "Freshness report found stale derived artifact.",
-      "details": {
-        "kind": "snapshot_value",
-        "artifact": "deploy-snapshots/2026-12-02/value.json",
-        "at": 1796163728196,
-        "staleReason": "snapshot_value_stale_against_canonical",
-        "olderThanLatestCanonicalMs": -46733114
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "freshness-report",
-      "type": "stale_derived_artifact",
-      "message": "Freshness report found stale derived artifact.",
-      "details": {
-        "kind": "snapshot_value_audit",
-        "artifact": "deploy-snapshots/2026-12-02/value-audit.json",
-        "at": "2026-12-01T22:22:08.198Z",
-        "staleReason": "snapshot_value_audit_stale_against_canonical",
-        "preservation": null,
-        "olderThanLatestCanonicalMs": -46733112
       }
     },
     {
@@ -1700,45 +1630,6 @@
   "actionableIssues": [
     {
       "severity": "warning",
-      "source": "freshness-report",
-      "type": "freshness_not_ok",
-      "message": "Freshness report is not OK.",
-      "details": {
-        "reasons": [
-          "snapshot_value_stale_against_canonical",
-          "snapshot_value_audit_stale_against_canonical"
-        ]
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "freshness-report",
-      "type": "stale_derived_artifact",
-      "message": "Freshness report found stale derived artifact.",
-      "details": {
-        "kind": "snapshot_value",
-        "artifact": "deploy-snapshots/2026-12-02/value.json",
-        "at": 1796163728196,
-        "staleReason": "snapshot_value_stale_against_canonical",
-        "olderThanLatestCanonicalMs": -46733114
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "freshness-report",
-      "type": "stale_derived_artifact",
-      "message": "Freshness report found stale derived artifact.",
-      "details": {
-        "kind": "snapshot_value_audit",
-        "artifact": "deploy-snapshots/2026-12-02/value-audit.json",
-        "at": "2026-12-01T22:22:08.198Z",
-        "staleReason": "snapshot_value_audit_stale_against_canonical",
-        "preservation": null,
-        "olderThanLatestCanonicalMs": -46733112
-      }
-    },
-    {
-      "severity": "warning",
       "source": "value-input",
       "type": "plan_b_assessment_coverage_incomplete",
       "message": "Plan B ran with incomplete model-assessment coverage; its output is not proof of a fully evaluated zero-pick day.",
@@ -3070,7 +2961,9 @@
       }
     }
   ],
-  "newIssues": [
+  "newIssues": [],
+  "newActionableIssues": [],
+  "resolvedIssues": [
     {
       "severity": "info",
       "source": "manifest",
@@ -3142,48 +3035,6 @@
       }
     }
   ],
-  "newActionableIssues": [
-    {
-      "severity": "warning",
-      "source": "freshness-report",
-      "type": "freshness_not_ok",
-      "message": "Freshness report is not OK.",
-      "details": {
-        "reasons": [
-          "snapshot_value_stale_against_canonical",
-          "snapshot_value_audit_stale_against_canonical"
-        ]
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "freshness-report",
-      "type": "stale_derived_artifact",
-      "message": "Freshness report found stale derived artifact.",
-      "details": {
-        "kind": "snapshot_value",
-        "artifact": "deploy-snapshots/2026-12-02/value.json",
-        "at": 1796163728196,
-        "staleReason": "snapshot_value_stale_against_canonical",
-        "olderThanLatestCanonicalMs": -46733114
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "freshness-report",
-      "type": "stale_derived_artifact",
-      "message": "Freshness report found stale derived artifact.",
-      "details": {
-        "kind": "snapshot_value_audit",
-        "artifact": "deploy-snapshots/2026-12-02/value-audit.json",
-        "at": "2026-12-01T22:22:08.198Z",
-        "staleReason": "snapshot_value_audit_stale_against_canonical",
-        "preservation": null,
-        "olderThanLatestCanonicalMs": -46733112
-      }
-    }
-  ],
-  "resolvedIssues": [],
   "persistentIssues": [
     {
       "severity": "info",
