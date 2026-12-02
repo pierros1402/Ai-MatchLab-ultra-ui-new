@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-02",
-  "generatedAt": "2026-12-02T14:08:24.480Z",
+  "generatedAt": "2026-12-02T14:58:11.380Z",
   "role": "derived_control_plane",
   "ledgerState": "OPEN",
-  "truthFingerprint": "1291ef2250fa4f224bad9e8dc4e02c67d25e903bd0c13bc3504892bafedb229c",
+  "truthFingerprint": "193969b183decefc0e3b0a3e7f1c6fa548e0022c6da583984c7d200adb183b1d",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -17,26 +17,26 @@
   },
   "summary": {
     "canonicalRows": 43,
-    "playedTerminal": 5,
+    "playedTerminal": 6,
     "nonPlayedTerminal": 0,
     "scheduled": 37,
-    "live": 1,
+    "live": 0,
     "interrupted": 0,
     "delayed": 0,
     "operationalConflict": 0,
     "operationalUnresolved": 0,
-    "verifiedFinalArtifacts": 5,
-    "acceptedVerifiedFinalArtifacts": 5,
-    "convergedPlayedFinal": 5,
+    "verifiedFinalArtifacts": 6,
+    "acceptedVerifiedFinalArtifacts": 6,
+    "convergedPlayedFinal": 6,
     "convergedNonPlayedTerminal": 0,
     "pendingVerifiedFinal": 0,
-    "openRows": 38,
+    "openRows": 37,
     "unresolvedRows": 0,
     "conflictRows": 0,
     "orphanVerifiedFinals": 0,
     "duplicateVerifiedFinalFixtureIds": 0,
-    "historyEligible": 5,
-    "scoredSettlementEligible": 5,
+    "historyEligible": 6,
+    "scoredSettlementEligible": 6,
     "voidSettlementEligible": 0
   },
   "fixtures": [
@@ -95,31 +95,31 @@
       "homeTeam": "Port FC",
       "awayTeam": "Kashima Antlers",
       "kickoffUtc": "2026-12-02T12:15Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "SECOND_HALF",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_SECOND_HALF",
-        "scoreHome": 0,
-        "scoreAway": 0
+        "rawStatus": "STATUS_FULL_TIME",
+        "scoreHome": 1,
+        "scoreAway": 1
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-02",
+        "scoreHome": 1,
+        "scoreAway": 1,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_live",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -2162,12 +2162,12 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-02",
-      "generatedAt": "2026-12-02T14:08:23.752Z",
+      "generatedAt": "2026-12-02T14:58:10.676Z",
       "severity": "error",
       "issueCounts": {
         "error": 19,
         "warning": 4,
-        "info": 11
+        "info": 12
       },
       "alert": false,
       "alertCounts": {
@@ -2175,13 +2175,44 @@
         "warning": 0,
         "info": 0
       },
-      "activeIssueCount": 34,
+      "activeIssueCount": 35,
       "actionableIssueCount": 23,
-      "newIssueCount": 0,
+      "newIssueCount": 1,
       "newActionableIssueCount": 0,
-      "resolvedIssueCount": 1,
+      "resolvedIssueCount": 0,
       "persistentIssueCount": 34,
       "activeIssues": [
+        {
+          "severity": "info",
+          "source": "manifest",
+          "type": "frozen_value_age_preserved",
+          "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
+          "details": {
+            "fixtures": 43,
+            "valuePicks": 0,
+            "valueSource": "canonical_fixtures",
+            "latestCanonicalUpdatedAt": "2026-12-02T14:40:48.221Z",
+            "valueArtifactAt": "2026-12-01T22:22:08.198Z",
+            "valueFreshAgainstCanonical": false,
+            "mode": "frozen_snapshot",
+            "frozenIdentityBound": true,
+            "frozenReleaseSafe": true,
+            "frozenPickCount": 0,
+            "orphanPickCount": 0,
+            "orphanPickIds": [],
+            "missingMatchIdPickCount": 0,
+            "missingMatchIdPickIndexes": [],
+            "dayBound": true,
+            "canonicalSourceBound": true,
+            "recoveryContractBound": false,
+            "recoveryPublishedUniverseBound": false,
+            "recoveryUniverseEvidenceSource": null,
+            "recoveryUniverseEvidenceCount": null,
+            "recoveryUniverseEvidenceHash": null,
+            "recoveryUniverseEvidencePlans": [],
+            "ok": true
+          }
+        },
         {
           "severity": "info",
           "source": "invariant-report",
@@ -2361,7 +2392,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 26360,
+            "count": 26366,
             "informational": true
           }
         },
@@ -5122,9 +5153,7 @@
           }
         }
       ],
-      "newIssues": [],
-      "newActionableIssues": [],
-      "resolvedIssues": [
+      "newIssues": [
         {
           "severity": "info",
           "source": "manifest",
@@ -5134,7 +5163,7 @@
             "fixtures": 43,
             "valuePicks": 0,
             "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-12-02T13:00:10.280Z",
+            "latestCanonicalUpdatedAt": "2026-12-02T13:49:22.165Z",
             "valueArtifactAt": "2026-12-01T22:22:08.198Z",
             "valueFreshAgainstCanonical": false,
             "mode": "frozen_snapshot",
@@ -5157,6 +5186,8 @@
           }
         }
       ],
+      "newActionableIssues": [],
+      "resolvedIssues": [],
       "persistentIssues": [
         {
           "severity": "info",
@@ -6767,16 +6798,17 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "1291ef2250fa4f224bad9e8dc4e02c67d25e903bd0c13bc3504892bafedb229c",
+      "truthFingerprint": "193969b183decefc0e3b0a3e7f1c6fa548e0022c6da583984c7d200adb183b1d",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
         "sourceExists": true,
         "sourcePath": "data/history/2026-2027.json",
-        "expectedEligibleRows": 5,
+        "expectedEligibleRows": 6,
         "persistedRows": 0,
         "missingEligibleFixtureIds": [
           "cid_afcchampions_jeonbukhyundaimotors_gambaosaka_20261202",
+          "cid_afcchampions_port_kashimaantlers_20261202",
           "cid_afccup_seoul_melbournevictory_20261202",
           "cid_afccup_thecongviettel_persibbandung_20261202",
           "cid_col1_americacali_millonarios_20261202",
@@ -6820,7 +6852,7 @@
         "sourcePath": "data/system-health/2026-12-02.json",
         "severity": "error",
         "alert": false,
-        "activeIssueCount": 34,
+        "activeIssueCount": 35,
         "actionableIssueCount": 23
       },
       "authority": {
@@ -6840,7 +6872,7 @@
     },
     "verifiedFinal": {
       "source": "data/final-results/2026-12-02",
-      "fileCount": 5,
+      "fileCount": 6,
       "authority": "scored_final_evidence"
     },
     "downstream": {
