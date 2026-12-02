@@ -172,6 +172,7 @@ jobs:
           sparse-checkout: |
             data/canonical-fixtures/2026-12-01
             data/final-results/2026-12-01
+            data/deploy-snapshots/2026-12-01
       - name: Replay real historical quarantine boundary
         shell: bash
         run: |
@@ -309,6 +310,10 @@ jobs:
           import {materializeRetrospectivePreview,verifyRetrospectivePreview} from './engine-v1/core/isolated-retrospective-materializer.js';
           import {buildRetrospectiveNativeProjection} from './engine-v1/core/isolated-retrospective-native-projection.js';
           import {buildRetrospectiveSettlement,verifyRetrospectiveSettlement} from './engine-v1/core/isolated-retrospective-settlement.js';
+          import {buildRetrospectivePublication} from './engine-v1/core/isolated-retrospective-publication.js';
+          import {stageIsolatedPublicationPreview} from './engine-v1/core/isolated-publication-sandbox.js';
+          import {buildIsolatedPublicationIdentityOverlay} from './engine-v1/core/isolated-publication-inputs.js';
+          import {getProductionIdentityResolver} from './engine-v1/core/production-identity-resolver-runtime.js';
           import {assertCanonicalStatusCoherence} from './engine-v1/core/canonical-status-coherence.js';
           import {applyIsolatedRuntimeSandbox} from './engine-v1/storage/json-db.js';
           import {verifyIsolatedRuntimeSemantics} from './engine-v1/core/isolated-runtime-semantic-verifier.js';
@@ -455,6 +460,31 @@ jobs:
             const settlementReceipt={...verifiedSettlement,sourceCommit:receipt.sourceCommit,codeCommit:process.env.CANDIDATE_SHA,settlementFileSha256:crypto.createHash('sha256').update(fs.readFileSync(settlementFile)).digest('hex'),negativeRehashedScore:'PASS',productionFinalWrites:0};
             fs.writeFileSync(path.join(out,'retrospective-settlement-receipt.json'),JSON.stringify(settlementReceipt,null,2)+'\n',{flag:'wx'});
             console.log(JSON.stringify(settlementReceipt));
+            const snapshotPrefix='data/deploy-snapshots/'+day+'/';
+            const baseline=new Map();
+            const baselineManifest=JSON.parse(git(['show','HEAD:'+snapshotPrefix+'manifest.json']));
+            const baselineNames=['manifest.json',...Object.keys(baselineManifest.fileHashes),...baselineManifest.details.map(r=>'details/'+r.file)];
+            for(const name of baselineNames){
+              const bytes=git(['show','HEAD:'+snapshotPrefix+name]);
+              assert(fs.readFileSync(path.join('../frozen-input',snapshotPrefix,name)).equals(bytes));
+              baseline.set(name,bytes);
+            }
+            const publication=buildRetrospectivePublication({settlementArgs:args,settlement,settlementManifestSha256:manifestDigest,baseline,overlay:buildIsolatedPublicationIdentityOverlay(getProductionIdentityResolver())});
+            const staged=stageIsolatedPublicationPreview(publication.preview);
+            try{
+              assert.equal(staged.manifestSha256,publication.receipt.candidateManifestSha256);
+              assert.equal(publication.receipt.finalCount,28);
+              assert.equal(publication.receipt.heldCount,58);
+              assert.equal(publication.receipt.canonicalCount,86);
+              const dest=path.join(out,'retrospective-publication');
+              assert(!fs.existsSync(dest));
+              fs.cpSync(staged.directory,dest,{recursive:true,errorOnExist:true,force:false});
+              for(const row of publication.preview.candidateFiles)assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(dest,row.name))).digest('hex'),row.sha256);
+              for(const [name,bytes] of baseline)assert(git(['show','HEAD:'+snapshotPrefix+name]).equals(bytes));
+              const pubReceipt={...publication.receipt,sourceCommit:receipt.sourceCommit,codeCommit:process.env.CANDIDATE_SHA,fileCount:staged.fileCount,baselineInventoryCount:baseline.size,productionWrites:0};
+              fs.writeFileSync(path.join(out,'retrospective-publication-receipt.json'),JSON.stringify(pubReceipt,null,2)+'\n',{flag:'wx'});
+              console.log(JSON.stringify(pubReceipt));
+            }finally{fs.rmSync(staged.directory,{recursive:true,force:true});}
           }finally{fs.rmSync(sandbox,{recursive:true,force:true});}
           JS
           test -z "$(git status --porcelain --untracked-files=all)"
@@ -476,7 +506,7 @@ jobs:
           import path from 'node:path';
           const dir=path.join(process.env.RUNNER_TEMP,'operational-evidence');
           const full=fs.existsSync(path.join(dir,'receipt.json'));
-          const coverage={status:full?'OPERATIONAL_UNIFIED_CANDIDATE_PASS':'OPERATIONAL_COVERAGE_PENDING_REAL_CONFLICT_TRANSACTION',liveObservation:JSON.parse(fs.readFileSync(path.join(dir,'live-observation.json'))).status,frozenRealBoundary:'PASS',syntheticUnifiedRegression:'PASS',retrospectiveEvidence:JSON.parse(fs.readFileSync(path.join(dir,'historical-feed-receipt.json'))).status,retrospectiveAdmission:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-admission-receipt.json'))).status,retrospectiveMaterialization:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-materialization-receipt.json'))).status,retrospectiveNative:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-native-receipt.json'))).status,retrospectiveSettlement:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-settlement-receipt.json'))).status,realUnifiedTransaction:full?'PASS':'NOT_EXERCISED',productionAuthorization:false};
+          const coverage={status:full?'OPERATIONAL_UNIFIED_CANDIDATE_PASS':'OPERATIONAL_COVERAGE_PENDING_REAL_CONFLICT_TRANSACTION',liveObservation:JSON.parse(fs.readFileSync(path.join(dir,'live-observation.json'))).status,frozenRealBoundary:'PASS',syntheticUnifiedRegression:'PASS',retrospectiveEvidence:JSON.parse(fs.readFileSync(path.join(dir,'historical-feed-receipt.json'))).status,retrospectiveAdmission:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-admission-receipt.json'))).status,retrospectiveMaterialization:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-materialization-receipt.json'))).status,retrospectiveNative:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-native-receipt.json'))).status,retrospectiveSettlement:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-settlement-receipt.json'))).status,retrospectivePublication:JSON.parse(fs.readFileSync(path.join(dir,'retrospective-publication-receipt.json'))).status,realUnifiedTransaction:full?'PASS':'NOT_EXERCISED',productionAuthorization:false};
           fs.writeFileSync(path.join(dir,'coverage.json'),JSON.stringify(coverage,null,2)+'\n',{flag:'wx'});
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## '+coverage.status+'\n\nReal unified transaction: '+coverage.realUnifiedTransaction+'\n\nNo production authorization.\n');
           console.log(JSON.stringify(coverage));
