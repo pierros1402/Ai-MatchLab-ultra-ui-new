@@ -34,7 +34,7 @@ export const AUTONOMOUS_REPAIR_PUBLICATION_PRODUCER_POLICY =
         contractId: "canonical-publication-fixture-universe-v1",
         sourcePath: "engine-v1/core/day-fixture-universe.js",
         normalizedSourceSha256:
-          "4481e8362bae502d52fe15d2b7412e25f1c370b5f5758ff4d3fe084721b17b50",
+          "2976fd09ea8c605c75ed9ca4e6bd5731cdc67d482dd876d36caf4b3b30b030bf",
       }),
       fixtures: Object.freeze({
         contractId: "p0c-p4-deploy-snapshot-fixtures-v1",
