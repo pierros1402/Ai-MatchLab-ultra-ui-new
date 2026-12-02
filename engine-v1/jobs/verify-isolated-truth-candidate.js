@@ -9,6 +9,7 @@ import {verifyIsolatedRuntimeSemantics} from "../core/isolated-runtime-semantic-
 import {assertIsolatedSettlementResult,verifyNewFinalInventory,verifyIsolatedFinalProvenance} from "../core/isolated-settlement-candidate.js";
 import {replaySettlementFeed,verifySettlementFeedSource} from "../core/isolated-settlement-feed-evidence.js";
 import {persistIsolatedSettlementEvidence} from "../core/isolated-settlement-persistence.js";
+import {persistUnifiedIsolatedCandidate} from "../core/isolated-unified-candidate.js";
 import {assertCandidatePaths} from "./run-isolated-truth-candidate.js";
 
 const fail=reason=>{throw Error("isolated_truth_verifier:"+reason);};
@@ -96,7 +97,7 @@ export function verifyIsolatedTruthCandidate({source,day,reportPath,inputDirecto
     const runtime=JSON.parse(git(receiver,["show",m.candidateCommit+":data/fixtures.json"],true));
     const runtimeSemantics=verifyIsolatedRuntimeSemantics({before:runtimeBefore,after:runtime,
       canonicalRows:candidateRows,protectedCanonicalIds:boundary.protectedCanonicalIds,day});
-    let settlement=null;
+    let settlement=null,publicationPreview=null;
     if(process.env.AIML_ISOLATED_SETTLEMENT_PREVIEW==="1"){
       // Run only after semantic admission, on the exact imported commit.
       git(receiver,["checkout","--quiet","--detach",m.candidateCommit]);
@@ -159,16 +160,46 @@ export function verifyIsolatedTruthCandidate({source,day,reportPath,inputDirecto
         finals:new Map(expected.map(name=>[name,after.get(name)])),
         outputDirectory:path.join(process.env.RUNNER_TEMP,"isolated-settlement-candidate")});
       settlement={...settlement,persistence};
+      // Only admitted finals are visible to the downstream preview.
+      const settlementDirectory=path.join(process.env.RUNNER_TEMP,"isolated-settlement-candidate");
+      const smBytes=read(path.join(settlementDirectory,"settlement-manifest.json"));
+      const sm=JSON.parse(smBytes),admitted=new Set(sm.admitted.map(row=>row.path));
+      for(const name of expected)if(!admitted.has(name))fs.unlinkSync(path.join(receiver,name));
+      for(const name of admitted){
+        const stored=read(path.join(settlementDirectory,"finals",path.basename(name)));
+        if(!read(path.join(receiver,name)).equals(stored))fail("settlement_admitted_bytes_drift");
+      }
+      if(str(receiver,["rev-parse","HEAD"])!==m.candidateCommit||
+        str(receiver,["diff","--name-only","HEAD"]))fail("publication_candidate_drift");
+      // Invoke the existing preview builder in the same disposable receiver.
+      // Its own preservation gates still apply; any failure prevents assembly.
+      execFileSync(process.execPath,["engine-v1/jobs/run-exact-provider-isolated-preview.js",day,reportPath],
+        {cwd:receiver,stdio:["ignore","inherit","inherit"],timeout:20*60*1000});
+      const publicationDirectory=path.join(process.env.RUNNER_TEMP,"isolated-publication-candidate");
+      const pmBytes=read(path.join(publicationDirectory,"manifest.json"));
+      publicationPreview={status:"ISOLATED_PUBLICATION_SANDBOX_STAGED",manifestSha256:sha(pmBytes),
+        candidateCommit:m.candidateCommit,settlementManifestSha256:sha(smBytes)};
+      if(str(receiver,["diff","--name-only","HEAD"])||
+        JSON.stringify(str(receiver,["ls-files","--others","--exclude-standard"]).split("\n").filter(Boolean).sort())!==JSON.stringify([...admitted].sort()))
+        fail("publication_unexpected_mutation");
+
     }
     if(str(source,["rev-parse","HEAD"])!==sourceHead||
       str(source,["status","--porcelain","--untracked-files=normal"])||
       !read(reportPath).equals(reportBytes)||
       !read(path.join(inputDirectory,"candidate-manifest.json")).equals(manifestBytes))fail("source_or_artifact_drift");
-    return Object.freeze({status:"ISOLATED_TRUTH_BUNDLE_VERIFIED",ok:true,dayKey:day,
+    const verification={status:"ISOLATED_TRUTH_BUNDLE_VERIFIED",ok:true,dayKey:day,
       baseCommit:sourceHead,candidateCommit:m.candidateCommit,candidateTree:m.candidateTree,
       manifestSha256:sha(manifestBytes),bundleSha256:m.bundleSha256,fileCount:names.length,
-      protectedCount:boundary.protectedCanonicalIds.length,runtimeSemantics,settlement,
-      authority:Object.freeze({productionWrite:false,publication:false,settlement:false})});
+      protectedCount:boundary.protectedCanonicalIds.length,runtimeSemantics,settlement,publicationPreview,
+      authority:Object.freeze({productionWrite:false,publication:false,settlement:false})};
+    if(publicationPreview){
+      verification.unified=persistUnifiedIsolatedCandidate({day,truthDirectory:inputDirectory,
+        settlementDirectory:path.join(process.env.RUNNER_TEMP,"isolated-settlement-candidate"),
+        publicationDirectory:path.join(process.env.RUNNER_TEMP,"isolated-publication-candidate"),
+        reportBytes,verification,outputDirectory:path.join(process.env.RUNNER_TEMP,"isolated-unified-candidate")});
+    }
+    return Object.freeze(verification);
   }finally{fs.rmSync(temporary,{recursive:true,force:true});}
 }
 

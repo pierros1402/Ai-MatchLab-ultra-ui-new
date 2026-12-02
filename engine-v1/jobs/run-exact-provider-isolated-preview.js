@@ -3,6 +3,7 @@ import path from "node:path";
 import {resolveDataPath} from "../storage/data-root.js";
 import {fixturesForSnapshotDay} from "../core/day-fixture-universe.js";
 import {buildAutonomousRepairPublicationCoupledMaterialBundle} from "../core/autonomous-repair-publication-coupled-materializer.js";
+import {getProductionIdentityResolver} from "../core/production-identity-resolver-runtime.js";
 import {stageIsolatedPublicationPreview} from "../core/isolated-publication-sandbox.js";
 
 const [day,reportPath]=process.argv.slice(2);
@@ -47,7 +48,8 @@ for(const target of detailInventoryPaths){
 }
 // Do not perform identity rewrites in the isolated diagnostic lane.
 // Production identity resolution has already been applied by the shared reader.
-const overlay={resolveEvidenceFixtureId(value){return {ok:true,managed:false,sourceFixtureId:value,resolvedFixtureId:value};}};
+const overlay=getProductionIdentityResolver();
+if(typeof overlay.resolveEvidenceFixtureId!=="function")throw Error("isolated_preview_resolver_contract_unavailable");
 const preview=buildAutonomousRepairPublicationCoupledMaterialBundle({
   dayKey:day,sourceManifestBytes,fixtureUniverse,fixturesAll:{matches:[]},
   detailInventoryPaths,sourceDetails,existingDeployDetails,preserveExistingDetails:true,
@@ -58,6 +60,9 @@ for(const [file,bytes] of inputs)if(!read(file).equals(bytes))throw Error("isola
 if(!read(reportPath).equals(reportBytes))throw Error("isolated_preview_report_drift");
 const staged=stageIsolatedPublicationPreview(preview);
 try{
+  const output=path.join(process.env.RUNNER_TEMP,"isolated-publication-candidate");
+  if(fs.existsSync(output))throw Error("isolated_preview_output_exists");
+  fs.cpSync(staged.directory,output,{recursive:true,errorOnExist:true,force:false});
   console.log(JSON.stringify({status:staged.status,dayKey:day,fileCount:staged.fileCount,
     manifestSha256:staged.manifestSha256,heldCount:preview.preservation.heldCount,
     authority:staged.authority,productionPublicationHeld:true}));
