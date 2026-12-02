@@ -61,7 +61,20 @@ const settlement=json("retrospective-settlement-sandbox.json"),settlementReceipt
 const settlementArgs={plan,input,canonicalRows,runtimeBefore,runtimeAfter,generatedAt:settlement.manifest.generatedAt};
 assert.equal(sha(read("retrospective-settlement-sandbox.json")),settlementReceipt.settlementFileSha256);
 verifyRetrospectiveSettlement({...settlementArgs,candidate:settlement,expectedManifestSha256:settlementReceipt.manifestSha256});
-const baseline=new Map(names([snapshotPrefix]).map(name=>[name.slice(snapshotPrefix.length),blob(name)]));
+// The baseline is the manifest-declared release inventory, not every
+// tracked file in the snapshot directory (which may contain ancillary data).
+const manifestBytes=blob(snapshotPrefix+"manifest.json"),baselineManifest=JSON.parse(manifestBytes);
+const baselineNames=["manifest.json",...Object.keys(baselineManifest.fileHashes),...baselineManifest.details.map(r=>"details/"+r.file)];
+assert.equal(new Set(baselineNames).size,baselineNames.length,"duplicate baseline member");
+assert.equal(baselineNames.length,92);
+assert.equal(sha(manifestBytes),pubReceipt.baselineManifestSha256);
+const trackedNames=names([snapshotPrefix]).map(name=>name.slice(snapshotPrefix.length));
+const tracked=new Set(trackedNames);
+assert(baselineNames.every(name=>/^(?:[A-Za-z0-9._~-]+\.json|details\/[A-Za-z0-9._~-]+\.json)$/u.test(name)&&!name.includes("..")&&tracked.has(name)),"missing or unsafe baseline member");
+const ancillary=trackedNames.filter(name=>!baselineNames.includes(name));
+console.log(JSON.stringify({status:"RETROSPECTIVE_BASELINE_INVENTORY_CLASSIFIED",declaredCount:baselineNames.length,trackedCount:trackedNames.length,ancillary}));
+const baseline=new Map(baselineNames.map(name=>[name,blob(snapshotPrefix+name)]));
+assert.equal(baseline.size,pubReceipt.baselineInventoryCount);
 const publication=buildRetrospectivePublication({settlementArgs,settlement,settlementManifestSha256:settlementReceipt.manifestSha256,baseline,overlay:buildIsolatedPublicationIdentityOverlay(getProductionIdentityResolver())});
 const dir=path.join(out,"retrospective-publication");
 function walk(dir,prefix=""){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>{assert(!e.isSymbolicLink());const name=prefix+e.name;return e.isDirectory()?walk(path.join(dir,e.name),name+"/"):(assert(e.isFile()),[name]);});}
