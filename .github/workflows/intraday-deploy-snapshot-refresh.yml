@@ -208,6 +208,15 @@ jobs:
       # Diagnostic lane only: a failed reconciliation must still block every
       # ordinary writer. This preview runs against existing truth and never
       # converts the original failure into publication authorization.
+      - name: Exercise isolated canonical and runtime transaction
+        if: ${{ failure() && steps.exact-provider-reconciliation.outcome == 'failure' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node engine-v1/jobs/run-isolated-truth-candidate.js "$DAY_KEY" "$RUNNER_TEMP/exact-provider-conflict-report.json"
+          git diff --exit-code
+          git diff --cached --exit-code
+
       - name: Stage isolated downstream publication preview
         if: ${{ failure() && steps.exact-provider-reconciliation.outcome == 'failure' }}
         shell: bash
