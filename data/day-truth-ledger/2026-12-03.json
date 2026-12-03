@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-03",
-  "generatedAt": "2026-12-03T15:03:58.239Z",
+  "generatedAt": "2026-12-03T15:56:28.439Z",
   "role": "derived_control_plane",
   "ledgerState": "OPEN",
-  "truthFingerprint": "56ef64675fceb90ace9ec1c6b863a387c53cdf9aaa903666fa3a4d01cf38f430",
+  "truthFingerprint": "5665d8d7a0075269afeda20e01e0bfdf0cbd5db4745c378e6d28307998771361",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -19,8 +19,8 @@
     "canonicalRows": 40,
     "playedTerminal": 21,
     "nonPlayedTerminal": 4,
-    "scheduled": 14,
-    "live": 1,
+    "scheduled": 13,
+    "live": 2,
     "interrupted": 0,
     "delayed": 0,
     "operationalConflict": 0,
@@ -1372,9 +1372,9 @@
       "baseState": "UNKNOWN",
       "operationalState": "LIVE",
       "canonical": {
-        "status": "FIRST_HALF",
+        "status": "HALF_TIME",
         "statusType": null,
-        "rawStatus": "STATUS_FIRST_HALF",
+        "rawStatus": "STATUS_HALFTIME",
         "scoreHome": 0,
         "scoreAway": 0
       },
@@ -1418,14 +1418,14 @@
       "homeTeam": "Al Taawoun",
       "awayTeam": "Abha",
       "kickoffUtc": "2026-12-03T14:45Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "HALF_TIME",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_HALFTIME",
+        "scoreHome": 1,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -1439,7 +1439,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -2015,12 +2015,12 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-03",
-      "generatedAt": "2026-12-03T15:03:57.334Z",
+      "generatedAt": "2026-12-03T15:56:27.871Z",
       "severity": "error",
       "issueCounts": {
         "error": 20,
         "warning": 4,
-        "info": 9
+        "info": 10
       },
       "alert": false,
       "alertCounts": {
@@ -2028,13 +2028,44 @@
         "warning": 0,
         "info": 0
       },
-      "activeIssueCount": 33,
+      "activeIssueCount": 34,
       "actionableIssueCount": 24,
-      "newIssueCount": 0,
+      "newIssueCount": 1,
       "newActionableIssueCount": 0,
-      "resolvedIssueCount": 1,
+      "resolvedIssueCount": 0,
       "persistentIssueCount": 33,
       "activeIssues": [
+        {
+          "severity": "info",
+          "source": "manifest",
+          "type": "frozen_value_age_preserved",
+          "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
+          "details": {
+            "fixtures": 40,
+            "valuePicks": 3,
+            "valueSource": "canonical_fixtures",
+            "latestCanonicalUpdatedAt": "2026-12-03T15:41:31.476Z",
+            "valueArtifactAt": "2026-12-02T22:15:27.561Z",
+            "valueFreshAgainstCanonical": false,
+            "mode": "frozen_snapshot",
+            "frozenIdentityBound": true,
+            "frozenReleaseSafe": true,
+            "frozenPickCount": 3,
+            "orphanPickCount": 0,
+            "orphanPickIds": [],
+            "missingMatchIdPickCount": 0,
+            "missingMatchIdPickIndexes": [],
+            "dayBound": true,
+            "canonicalSourceBound": true,
+            "recoveryContractBound": false,
+            "recoveryPublishedUniverseBound": false,
+            "recoveryUniverseEvidenceSource": null,
+            "recoveryUniverseEvidenceCount": null,
+            "recoveryUniverseEvidenceHash": null,
+            "recoveryUniverseEvidencePlans": [],
+            "ok": true
+          }
+        },
         {
           "severity": "info",
           "source": "invariant-report",
@@ -2212,7 +2243,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 26926,
+            "count": 27008,
             "informational": true
           }
         },
@@ -2262,7 +2293,7 @@
                 "leagueSlug": "usa.1",
                 "providerLeagueSlug": null,
                 "kickoffUtc": "2026-12-03T01:00Z",
-                "ageHours": 14.009,
+                "ageHours": 14.893,
                 "status": "PRE",
                 "rawStatus": "STATUS_SCHEDULED",
                 "statusType": null,
@@ -3604,7 +3635,7 @@
                 "leagueSlug": "usa.1",
                 "providerLeagueSlug": null,
                 "kickoffUtc": "2026-12-03T01:00Z",
-                "ageHours": 14.009,
+                "ageHours": 14.893,
                 "status": "PRE",
                 "rawStatus": "STATUS_SCHEDULED",
                 "statusType": null,
@@ -4755,9 +4786,7 @@
           }
         }
       ],
-      "newIssues": [],
-      "newActionableIssues": [],
-      "resolvedIssues": [
+      "newIssues": [
         {
           "severity": "info",
           "source": "manifest",
@@ -4767,7 +4796,7 @@
             "fixtures": 40,
             "valuePicks": 3,
             "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-12-03T13:46:38.429Z",
+            "latestCanonicalUpdatedAt": "2026-12-03T14:40:43.757Z",
             "valueArtifactAt": "2026-12-02T22:15:27.561Z",
             "valueFreshAgainstCanonical": false,
             "mode": "frozen_snapshot",
@@ -4790,6 +4819,8 @@
           }
         }
       ],
+      "newActionableIssues": [],
+      "resolvedIssues": [],
       "persistentIssues": [
         {
           "severity": "info",
@@ -5018,7 +5049,7 @@
                 "leagueSlug": "usa.1",
                 "providerLeagueSlug": null,
                 "kickoffUtc": "2026-12-03T01:00Z",
-                "ageHours": 14.009,
+                "ageHours": 9.293,
                 "status": "PRE",
                 "rawStatus": "STATUS_SCHEDULED",
                 "statusType": null,
@@ -6274,7 +6305,7 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "56ef64675fceb90ace9ec1c6b863a387c53cdf9aaa903666fa3a4d01cf38f430",
+      "truthFingerprint": "5665d8d7a0075269afeda20e01e0bfdf0cbd5db4745c378e6d28307998771361",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
@@ -6343,7 +6374,7 @@
         "sourcePath": "data/system-health/2026-12-03.json",
         "severity": "error",
         "alert": false,
-        "activeIssueCount": 33,
+        "activeIssueCount": 34,
         "actionableIssueCount": 24
       },
       "authority": {
