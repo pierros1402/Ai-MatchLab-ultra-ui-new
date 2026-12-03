@@ -1,17 +1,22 @@
 {
   "schema": "ai-matchlab.foundation-integrity.v1",
-  "generatedAt": "2026-12-01T08:43:02.480Z",
+  "generatedAt": "2026-12-02T14:25:31.697Z",
   "dayKey": "2026-12-01",
   "season": "2026-2027",
-  "ok": true,
+  "ok": false,
   "modelReady": true,
-  "publicationReady": true,
-  "blocked": [],
+  "publicationReady": false,
+  "blocked": [
+    {
+      "component": "details",
+      "reason": "details_foundation_not_ready"
+    }
+  ],
   "warnings": [
     {
       "component": "historySemantic",
       "reason": "age_expired_results_rows_present",
-      "count": 26246,
+      "count": 26360,
       "informational": true
     },
     {
@@ -35,7 +40,7 @@
         "ok": false,
         "clean": false,
         "schema": "ai-matchlab.history-semantic-integrity.v1",
-        "generatedAt": "2026-12-01T08:43:01.385Z",
+        "generatedAt": "2026-12-02T14:25:30.289Z",
         "sourceContract": {
           "readOnlyTruthLayers": true,
           "truthWrites": 0,
@@ -71,7 +76,7 @@
           {
             "type": "results_expired_entries",
             "severity": "info",
-            "count": 26246,
+            "count": 26360,
             "detail": "Age-expired rows are reported separately and are not treated as duplicates."
           }
         ],
@@ -80,7 +85,7 @@
           "teamKeyCount": 17776,
           "entryCount": 436807,
           "reconstructedMatchIdCount": 218283,
-          "expiredEntryCount": 26246,
+          "expiredEntryCount": 26360,
           "invalidEntryCount": 0,
           "orphanMatchIdCount": 1,
           "multiSideMatchIdCount": 194,
@@ -389,7 +394,7 @@
             {
               "slug": "col.1",
               "actionable": 6,
-              "expiredEntryCount": 288,
+              "expiredEntryCount": 292,
               "invalidEntryCount": 0,
               "orphanMatchIdCount": 0,
               "mirrorConflictCount": 6,
@@ -1462,7 +1467,7 @@
             {
               "slug": "mex.2",
               "actionable": 3,
-              "expiredEntryCount": 208,
+              "expiredEntryCount": 210,
               "invalidEntryCount": 0,
               "orphanMatchIdCount": 0,
               "mirrorConflictCount": 3,
@@ -2030,7 +2035,7 @@
             {
               "slug": "rsa.1",
               "actionable": 2,
-              "expiredEntryCount": 162,
+              "expiredEntryCount": 164,
               "invalidEntryCount": 0,
               "orphanMatchIdCount": 0,
               "mirrorConflictCount": 2,
@@ -2736,7 +2741,7 @@
             {
               "slug": "ned.1",
               "actionable": 1,
-              "expiredEntryCount": 216,
+              "expiredEntryCount": 220,
               "invalidEntryCount": 0,
               "orphanMatchIdCount": 0,
               "mirrorConflictCount": 1,
@@ -2801,7 +2806,7 @@
             {
               "slug": "sco.1",
               "actionable": 1,
-              "expiredEntryCount": 146,
+              "expiredEntryCount": 148,
               "invalidEntryCount": 0,
               "orphanMatchIdCount": 0,
               "mirrorConflictCount": 1,
@@ -2956,7 +2961,7 @@
       "reason": null,
       "detail": {
         "schema": "ai-matchlab.standings-foundation-audit.v1",
-        "generatedAt": "2026-12-01T08:43:01.491Z",
+        "generatedAt": "2026-12-02T14:25:30.411Z",
         "ok": true,
         "season": "2026-2027",
         "summary": {
@@ -279063,16 +279068,16 @@
       }
     },
     "details": {
-      "ok": true,
-      "reason": null,
+      "ok": false,
+      "reason": "details_foundation_not_ready",
       "detail": {
         "schema": "ai-matchlab.details-foundation-audit.v2",
-        "generatedAt": "2026-12-01T08:43:02.480Z",
+        "generatedAt": "2026-12-02T14:25:31.696Z",
         "dayKey": "2026-12-01",
-        "ok": true,
+        "ok": false,
         "publicationUniverse": {
           "mode": "intraday_status_only",
-          "currentFixtureCount": 86,
+          "currentFixtureCount": 85,
           "publishedFixtureCount": 86,
           "deferredFixtureCount": 0,
           "deferredFixtureIds": []
@@ -279081,9 +279086,22 @@
           "expectedFixtures": 86,
           "detailFiles": 86,
           "checked": 86,
-          "issueCount": 0
+          "issueCount": 2
         },
-        "issues": []
+        "issues": [
+          {
+            "code": "PUBLISHED_FIXTURE_NOT_IN_CURRENT_UNIVERSE",
+            "ids": [
+              "cid_sco2_greenockmorton_ayrunited_20261201"
+            ]
+          },
+          {
+            "code": "PUBLICATION_COUNT_MISMATCH",
+            "field": "currentFixtureCount",
+            "declared": 86,
+            "actual": 85
+          }
+        ]
       }
     }
   },

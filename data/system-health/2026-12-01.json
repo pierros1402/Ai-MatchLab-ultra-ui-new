@@ -1,25 +1,25 @@
 {
   "schema": "ai-matchlab.system-health-alerts.v1",
   "dayKey": "2026-12-01",
-  "generatedAt": "2026-12-01T05:35:08.577Z",
-  "severity": "warning",
+  "generatedAt": "2026-12-02T14:25:32.420Z",
+  "severity": "error",
   "issueCounts": {
-    "error": 0,
+    "error": 5,
     "warning": 4,
-    "info": 10
+    "info": 8
   },
   "alert": true,
   "alertCounts": {
-    "error": 0,
-    "warning": 2,
+    "error": 5,
+    "warning": 0,
     "info": 0
   },
-  "activeIssueCount": 14,
-  "actionableIssueCount": 4,
-  "newIssueCount": 8,
-  "newActionableIssueCount": 2,
-  "resolvedIssueCount": 7,
-  "persistentIssueCount": 6,
+  "activeIssueCount": 17,
+  "actionableIssueCount": 9,
+  "newIssueCount": 9,
+  "newActionableIssueCount": 5,
+  "resolvedIssueCount": 27,
+  "persistentIssueCount": 8,
   "activeIssues": [
     {
       "severity": "info",
@@ -188,6 +188,20 @@
       }
     },
     {
+      "severity": "error",
+      "source": "foundation-integrity",
+      "type": "foundation_publication_not_ready",
+      "message": "Publication foundation is not ready.",
+      "details": {
+        "blocked": [
+          {
+            "component": "details",
+            "reason": "details_foundation_not_ready"
+          }
+        ]
+      }
+    },
+    {
       "severity": "info",
       "source": "foundation-integrity",
       "type": "age_expired_results_rows_present",
@@ -195,7 +209,7 @@
       "details": {
         "component": "historySemantic",
         "reason": "age_expired_results_rows_present",
-        "count": 26246,
+        "count": 26360,
         "informational": true
       }
     },
@@ -224,35 +238,258 @@
       }
     },
     {
-      "severity": "info",
-      "source": "value-comparison",
-      "type": "plan_a_unresolved_settlement",
-      "message": "Plan A picks are still unresolved.",
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "foundation_publication_not_ready",
       "details": {
-        "dayKey": "2026-12-01",
-        "todayDayKey": "2026-12-01",
-        "ageDays": 0,
-        "overdue": false,
-        "settlementSource": "value-comparison",
-        "picks": 2,
-        "settled": 0,
-        "unresolved": 2
+        "failure": "foundation_publication_not_ready"
       }
     },
     {
-      "severity": "info",
-      "source": "value-comparison",
-      "type": "plan_a2_unresolved_settlement",
-      "message": "Plan A2 picks are still unresolved.",
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "snapshot_stale",
       "details": {
-        "dayKey": "2026-12-01",
-        "todayDayKey": "2026-12-01",
-        "ageDays": 0,
-        "overdue": false,
-        "settlementSource": "value-comparison",
-        "picks": 2,
-        "settled": 0,
-        "unresolved": 2
+        "failure": "snapshot_stale"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "live-status-completeness",
+      "type": "stale_open_exact_provider_ids",
+      "message": "Exact-provider fixtures remain non-terminal beyond the conservative completeness window.",
+      "details": {
+        "raw": "live_status_stale_open_exact_provider_ids:cid_eng1_coventrycity_ipswichtown_20261201,cid_eng3_barnsley_wycombewanderers_20261201,cid_eng3_bradfordcity_miltonkeynesdons_20261201,cid_eng3_reading_doncasterrovers_20261201,cid_eng4_grimsbytown_colchesterunited_20261201,cid_espcopadelrey_cartagena_elche_20261201,cid_espcopadelrey_ceeuropa_rayovallecano_20261201,cid_espcopadelrey_extremadura_realbetis_20261201,cid_espcopadelrey_gimnasticatorrelavega_alaves_20261201,cid_espcopadelrey_numancia_athletic_20261201,cid_gerdfbpokal_bayernmunich_herthaberlin_20261201,cid_gerdfbpokal_borussiamonchengladbach_darmstadt98_20261201,cid_itacoppaitalia_internazionale_genoa_20261201,cid_nedcup_goaheadeagles_toposs_20261201",
+        "canonicalIds": [
+          "cid_eng1_coventrycity_ipswichtown_20261201",
+          "cid_eng3_barnsley_wycombewanderers_20261201",
+          "cid_eng3_bradfordcity_miltonkeynesdons_20261201",
+          "cid_eng3_reading_doncasterrovers_20261201",
+          "cid_eng4_grimsbytown_colchesterunited_20261201",
+          "cid_espcopadelrey_cartagena_elche_20261201",
+          "cid_espcopadelrey_ceeuropa_rayovallecano_20261201",
+          "cid_espcopadelrey_extremadura_realbetis_20261201",
+          "cid_espcopadelrey_gimnasticatorrelavega_alaves_20261201",
+          "cid_espcopadelrey_numancia_athletic_20261201",
+          "cid_gerdfbpokal_bayernmunich_herthaberlin_20261201",
+          "cid_gerdfbpokal_borussiamonchengladbach_darmstadt98_20261201",
+          "cid_itacoppaitalia_internazionale_genoa_20261201",
+          "cid_nedcup_goaheadeagles_toposs_20261201"
+        ],
+        "count": 14,
+        "staleAfterHours": 4,
+        "exactProviderIdOnly": true,
+        "heuristicFinalPromotion": false,
+        "fixtures": [
+          {
+            "canonicalId": "cid_eng1_coventrycity_ipswichtown_20261201",
+            "providerId": "401879221",
+            "source": "espn",
+            "leagueSlug": "eng.1",
+            "providerLeagueSlug": "eng.1",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_eng3_barnsley_wycombewanderers_20261201",
+            "providerId": "401880718",
+            "source": "espn",
+            "leagueSlug": "eng.3",
+            "providerLeagueSlug": "eng.3",
+            "kickoffUtc": "2026-12-01T19:45Z",
+            "ageHours": 18.676,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_eng3_bradfordcity_miltonkeynesdons_20261201",
+            "providerId": "401880716",
+            "source": "espn",
+            "leagueSlug": "eng.3",
+            "providerLeagueSlug": "eng.3",
+            "kickoffUtc": "2026-12-01T19:45Z",
+            "ageHours": 18.676,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_eng3_reading_doncasterrovers_20261201",
+            "providerId": "401880707",
+            "source": "espn",
+            "leagueSlug": "eng.3",
+            "providerLeagueSlug": "eng.3",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_eng4_grimsbytown_colchesterunited_20261201",
+            "providerId": "401881234",
+            "source": "espn",
+            "leagueSlug": "eng.4",
+            "providerLeagueSlug": "eng.4",
+            "kickoffUtc": "2026-12-01T19:45Z",
+            "ageHours": 18.676,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_espcopadelrey_cartagena_elche_20261201",
+            "providerId": "401936408",
+            "source": "espn",
+            "leagueSlug": "esp.copa_del_rey",
+            "providerLeagueSlug": "esp.copa_del_rey",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_espcopadelrey_ceeuropa_rayovallecano_20261201",
+            "providerId": "401936400",
+            "source": "espn",
+            "leagueSlug": "esp.copa_del_rey",
+            "providerLeagueSlug": "esp.copa_del_rey",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_espcopadelrey_extremadura_realbetis_20261201",
+            "providerId": "401936406",
+            "source": "espn",
+            "leagueSlug": "esp.copa_del_rey",
+            "providerLeagueSlug": "esp.copa_del_rey",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_espcopadelrey_gimnasticatorrelavega_alaves_20261201",
+            "providerId": "401936397",
+            "source": "espn",
+            "leagueSlug": "esp.copa_del_rey",
+            "providerLeagueSlug": "esp.copa_del_rey",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_espcopadelrey_numancia_athletic_20261201",
+            "providerId": "401936399",
+            "source": "espn",
+            "leagueSlug": "esp.copa_del_rey",
+            "providerLeagueSlug": "esp.copa_del_rey",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_gerdfbpokal_bayernmunich_herthaberlin_20261201",
+            "providerId": "401932935",
+            "source": "espn",
+            "leagueSlug": "ger.dfb_pokal",
+            "providerLeagueSlug": "ger.dfb_pokal",
+            "kickoffUtc": "2026-12-01T19:45Z",
+            "ageHours": 18.676,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_gerdfbpokal_borussiamonchengladbach_darmstadt98_20261201",
+            "providerId": "401932915",
+            "source": "espn",
+            "leagueSlug": "ger.dfb_pokal",
+            "providerLeagueSlug": "ger.dfb_pokal",
+            "kickoffUtc": "2026-12-01T19:45Z",
+            "ageHours": 18.676,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_itacoppaitalia_internazionale_genoa_20261201",
+            "providerId": "401912257",
+            "source": "espn",
+            "leagueSlug": "ita.coppa_italia",
+            "providerLeagueSlug": "ita.coppa_italia",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_nedcup_goaheadeagles_toposs_20261201",
+            "providerId": "401932566",
+            "source": "espn",
+            "leagueSlug": "ned.cup",
+            "providerLeagueSlug": "ned.cup",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          }
+        ]
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_not_clean",
+      "message": "Build report is not clean.",
+      "details": {
+        "clean": false,
+        "cleanStrict": false
       }
     },
     {
@@ -839,13 +1076,13 @@
           "summary": {
             "picks": 2,
             "uniqueMatches": 1,
-            "settled": 0,
+            "settled": 2,
             "wins": 0,
-            "losses": 0,
+            "losses": 2,
             "voids": 0,
-            "unresolved": 2,
+            "unresolved": 0,
             "unsupported": 0,
-            "hitRate": null,
+            "hitRate": 0,
             "oddsAvailable": 0,
             "averageOdds": null,
             "totalStake": null,
@@ -859,13 +1096,13 @@
           "summary": {
             "picks": 2,
             "uniqueMatches": 1,
-            "settled": 0,
+            "settled": 2,
             "wins": 0,
-            "losses": 0,
+            "losses": 2,
             "voids": 0,
-            "unresolved": 2,
+            "unresolved": 0,
             "unsupported": 0,
-            "hitRate": null,
+            "hitRate": 0,
             "oddsAvailable": 0,
             "averageOdds": null,
             "totalStake": null,
@@ -994,6 +1231,275 @@
       "details": {
         "plan": "B2",
         "fixtures": 67
+      }
+    },
+    {
+      "severity": "error",
+      "source": "foundation-integrity",
+      "type": "foundation_publication_not_ready",
+      "message": "Publication foundation is not ready.",
+      "details": {
+        "blocked": [
+          {
+            "component": "details",
+            "reason": "details_foundation_not_ready"
+          }
+        ]
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "foundation_publication_not_ready",
+      "details": {
+        "failure": "foundation_publication_not_ready"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "snapshot_stale",
+      "details": {
+        "failure": "snapshot_stale"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "live-status-completeness",
+      "type": "stale_open_exact_provider_ids",
+      "message": "Exact-provider fixtures remain non-terminal beyond the conservative completeness window.",
+      "details": {
+        "raw": "live_status_stale_open_exact_provider_ids:cid_eng1_coventrycity_ipswichtown_20261201,cid_eng3_barnsley_wycombewanderers_20261201,cid_eng3_bradfordcity_miltonkeynesdons_20261201,cid_eng3_reading_doncasterrovers_20261201,cid_eng4_grimsbytown_colchesterunited_20261201,cid_espcopadelrey_cartagena_elche_20261201,cid_espcopadelrey_ceeuropa_rayovallecano_20261201,cid_espcopadelrey_extremadura_realbetis_20261201,cid_espcopadelrey_gimnasticatorrelavega_alaves_20261201,cid_espcopadelrey_numancia_athletic_20261201,cid_gerdfbpokal_bayernmunich_herthaberlin_20261201,cid_gerdfbpokal_borussiamonchengladbach_darmstadt98_20261201,cid_itacoppaitalia_internazionale_genoa_20261201,cid_nedcup_goaheadeagles_toposs_20261201",
+        "canonicalIds": [
+          "cid_eng1_coventrycity_ipswichtown_20261201",
+          "cid_eng3_barnsley_wycombewanderers_20261201",
+          "cid_eng3_bradfordcity_miltonkeynesdons_20261201",
+          "cid_eng3_reading_doncasterrovers_20261201",
+          "cid_eng4_grimsbytown_colchesterunited_20261201",
+          "cid_espcopadelrey_cartagena_elche_20261201",
+          "cid_espcopadelrey_ceeuropa_rayovallecano_20261201",
+          "cid_espcopadelrey_extremadura_realbetis_20261201",
+          "cid_espcopadelrey_gimnasticatorrelavega_alaves_20261201",
+          "cid_espcopadelrey_numancia_athletic_20261201",
+          "cid_gerdfbpokal_bayernmunich_herthaberlin_20261201",
+          "cid_gerdfbpokal_borussiamonchengladbach_darmstadt98_20261201",
+          "cid_itacoppaitalia_internazionale_genoa_20261201",
+          "cid_nedcup_goaheadeagles_toposs_20261201"
+        ],
+        "count": 14,
+        "staleAfterHours": 4,
+        "exactProviderIdOnly": true,
+        "heuristicFinalPromotion": false,
+        "fixtures": [
+          {
+            "canonicalId": "cid_eng1_coventrycity_ipswichtown_20261201",
+            "providerId": "401879221",
+            "source": "espn",
+            "leagueSlug": "eng.1",
+            "providerLeagueSlug": "eng.1",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_eng3_barnsley_wycombewanderers_20261201",
+            "providerId": "401880718",
+            "source": "espn",
+            "leagueSlug": "eng.3",
+            "providerLeagueSlug": "eng.3",
+            "kickoffUtc": "2026-12-01T19:45Z",
+            "ageHours": 18.676,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_eng3_bradfordcity_miltonkeynesdons_20261201",
+            "providerId": "401880716",
+            "source": "espn",
+            "leagueSlug": "eng.3",
+            "providerLeagueSlug": "eng.3",
+            "kickoffUtc": "2026-12-01T19:45Z",
+            "ageHours": 18.676,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_eng3_reading_doncasterrovers_20261201",
+            "providerId": "401880707",
+            "source": "espn",
+            "leagueSlug": "eng.3",
+            "providerLeagueSlug": "eng.3",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_eng4_grimsbytown_colchesterunited_20261201",
+            "providerId": "401881234",
+            "source": "espn",
+            "leagueSlug": "eng.4",
+            "providerLeagueSlug": "eng.4",
+            "kickoffUtc": "2026-12-01T19:45Z",
+            "ageHours": 18.676,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_espcopadelrey_cartagena_elche_20261201",
+            "providerId": "401936408",
+            "source": "espn",
+            "leagueSlug": "esp.copa_del_rey",
+            "providerLeagueSlug": "esp.copa_del_rey",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_espcopadelrey_ceeuropa_rayovallecano_20261201",
+            "providerId": "401936400",
+            "source": "espn",
+            "leagueSlug": "esp.copa_del_rey",
+            "providerLeagueSlug": "esp.copa_del_rey",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_espcopadelrey_extremadura_realbetis_20261201",
+            "providerId": "401936406",
+            "source": "espn",
+            "leagueSlug": "esp.copa_del_rey",
+            "providerLeagueSlug": "esp.copa_del_rey",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_espcopadelrey_gimnasticatorrelavega_alaves_20261201",
+            "providerId": "401936397",
+            "source": "espn",
+            "leagueSlug": "esp.copa_del_rey",
+            "providerLeagueSlug": "esp.copa_del_rey",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_espcopadelrey_numancia_athletic_20261201",
+            "providerId": "401936399",
+            "source": "espn",
+            "leagueSlug": "esp.copa_del_rey",
+            "providerLeagueSlug": "esp.copa_del_rey",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_gerdfbpokal_bayernmunich_herthaberlin_20261201",
+            "providerId": "401932935",
+            "source": "espn",
+            "leagueSlug": "ger.dfb_pokal",
+            "providerLeagueSlug": "ger.dfb_pokal",
+            "kickoffUtc": "2026-12-01T19:45Z",
+            "ageHours": 18.676,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_gerdfbpokal_borussiamonchengladbach_darmstadt98_20261201",
+            "providerId": "401932915",
+            "source": "espn",
+            "leagueSlug": "ger.dfb_pokal",
+            "providerLeagueSlug": "ger.dfb_pokal",
+            "kickoffUtc": "2026-12-01T19:45Z",
+            "ageHours": 18.676,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_itacoppaitalia_internazionale_genoa_20261201",
+            "providerId": "401912257",
+            "source": "espn",
+            "leagueSlug": "ita.coppa_italia",
+            "providerLeagueSlug": "ita.coppa_italia",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_nedcup_goaheadeagles_toposs_20261201",
+            "providerId": "401932566",
+            "source": "espn",
+            "leagueSlug": "ned.cup",
+            "providerLeagueSlug": "ned.cup",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          }
+        ]
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_not_clean",
+      "message": "Build report is not clean.",
+      "details": {
+        "clean": false,
+        "cleanStrict": false
       }
     },
     {
@@ -1646,173 +2152,543 @@
       }
     },
     {
-      "severity": "warning",
-      "source": "value-input",
-      "type": "plan_b_assessment_coverage_incomplete",
-      "message": "Plan B ran with incomplete model-assessment coverage; its output is not proof of a fully evaluated zero-pick day.",
+      "severity": "error",
+      "source": "foundation-integrity",
+      "type": "foundation_publication_not_ready",
+      "message": "Publication foundation is not ready.",
       "details": {
-        "plan": "B",
-        "missing": 18,
-        "ambiguous": 0,
-        "canonicalFixtures": 86,
-        "joinedMatches": 68,
-        "orphanAssessmentRows": 0,
-        "missingCanonicalIds": [
-          "cid_afcchampions_beijingguoan_ratchaburi_20261201",
-          "cid_afcchampions_buriramunited_kyotosanga_20261201",
-          "cid_afcchampions_johordarultazim_daejeonhanacitizen_20261201",
-          "cid_afcchampions_johordtmys_daejeonkor_20261201",
-          "cid_afcchampions_kashiwareysol_conganhanoi_20261201",
-          "cid_afcchampions_pohangsteelers_shanghaiport_20261201",
-          "cid_cafconfed_crbelouizdad_douanes_20261201",
-          "cid_espcopadelrey_antequera_levante_20261201",
+        "blocked": [
+          {
+            "component": "details",
+            "reason": "details_foundation_not_ready"
+          }
+        ]
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "foundation_publication_not_ready",
+      "details": {
+        "failure": "foundation_publication_not_ready"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "snapshot_stale",
+      "details": {
+        "failure": "snapshot_stale"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "live-status-completeness",
+      "type": "stale_open_exact_provider_ids",
+      "message": "Exact-provider fixtures remain non-terminal beyond the conservative completeness window.",
+      "details": {
+        "raw": "live_status_stale_open_exact_provider_ids:cid_eng1_coventrycity_ipswichtown_20261201,cid_eng3_barnsley_wycombewanderers_20261201,cid_eng3_bradfordcity_miltonkeynesdons_20261201,cid_eng3_reading_doncasterrovers_20261201,cid_eng4_grimsbytown_colchesterunited_20261201,cid_espcopadelrey_cartagena_elche_20261201,cid_espcopadelrey_ceeuropa_rayovallecano_20261201,cid_espcopadelrey_extremadura_realbetis_20261201,cid_espcopadelrey_gimnasticatorrelavega_alaves_20261201,cid_espcopadelrey_numancia_athletic_20261201,cid_gerdfbpokal_bayernmunich_herthaberlin_20261201,cid_gerdfbpokal_borussiamonchengladbach_darmstadt98_20261201,cid_itacoppaitalia_internazionale_genoa_20261201,cid_nedcup_goaheadeagles_toposs_20261201",
+        "canonicalIds": [
+          "cid_eng1_coventrycity_ipswichtown_20261201",
+          "cid_eng3_barnsley_wycombewanderers_20261201",
+          "cid_eng3_bradfordcity_miltonkeynesdons_20261201",
+          "cid_eng3_reading_doncasterrovers_20261201",
+          "cid_eng4_grimsbytown_colchesterunited_20261201",
           "cid_espcopadelrey_cartagena_elche_20261201",
           "cid_espcopadelrey_ceeuropa_rayovallecano_20261201",
           "cid_espcopadelrey_extremadura_realbetis_20261201",
           "cid_espcopadelrey_gimnasticatorrelavega_alaves_20261201",
           "cid_espcopadelrey_numancia_athletic_20261201",
-          "cid_espcopadelrey_ponferradina_andorra_20261201",
-          "cid_espcopadelrey_reusreddis_racingsantander_20261201",
-          "cid_nedcup_afc_purmersteijn_20261201",
-          "cid_nedcup_almerecity_vvsb_20261201",
-          "cid_nedcup_nacbreda_genemuiden_20261201"
+          "cid_gerdfbpokal_bayernmunich_herthaberlin_20261201",
+          "cid_gerdfbpokal_borussiamonchengladbach_darmstadt98_20261201",
+          "cid_itacoppaitalia_internazionale_genoa_20261201",
+          "cid_nedcup_goaheadeagles_toposs_20261201"
+        ],
+        "count": 14,
+        "staleAfterHours": 4,
+        "exactProviderIdOnly": true,
+        "heuristicFinalPromotion": false,
+        "fixtures": [
+          {
+            "canonicalId": "cid_eng1_coventrycity_ipswichtown_20261201",
+            "providerId": "401879221",
+            "source": "espn",
+            "leagueSlug": "eng.1",
+            "providerLeagueSlug": "eng.1",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_eng3_barnsley_wycombewanderers_20261201",
+            "providerId": "401880718",
+            "source": "espn",
+            "leagueSlug": "eng.3",
+            "providerLeagueSlug": "eng.3",
+            "kickoffUtc": "2026-12-01T19:45Z",
+            "ageHours": 18.676,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_eng3_bradfordcity_miltonkeynesdons_20261201",
+            "providerId": "401880716",
+            "source": "espn",
+            "leagueSlug": "eng.3",
+            "providerLeagueSlug": "eng.3",
+            "kickoffUtc": "2026-12-01T19:45Z",
+            "ageHours": 18.676,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_eng3_reading_doncasterrovers_20261201",
+            "providerId": "401880707",
+            "source": "espn",
+            "leagueSlug": "eng.3",
+            "providerLeagueSlug": "eng.3",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_eng4_grimsbytown_colchesterunited_20261201",
+            "providerId": "401881234",
+            "source": "espn",
+            "leagueSlug": "eng.4",
+            "providerLeagueSlug": "eng.4",
+            "kickoffUtc": "2026-12-01T19:45Z",
+            "ageHours": 18.676,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_espcopadelrey_cartagena_elche_20261201",
+            "providerId": "401936408",
+            "source": "espn",
+            "leagueSlug": "esp.copa_del_rey",
+            "providerLeagueSlug": "esp.copa_del_rey",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_espcopadelrey_ceeuropa_rayovallecano_20261201",
+            "providerId": "401936400",
+            "source": "espn",
+            "leagueSlug": "esp.copa_del_rey",
+            "providerLeagueSlug": "esp.copa_del_rey",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_espcopadelrey_extremadura_realbetis_20261201",
+            "providerId": "401936406",
+            "source": "espn",
+            "leagueSlug": "esp.copa_del_rey",
+            "providerLeagueSlug": "esp.copa_del_rey",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_espcopadelrey_gimnasticatorrelavega_alaves_20261201",
+            "providerId": "401936397",
+            "source": "espn",
+            "leagueSlug": "esp.copa_del_rey",
+            "providerLeagueSlug": "esp.copa_del_rey",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_espcopadelrey_numancia_athletic_20261201",
+            "providerId": "401936399",
+            "source": "espn",
+            "leagueSlug": "esp.copa_del_rey",
+            "providerLeagueSlug": "esp.copa_del_rey",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_gerdfbpokal_bayernmunich_herthaberlin_20261201",
+            "providerId": "401932935",
+            "source": "espn",
+            "leagueSlug": "ger.dfb_pokal",
+            "providerLeagueSlug": "ger.dfb_pokal",
+            "kickoffUtc": "2026-12-01T19:45Z",
+            "ageHours": 18.676,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_gerdfbpokal_borussiamonchengladbach_darmstadt98_20261201",
+            "providerId": "401932915",
+            "source": "espn",
+            "leagueSlug": "ger.dfb_pokal",
+            "providerLeagueSlug": "ger.dfb_pokal",
+            "kickoffUtc": "2026-12-01T19:45Z",
+            "ageHours": 18.676,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_itacoppaitalia_internazionale_genoa_20261201",
+            "providerId": "401912257",
+            "source": "espn",
+            "leagueSlug": "ita.coppa_italia",
+            "providerLeagueSlug": "ita.coppa_italia",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_nedcup_goaheadeagles_toposs_20261201",
+            "providerId": "401932566",
+            "source": "espn",
+            "leagueSlug": "ned.cup",
+            "providerLeagueSlug": "ned.cup",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          }
         ]
       }
     },
     {
-      "severity": "warning",
-      "source": "value-input",
-      "type": "plan_b2_assessment_coverage_incomplete",
-      "message": "Plan B2 ran with incomplete model-assessment coverage; its output is not proof of a fully evaluated zero-pick day.",
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_not_clean",
+      "message": "Build report is not clean.",
       "details": {
-        "plan": "B2",
-        "missing": 18,
-        "ambiguous": 0,
-        "canonicalFixtures": 86,
-        "joinedMatches": 68,
-        "orphanAssessmentRows": 0,
-        "missingCanonicalIds": [
-          "cid_afcchampions_beijingguoan_ratchaburi_20261201",
-          "cid_afcchampions_buriramunited_kyotosanga_20261201",
-          "cid_afcchampions_johordarultazim_daejeonhanacitizen_20261201",
-          "cid_afcchampions_johordtmys_daejeonkor_20261201",
-          "cid_afcchampions_kashiwareysol_conganhanoi_20261201",
-          "cid_afcchampions_pohangsteelers_shanghaiport_20261201",
-          "cid_cafconfed_crbelouizdad_douanes_20261201",
-          "cid_espcopadelrey_antequera_levante_20261201",
-          "cid_espcopadelrey_cartagena_elche_20261201",
-          "cid_espcopadelrey_ceeuropa_rayovallecano_20261201",
-          "cid_espcopadelrey_extremadura_realbetis_20261201",
-          "cid_espcopadelrey_gimnasticatorrelavega_alaves_20261201",
-          "cid_espcopadelrey_numancia_athletic_20261201",
-          "cid_espcopadelrey_ponferradina_andorra_20261201",
-          "cid_espcopadelrey_reusreddis_racingsantander_20261201",
-          "cid_nedcup_afc_purmersteijn_20261201",
-          "cid_nedcup_almerecity_vvsb_20261201",
-          "cid_nedcup_nacbreda_genemuiden_20261201"
-        ]
-      }
-    },
-    {
-      "severity": "info",
-      "source": "value-comparison",
-      "type": "plan_a_unresolved_settlement",
-      "message": "Plan A picks are still unresolved.",
-      "details": {
-        "dayKey": "2026-12-01",
-        "todayDayKey": "2026-12-01",
-        "ageDays": 0,
-        "overdue": false,
-        "settlementSource": "value-comparison",
-        "picks": 2,
-        "settled": 0,
-        "unresolved": 2
-      }
-    },
-    {
-      "severity": "info",
-      "source": "value-comparison",
-      "type": "plan_a2_unresolved_settlement",
-      "message": "Plan A2 picks are still unresolved.",
-      "details": {
-        "dayKey": "2026-12-01",
-        "todayDayKey": "2026-12-01",
-        "ageDays": 0,
-        "overdue": false,
-        "settlementSource": "value-comparison",
-        "picks": 2,
-        "settled": 0,
-        "unresolved": 2
+        "clean": false,
+        "cleanStrict": false
       }
     }
   ],
   "newActionableIssues": [
     {
-      "severity": "warning",
-      "source": "value-input",
-      "type": "plan_b_assessment_coverage_incomplete",
-      "message": "Plan B ran with incomplete model-assessment coverage; its output is not proof of a fully evaluated zero-pick day.",
+      "severity": "error",
+      "source": "foundation-integrity",
+      "type": "foundation_publication_not_ready",
+      "message": "Publication foundation is not ready.",
       "details": {
-        "plan": "B",
-        "missing": 18,
-        "ambiguous": 0,
-        "canonicalFixtures": 86,
-        "joinedMatches": 68,
-        "orphanAssessmentRows": 0,
-        "missingCanonicalIds": [
-          "cid_afcchampions_beijingguoan_ratchaburi_20261201",
-          "cid_afcchampions_buriramunited_kyotosanga_20261201",
-          "cid_afcchampions_johordarultazim_daejeonhanacitizen_20261201",
-          "cid_afcchampions_johordtmys_daejeonkor_20261201",
-          "cid_afcchampions_kashiwareysol_conganhanoi_20261201",
-          "cid_afcchampions_pohangsteelers_shanghaiport_20261201",
-          "cid_cafconfed_crbelouizdad_douanes_20261201",
-          "cid_espcopadelrey_antequera_levante_20261201",
-          "cid_espcopadelrey_cartagena_elche_20261201",
-          "cid_espcopadelrey_ceeuropa_rayovallecano_20261201",
-          "cid_espcopadelrey_extremadura_realbetis_20261201",
-          "cid_espcopadelrey_gimnasticatorrelavega_alaves_20261201",
-          "cid_espcopadelrey_numancia_athletic_20261201",
-          "cid_espcopadelrey_ponferradina_andorra_20261201",
-          "cid_espcopadelrey_reusreddis_racingsantander_20261201",
-          "cid_nedcup_afc_purmersteijn_20261201",
-          "cid_nedcup_almerecity_vvsb_20261201",
-          "cid_nedcup_nacbreda_genemuiden_20261201"
+        "blocked": [
+          {
+            "component": "details",
+            "reason": "details_foundation_not_ready"
+          }
         ]
       }
     },
     {
-      "severity": "warning",
-      "source": "value-input",
-      "type": "plan_b2_assessment_coverage_incomplete",
-      "message": "Plan B2 ran with incomplete model-assessment coverage; its output is not proof of a fully evaluated zero-pick day.",
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "foundation_publication_not_ready",
       "details": {
-        "plan": "B2",
-        "missing": 18,
-        "ambiguous": 0,
-        "canonicalFixtures": 86,
-        "joinedMatches": 68,
-        "orphanAssessmentRows": 0,
-        "missingCanonicalIds": [
-          "cid_afcchampions_beijingguoan_ratchaburi_20261201",
-          "cid_afcchampions_buriramunited_kyotosanga_20261201",
-          "cid_afcchampions_johordarultazim_daejeonhanacitizen_20261201",
-          "cid_afcchampions_johordtmys_daejeonkor_20261201",
-          "cid_afcchampions_kashiwareysol_conganhanoi_20261201",
-          "cid_afcchampions_pohangsteelers_shanghaiport_20261201",
-          "cid_cafconfed_crbelouizdad_douanes_20261201",
-          "cid_espcopadelrey_antequera_levante_20261201",
+        "failure": "foundation_publication_not_ready"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "snapshot_stale",
+      "details": {
+        "failure": "snapshot_stale"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "live-status-completeness",
+      "type": "stale_open_exact_provider_ids",
+      "message": "Exact-provider fixtures remain non-terminal beyond the conservative completeness window.",
+      "details": {
+        "raw": "live_status_stale_open_exact_provider_ids:cid_eng1_coventrycity_ipswichtown_20261201,cid_eng3_barnsley_wycombewanderers_20261201,cid_eng3_bradfordcity_miltonkeynesdons_20261201,cid_eng3_reading_doncasterrovers_20261201,cid_eng4_grimsbytown_colchesterunited_20261201,cid_espcopadelrey_cartagena_elche_20261201,cid_espcopadelrey_ceeuropa_rayovallecano_20261201,cid_espcopadelrey_extremadura_realbetis_20261201,cid_espcopadelrey_gimnasticatorrelavega_alaves_20261201,cid_espcopadelrey_numancia_athletic_20261201,cid_gerdfbpokal_bayernmunich_herthaberlin_20261201,cid_gerdfbpokal_borussiamonchengladbach_darmstadt98_20261201,cid_itacoppaitalia_internazionale_genoa_20261201,cid_nedcup_goaheadeagles_toposs_20261201",
+        "canonicalIds": [
+          "cid_eng1_coventrycity_ipswichtown_20261201",
+          "cid_eng3_barnsley_wycombewanderers_20261201",
+          "cid_eng3_bradfordcity_miltonkeynesdons_20261201",
+          "cid_eng3_reading_doncasterrovers_20261201",
+          "cid_eng4_grimsbytown_colchesterunited_20261201",
           "cid_espcopadelrey_cartagena_elche_20261201",
           "cid_espcopadelrey_ceeuropa_rayovallecano_20261201",
           "cid_espcopadelrey_extremadura_realbetis_20261201",
           "cid_espcopadelrey_gimnasticatorrelavega_alaves_20261201",
           "cid_espcopadelrey_numancia_athletic_20261201",
-          "cid_espcopadelrey_ponferradina_andorra_20261201",
-          "cid_espcopadelrey_reusreddis_racingsantander_20261201",
-          "cid_nedcup_afc_purmersteijn_20261201",
-          "cid_nedcup_almerecity_vvsb_20261201",
-          "cid_nedcup_nacbreda_genemuiden_20261201"
+          "cid_gerdfbpokal_bayernmunich_herthaberlin_20261201",
+          "cid_gerdfbpokal_borussiamonchengladbach_darmstadt98_20261201",
+          "cid_itacoppaitalia_internazionale_genoa_20261201",
+          "cid_nedcup_goaheadeagles_toposs_20261201"
+        ],
+        "count": 14,
+        "staleAfterHours": 4,
+        "exactProviderIdOnly": true,
+        "heuristicFinalPromotion": false,
+        "fixtures": [
+          {
+            "canonicalId": "cid_eng1_coventrycity_ipswichtown_20261201",
+            "providerId": "401879221",
+            "source": "espn",
+            "leagueSlug": "eng.1",
+            "providerLeagueSlug": "eng.1",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_eng3_barnsley_wycombewanderers_20261201",
+            "providerId": "401880718",
+            "source": "espn",
+            "leagueSlug": "eng.3",
+            "providerLeagueSlug": "eng.3",
+            "kickoffUtc": "2026-12-01T19:45Z",
+            "ageHours": 18.676,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_eng3_bradfordcity_miltonkeynesdons_20261201",
+            "providerId": "401880716",
+            "source": "espn",
+            "leagueSlug": "eng.3",
+            "providerLeagueSlug": "eng.3",
+            "kickoffUtc": "2026-12-01T19:45Z",
+            "ageHours": 18.676,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_eng3_reading_doncasterrovers_20261201",
+            "providerId": "401880707",
+            "source": "espn",
+            "leagueSlug": "eng.3",
+            "providerLeagueSlug": "eng.3",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_eng4_grimsbytown_colchesterunited_20261201",
+            "providerId": "401881234",
+            "source": "espn",
+            "leagueSlug": "eng.4",
+            "providerLeagueSlug": "eng.4",
+            "kickoffUtc": "2026-12-01T19:45Z",
+            "ageHours": 18.676,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_espcopadelrey_cartagena_elche_20261201",
+            "providerId": "401936408",
+            "source": "espn",
+            "leagueSlug": "esp.copa_del_rey",
+            "providerLeagueSlug": "esp.copa_del_rey",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_espcopadelrey_ceeuropa_rayovallecano_20261201",
+            "providerId": "401936400",
+            "source": "espn",
+            "leagueSlug": "esp.copa_del_rey",
+            "providerLeagueSlug": "esp.copa_del_rey",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_espcopadelrey_extremadura_realbetis_20261201",
+            "providerId": "401936406",
+            "source": "espn",
+            "leagueSlug": "esp.copa_del_rey",
+            "providerLeagueSlug": "esp.copa_del_rey",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_espcopadelrey_gimnasticatorrelavega_alaves_20261201",
+            "providerId": "401936397",
+            "source": "espn",
+            "leagueSlug": "esp.copa_del_rey",
+            "providerLeagueSlug": "esp.copa_del_rey",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_espcopadelrey_numancia_athletic_20261201",
+            "providerId": "401936399",
+            "source": "espn",
+            "leagueSlug": "esp.copa_del_rey",
+            "providerLeagueSlug": "esp.copa_del_rey",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_gerdfbpokal_bayernmunich_herthaberlin_20261201",
+            "providerId": "401932935",
+            "source": "espn",
+            "leagueSlug": "ger.dfb_pokal",
+            "providerLeagueSlug": "ger.dfb_pokal",
+            "kickoffUtc": "2026-12-01T19:45Z",
+            "ageHours": 18.676,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_gerdfbpokal_borussiamonchengladbach_darmstadt98_20261201",
+            "providerId": "401932915",
+            "source": "espn",
+            "leagueSlug": "ger.dfb_pokal",
+            "providerLeagueSlug": "ger.dfb_pokal",
+            "kickoffUtc": "2026-12-01T19:45Z",
+            "ageHours": 18.676,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_itacoppaitalia_internazionale_genoa_20261201",
+            "providerId": "401912257",
+            "source": "espn",
+            "leagueSlug": "ita.coppa_italia",
+            "providerLeagueSlug": "ita.coppa_italia",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_nedcup_goaheadeagles_toposs_20261201",
+            "providerId": "401932566",
+            "source": "espn",
+            "leagueSlug": "ned.cup",
+            "providerLeagueSlug": "ned.cup",
+            "kickoffUtc": "2026-12-01T20:00Z",
+            "ageHours": 18.426,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          }
         ]
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_not_clean",
+      "message": "Build report is not clean.",
+      "details": {
+        "clean": false,
+        "cleanStrict": false
       }
     }
   ],
@@ -1823,11 +2699,11 @@
       "type": "frozen_value_age_preserved",
       "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
       "details": {
-        "fixtures": 75,
+        "fixtures": 43,
         "valuePicks": 0,
         "valueSource": "canonical_fixtures",
-        "latestCanonicalUpdatedAt": "2026-11-30T21:54:31.281Z",
-        "valueArtifactAt": "2026-11-29T22:28:07.324Z",
+        "latestCanonicalUpdatedAt": "2026-12-02T13:49:22.165Z",
+        "valueArtifactAt": "2026-12-01T22:22:08.198Z",
         "valueFreshAgainstCanonical": false,
         "mode": "frozen_snapshot",
         "frozenIdentityBound": true,
@@ -1850,12 +2726,27 @@
     },
     {
       "severity": "info",
+      "source": "invariant-report",
+      "type": "coverage_floor_drop",
+      "message": "Canonical fixtures are below static floor but meet the effective floor.",
+      "details": {
+        "type": "coverage_floor_drop",
+        "staticFloor": 45,
+        "effectiveFloor": 40,
+        "actualFixtures": 43,
+        "drop": 5,
+        "reason": "canonical_fixture_count_below_static_floor",
+        "effectiveFloorMet": true
+      }
+    },
+    {
+      "severity": "info",
       "source": "freshness-report",
       "type": "skipped_freshness_input",
       "message": "Freshness report skipped an optional/missing input.",
       "details": {
         "kind": "expected_matches",
-        "artifact": "expected-matches/2026-11-30.json",
+        "artifact": "expected-matches/2026-12-02.json",
         "at": null,
         "staleReason": "snapshot_stale_against_expected_matches",
         "skipped": "artifact_missing_or_no_timestamp"
@@ -1868,7 +2759,7 @@
       "message": "Freshness report skipped an optional/missing input.",
       "details": {
         "kind": "coverage_report",
-        "artifact": "coverage-reports/2026-11-30.json",
+        "artifact": "coverage-reports/2026-12-02.json",
         "at": null,
         "staleReason": "snapshot_stale_against_coverage_report",
         "skipped": "artifact_missing_or_no_timestamp"
@@ -1881,16 +2772,16 @@
       "message": "Freshness report skipped an optional/missing input.",
       "details": {
         "kind": "plan_b",
-        "artifact": "value-plans/2026-11-30/plan-b.json",
+        "artifact": "value-plans/2026-12-02/plan-b.json",
         "at": null,
         "staleReason": "plan_b_stale_against_canonical",
         "preservation": {
           "reason": "frozen_value_observation_cohort_identity_preserved",
-          "requestedDay": "2026-11-30",
-          "currentAthensDay": "2026-12-01",
-          "fixtureCount": 75,
-          "frozenHash": "eb8beee861efa2d95eed8df27c220c6a92620a974d80f7c0adb9b754b193343d",
-          "currentHash": "eb8beee861efa2d95eed8df27c220c6a92620a974d80f7c0adb9b754b193343d",
+          "requestedDay": "2026-12-02",
+          "currentAthensDay": "2026-12-02",
+          "fixtureCount": 43,
+          "frozenHash": "0a9c845d0fea2628da8b1368ee4bc2e616bb8482361c7174344446f36d430644",
+          "currentHash": "0a9c845d0fea2628da8b1368ee4bc2e616bb8482361c7174344446f36d430644",
           "strictFrozenParity": true,
           "membershipParity": true,
           "descriptorDrift": false,
@@ -1912,16 +2803,16 @@
       "message": "Freshness report skipped an optional/missing input.",
       "details": {
         "kind": "plan_b2",
-        "artifact": "value-plans/2026-11-30/plan-b2.json",
+        "artifact": "value-plans/2026-12-02/plan-b2.json",
         "at": null,
         "staleReason": "plan_b2_stale_against_canonical",
         "preservation": {
           "reason": "frozen_value_observation_cohort_identity_preserved",
-          "requestedDay": "2026-11-30",
-          "currentAthensDay": "2026-12-01",
-          "fixtureCount": 75,
-          "frozenHash": "eb8beee861efa2d95eed8df27c220c6a92620a974d80f7c0adb9b754b193343d",
-          "currentHash": "eb8beee861efa2d95eed8df27c220c6a92620a974d80f7c0adb9b754b193343d",
+          "requestedDay": "2026-12-02",
+          "currentAthensDay": "2026-12-02",
+          "fixtureCount": 43,
+          "frozenHash": "0a9c845d0fea2628da8b1368ee4bc2e616bb8482361c7174344446f36d430644",
+          "currentHash": "0a9c845d0fea2628da8b1368ee4bc2e616bb8482361c7174344446f36d430644",
           "strictFrozenParity": true,
           "membershipParity": true,
           "descriptorDrift": false,
@@ -1937,53 +2828,703 @@
       }
     },
     {
+      "severity": "info",
+      "source": "value-comparison",
+      "type": "plan_b_unresolved_settlement",
+      "message": "Plan B picks are still unresolved.",
+      "details": {
+        "dayKey": "2026-12-02",
+        "todayDayKey": "2026-12-02",
+        "ageDays": 0,
+        "overdue": false,
+        "settlementSource": "value-comparison",
+        "picks": 1,
+        "settled": 0,
+        "unresolved": 1
+      }
+    },
+    {
+      "severity": "info",
+      "source": "value-comparison",
+      "type": "plan_b2_unresolved_settlement",
+      "message": "Plan B2 picks are still unresolved.",
+      "details": {
+        "dayKey": "2026-12-02",
+        "todayDayKey": "2026-12-02",
+        "ageDays": 0,
+        "overdue": false,
+        "settlementSource": "value-comparison",
+        "picks": 1,
+        "settled": 0,
+        "unresolved": 1
+      }
+    },
+    {
       "severity": "error",
       "source": "active-competition-completeness",
       "type": "active_competition_coverage_shortfall",
-      "message": "Provider-wide discovery has target-day fixtures missing from canonical coverage for bul.1.",
+      "message": "Provider-wide discovery has target-day fixtures missing from canonical coverage for alb.1.",
       "details": {
-        "dayKey": "2026-11-30",
-        "slug": "bul.1",
-        "providerFixtureCount": 1,
+        "dayKey": "2026-12-02",
+        "slug": "alb.1",
+        "providerFixtureCount": 3,
         "canonicalFixtureCount": 0,
-        "shortfall": 1,
+        "shortfall": 3,
         "inEffectiveScope": true,
-        "selectedForAcquisition": true,
+        "selectedForAcquisition": false,
         "acquisitionError": null,
-        "rawEvents": 4,
-        "accepted": 4,
+        "rawEvents": 0,
+        "accepted": 0,
         "providerSourceIds": [
-          "Au8p6vKD"
+          "4nmjRkM7",
+          "M5SNuky1",
+          "WhuxkgEE"
         ],
         "competitions": [
           {
-            "providerCompetitionId": "4257TSxP",
-            "providerPath": "/football/bulgaria/efbet-league/",
-            "providerCountry": "Bulgaria",
-            "providerName": "efbet League"
+            "providerCompetitionId": "hKLv1TGj",
+            "providerPath": "/football/albania/abissnet-superiore/",
+            "providerCountry": "Albania",
+            "providerName": "Abissnet Superiore"
           }
         ],
         "reason": "canonical_fixture_shortfall"
       }
     },
     {
-      "severity": "warning",
+      "severity": "error",
       "source": "active-competition-completeness",
-      "type": "active_competition_structural_adapter_gap",
-      "message": "Effective competition slugs still rely on supplemental acquisition because no league adapter is enabled.",
+      "type": "active_competition_coverage_shortfall",
+      "message": "Provider-wide discovery has target-day fixtures missing from canonical coverage for alb.2.",
       "details": {
-        "dayKey": "2026-11-30",
-        "slugs": [
-          "crc.1",
-          "gua.1",
-          "hon.1",
-          "par.1",
-          "slv.1"
-        ]
+        "dayKey": "2026-12-02",
+        "slug": "alb.2",
+        "providerFixtureCount": 6,
+        "canonicalFixtureCount": 0,
+        "shortfall": 6,
+        "inEffectiveScope": true,
+        "selectedForAcquisition": false,
+        "acquisitionError": null,
+        "rawEvents": 0,
+        "accepted": 0,
+        "providerSourceIds": [
+          "0C9SnMGt",
+          "IuCBUv1C",
+          "Q5FJSIVO",
+          "YP7zo0og",
+          "lGEjsIpI",
+          "tjBrqvG5"
+        ],
+        "competitions": [
+          {
+            "providerCompetitionId": "AazsNAwA",
+            "providerPath": "/football/albania/kategoria-e-pare/",
+            "providerCountry": "Albania",
+            "providerName": "Kategoria e Parë"
+          }
+        ],
+        "reason": "canonical_fixture_shortfall"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "active-competition-completeness",
+      "type": "active_competition_coverage_shortfall",
+      "message": "Provider-wide discovery has target-day fixtures missing from canonical coverage for arm.2.",
+      "details": {
+        "dayKey": "2026-12-02",
+        "slug": "arm.2",
+        "providerFixtureCount": 5,
+        "canonicalFixtureCount": 0,
+        "shortfall": 5,
+        "inEffectiveScope": true,
+        "selectedForAcquisition": false,
+        "acquisitionError": null,
+        "rawEvents": 0,
+        "accepted": 0,
+        "providerSourceIds": [
+          "6o0AQgIi",
+          "AJMI0RaL",
+          "tO6Qgha5",
+          "vu8O2jQp",
+          "xnOn6MlS"
+        ],
+        "competitions": [
+          {
+            "providerCompetitionId": "KjaGAkec",
+            "providerPath": "/football/armenia/first-league/",
+            "providerCountry": "Armenia",
+            "providerName": "First League"
+          }
+        ],
+        "reason": "canonical_fixture_shortfall"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "active-competition-completeness",
+      "type": "active_competition_coverage_shortfall",
+      "message": "Provider-wide discovery has target-day fixtures missing from canonical coverage for bih.1.",
+      "details": {
+        "dayKey": "2026-12-02",
+        "slug": "bih.1",
+        "providerFixtureCount": 3,
+        "canonicalFixtureCount": 0,
+        "shortfall": 3,
+        "inEffectiveScope": true,
+        "selectedForAcquisition": false,
+        "acquisitionError": null,
+        "rawEvents": 0,
+        "accepted": 0,
+        "providerSourceIds": [
+          "2yndNOIc",
+          "lhp4L2mA",
+          "va8v5s3T"
+        ],
+        "competitions": [
+          {
+            "providerCompetitionId": "S6kJtYRb",
+            "providerPath": "/football/bosnia-and-herzegovina/wwin-liga-bih/",
+            "providerCountry": "Bosnia and Herzegovina",
+            "providerName": "WWIN Liga BiH"
+          }
+        ],
+        "reason": "canonical_fixture_shortfall"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "active-competition-completeness",
+      "type": "active_competition_coverage_shortfall",
+      "message": "Provider-wide discovery has target-day fixtures missing from canonical coverage for blr.1.",
+      "details": {
+        "dayKey": "2026-12-02",
+        "slug": "blr.1",
+        "providerFixtureCount": 1,
+        "canonicalFixtureCount": 0,
+        "shortfall": 1,
+        "inEffectiveScope": true,
+        "selectedForAcquisition": false,
+        "acquisitionError": null,
+        "rawEvents": 0,
+        "accepted": 0,
+        "providerSourceIds": [
+          "KGz5o6VI"
+        ],
+        "competitions": [
+          {
+            "providerCompetitionId": "YkUF2sfm",
+            "providerPath": "/football/belarus/vysshaya-liga/",
+            "providerCountry": "Belarus",
+            "providerName": "Vysshaya Liga - Relegation"
+          }
+        ],
+        "reason": "canonical_fixture_shortfall"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "active-competition-completeness",
+      "type": "active_competition_coverage_shortfall",
+      "message": "Provider-wide discovery has target-day fixtures missing from canonical coverage for bol.1.",
+      "details": {
+        "dayKey": "2026-12-02",
+        "slug": "bol.1",
+        "providerFixtureCount": 2,
+        "canonicalFixtureCount": 0,
+        "shortfall": 2,
+        "inEffectiveScope": true,
+        "selectedForAcquisition": false,
+        "acquisitionError": null,
+        "rawEvents": 0,
+        "accepted": 0,
+        "providerSourceIds": [
+          "0xk6EreD",
+          "hCobG4Q0"
+        ],
+        "competitions": [
+          {
+            "providerCompetitionId": "nJqEpFyH",
+            "providerPath": "/football/bolivia/division-profesional/",
+            "providerCountry": "Bolivia",
+            "providerName": "Division Profesional"
+          }
+        ],
+        "reason": "canonical_fixture_shortfall"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "active-competition-completeness",
+      "type": "active_competition_coverage_shortfall",
+      "message": "Provider-wide discovery has target-day fixtures missing from canonical coverage for cyp.1.",
+      "details": {
+        "dayKey": "2026-12-02",
+        "slug": "cyp.1",
+        "providerFixtureCount": 3,
+        "canonicalFixtureCount": 0,
+        "shortfall": 3,
+        "inEffectiveScope": true,
+        "selectedForAcquisition": false,
+        "acquisitionError": null,
+        "rawEvents": 0,
+        "accepted": 0,
+        "providerSourceIds": [
+          "pbj4IIlK",
+          "pv0AdyS0",
+          "xEd2bccl"
+        ],
+        "competitions": [
+          {
+            "providerCompetitionId": "0MvKmih5",
+            "providerPath": "/football/cyprus/cyprus-league/",
+            "providerCountry": "Cyprus",
+            "providerName": "Cyprus League"
+          }
+        ],
+        "reason": "canonical_fixture_shortfall"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "active-competition-completeness",
+      "type": "active_competition_coverage_shortfall",
+      "message": "Provider-wide discovery has target-day fixtures missing from canonical coverage for cze.1.",
+      "details": {
+        "dayKey": "2026-12-02",
+        "slug": "cze.1",
+        "providerFixtureCount": 1,
+        "canonicalFixtureCount": 0,
+        "shortfall": 1,
+        "inEffectiveScope": true,
+        "selectedForAcquisition": false,
+        "acquisitionError": null,
+        "rawEvents": 0,
+        "accepted": 0,
+        "providerSourceIds": [
+          "tGboXg5K"
+        ],
+        "competitions": [
+          {
+            "providerCompetitionId": "b56zL2iK",
+            "providerPath": "/football/czech-republic/chance-liga/",
+            "providerCountry": "Czech Republic",
+            "providerName": "Chance Liga"
+          }
+        ],
+        "reason": "canonical_fixture_shortfall"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "active-competition-completeness",
+      "type": "active_competition_coverage_shortfall",
+      "message": "Provider-wide discovery has target-day fixtures missing from canonical coverage for gib.1.",
+      "details": {
+        "dayKey": "2026-12-02",
+        "slug": "gib.1",
+        "providerFixtureCount": 1,
+        "canonicalFixtureCount": 0,
+        "shortfall": 1,
+        "inEffectiveScope": true,
+        "selectedForAcquisition": false,
+        "acquisitionError": null,
+        "rawEvents": 0,
+        "accepted": 0,
+        "providerSourceIds": [
+          "8bt10FSg"
+        ],
+        "competitions": [
+          {
+            "providerCompetitionId": "URPsvZzf",
+            "providerPath": "/football/gibraltar/national-league/",
+            "providerCountry": "Gibraltar",
+            "providerName": "National League"
+          }
+        ],
+        "reason": "canonical_fixture_shortfall"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "active-competition-completeness",
+      "type": "active_competition_coverage_shortfall",
+      "message": "Provider-wide discovery has target-day fixtures missing from canonical coverage for isr.1.",
+      "details": {
+        "dayKey": "2026-12-02",
+        "slug": "isr.1",
+        "providerFixtureCount": 1,
+        "canonicalFixtureCount": 0,
+        "shortfall": 1,
+        "inEffectiveScope": true,
+        "selectedForAcquisition": false,
+        "acquisitionError": null,
+        "rawEvents": 0,
+        "accepted": 0,
+        "providerSourceIds": [
+          "zLbS8CSk"
+        ],
+        "competitions": [
+          {
+            "providerCompetitionId": "SCzd7L2K",
+            "providerPath": "/football/israel/ligat-ha-al/",
+            "providerCountry": "Israel",
+            "providerName": "Ligat ha'Al"
+          }
+        ],
+        "reason": "canonical_fixture_shortfall"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "active-competition-completeness",
+      "type": "active_competition_coverage_shortfall",
+      "message": "Provider-wide discovery has target-day fixtures missing from canonical coverage for kor.2.",
+      "details": {
+        "dayKey": "2026-12-02",
+        "slug": "kor.2",
+        "providerFixtureCount": 2,
+        "canonicalFixtureCount": 0,
+        "shortfall": 2,
+        "inEffectiveScope": true,
+        "selectedForAcquisition": false,
+        "acquisitionError": null,
+        "rawEvents": 0,
+        "accepted": 0,
+        "providerSourceIds": [
+          "0Yzr19E6",
+          "EHxz3Vqf"
+        ],
+        "competitions": [
+          {
+            "providerCompetitionId": "C873JV2l",
+            "providerPath": "/football/south-korea/k-league-2/",
+            "providerCountry": "South Korea",
+            "providerName": "K League 2 - Play Offs"
+          }
+        ],
+        "reason": "canonical_fixture_shortfall"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "active-competition-completeness",
+      "type": "active_competition_coverage_shortfall",
+      "message": "Provider-wide discovery has target-day fixtures missing from canonical coverage for mkd.1.",
+      "details": {
+        "dayKey": "2026-12-02",
+        "slug": "mkd.1",
+        "providerFixtureCount": 3,
+        "canonicalFixtureCount": 0,
+        "shortfall": 3,
+        "inEffectiveScope": true,
+        "selectedForAcquisition": false,
+        "acquisitionError": null,
+        "rawEvents": 0,
+        "accepted": 0,
+        "providerSourceIds": [
+          "0GVO98F5",
+          "KpSv6QEU",
+          "YTTW7npI"
+        ],
+        "competitions": [
+          {
+            "providerCompetitionId": "Gb0YIeSN",
+            "providerPath": "/football/north-macedonia/1-mfl/",
+            "providerCountry": "North Macedonia",
+            "providerName": "1. MFL"
+          }
+        ],
+        "reason": "canonical_fixture_shortfall"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "active-competition-completeness",
+      "type": "active_competition_coverage_shortfall",
+      "message": "Provider-wide discovery has target-day fixtures missing from canonical coverage for mkd.2.",
+      "details": {
+        "dayKey": "2026-12-02",
+        "slug": "mkd.2",
+        "providerFixtureCount": 1,
+        "canonicalFixtureCount": 0,
+        "shortfall": 1,
+        "inEffectiveScope": true,
+        "selectedForAcquisition": false,
+        "acquisitionError": null,
+        "rawEvents": 0,
+        "accepted": 0,
+        "providerSourceIds": [
+          "KAy2UAid"
+        ],
+        "competitions": [
+          {
+            "providerCompetitionId": "zqs5DZko",
+            "providerPath": "/football/north-macedonia/2-mfl/",
+            "providerCountry": "North Macedonia",
+            "providerName": "2. MFL"
+          }
+        ],
+        "reason": "canonical_fixture_shortfall"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "active-competition-completeness",
+      "type": "active_competition_coverage_shortfall",
+      "message": "Provider-wide discovery has target-day fixtures missing from canonical coverage for mne.2.",
+      "details": {
+        "dayKey": "2026-12-02",
+        "slug": "mne.2",
+        "providerFixtureCount": 1,
+        "canonicalFixtureCount": 0,
+        "shortfall": 1,
+        "inEffectiveScope": true,
+        "selectedForAcquisition": false,
+        "acquisitionError": null,
+        "rawEvents": 0,
+        "accepted": 0,
+        "providerSourceIds": [
+          "pdi8hpkd"
+        ],
+        "competitions": [
+          {
+            "providerCompetitionId": "rms9sm9F",
+            "providerPath": "/football/montenegro/druga-liga/",
+            "providerCountry": "Montenegro",
+            "providerName": "Druga Liga"
+          }
+        ],
+        "reason": "canonical_fixture_shortfall"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "active-competition-completeness",
+      "type": "active_competition_coverage_shortfall",
+      "message": "Provider-wide discovery has target-day fixtures missing from canonical coverage for por.2.",
+      "details": {
+        "dayKey": "2026-12-02",
+        "slug": "por.2",
+        "providerFixtureCount": 2,
+        "canonicalFixtureCount": 0,
+        "shortfall": 2,
+        "inEffectiveScope": true,
+        "selectedForAcquisition": false,
+        "acquisitionError": null,
+        "rawEvents": 0,
+        "accepted": 0,
+        "providerSourceIds": [
+          "EwdCQpJ5",
+          "tQc4S6lg"
+        ],
+        "competitions": [
+          {
+            "providerCompetitionId": "t6eaybOk",
+            "providerPath": "/football/portugal/liga-portugal-2/",
+            "providerCountry": "Portugal",
+            "providerName": "Liga Portugal 2"
+          }
+        ],
+        "reason": "canonical_fixture_shortfall"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "active-competition-completeness",
+      "type": "active_competition_coverage_shortfall",
+      "message": "Provider-wide discovery has target-day fixtures missing from canonical coverage for smr.1.",
+      "details": {
+        "dayKey": "2026-12-02",
+        "slug": "smr.1",
+        "providerFixtureCount": 5,
+        "canonicalFixtureCount": 0,
+        "shortfall": 5,
+        "inEffectiveScope": true,
+        "selectedForAcquisition": false,
+        "acquisitionError": null,
+        "rawEvents": 0,
+        "accepted": 0,
+        "providerSourceIds": [
+          "4jwQ2WZp",
+          "AmQBQZRi",
+          "IDTJODd4",
+          "biVZKVeT",
+          "jRRRMiRG"
+        ],
+        "competitions": [
+          {
+            "providerCompetitionId": "bDQOdWRP",
+            "providerPath": "/football/san-marino/campionato-sammarinese/",
+            "providerCountry": "San Marino",
+            "providerName": "Campionato Sammarinese"
+          }
+        ],
+        "reason": "canonical_fixture_shortfall"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "active-competition-completeness",
+      "type": "active_competition_coverage_shortfall",
+      "message": "Provider-wide discovery has target-day fixtures missing from canonical coverage for svn.2.",
+      "details": {
+        "dayKey": "2026-12-02",
+        "slug": "svn.2",
+        "providerFixtureCount": 1,
+        "canonicalFixtureCount": 0,
+        "shortfall": 1,
+        "inEffectiveScope": true,
+        "selectedForAcquisition": false,
+        "acquisitionError": null,
+        "rawEvents": 0,
+        "accepted": 0,
+        "providerSourceIds": [
+          "M35Q6zmK"
+        ],
+        "competitions": [
+          {
+            "providerCompetitionId": "SQwWMGIG",
+            "providerPath": "/football/slovenia/2-snl/",
+            "providerCountry": "Slovenia",
+            "providerName": "2. SNL"
+          }
+        ],
+        "reason": "canonical_fixture_shortfall"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "active-competition-completeness",
+      "type": "active_competition_coverage_shortfall",
+      "message": "Provider-wide discovery has target-day fixtures missing from canonical coverage for uga.1.",
+      "details": {
+        "dayKey": "2026-12-02",
+        "slug": "uga.1",
+        "providerFixtureCount": 3,
+        "canonicalFixtureCount": 0,
+        "shortfall": 3,
+        "inEffectiveScope": true,
+        "selectedForAcquisition": false,
+        "acquisitionError": null,
+        "rawEvents": 0,
+        "accepted": 0,
+        "providerSourceIds": [
+          "lAeSd7KM",
+          "rDhKbTkA",
+          "zmkC0kLc"
+        ],
+        "competitions": [
+          {
+            "providerCompetitionId": "hn0tcXTj",
+            "providerPath": "/football/uganda/premier-league/",
+            "providerCountry": "Uganda",
+            "providerName": "Premier League"
+          }
+        ],
+        "reason": "canonical_fixture_shortfall"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "active-competition-completeness",
+      "type": "active_competition_coverage_shortfall",
+      "message": "Provider-wide discovery has target-day fixtures missing from canonical coverage for ukr.1.",
+      "details": {
+        "dayKey": "2026-12-02",
+        "slug": "ukr.1",
+        "providerFixtureCount": 1,
+        "canonicalFixtureCount": 0,
+        "shortfall": 1,
+        "inEffectiveScope": true,
+        "selectedForAcquisition": false,
+        "acquisitionError": null,
+        "rawEvents": 0,
+        "accepted": 0,
+        "providerSourceIds": [
+          "UBZymncS"
+        ],
+        "competitions": [
+          {
+            "providerCompetitionId": "l6go6y74",
+            "providerPath": "/football/ukraine/premier-league/",
+            "providerCountry": "Ukraine",
+            "providerName": "Premier League"
+          }
+        ],
+        "reason": "canonical_fixture_shortfall"
       }
     }
   ],
   "persistentIssues": [
+    {
+      "severity": "warning",
+      "source": "value-input",
+      "type": "plan_b_assessment_coverage_incomplete",
+      "message": "Plan B ran with incomplete model-assessment coverage; its output is not proof of a fully evaluated zero-pick day.",
+      "details": {
+        "plan": "B",
+        "missing": 18,
+        "ambiguous": 0,
+        "canonicalFixtures": 86,
+        "joinedMatches": 68,
+        "orphanAssessmentRows": 0,
+        "missingCanonicalIds": [
+          "cid_afcchampions_beijingguoan_ratchaburi_20261201",
+          "cid_afcchampions_buriramunited_kyotosanga_20261201",
+          "cid_afcchampions_johordarultazim_daejeonhanacitizen_20261201",
+          "cid_afcchampions_johordtmys_daejeonkor_20261201",
+          "cid_afcchampions_kashiwareysol_conganhanoi_20261201",
+          "cid_afcchampions_pohangsteelers_shanghaiport_20261201",
+          "cid_cafconfed_crbelouizdad_douanes_20261201",
+          "cid_espcopadelrey_antequera_levante_20261201",
+          "cid_espcopadelrey_cartagena_elche_20261201",
+          "cid_espcopadelrey_ceeuropa_rayovallecano_20261201",
+          "cid_espcopadelrey_extremadura_realbetis_20261201",
+          "cid_espcopadelrey_gimnasticatorrelavega_alaves_20261201",
+          "cid_espcopadelrey_numancia_athletic_20261201",
+          "cid_espcopadelrey_ponferradina_andorra_20261201",
+          "cid_espcopadelrey_reusreddis_racingsantander_20261201",
+          "cid_nedcup_afc_purmersteijn_20261201",
+          "cid_nedcup_almerecity_vvsb_20261201",
+          "cid_nedcup_nacbreda_genemuiden_20261201"
+        ]
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "value-input",
+      "type": "plan_b2_assessment_coverage_incomplete",
+      "message": "Plan B2 ran with incomplete model-assessment coverage; its output is not proof of a fully evaluated zero-pick day.",
+      "details": {
+        "plan": "B2",
+        "missing": 18,
+        "ambiguous": 0,
+        "canonicalFixtures": 86,
+        "joinedMatches": 68,
+        "orphanAssessmentRows": 0,
+        "missingCanonicalIds": [
+          "cid_afcchampions_beijingguoan_ratchaburi_20261201",
+          "cid_afcchampions_buriramunited_kyotosanga_20261201",
+          "cid_afcchampions_johordarultazim_daejeonhanacitizen_20261201",
+          "cid_afcchampions_johordtmys_daejeonkor_20261201",
+          "cid_afcchampions_kashiwareysol_conganhanoi_20261201",
+          "cid_afcchampions_pohangsteelers_shanghaiport_20261201",
+          "cid_cafconfed_crbelouizdad_douanes_20261201",
+          "cid_espcopadelrey_antequera_levante_20261201",
+          "cid_espcopadelrey_cartagena_elche_20261201",
+          "cid_espcopadelrey_ceeuropa_rayovallecano_20261201",
+          "cid_espcopadelrey_extremadura_realbetis_20261201",
+          "cid_espcopadelrey_gimnasticatorrelavega_alaves_20261201",
+          "cid_espcopadelrey_numancia_athletic_20261201",
+          "cid_espcopadelrey_ponferradina_andorra_20261201",
+          "cid_espcopadelrey_reusreddis_racingsantander_20261201",
+          "cid_nedcup_afc_purmersteijn_20261201",
+          "cid_nedcup_almerecity_vvsb_20261201",
+          "cid_nedcup_nacbreda_genemuiden_20261201"
+        ]
+      }
+    },
     {
       "severity": "warning",
       "source": "value-input",
@@ -2002,7 +3543,7 @@
       "details": {
         "component": "historySemantic",
         "reason": "age_expired_results_rows_present",
-        "count": 26236,
+        "count": 26360,
         "informational": true
       }
     },
@@ -2614,13 +4155,13 @@
           "summary": {
             "picks": 2,
             "uniqueMatches": 1,
-            "settled": 0,
+            "settled": 2,
             "wins": 0,
-            "losses": 0,
+            "losses": 2,
             "voids": 0,
-            "unresolved": 2,
+            "unresolved": 0,
             "unsupported": 0,
-            "hitRate": null,
+            "hitRate": 0,
             "oddsAvailable": 0,
             "averageOdds": null,
             "totalStake": null,
@@ -2634,13 +4175,13 @@
           "summary": {
             "picks": 2,
             "uniqueMatches": 1,
-            "settled": 0,
+            "settled": 2,
             "wins": 0,
-            "losses": 0,
+            "losses": 2,
             "voids": 0,
-            "unresolved": 2,
+            "unresolved": 0,
             "unsupported": 0,
-            "hitRate": null,
+            "hitRate": 0,
             "oddsAvailable": 0,
             "averageOdds": null,
             "totalStake": null,

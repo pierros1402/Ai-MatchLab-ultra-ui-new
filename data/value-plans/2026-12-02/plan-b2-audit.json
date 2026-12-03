@@ -1,0 +1,5144 @@
+{
+  "ok": true,
+  "schema": "ai-matchlab.value-audit.v1",
+  "policyVersion": "value-policy-v2.3",
+  "generatedAt": "2026-12-01T22:43:09.427Z",
+  "date": "2026-12-02",
+  "source": "derive-value-from-opponent-adjusted-model-assessment",
+  "sourceContract": {
+    "valueInput": "canonical_fixture_universe_joined_with_persistent_ai_assessment",
+    "fixtureUniverse": {
+      "schema": "ai-matchlab.value-fixture-universe.v1",
+      "source": "canonical_fixtures",
+      "count": 43,
+      "hash": "0a9c845d0fea2628da8b1368ee4bc2e616bb8482361c7174344446f36d430644",
+      "canonicalIds": [
+        "cid_afcchampions_jeonbukhyundaimotors_gambaosaka_20261202",
+        "cid_afcchampions_port_kashimaantlers_20261202",
+        "cid_afccup_seoul_melbournevictory_20261202",
+        "cid_afccup_thecongviettel_persibbandung_20261202",
+        "cid_col1_americacali_millonarios_20261202",
+        "cid_col1_atleticobucaramanga_deportivocali_20261202",
+        "cid_eng1_astonvilla_everton_20261202",
+        "cid_eng1_bournemouth_brightonandhovealbion_20261202",
+        "cid_eng1_brentford_arsenal_20261202",
+        "cid_eng1_chelsea_crystalpalace_20261202",
+        "cid_eng1_hullcity_nottinghamforest_20261202",
+        "cid_eng1_liverpool_sunderland_20261202",
+        "cid_eng1_manchestercity_leedsunited_20261202",
+        "cid_eng1_newcastleunited_manchesterunited_20261202",
+        "cid_esp1_barcelona_atleticomadrid_20261202",
+        "cid_esp1_realsociedad_realmadrid_20261202",
+        "cid_espcopadelrey_almeria_granada_20261202",
+        "cid_espcopadelrey_arosa_celtavigo_20261202",
+        "cid_espcopadelrey_ceuta_cadiz_20261202",
+        "cid_espcopadelrey_culturalleonesa_castellon_20261202",
+        "cid_espcopadelrey_eldense_tenerife_20261202",
+        "cid_espcopadelrey_mirandes_leganes_20261202",
+        "cid_espcopadelrey_portugalete_deportivo_20261202",
+        "cid_espcopadelrey_rayomajadahonda_mallorca_20261202",
+        "cid_espcopadelrey_sabadell_sportinggijon_20261202",
+        "cid_espcopadelrey_santandreu_eibar_20261202",
+        "cid_espcopadelrey_sestao_villarreal_20261202",
+        "cid_espcopadelrey_zamora_realvalladolid_20261202",
+        "cid_gerdfbpokal_bayerleverkusen_rbleipzig_20261202",
+        "cid_gerdfbpokal_eintrachtfrankfurt_borussiadortmund_20261202",
+        "cid_gerdfbpokal_kaiserslautern_freiburg_20261202",
+        "cid_gerdfbpokal_vflbochum_augsburg_20261202",
+        "cid_itacoppaitalia_como_cremonese_20261202",
+        "cid_nedcup_eindhoven_quickboys_20261202",
+        "cid_nedcup_fortunasittard_twente_20261202",
+        "cid_nedcup_heerenveen_treffers_20261202",
+        "cid_sco1_dundee_celtic_20261202",
+        "cid_sco1_falkirk_motherwell_20261202",
+        "cid_sco1_heartofmidlothian_aberdeen_20261202",
+        "cid_sco1_kilmarnock_hibernian_20261202",
+        "cid_sco1_rangers_dundeeunited_20261202",
+        "cid_sco1_stjohnstone_stmirren_20261202",
+        "cid_usa1_nashville_tbdaway_20261202"
+      ]
+    },
+    "canonicalFixtureUniverseRequired": true,
+    "exactIdentityJoinOnly": true,
+    "oddsMemoryCanCreateFixture": false,
+    "deploySnapshotInput": true,
+    "realBookmakerOddsUsed": false,
+    "note": "Plan A and Plan B receive the identical full canonical fixture universe. Plan B assessment enrichment may come from live memory or its committed persistence fallback; it never changes fixture membership.",
+    "assessmentInputSource": "live_store_with_deploy_snapshot_assessments",
+    "probabilityLayer": "opponent_strength_adjusted"
+  },
+  "inputFailure": null,
+  "membership": {
+    "fixtureUniverse": {
+      "schema": "ai-matchlab.value-fixture-universe.v1",
+      "source": "canonical_fixtures",
+      "count": 43,
+      "hash": "0a9c845d0fea2628da8b1368ee4bc2e616bb8482361c7174344446f36d430644",
+      "canonicalIds": [
+        "cid_afcchampions_jeonbukhyundaimotors_gambaosaka_20261202",
+        "cid_afcchampions_port_kashimaantlers_20261202",
+        "cid_afccup_seoul_melbournevictory_20261202",
+        "cid_afccup_thecongviettel_persibbandung_20261202",
+        "cid_col1_americacali_millonarios_20261202",
+        "cid_col1_atleticobucaramanga_deportivocali_20261202",
+        "cid_eng1_astonvilla_everton_20261202",
+        "cid_eng1_bournemouth_brightonandhovealbion_20261202",
+        "cid_eng1_brentford_arsenal_20261202",
+        "cid_eng1_chelsea_crystalpalace_20261202",
+        "cid_eng1_hullcity_nottinghamforest_20261202",
+        "cid_eng1_liverpool_sunderland_20261202",
+        "cid_eng1_manchestercity_leedsunited_20261202",
+        "cid_eng1_newcastleunited_manchesterunited_20261202",
+        "cid_esp1_barcelona_atleticomadrid_20261202",
+        "cid_esp1_realsociedad_realmadrid_20261202",
+        "cid_espcopadelrey_almeria_granada_20261202",
+        "cid_espcopadelrey_arosa_celtavigo_20261202",
+        "cid_espcopadelrey_ceuta_cadiz_20261202",
+        "cid_espcopadelrey_culturalleonesa_castellon_20261202",
+        "cid_espcopadelrey_eldense_tenerife_20261202",
+        "cid_espcopadelrey_mirandes_leganes_20261202",
+        "cid_espcopadelrey_portugalete_deportivo_20261202",
+        "cid_espcopadelrey_rayomajadahonda_mallorca_20261202",
+        "cid_espcopadelrey_sabadell_sportinggijon_20261202",
+        "cid_espcopadelrey_santandreu_eibar_20261202",
+        "cid_espcopadelrey_sestao_villarreal_20261202",
+        "cid_espcopadelrey_zamora_realvalladolid_20261202",
+        "cid_gerdfbpokal_bayerleverkusen_rbleipzig_20261202",
+        "cid_gerdfbpokal_eintrachtfrankfurt_borussiadortmund_20261202",
+        "cid_gerdfbpokal_kaiserslautern_freiburg_20261202",
+        "cid_gerdfbpokal_vflbochum_augsburg_20261202",
+        "cid_itacoppaitalia_como_cremonese_20261202",
+        "cid_nedcup_eindhoven_quickboys_20261202",
+        "cid_nedcup_fortunasittard_twente_20261202",
+        "cid_nedcup_heerenveen_treffers_20261202",
+        "cid_sco1_dundee_celtic_20261202",
+        "cid_sco1_falkirk_motherwell_20261202",
+        "cid_sco1_heartofmidlothian_aberdeen_20261202",
+        "cid_sco1_kilmarnock_hibernian_20261202",
+        "cid_sco1_rangers_dundeeunited_20261202",
+        "cid_sco1_stjohnstone_stmirren_20261202",
+        "cid_usa1_nashville_tbdaway_20261202"
+      ]
+    },
+    "evaluatedFixtureCount": 43,
+    "evaluatedCanonicalIds": [
+      "cid_afcchampions_jeonbukhyundaimotors_gambaosaka_20261202",
+      "cid_afcchampions_port_kashimaantlers_20261202",
+      "cid_afccup_seoul_melbournevictory_20261202",
+      "cid_afccup_thecongviettel_persibbandung_20261202",
+      "cid_col1_americacali_millonarios_20261202",
+      "cid_col1_atleticobucaramanga_deportivocali_20261202",
+      "cid_eng1_astonvilla_everton_20261202",
+      "cid_eng1_bournemouth_brightonandhovealbion_20261202",
+      "cid_eng1_brentford_arsenal_20261202",
+      "cid_eng1_chelsea_crystalpalace_20261202",
+      "cid_eng1_hullcity_nottinghamforest_20261202",
+      "cid_eng1_liverpool_sunderland_20261202",
+      "cid_eng1_manchestercity_leedsunited_20261202",
+      "cid_eng1_newcastleunited_manchesterunited_20261202",
+      "cid_esp1_barcelona_atleticomadrid_20261202",
+      "cid_esp1_realsociedad_realmadrid_20261202",
+      "cid_espcopadelrey_almeria_granada_20261202",
+      "cid_espcopadelrey_arosa_celtavigo_20261202",
+      "cid_espcopadelrey_ceuta_cadiz_20261202",
+      "cid_espcopadelrey_culturalleonesa_castellon_20261202",
+      "cid_espcopadelrey_eldense_tenerife_20261202",
+      "cid_espcopadelrey_mirandes_leganes_20261202",
+      "cid_espcopadelrey_portugalete_deportivo_20261202",
+      "cid_espcopadelrey_rayomajadahonda_mallorca_20261202",
+      "cid_espcopadelrey_sabadell_sportinggijon_20261202",
+      "cid_espcopadelrey_santandreu_eibar_20261202",
+      "cid_espcopadelrey_sestao_villarreal_20261202",
+      "cid_espcopadelrey_zamora_realvalladolid_20261202",
+      "cid_gerdfbpokal_bayerleverkusen_rbleipzig_20261202",
+      "cid_gerdfbpokal_eintrachtfrankfurt_borussiadortmund_20261202",
+      "cid_gerdfbpokal_kaiserslautern_freiburg_20261202",
+      "cid_gerdfbpokal_vflbochum_augsburg_20261202",
+      "cid_itacoppaitalia_como_cremonese_20261202",
+      "cid_nedcup_eindhoven_quickboys_20261202",
+      "cid_nedcup_fortunasittard_twente_20261202",
+      "cid_nedcup_heerenveen_treffers_20261202",
+      "cid_sco1_dundee_celtic_20261202",
+      "cid_sco1_falkirk_motherwell_20261202",
+      "cid_sco1_heartofmidlothian_aberdeen_20261202",
+      "cid_sco1_kilmarnock_hibernian_20261202",
+      "cid_sco1_rangers_dundeeunited_20261202",
+      "cid_sco1_stjohnstone_stmirren_20261202",
+      "cid_usa1_nashville_tbdaway_20261202"
+    ],
+    "canonicalFixtures": 43,
+    "inputRows": 32,
+    "assessmentRows": 30,
+    "nonAssessmentInputRows": 2,
+    "joinedMatches": 30,
+    "orphanAssessmentRows": 0,
+    "canonicalRowsWithoutAssessment": 13,
+    "ambiguousCanonicalMatches": [],
+    "canonicalRowsMissingIdentity": [],
+    "ambiguousAssessmentAliases": 0,
+    "supersededLegacyAssessments": 0,
+    "orphanAssessmentMatchIds": [],
+    "canonicalRowsWithoutAssessmentIds": [
+      "cid_afcchampions_port_kashimaantlers_20261202",
+      "cid_afccup_thecongviettel_persibbandung_20261202",
+      "cid_espcopadelrey_arosa_celtavigo_20261202",
+      "cid_espcopadelrey_culturalleonesa_castellon_20261202",
+      "cid_espcopadelrey_mirandes_leganes_20261202",
+      "cid_espcopadelrey_portugalete_deportivo_20261202",
+      "cid_espcopadelrey_rayomajadahonda_mallorca_20261202",
+      "cid_espcopadelrey_santandreu_eibar_20261202",
+      "cid_espcopadelrey_sestao_villarreal_20261202",
+      "cid_espcopadelrey_zamora_realvalladolid_20261202",
+      "cid_nedcup_eindhoven_quickboys_20261202",
+      "cid_nedcup_heerenveen_treffers_20261202",
+      "cid_usa1_nashville_tbdaway_20261202"
+    ],
+    "outputPicks": 1,
+    "outputValidPicks": 1,
+    "outputOrphanPicks": 0,
+    "outputAmbiguousPicks": 0,
+    "outputOrphanPickIds": [],
+    "outputAmbiguousPickIds": []
+  },
+  "summary": {
+    "fixturesSeen": 43,
+    "candidateMarkets": 7,
+    "approved": 1,
+    "rejected": 6,
+    "approvedByMarket": {
+      "OU25": 1
+    },
+    "rejectedByMarket": {
+      "BTTS": 3,
+      "OU25": 3
+    },
+    "rejectedByReason": {
+      "ordinary_medium_btts_excluded": 3,
+      "ordinary_medium_over25_excluded": 3
+    },
+    "approvedByLeague": {
+      "esp.1": 1
+    },
+    "rejectedByLeague": {
+      "esp.1": 3,
+      "sco.1": 2,
+      "ger.dfb_pokal": 1
+    }
+  },
+  "candidateLedger": [
+    {
+      "matchId": "cid_esp1_barcelona_atleticomadrid_20261202",
+      "canonicalId": "cid_esp1_barcelona_atleticomadrid_20261202",
+      "leagueSlug": "esp.1",
+      "home": "Barcelona",
+      "away": "Atlético Madrid",
+      "market": "OU25",
+      "pick": "over",
+      "status": "approved",
+      "reasonCode": "passed_non_contradictory_value_filter",
+      "modelProb": 0.729,
+      "confidence": "high",
+      "basis": "model_only"
+    },
+    {
+      "matchId": "cid_esp1_barcelona_atleticomadrid_20261202",
+      "canonicalId": "cid_esp1_barcelona_atleticomadrid_20261202",
+      "leagueSlug": "esp.1",
+      "home": "Barcelona",
+      "away": "Atlético Madrid",
+      "market": "BTTS",
+      "pick": "yes",
+      "status": "rejected",
+      "reasonCode": "ordinary_medium_btts_excluded",
+      "modelProb": 0.698,
+      "confidence": "medium",
+      "basis": "model_only"
+    },
+    {
+      "matchId": "cid_esp1_realsociedad_realmadrid_20261202",
+      "canonicalId": "cid_esp1_realsociedad_realmadrid_20261202",
+      "leagueSlug": "esp.1",
+      "home": "Real Sociedad",
+      "away": "Real Madrid",
+      "market": "OU25",
+      "pick": "over",
+      "status": "rejected",
+      "reasonCode": "ordinary_medium_over25_excluded",
+      "modelProb": 0.683,
+      "confidence": "medium",
+      "basis": "model_only"
+    },
+    {
+      "matchId": "cid_esp1_realsociedad_realmadrid_20261202",
+      "canonicalId": "cid_esp1_realsociedad_realmadrid_20261202",
+      "leagueSlug": "esp.1",
+      "home": "Real Sociedad",
+      "away": "Real Madrid",
+      "market": "BTTS",
+      "pick": "yes",
+      "status": "rejected",
+      "reasonCode": "ordinary_medium_btts_excluded",
+      "modelProb": 0.677,
+      "confidence": "medium",
+      "basis": "model_only"
+    },
+    {
+      "matchId": "cid_sco1_heartofmidlothian_aberdeen_20261202",
+      "canonicalId": "cid_sco1_heartofmidlothian_aberdeen_20261202",
+      "leagueSlug": "sco.1",
+      "home": "Heart of Midlothian",
+      "away": "Aberdeen",
+      "market": "BTTS",
+      "pick": "yes",
+      "status": "rejected",
+      "reasonCode": "ordinary_medium_btts_excluded",
+      "modelProb": 0.677,
+      "confidence": "medium",
+      "basis": "model_only"
+    },
+    {
+      "matchId": "cid_sco1_heartofmidlothian_aberdeen_20261202",
+      "canonicalId": "cid_sco1_heartofmidlothian_aberdeen_20261202",
+      "leagueSlug": "sco.1",
+      "home": "Heart of Midlothian",
+      "away": "Aberdeen",
+      "market": "OU25",
+      "pick": "over",
+      "status": "rejected",
+      "reasonCode": "ordinary_medium_over25_excluded",
+      "modelProb": 0.675,
+      "confidence": "medium",
+      "basis": "model_only"
+    },
+    {
+      "matchId": "cid_gerdfbpokal_bayerleverkusen_rbleipzig_20261202",
+      "canonicalId": "cid_gerdfbpokal_bayerleverkusen_rbleipzig_20261202",
+      "leagueSlug": "ger.dfb_pokal",
+      "home": "Bayer Leverkusen",
+      "away": "RB Leipzig",
+      "market": "OU25",
+      "pick": "over",
+      "status": "rejected",
+      "reasonCode": "ordinary_medium_over25_excluded",
+      "modelProb": 0.659,
+      "confidence": "medium",
+      "basis": "model_only"
+    }
+  ],
+  "fixtureLedger": [
+    {
+      "canonicalId": "cid_afcchampions_jeonbukhyundaimotors_gambaosaka_20261202",
+      "outcome": "no_eligible_market",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.473,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.236,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.291,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.585,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.415,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.601,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.399,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 0,
+        "homeSample": 0,
+        "awaySample": 0,
+        "deltas": {
+          "reliability": 0,
+          "adjustmentScale": 0,
+          "1X2": {
+            "home": 0,
+            "draw": 0,
+            "away": 0
+          },
+          "OU15": {
+            "over": 0,
+            "under": 0
+          },
+          "OU25": {
+            "over": 0,
+            "under": 0
+          },
+          "OU35": {
+            "over": 0,
+            "under": 0
+          },
+          "BTTS": {
+            "yes": 0,
+            "no": 0
+          }
+        },
+        "reasonCodes": [
+          "insufficient_opponent_strength_coverage",
+          "no_strong_opposition_sample",
+          "no_peer_strength_sample",
+          "trusted_opponent_standings_unavailable"
+        ],
+        "status": "unavailable"
+      }
+    },
+    {
+      "canonicalId": "cid_afcchampions_port_kashimaantlers_20261202",
+      "outcome": "missing_model_assessment",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [],
+      "opponentAdjustment": null
+    },
+    {
+      "canonicalId": "cid_afccup_seoul_melbournevictory_20261202",
+      "outcome": "no_eligible_market",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.446,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.243,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.31,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.56,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.44,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.585,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.415,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 0,
+        "homeSample": 0,
+        "awaySample": 0,
+        "deltas": {
+          "reliability": 0,
+          "adjustmentScale": 0,
+          "1X2": {
+            "home": 0,
+            "draw": 0,
+            "away": 0
+          },
+          "OU15": {
+            "over": 0,
+            "under": 0
+          },
+          "OU25": {
+            "over": 0,
+            "under": 0
+          },
+          "OU35": {
+            "over": 0,
+            "under": 0
+          },
+          "BTTS": {
+            "yes": 0,
+            "no": 0
+          }
+        },
+        "reasonCodes": [
+          "insufficient_opponent_strength_coverage",
+          "no_strong_opposition_sample",
+          "no_peer_strength_sample",
+          "trusted_opponent_standings_unavailable"
+        ],
+        "status": "unavailable"
+      }
+    },
+    {
+      "canonicalId": "cid_afccup_thecongviettel_persibbandung_20261202",
+      "outcome": "missing_model_assessment",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [],
+      "opponentAdjustment": null
+    },
+    {
+      "canonicalId": "cid_col1_americacali_millonarios_20261202",
+      "outcome": "no_eligible_market",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.411,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.274,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.315,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.429,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.571,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.485,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.515,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 20,
+        "homeSample": 12,
+        "awaySample": 12,
+        "deltas": {
+          "reliability": 0.833,
+          "adjustmentScale": 0.15,
+          "1X2": {
+            "home": -0.004,
+            "draw": -0.001,
+            "away": 0.004
+          },
+          "OU15": {
+            "over": 0.001,
+            "under": -0.001
+          },
+          "OU25": {
+            "over": 0.002,
+            "under": -0.002
+          },
+          "OU35": {
+            "over": 0.001,
+            "under": -0.001
+          },
+          "BTTS": {
+            "yes": 0.003,
+            "no": -0.003
+          }
+        },
+        "reasonCodes": [],
+        "status": "adjusted"
+      }
+    },
+    {
+      "canonicalId": "cid_col1_atleticobucaramanga_deportivocali_20261202",
+      "outcome": "no_eligible_market",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.373,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.257,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.369,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.503,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.497,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.546,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.454,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 20,
+        "homeSample": 12,
+        "awaySample": 12,
+        "deltas": {
+          "reliability": 1,
+          "adjustmentScale": 0.18,
+          "1X2": {
+            "home": -0.002,
+            "draw": -0.001,
+            "away": 0.002
+          },
+          "OU15": {
+            "over": -0.003,
+            "under": 0.003
+          },
+          "OU25": {
+            "over": -0.005,
+            "under": 0.005
+          },
+          "OU35": {
+            "over": -0.003,
+            "under": 0.003
+          },
+          "BTTS": {
+            "yes": -0.004,
+            "no": 0.004
+          }
+        },
+        "reasonCodes": [],
+        "status": "adjusted"
+      }
+    },
+    {
+      "canonicalId": "cid_eng1_astonvilla_everton_20261202",
+      "outcome": "no_eligible_market",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.452,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.238,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.31,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.584,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.416,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.605,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.395,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 20,
+        "homeSample": 12,
+        "awaySample": 12,
+        "deltas": {
+          "reliability": 0.5,
+          "adjustmentScale": 0.09,
+          "1X2": {
+            "home": 0.004,
+            "draw": -0.001,
+            "away": -0.004
+          },
+          "OU15": {
+            "over": 0.001,
+            "under": -0.001
+          },
+          "OU25": {
+            "over": 0.001,
+            "under": -0.001
+          },
+          "OU35": {
+            "over": 0.001,
+            "under": -0.001
+          },
+          "BTTS": {
+            "yes": 0.001,
+            "no": -0.001
+          }
+        },
+        "reasonCodes": [],
+        "status": "adjusted"
+      }
+    },
+    {
+      "canonicalId": "cid_eng1_bournemouth_brightonandhovealbion_20261202",
+      "outcome": "no_eligible_market",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.344,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.246,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.41,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.561,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.439,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.59,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.41,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 20,
+        "homeSample": 12,
+        "awaySample": 1,
+        "deltas": {
+          "reliability": 0.033,
+          "adjustmentScale": 0.006,
+          "1X2": {
+            "home": 0,
+            "draw": 0,
+            "away": 0
+          },
+          "OU15": {
+            "over": 0,
+            "under": 0
+          },
+          "OU25": {
+            "over": 0,
+            "under": 0
+          },
+          "OU35": {
+            "over": 0,
+            "under": 0
+          },
+          "BTTS": {
+            "yes": 0,
+            "no": 0
+          }
+        },
+        "reasonCodes": [
+          "insufficient_opponent_strength_coverage",
+          "no_strong_opposition_sample"
+        ],
+        "status": "neutral"
+      }
+    },
+    {
+      "canonicalId": "cid_eng1_brentford_arsenal_20261202",
+      "outcome": "no_eligible_market",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.412,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.259,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.329,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.495,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.505,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.54,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.46,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 20,
+        "homeSample": 12,
+        "awaySample": 12,
+        "deltas": {
+          "reliability": 0.333,
+          "adjustmentScale": 0.06,
+          "1X2": {
+            "home": -0.001,
+            "draw": 0,
+            "away": 0.001
+          },
+          "OU15": {
+            "over": -0.001,
+            "under": 0.001
+          },
+          "OU25": {
+            "over": -0.002,
+            "under": 0.002
+          },
+          "OU35": {
+            "over": -0.001,
+            "under": 0.001
+          },
+          "BTTS": {
+            "yes": 0.001,
+            "no": -0.001
+          }
+        },
+        "reasonCodes": [
+          "no_peer_strength_sample",
+          "no_strong_opposition_sample"
+        ],
+        "status": "adjusted"
+      }
+    },
+    {
+      "canonicalId": "cid_eng1_chelsea_crystalpalace_20261202",
+      "outcome": "no_eligible_market",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.585,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.205,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.21,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.646,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.354,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.627,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.373,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 20,
+        "homeSample": 12,
+        "awaySample": 12,
+        "deltas": {
+          "reliability": 1,
+          "adjustmentScale": 0.18,
+          "1X2": {
+            "home": 0.006,
+            "draw": -0.002,
+            "away": -0.006
+          },
+          "OU15": {
+            "over": -0.001,
+            "under": 0.001
+          },
+          "OU25": {
+            "over": -0.001,
+            "under": 0.001
+          },
+          "OU35": {
+            "over": -0.001,
+            "under": 0.001
+          },
+          "BTTS": {
+            "yes": 0.007,
+            "no": -0.007
+          }
+        },
+        "reasonCodes": [],
+        "status": "adjusted"
+      }
+    },
+    {
+      "canonicalId": "cid_eng1_hullcity_nottinghamforest_20261202",
+      "outcome": "no_eligible_market",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.47,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.26,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.27,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.468,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.532,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.506,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.494,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 20,
+        "homeSample": 1,
+        "awaySample": 1,
+        "deltas": {
+          "reliability": 0.017,
+          "adjustmentScale": 0.003,
+          "1X2": {
+            "home": 0,
+            "draw": 0,
+            "away": 0
+          },
+          "OU15": {
+            "over": 0,
+            "under": 0
+          },
+          "OU25": {
+            "over": 0,
+            "under": 0
+          },
+          "OU35": {
+            "over": 0,
+            "under": 0
+          },
+          "BTTS": {
+            "yes": 0,
+            "no": 0
+          }
+        },
+        "reasonCodes": [
+          "insufficient_opponent_strength_coverage",
+          "no_strong_opposition_sample",
+          "no_peer_strength_sample"
+        ],
+        "status": "neutral"
+      }
+    },
+    {
+      "canonicalId": "cid_eng1_liverpool_sunderland_20261202",
+      "outcome": "no_eligible_market",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.588,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.229,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.183,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.502,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.498,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.491,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.509,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 20,
+        "homeSample": 12,
+        "awaySample": 12,
+        "deltas": {
+          "reliability": 0.167,
+          "adjustmentScale": 0.03,
+          "1X2": {
+            "home": -0.001,
+            "draw": 0,
+            "away": 0.001
+          },
+          "OU15": {
+            "over": 0,
+            "under": 0
+          },
+          "OU25": {
+            "over": 0,
+            "under": 0
+          },
+          "OU35": {
+            "over": 0,
+            "under": 0
+          },
+          "BTTS": {
+            "yes": 0.001,
+            "no": -0.001
+          }
+        },
+        "reasonCodes": [
+          "no_strong_opposition_sample",
+          "no_peer_strength_sample"
+        ],
+        "status": "adjusted"
+      }
+    },
+    {
+      "canonicalId": "cid_eng1_manchestercity_leedsunited_20261202",
+      "outcome": "no_eligible_market",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.459,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.258,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.283,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.484,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.516,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.522,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.478,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 20,
+        "homeSample": 1,
+        "awaySample": 1,
+        "deltas": {
+          "reliability": 0.017,
+          "adjustmentScale": 0.003,
+          "1X2": {
+            "home": 0,
+            "draw": 0,
+            "away": 0
+          },
+          "OU15": {
+            "over": 0,
+            "under": 0
+          },
+          "OU25": {
+            "over": 0,
+            "under": 0
+          },
+          "OU35": {
+            "over": 0,
+            "under": 0
+          },
+          "BTTS": {
+            "yes": 0,
+            "no": 0
+          }
+        },
+        "reasonCodes": [
+          "insufficient_opponent_strength_coverage",
+          "no_strong_opposition_sample",
+          "no_peer_strength_sample"
+        ],
+        "status": "neutral"
+      }
+    },
+    {
+      "canonicalId": "cid_eng1_newcastleunited_manchesterunited_20261202",
+      "outcome": "no_eligible_market",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.504,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.229,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.267,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.597,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.403,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.603,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.397,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 20,
+        "homeSample": 1,
+        "awaySample": 1,
+        "deltas": {
+          "reliability": 0.017,
+          "adjustmentScale": 0.003,
+          "1X2": {
+            "home": 0,
+            "draw": 0,
+            "away": 0
+          },
+          "OU15": {
+            "over": 0,
+            "under": 0
+          },
+          "OU25": {
+            "over": 0,
+            "under": 0
+          },
+          "OU35": {
+            "over": 0,
+            "under": 0
+          },
+          "BTTS": {
+            "yes": 0,
+            "no": 0
+          }
+        },
+        "reasonCodes": [
+          "insufficient_opponent_strength_coverage",
+          "no_peer_strength_sample",
+          "no_strong_opposition_sample"
+        ],
+        "status": "neutral"
+      }
+    },
+    {
+      "canonicalId": "cid_esp1_barcelona_atleticomadrid_20261202",
+      "outcome": "picks_approved",
+      "candidateMarkets": 2,
+      "approved": 1,
+      "rejected": 1,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.551,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.199,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.25,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.729,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": []
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.271,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.698,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": []
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.302,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 20,
+        "homeSample": 12,
+        "awaySample": 1,
+        "deltas": {
+          "reliability": 0.017,
+          "adjustmentScale": 0.003,
+          "1X2": {
+            "home": 0,
+            "draw": 0,
+            "away": 0
+          },
+          "OU15": {
+            "over": 0,
+            "under": 0
+          },
+          "OU25": {
+            "over": 0,
+            "under": 0
+          },
+          "OU35": {
+            "over": 0,
+            "under": 0
+          },
+          "BTTS": {
+            "yes": 0,
+            "no": 0
+          }
+        },
+        "reasonCodes": [
+          "insufficient_opponent_strength_coverage",
+          "no_strong_opposition_sample",
+          "no_peer_strength_sample"
+        ],
+        "status": "neutral"
+      }
+    },
+    {
+      "canonicalId": "cid_esp1_realsociedad_realmadrid_20261202",
+      "outcome": "candidates_rejected_by_policy",
+      "candidateMarkets": 2,
+      "approved": 0,
+      "rejected": 2,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.299,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.217,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.484,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.683,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": []
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.317,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.677,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": []
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.323,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 20,
+        "homeSample": 1,
+        "awaySample": 12,
+        "deltas": {
+          "reliability": 0.017,
+          "adjustmentScale": 0.003,
+          "1X2": {
+            "home": 0,
+            "draw": 0,
+            "away": 0
+          },
+          "OU15": {
+            "over": 0,
+            "under": 0
+          },
+          "OU25": {
+            "over": 0,
+            "under": 0
+          },
+          "OU35": {
+            "over": 0,
+            "under": 0
+          },
+          "BTTS": {
+            "yes": 0,
+            "no": 0
+          }
+        },
+        "reasonCodes": [
+          "insufficient_opponent_strength_coverage",
+          "no_strong_opposition_sample",
+          "no_peer_strength_sample"
+        ],
+        "status": "neutral"
+      }
+    },
+    {
+      "canonicalId": "cid_espcopadelrey_almeria_granada_20261202",
+      "outcome": "no_eligible_market",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.506,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.228,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.266,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.603,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.397,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.607,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.393,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 0,
+        "homeSample": 0,
+        "awaySample": 0,
+        "deltas": {
+          "reliability": 0,
+          "adjustmentScale": 0,
+          "1X2": {
+            "home": 0,
+            "draw": 0,
+            "away": 0
+          },
+          "OU15": {
+            "over": 0,
+            "under": 0
+          },
+          "OU25": {
+            "over": 0,
+            "under": 0
+          },
+          "OU35": {
+            "over": 0,
+            "under": 0
+          },
+          "BTTS": {
+            "yes": 0,
+            "no": 0
+          }
+        },
+        "reasonCodes": [
+          "insufficient_opponent_strength_coverage",
+          "no_strong_opposition_sample",
+          "no_peer_strength_sample",
+          "trusted_opponent_standings_unavailable"
+        ],
+        "status": "unavailable"
+      }
+    },
+    {
+      "canonicalId": "cid_espcopadelrey_arosa_celtavigo_20261202",
+      "outcome": "missing_model_assessment",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [],
+      "opponentAdjustment": null
+    },
+    {
+      "canonicalId": "cid_espcopadelrey_ceuta_cadiz_20261202",
+      "outcome": "no_eligible_market",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.308,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.241,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.451,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.568,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.432,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.591,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.409,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 0,
+        "homeSample": 0,
+        "awaySample": 0,
+        "deltas": {
+          "reliability": 0,
+          "adjustmentScale": 0,
+          "1X2": {
+            "home": 0,
+            "draw": 0,
+            "away": 0
+          },
+          "OU15": {
+            "over": 0,
+            "under": 0
+          },
+          "OU25": {
+            "over": 0,
+            "under": 0
+          },
+          "OU35": {
+            "over": 0,
+            "under": 0
+          },
+          "BTTS": {
+            "yes": 0,
+            "no": 0
+          }
+        },
+        "reasonCodes": [
+          "insufficient_opponent_strength_coverage",
+          "no_strong_opposition_sample",
+          "no_peer_strength_sample",
+          "trusted_opponent_standings_unavailable"
+        ],
+        "status": "unavailable"
+      }
+    },
+    {
+      "canonicalId": "cid_espcopadelrey_culturalleonesa_castellon_20261202",
+      "outcome": "missing_model_assessment",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [],
+      "opponentAdjustment": null
+    },
+    {
+      "canonicalId": "cid_espcopadelrey_eldense_tenerife_20261202",
+      "outcome": "no_eligible_market",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.348,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.26,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.392,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.496,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.504,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.54,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.46,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 0,
+        "homeSample": 0,
+        "awaySample": 0,
+        "deltas": {
+          "reliability": 0,
+          "adjustmentScale": 0,
+          "1X2": {
+            "home": 0,
+            "draw": 0,
+            "away": 0
+          },
+          "OU15": {
+            "over": 0,
+            "under": 0
+          },
+          "OU25": {
+            "over": 0,
+            "under": 0
+          },
+          "OU35": {
+            "over": 0,
+            "under": 0
+          },
+          "BTTS": {
+            "yes": 0,
+            "no": 0
+          }
+        },
+        "reasonCodes": [
+          "insufficient_opponent_strength_coverage",
+          "no_strong_opposition_sample",
+          "no_peer_strength_sample",
+          "trusted_opponent_standings_unavailable"
+        ],
+        "status": "unavailable"
+      }
+    },
+    {
+      "canonicalId": "cid_espcopadelrey_mirandes_leganes_20261202",
+      "outcome": "missing_model_assessment",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [],
+      "opponentAdjustment": null
+    },
+    {
+      "canonicalId": "cid_espcopadelrey_portugalete_deportivo_20261202",
+      "outcome": "missing_model_assessment",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [],
+      "opponentAdjustment": null
+    },
+    {
+      "canonicalId": "cid_espcopadelrey_rayomajadahonda_mallorca_20261202",
+      "outcome": "missing_model_assessment",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [],
+      "opponentAdjustment": null
+    },
+    {
+      "canonicalId": "cid_espcopadelrey_sabadell_sportinggijon_20261202",
+      "outcome": "no_eligible_market",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.457,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.252,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.29,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.511,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.489,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.544,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.456,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 0,
+        "homeSample": 0,
+        "awaySample": 0,
+        "deltas": {
+          "reliability": 0,
+          "adjustmentScale": 0,
+          "1X2": {
+            "home": 0,
+            "draw": 0,
+            "away": 0
+          },
+          "OU15": {
+            "over": 0,
+            "under": 0
+          },
+          "OU25": {
+            "over": 0,
+            "under": 0
+          },
+          "OU35": {
+            "over": 0,
+            "under": 0
+          },
+          "BTTS": {
+            "yes": 0,
+            "no": 0
+          }
+        },
+        "reasonCodes": [
+          "insufficient_opponent_strength_coverage",
+          "no_strong_opposition_sample",
+          "no_peer_strength_sample",
+          "trusted_opponent_standings_unavailable"
+        ],
+        "status": "unavailable"
+      }
+    },
+    {
+      "canonicalId": "cid_espcopadelrey_santandreu_eibar_20261202",
+      "outcome": "missing_model_assessment",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [],
+      "opponentAdjustment": null
+    },
+    {
+      "canonicalId": "cid_espcopadelrey_sestao_villarreal_20261202",
+      "outcome": "missing_model_assessment",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [],
+      "opponentAdjustment": null
+    },
+    {
+      "canonicalId": "cid_espcopadelrey_zamora_realvalladolid_20261202",
+      "outcome": "missing_model_assessment",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [],
+      "opponentAdjustment": null
+    },
+    {
+      "canonicalId": "cid_gerdfbpokal_bayerleverkusen_rbleipzig_20261202",
+      "outcome": "candidates_rejected_by_policy",
+      "candidateMarkets": 1,
+      "approved": 0,
+      "rejected": 1,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.24,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.211,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.549,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.659,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": []
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.341,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.64,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.36,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 0,
+        "homeSample": 1,
+        "awaySample": 1,
+        "deltas": {
+          "reliability": 0.033,
+          "adjustmentScale": 0.006,
+          "1X2": {
+            "home": 0,
+            "draw": 0,
+            "away": 0
+          },
+          "OU15": {
+            "over": 0,
+            "under": 0
+          },
+          "OU25": {
+            "over": 0,
+            "under": 0
+          },
+          "OU35": {
+            "over": 0,
+            "under": 0
+          },
+          "BTTS": {
+            "yes": 0,
+            "no": 0
+          }
+        },
+        "reasonCodes": [
+          "insufficient_opponent_strength_coverage",
+          "no_strong_opposition_sample",
+          "trusted_opponent_standings_unavailable"
+        ],
+        "status": "unavailable"
+      }
+    },
+    {
+      "canonicalId": "cid_gerdfbpokal_eintrachtfrankfurt_borussiadortmund_20261202",
+      "outcome": "no_eligible_market",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.354,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.253,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.394,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.53,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.47,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.567,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.433,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 0,
+        "homeSample": 1,
+        "awaySample": 0,
+        "deltas": {
+          "reliability": 0,
+          "adjustmentScale": 0,
+          "1X2": {
+            "home": 0,
+            "draw": 0,
+            "away": 0
+          },
+          "OU15": {
+            "over": 0,
+            "under": 0
+          },
+          "OU25": {
+            "over": 0,
+            "under": 0
+          },
+          "OU35": {
+            "over": 0,
+            "under": 0
+          },
+          "BTTS": {
+            "yes": 0,
+            "no": 0
+          }
+        },
+        "reasonCodes": [
+          "insufficient_opponent_strength_coverage",
+          "no_strong_opposition_sample",
+          "no_peer_strength_sample",
+          "trusted_opponent_standings_unavailable"
+        ],
+        "status": "unavailable"
+      }
+    },
+    {
+      "canonicalId": "cid_gerdfbpokal_kaiserslautern_freiburg_20261202",
+      "outcome": "no_eligible_market",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.397,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.259,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.343,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.499,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.501,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.542,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.458,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 0,
+        "homeSample": 1,
+        "awaySample": 1,
+        "deltas": {
+          "reliability": 0.033,
+          "adjustmentScale": 0.006,
+          "1X2": {
+            "home": 0,
+            "draw": 0,
+            "away": 0
+          },
+          "OU15": {
+            "over": 0,
+            "under": 0
+          },
+          "OU25": {
+            "over": 0,
+            "under": 0
+          },
+          "OU35": {
+            "over": 0,
+            "under": 0
+          },
+          "BTTS": {
+            "yes": 0,
+            "no": 0
+          }
+        },
+        "reasonCodes": [
+          "insufficient_opponent_strength_coverage",
+          "no_strong_opposition_sample",
+          "trusted_opponent_standings_unavailable"
+        ],
+        "status": "unavailable"
+      }
+    },
+    {
+      "canonicalId": "cid_gerdfbpokal_vflbochum_augsburg_20261202",
+      "outcome": "no_eligible_market",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.416,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.243,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.341,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.574,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.426,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.6,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.4,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 0,
+        "homeSample": 1,
+        "awaySample": 1,
+        "deltas": {
+          "reliability": 0.033,
+          "adjustmentScale": 0.006,
+          "1X2": {
+            "home": 0,
+            "draw": 0,
+            "away": 0
+          },
+          "OU15": {
+            "over": 0,
+            "under": 0
+          },
+          "OU25": {
+            "over": 0,
+            "under": 0
+          },
+          "OU35": {
+            "over": 0,
+            "under": 0
+          },
+          "BTTS": {
+            "yes": 0,
+            "no": 0
+          }
+        },
+        "reasonCodes": [
+          "insufficient_opponent_strength_coverage",
+          "no_strong_opposition_sample",
+          "trusted_opponent_standings_unavailable"
+        ],
+        "status": "unavailable"
+      }
+    },
+    {
+      "canonicalId": "cid_itacoppaitalia_como_cremonese_20261202",
+      "outcome": "no_eligible_market",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.442,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.25,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.307,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.527,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.473,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.559,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.441,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 0,
+        "homeSample": 0,
+        "awaySample": 1,
+        "deltas": {
+          "reliability": 0,
+          "adjustmentScale": 0,
+          "1X2": {
+            "home": 0,
+            "draw": 0,
+            "away": 0
+          },
+          "OU15": {
+            "over": 0,
+            "under": 0
+          },
+          "OU25": {
+            "over": 0,
+            "under": 0
+          },
+          "OU35": {
+            "over": 0,
+            "under": 0
+          },
+          "BTTS": {
+            "yes": 0,
+            "no": 0
+          }
+        },
+        "reasonCodes": [
+          "insufficient_opponent_strength_coverage",
+          "no_strong_opposition_sample",
+          "no_peer_strength_sample",
+          "trusted_opponent_standings_unavailable"
+        ],
+        "status": "unavailable"
+      }
+    },
+    {
+      "canonicalId": "cid_nedcup_eindhoven_quickboys_20261202",
+      "outcome": "missing_model_assessment",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [],
+      "opponentAdjustment": null
+    },
+    {
+      "canonicalId": "cid_nedcup_fortunasittard_twente_20261202",
+      "outcome": "no_eligible_market",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.347,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.242,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.411,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.578,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.422,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.603,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.397,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 0,
+        "homeSample": 0,
+        "awaySample": 0,
+        "deltas": {
+          "reliability": 0,
+          "adjustmentScale": 0,
+          "1X2": {
+            "home": 0,
+            "draw": 0,
+            "away": 0
+          },
+          "OU15": {
+            "over": 0,
+            "under": 0
+          },
+          "OU25": {
+            "over": 0,
+            "under": 0
+          },
+          "OU35": {
+            "over": 0,
+            "under": 0
+          },
+          "BTTS": {
+            "yes": 0,
+            "no": 0
+          }
+        },
+        "reasonCodes": [
+          "insufficient_opponent_strength_coverage",
+          "no_strong_opposition_sample",
+          "no_peer_strength_sample",
+          "trusted_opponent_standings_unavailable"
+        ],
+        "status": "unavailable"
+      }
+    },
+    {
+      "canonicalId": "cid_nedcup_heerenveen_treffers_20261202",
+      "outcome": "missing_model_assessment",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [],
+      "opponentAdjustment": null
+    },
+    {
+      "canonicalId": "cid_sco1_dundee_celtic_20261202",
+      "outcome": "no_eligible_market",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.363,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.238,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.399,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.603,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.397,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.623,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.377,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 0,
+        "homeSample": 12,
+        "awaySample": 12,
+        "deltas": {
+          "reliability": 1,
+          "adjustmentScale": 0.18,
+          "1X2": {
+            "home": 0,
+            "draw": 0,
+            "away": 0
+          },
+          "OU15": {
+            "over": 0,
+            "under": 0
+          },
+          "OU25": {
+            "over": 0,
+            "under": 0
+          },
+          "OU35": {
+            "over": 0,
+            "under": 0
+          },
+          "BTTS": {
+            "yes": 0,
+            "no": 0
+          }
+        },
+        "reasonCodes": [
+          "no_strong_opposition_sample",
+          "trusted_opponent_standings_unavailable"
+        ],
+        "status": "unavailable"
+      }
+    },
+    {
+      "canonicalId": "cid_sco1_falkirk_motherwell_20261202",
+      "outcome": "no_eligible_market",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.514,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.23,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.256,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.586,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.414,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.59,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.41,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 0,
+        "homeSample": 12,
+        "awaySample": 12,
+        "deltas": {
+          "reliability": 1,
+          "adjustmentScale": 0.18,
+          "1X2": {
+            "home": 0,
+            "draw": 0,
+            "away": 0
+          },
+          "OU15": {
+            "over": 0,
+            "under": 0
+          },
+          "OU25": {
+            "over": 0,
+            "under": 0
+          },
+          "OU35": {
+            "over": 0,
+            "under": 0
+          },
+          "BTTS": {
+            "yes": 0,
+            "no": 0
+          }
+        },
+        "reasonCodes": [
+          "no_strong_opposition_sample",
+          "trusted_opponent_standings_unavailable"
+        ],
+        "status": "unavailable"
+      }
+    },
+    {
+      "canonicalId": "cid_sco1_heartofmidlothian_aberdeen_20261202",
+      "outcome": "candidates_rejected_by_policy",
+      "candidateMarkets": 2,
+      "approved": 0,
+      "rejected": 2,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.435,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.222,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.343,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.675,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": []
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.325,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.677,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": []
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.323,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 0,
+        "homeSample": 1,
+        "awaySample": 12,
+        "deltas": {
+          "reliability": 0.033,
+          "adjustmentScale": 0.006,
+          "1X2": {
+            "home": 0,
+            "draw": 0,
+            "away": 0
+          },
+          "OU15": {
+            "over": 0,
+            "under": 0
+          },
+          "OU25": {
+            "over": 0,
+            "under": 0
+          },
+          "OU35": {
+            "over": 0,
+            "under": 0
+          },
+          "BTTS": {
+            "yes": 0,
+            "no": 0
+          }
+        },
+        "reasonCodes": [
+          "insufficient_opponent_strength_coverage",
+          "no_strong_opposition_sample",
+          "trusted_opponent_standings_unavailable"
+        ],
+        "status": "unavailable"
+      }
+    },
+    {
+      "canonicalId": "cid_sco1_kilmarnock_hibernian_20261202",
+      "outcome": "no_eligible_market",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.355,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.239,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.406,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.595,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.405,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.617,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.383,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 0,
+        "homeSample": 12,
+        "awaySample": 12,
+        "deltas": {
+          "reliability": 1,
+          "adjustmentScale": 0.18,
+          "1X2": {
+            "home": 0,
+            "draw": 0,
+            "away": 0
+          },
+          "OU15": {
+            "over": 0,
+            "under": 0
+          },
+          "OU25": {
+            "over": 0,
+            "under": 0
+          },
+          "OU35": {
+            "over": 0,
+            "under": 0
+          },
+          "BTTS": {
+            "yes": 0,
+            "no": 0
+          }
+        },
+        "reasonCodes": [
+          "no_strong_opposition_sample",
+          "trusted_opponent_standings_unavailable"
+        ],
+        "status": "unavailable"
+      }
+    },
+    {
+      "canonicalId": "cid_sco1_rangers_dundeeunited_20261202",
+      "outcome": "no_eligible_market",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.445,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.237,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.318,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.592,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.408,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.61,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.39,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 0,
+        "homeSample": 12,
+        "awaySample": 12,
+        "deltas": {
+          "reliability": 1,
+          "adjustmentScale": 0.18,
+          "1X2": {
+            "home": 0,
+            "draw": 0,
+            "away": 0
+          },
+          "OU15": {
+            "over": 0,
+            "under": 0
+          },
+          "OU25": {
+            "over": 0,
+            "under": 0
+          },
+          "OU35": {
+            "over": 0,
+            "under": 0
+          },
+          "BTTS": {
+            "yes": 0,
+            "no": 0
+          }
+        },
+        "reasonCodes": [
+          "no_strong_opposition_sample",
+          "trusted_opponent_standings_unavailable"
+        ],
+        "status": "unavailable"
+      }
+    },
+    {
+      "canonicalId": "cid_sco1_stjohnstone_stmirren_20261202",
+      "outcome": "no_eligible_market",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [
+        {
+          "market": "1X2",
+          "pick": "home",
+          "probability": 0.467,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "draw",
+          "probability": 0.237,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "1X2",
+          "pick": "away",
+          "probability": 0.296,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "over",
+          "probability": 0.582,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "OU25",
+          "pick": "under",
+          "probability": 0.418,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "yes",
+          "probability": 0.599,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        },
+        {
+          "market": "BTTS",
+          "pick": "no",
+          "probability": 0.401,
+          "minimumProbability": 0.65,
+          "formUsed": true,
+          "formSamples": [
+            6,
+            6
+          ],
+          "reasonCodes": [
+            "below_model_probability_threshold"
+          ]
+        }
+      ],
+      "opponentAdjustment": {
+        "standingsCoverage": 0,
+        "homeSample": 12,
+        "awaySample": 12,
+        "deltas": {
+          "reliability": 1,
+          "adjustmentScale": 0.18,
+          "1X2": {
+            "home": 0,
+            "draw": 0,
+            "away": 0
+          },
+          "OU15": {
+            "over": 0,
+            "under": 0
+          },
+          "OU25": {
+            "over": 0,
+            "under": 0
+          },
+          "OU35": {
+            "over": 0,
+            "under": 0
+          },
+          "BTTS": {
+            "yes": 0,
+            "no": 0
+          }
+        },
+        "reasonCodes": [
+          "no_strong_opposition_sample",
+          "trusted_opponent_standings_unavailable"
+        ],
+        "status": "unavailable"
+      }
+    },
+    {
+      "canonicalId": "cid_usa1_nashville_tbdaway_20261202",
+      "outcome": "missing_model_assessment",
+      "candidateMarkets": 0,
+      "approved": 0,
+      "rejected": 0,
+      "marketEligibility": [],
+      "opponentAdjustment": null
+    }
+  ],
+  "evaluationAccounting": {
+    "schema": "ai-matchlab.plan-b-evaluation-accounting.v1",
+    "complete": true,
+    "fixturesSeen": 43,
+    "terminalOutcomeCount": 43,
+    "inputGapFixtures": 13,
+    "assessedFixtures": 30,
+    "byOutcome": {
+      "no_eligible_market": 26,
+      "missing_model_assessment": 13,
+      "picks_approved": 1,
+      "candidates_rejected_by_policy": 3
+    },
+    "diagnosis": "incomplete_assessment_coverage"
+  },
+  "decisionInputEvidence": {
+    "schema": "ai-matchlab.value-decision-input-evidence.v1",
+    "executionId": "ed3d134f-cb66-4b87-8c35-3cdb43e42cce",
+    "targetDay": "2026-12-02",
+    "planId": "plan-b2",
+    "startedAt": "2026-12-01T22:43:09.170Z",
+    "github": {
+      "runId": "46755117354",
+      "attempt": "1",
+      "workflowHead": "175fb23f1fb552a5363b20dfa386d495baa0d9f9"
+    },
+    "records": [
+      {
+        "stage": "shared_inputs",
+        "canonicalMatchId": null,
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/41/41a481df004c255d4a9866de32b52724704e945bfdac1842f3e02fd0237bfbd3.json",
+          "sha256": "41a481df004c255d4a9866de32b52724704e945bfdac1842f3e02fd0237bfbd3",
+          "bytes": 4024
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_afcchampions_jeonbukhyundaimotors_gambaosaka_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/37/379c367a6f075a3f4aeaecf344862173de12c2479d271f551aa6170f831021bc.json",
+          "sha256": "379c367a6f075a3f4aeaecf344862173de12c2479d271f551aa6170f831021bc",
+          "bytes": 3547
+        }
+      },
+      {
+        "stage": "missing_assessment",
+        "canonicalMatchId": "cid_afcchampions_port_kashimaantlers_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/57/57067cb4388b6465eadb39df8898e9e2a394a6d3e31e95492e3109828d8854ea.json",
+          "sha256": "57067cb4388b6465eadb39df8898e9e2a394a6d3e31e95492e3109828d8854ea",
+          "bytes": 3525
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_afccup_seoul_melbournevictory_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/5f/5f5b2be32f1797b625930bbfcd51fb80d41f1eada3a88a68f8c09a3e3450d3a1.json",
+          "sha256": "5f5b2be32f1797b625930bbfcd51fb80d41f1eada3a88a68f8c09a3e3450d3a1",
+          "bytes": 3532
+        }
+      },
+      {
+        "stage": "missing_assessment",
+        "canonicalMatchId": "cid_afccup_thecongviettel_persibbandung_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/a2/a2b9c70065e4b9bd5c921cb962f37cd8ccb9fbacb7b37c5f9360fdf784972e95.json",
+          "sha256": "a2b9c70065e4b9bd5c921cb962f37cd8ccb9fbacb7b37c5f9360fdf784972e95",
+          "bytes": 3528
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_col1_americacali_millonarios_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/63/63b4da6e267de0d6187aee2d8b0e8c7f72d3287625145957de6a203e04b3ec4e.json",
+          "sha256": "63b4da6e267de0d6187aee2d8b0e8c7f72d3287625145957de6a203e04b3ec4e",
+          "bytes": 3531
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_col1_atleticobucaramanga_deportivocali_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/7e/7e94292f8fe0d61873c5e260daf012c1b73c03f8f1dcc9e9590176048b12661d.json",
+          "sha256": "7e94292f8fe0d61873c5e260daf012c1b73c03f8f1dcc9e9590176048b12661d",
+          "bytes": 3541
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_eng1_astonvilla_everton_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/71/71b03bf042c3f4d153cc9f44e14fcfcfdbeff012edd4045cce74ff68914cbca3.json",
+          "sha256": "71b03bf042c3f4d153cc9f44e14fcfcfdbeff012edd4045cce74ff68914cbca3",
+          "bytes": 3526
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_eng1_bournemouth_brightonandhovealbion_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/40/40e6ad83436410e1d740c504ac51ec9f564570d021aaf46b031a073fedf6d2e9.json",
+          "sha256": "40e6ad83436410e1d740c504ac51ec9f564570d021aaf46b031a073fedf6d2e9",
+          "bytes": 3541
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_eng1_brentford_arsenal_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/a6/a6c1da9bde54a3a8e58b238382bb724ab619f8098c23758b2cf11c301ac6a7d8.json",
+          "sha256": "a6c1da9bde54a3a8e58b238382bb724ab619f8098c23758b2cf11c301ac6a7d8",
+          "bytes": 3525
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_eng1_chelsea_crystalpalace_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/26/26f14250eb37995b740b4705c5e92e62f9a314789f3cf6fc148e548405c50851.json",
+          "sha256": "26f14250eb37995b740b4705c5e92e62f9a314789f3cf6fc148e548405c50851",
+          "bytes": 3529
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_eng1_hullcity_nottinghamforest_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/19/19e97315fc8c6032d2fe0c2efca1e232cacfe90dde622fa9b0bac9e650534b18.json",
+          "sha256": "19e97315fc8c6032d2fe0c2efca1e232cacfe90dde622fa9b0bac9e650534b18",
+          "bytes": 3533
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_eng1_liverpool_sunderland_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/bb/bb0a45f636d6dce2ef1361e01bacdfd743ed1e5b39476fa956759dca0170dcaa.json",
+          "sha256": "bb0a45f636d6dce2ef1361e01bacdfd743ed1e5b39476fa956759dca0170dcaa",
+          "bytes": 3528
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_eng1_manchestercity_leedsunited_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/a4/a4a65841141d5bb868e461c7e94c61bbe41b28a56eb9c29144b17256ef7aa674.json",
+          "sha256": "a4a65841141d5bb868e461c7e94c61bbe41b28a56eb9c29144b17256ef7aa674",
+          "bytes": 3534
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_eng1_newcastleunited_manchesterunited_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/b2/b2ea7a0be9e4852cf77dd94231f2953dd45625a66f72343f8a9c7e64ba1f5cff.json",
+          "sha256": "b2ea7a0be9e4852cf77dd94231f2953dd45625a66f72343f8a9c7e64ba1f5cff",
+          "bytes": 3540
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_esp1_barcelona_atleticomadrid_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/d3/d3c26ecb52ee01f6a6db370bdff936d2230de0352f761125896ca9a1065f0cbe.json",
+          "sha256": "d3c26ecb52ee01f6a6db370bdff936d2230de0352f761125896ca9a1065f0cbe",
+          "bytes": 3532
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_esp1_realsociedad_realmadrid_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/aa/aac891921befd015eaa781712b4dd2a8082757a4729cf87ad0c47fcf2d21e8c9.json",
+          "sha256": "aac891921befd015eaa781712b4dd2a8082757a4729cf87ad0c47fcf2d21e8c9",
+          "bytes": 3531
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_espcopadelrey_almeria_granada_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/54/54780cc39768f605942dd12211dc3c39be61b87a2a39a74813b9423f3d34d405.json",
+          "sha256": "54780cc39768f605942dd12211dc3c39be61b87a2a39a74813b9423f3d34d405",
+          "bytes": 3532
+        }
+      },
+      {
+        "stage": "missing_assessment",
+        "canonicalMatchId": "cid_espcopadelrey_arosa_celtavigo_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/8e/8ec7591fd428a31a36650fbd5d47b693b4b79148c1d6aafcad857f20e6fa434b.json",
+          "sha256": "8ec7591fd428a31a36650fbd5d47b693b4b79148c1d6aafcad857f20e6fa434b",
+          "bytes": 3522
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_espcopadelrey_ceuta_cadiz_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/12/1272db17344226c540c7e19fb2070b6dd60cb9a3e93cae346e760c8c7aba63b4.json",
+          "sha256": "1272db17344226c540c7e19fb2070b6dd60cb9a3e93cae346e760c8c7aba63b4",
+          "bytes": 3528
+        }
+      },
+      {
+        "stage": "missing_assessment",
+        "canonicalMatchId": "cid_espcopadelrey_culturalleonesa_castellon_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/c1/c1c1a490d4b61a3443a24e898f902281dc76a08a5ccbeb90c2e0b3596e5d2789.json",
+          "sha256": "c1c1a490d4b61a3443a24e898f902281dc76a08a5ccbeb90c2e0b3596e5d2789",
+          "bytes": 3532
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_espcopadelrey_eldense_tenerife_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/ec/ec0dd86355c7bdf98fbdd7935349092ad000c07a7d715a6dade042d95484c699.json",
+          "sha256": "ec0dd86355c7bdf98fbdd7935349092ad000c07a7d715a6dade042d95484c699",
+          "bytes": 3533
+        }
+      },
+      {
+        "stage": "missing_assessment",
+        "canonicalMatchId": "cid_espcopadelrey_mirandes_leganes_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/08/08cf8a737713771bdbe12b03815bc2494b9596cb261e00a2311a57b67c1d05f3.json",
+          "sha256": "08cf8a737713771bdbe12b03815bc2494b9596cb261e00a2311a57b67c1d05f3",
+          "bytes": 3523
+        }
+      },
+      {
+        "stage": "missing_assessment",
+        "canonicalMatchId": "cid_espcopadelrey_portugalete_deportivo_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/e2/e248866fd5d241a2cf3004b087ddfa73b5268eddb5c85d663415ea37490ad62d.json",
+          "sha256": "e248866fd5d241a2cf3004b087ddfa73b5268eddb5c85d663415ea37490ad62d",
+          "bytes": 3528
+        }
+      },
+      {
+        "stage": "missing_assessment",
+        "canonicalMatchId": "cid_espcopadelrey_rayomajadahonda_mallorca_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/70/7028847a62886922f5bd206acccffffe29462892d289e220644e315a2958a049.json",
+          "sha256": "7028847a62886922f5bd206acccffffe29462892d289e220644e315a2958a049",
+          "bytes": 3531
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_espcopadelrey_sabadell_sportinggijon_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/83/83af790917d66835aaa5737ac3da482b063bfbee60dacc6b72c71413ca3b5d8a.json",
+          "sha256": "83af790917d66835aaa5737ac3da482b063bfbee60dacc6b72c71413ca3b5d8a",
+          "bytes": 3539
+        }
+      },
+      {
+        "stage": "missing_assessment",
+        "canonicalMatchId": "cid_espcopadelrey_santandreu_eibar_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/e4/e483be21f5faad3a3617326c6b21616dcab103bda7add3ff93f09cfd4fe36442.json",
+          "sha256": "e483be21f5faad3a3617326c6b21616dcab103bda7add3ff93f09cfd4fe36442",
+          "bytes": 3523
+        }
+      },
+      {
+        "stage": "missing_assessment",
+        "canonicalMatchId": "cid_espcopadelrey_sestao_villarreal_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/ef/ef6903ce963e22b86a57ee119feb9682f2790ff169c55ab9291a9f6e11191b0c.json",
+          "sha256": "ef6903ce963e22b86a57ee119feb9682f2790ff169c55ab9291a9f6e11191b0c",
+          "bytes": 3524
+        }
+      },
+      {
+        "stage": "missing_assessment",
+        "canonicalMatchId": "cid_espcopadelrey_zamora_realvalladolid_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/3d/3d18a42bf539c529399e748c5304b88d4eb0b9e66466ca8daad037a985d5f0b7.json",
+          "sha256": "3d18a42bf539c529399e748c5304b88d4eb0b9e66466ca8daad037a985d5f0b7",
+          "bytes": 3528
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_gerdfbpokal_bayerleverkusen_rbleipzig_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/71/712febcd359e0740c32c7208a79886fd2fa2ce03a159d8171e20af65dd3bdfbc.json",
+          "sha256": "712febcd359e0740c32c7208a79886fd2fa2ce03a159d8171e20af65dd3bdfbc",
+          "bytes": 3540
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_gerdfbpokal_eintrachtfrankfurt_borussiadortmund_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/cd/cd494bda130640c679a594b196deefb520c447d7f643439583bf61c5aa686d42.json",
+          "sha256": "cd494bda130640c679a594b196deefb520c447d7f643439583bf61c5aa686d42",
+          "bytes": 3550
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_gerdfbpokal_kaiserslautern_freiburg_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/7d/7d40bf4e304cc9c48d1dc5fa8b655af07291b700d6d5528a08eae0f8697c3c9f.json",
+          "sha256": "7d40bf4e304cc9c48d1dc5fa8b655af07291b700d6d5528a08eae0f8697c3c9f",
+          "bytes": 3538
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_gerdfbpokal_vflbochum_augsburg_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/a7/a7f285a5e9cb74449087f0722ce034594a711eaa4a42cb524ceb7af2ff04a3a8.json",
+          "sha256": "a7f285a5e9cb74449087f0722ce034594a711eaa4a42cb524ceb7af2ff04a3a8",
+          "bytes": 3533
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_itacoppaitalia_como_cremonese_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/b2/b243953992913f4e299a10118b48fe6a7d03d53c66394ae9b78c94ccfc273e24.json",
+          "sha256": "b243953992913f4e299a10118b48fe6a7d03d53c66394ae9b78c94ccfc273e24",
+          "bytes": 3532
+        }
+      },
+      {
+        "stage": "missing_assessment",
+        "canonicalMatchId": "cid_nedcup_eindhoven_quickboys_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/6e/6e4b026849b8e7b7b7a74cfec65128f307635e19b602316ebfe3fcd7e375a724.json",
+          "sha256": "6e4b026849b8e7b7b7a74cfec65128f307635e19b602316ebfe3fcd7e375a724",
+          "bytes": 3519
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_nedcup_fortunasittard_twente_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/ea/eac7aa7972fab788c899719a2ea2cc7cc835d9fb14a63b751c542f2d64b1a97b.json",
+          "sha256": "eac7aa7972fab788c899719a2ea2cc7cc835d9fb14a63b751c542f2d64b1a97b",
+          "bytes": 3531
+        }
+      },
+      {
+        "stage": "missing_assessment",
+        "canonicalMatchId": "cid_nedcup_heerenveen_treffers_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/7c/7c49d57018d2df1ffe52d85afbcef688478420f57a014b3dd89b4b42fc18cf65.json",
+          "sha256": "7c49d57018d2df1ffe52d85afbcef688478420f57a014b3dd89b4b42fc18cf65",
+          "bytes": 3519
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_sco1_dundee_celtic_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/22/2238a761c3b84e71268c1e075c3353aff20bb23e3426c70447e8b5f459aa43c2.json",
+          "sha256": "2238a761c3b84e71268c1e075c3353aff20bb23e3426c70447e8b5f459aa43c2",
+          "bytes": 3521
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_sco1_falkirk_motherwell_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/ba/baa98ab20d25e921452bbcfffb6ce2fde87aeb0554c53920ae833399f717abd3.json",
+          "sha256": "baa98ab20d25e921452bbcfffb6ce2fde87aeb0554c53920ae833399f717abd3",
+          "bytes": 3526
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_sco1_heartofmidlothian_aberdeen_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/51/51869f690c298fba968ebae0db489b44afd40b80322966064f2f911360bd944c.json",
+          "sha256": "51869f690c298fba968ebae0db489b44afd40b80322966064f2f911360bd944c",
+          "bytes": 3534
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_sco1_kilmarnock_hibernian_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/ed/ed16f53ac0fa72941ac2cb428222ed8e666f2661ffbc2fcb6daa3f2059bac31e.json",
+          "sha256": "ed16f53ac0fa72941ac2cb428222ed8e666f2661ffbc2fcb6daa3f2059bac31e",
+          "bytes": 3528
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_sco1_rangers_dundeeunited_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/8f/8f5a970f3c5f1d6df7f2884ed162808412561fe181ca199f6f71e10acc8be89c.json",
+          "sha256": "8f5a970f3c5f1d6df7f2884ed162808412561fe181ca199f6f71e10acc8be89c",
+          "bytes": 3528
+        }
+      },
+      {
+        "stage": "assessment_selector_arguments",
+        "canonicalMatchId": "cid_sco1_stjohnstone_stmirren_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/45/45cc7d4af842d48f38e1081d56fb289f8515d4c3d036b50bc86bee7b3c3bbfa7.json",
+          "sha256": "45cc7d4af842d48f38e1081d56fb289f8515d4c3d036b50bc86bee7b3c3bbfa7",
+          "bytes": 3528
+        }
+      },
+      {
+        "stage": "missing_assessment",
+        "canonicalMatchId": "cid_usa1_nashville_tbdaway_20261202",
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/30/30af0afcef53e6d87bcad5a209a916a7aec1ed22c5b0bfce5eb3f70ab7028b82.json",
+          "sha256": "30af0afcef53e6d87bcad5a209a916a7aec1ed22c5b0bfce5eb3f70ab7028b82",
+          "bytes": 3515
+        }
+      },
+      {
+        "stage": "selector_output",
+        "canonicalMatchId": null,
+        "receipt": {
+          "path": "data/value/_execution-evidence/objects/cb/cbdcdafb3ac3819638a9cb09c0a6fe2660e6b3db80b1df3b59e34fec4c36ab81.json",
+          "sha256": "cbdcdafb3ac3819638a9cb09c0a6fe2660e6b3db80b1df3b59e34fec4c36ab81",
+          "bytes": 4269
+        }
+      }
+    ],
+    "scope": "runtime_value_selector_input_capture_not_reconstructed_historical_evidence",
+    "upstreamRawInputLineageFullyCertified": false
+  }
+}
