@@ -1,26 +1,57 @@
 {
   "schema": "ai-matchlab.system-health-alerts.v1",
   "dayKey": "2026-12-03",
-  "generatedAt": "2026-12-03T10:20:45.326Z",
+  "generatedAt": "2026-12-03T11:02:49.826Z",
   "severity": "error",
   "issueCounts": {
     "error": 20,
     "warning": 4,
-    "info": 9
+    "info": 10
   },
-  "alert": true,
+  "alert": false,
   "alertCounts": {
-    "error": 2,
+    "error": 0,
     "warning": 0,
     "info": 0
   },
-  "activeIssueCount": 33,
+  "activeIssueCount": 34,
   "actionableIssueCount": 24,
-  "newIssueCount": 2,
-  "newActionableIssueCount": 2,
-  "resolvedIssueCount": 4,
-  "persistentIssueCount": 31,
+  "newIssueCount": 1,
+  "newActionableIssueCount": 0,
+  "resolvedIssueCount": 0,
+  "persistentIssueCount": 33,
   "activeIssues": [
+    {
+      "severity": "info",
+      "source": "manifest",
+      "type": "frozen_value_age_preserved",
+      "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
+      "details": {
+        "fixtures": 40,
+        "valuePicks": 3,
+        "valueSource": "canonical_fixtures",
+        "latestCanonicalUpdatedAt": "2026-12-03T10:43:48.681Z",
+        "valueArtifactAt": "2026-12-02T22:15:27.561Z",
+        "valueFreshAgainstCanonical": false,
+        "mode": "frozen_snapshot",
+        "frozenIdentityBound": true,
+        "frozenReleaseSafe": true,
+        "frozenPickCount": 3,
+        "orphanPickCount": 0,
+        "orphanPickIds": [],
+        "missingMatchIdPickCount": 0,
+        "missingMatchIdPickIndexes": [],
+        "dayBound": true,
+        "canonicalSourceBound": true,
+        "recoveryContractBound": false,
+        "recoveryPublishedUniverseBound": false,
+        "recoveryUniverseEvidenceSource": null,
+        "recoveryUniverseEvidenceCount": null,
+        "recoveryUniverseEvidenceHash": null,
+        "recoveryUniverseEvidencePlans": [],
+        "ok": true
+      }
+    },
     {
       "severity": "info",
       "source": "invariant-report",
@@ -198,7 +229,7 @@
       "details": {
         "component": "historySemantic",
         "reason": "age_expired_results_rows_present",
-        "count": 26550,
+        "count": 26566,
         "informational": true
       }
     },
@@ -2743,94 +2774,6 @@
   ],
   "newIssues": [
     {
-      "severity": "error",
-      "source": "live-status-completeness",
-      "type": "stale_open_exact_provider_ids",
-      "message": "Exact-provider fixtures remain non-terminal beyond the conservative completeness window.",
-      "details": {
-        "raw": "live_status_stale_open_exact_provider_ids:cid_usa1_dallas_portlandtimbers_20261203",
-        "canonicalIds": [
-          "cid_usa1_dallas_portlandtimbers_20261203"
-        ],
-        "count": 1,
-        "staleAfterHours": 4,
-        "exactProviderIdOnly": true,
-        "heuristicFinalPromotion": false,
-        "fixtures": [
-          {
-            "canonicalId": "cid_usa1_dallas_portlandtimbers_20261203",
-            "providerId": "401933716",
-            "source": "espn",
-            "leagueSlug": "usa.1",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-03T01:00Z",
-            "ageHours": 9.293,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          }
-        ]
-      }
-    },
-    {
-      "severity": "error",
-      "source": "build-report",
-      "type": "build_not_clean",
-      "message": "Build report is not clean.",
-      "details": {
-        "clean": false,
-        "cleanStrict": false
-      }
-    }
-  ],
-  "newActionableIssues": [
-    {
-      "severity": "error",
-      "source": "live-status-completeness",
-      "type": "stale_open_exact_provider_ids",
-      "message": "Exact-provider fixtures remain non-terminal beyond the conservative completeness window.",
-      "details": {
-        "raw": "live_status_stale_open_exact_provider_ids:cid_usa1_dallas_portlandtimbers_20261203",
-        "canonicalIds": [
-          "cid_usa1_dallas_portlandtimbers_20261203"
-        ],
-        "count": 1,
-        "staleAfterHours": 4,
-        "exactProviderIdOnly": true,
-        "heuristicFinalPromotion": false,
-        "fixtures": [
-          {
-            "canonicalId": "cid_usa1_dallas_portlandtimbers_20261203",
-            "providerId": "401933716",
-            "source": "espn",
-            "leagueSlug": "usa.1",
-            "providerLeagueSlug": null,
-            "kickoffUtc": "2026-12-03T01:00Z",
-            "ageHours": 9.293,
-            "status": "PRE",
-            "rawStatus": "STATUS_SCHEDULED",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          }
-        ]
-      }
-    },
-    {
-      "severity": "error",
-      "source": "build-report",
-      "type": "build_not_clean",
-      "message": "Build report is not clean.",
-      "details": {
-        "clean": false,
-        "cleanStrict": false
-      }
-    }
-  ],
-  "resolvedIssues": [
-    {
       "severity": "info",
       "source": "manifest",
       "type": "frozen_value_age_preserved",
@@ -2839,7 +2782,7 @@
         "fixtures": 40,
         "valuePicks": 3,
         "valueSource": "canonical_fixtures",
-        "latestCanonicalUpdatedAt": "2026-12-03T06:00:13.367Z",
+        "latestCanonicalUpdatedAt": "2026-12-03T10:43:48.681Z",
         "valueArtifactAt": "2026-12-02T22:15:27.561Z",
         "valueFreshAgainstCanonical": false,
         "mode": "frozen_snapshot",
@@ -2860,47 +2803,10 @@
         "recoveryUniverseEvidencePlans": [],
         "ok": true
       }
-    },
-    {
-      "severity": "warning",
-      "source": "freshness-report",
-      "type": "freshness_not_ok",
-      "message": "Freshness report is not OK.",
-      "details": {
-        "reasons": [
-          "snapshot_value_stale_against_canonical",
-          "snapshot_value_audit_stale_against_canonical"
-        ]
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "freshness-report",
-      "type": "stale_derived_artifact",
-      "message": "Freshness report found stale derived artifact.",
-      "details": {
-        "kind": "snapshot_value",
-        "artifact": "deploy-snapshots/2026-12-03/value.json",
-        "at": 1796249727560,
-        "staleReason": "snapshot_value_stale_against_canonical",
-        "olderThanLatestCanonicalMs": -27885807
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "freshness-report",
-      "type": "stale_derived_artifact",
-      "message": "Freshness report found stale derived artifact.",
-      "details": {
-        "kind": "snapshot_value_audit",
-        "artifact": "deploy-snapshots/2026-12-03/value-audit.json",
-        "at": "2026-12-02T22:15:27.561Z",
-        "staleReason": "snapshot_value_audit_stale_against_canonical",
-        "preservation": null,
-        "olderThanLatestCanonicalMs": -27885806
-      }
     }
   ],
+  "newActionableIssues": [],
+  "resolvedIssues": [],
   "persistentIssues": [
     {
       "severity": "info",
@@ -3079,7 +2985,7 @@
       "details": {
         "component": "historySemantic",
         "reason": "age_expired_results_rows_present",
-        "count": 26550,
+        "count": 26566,
         "informational": true
       }
     },
@@ -3105,6 +3011,48 @@
         "reason": "score_consistent_alias_mirror_conflicts_present",
         "count": 47,
         "informational": true
+      }
+    },
+    {
+      "severity": "error",
+      "source": "live-status-completeness",
+      "type": "stale_open_exact_provider_ids",
+      "message": "Exact-provider fixtures remain non-terminal beyond the conservative completeness window.",
+      "details": {
+        "raw": "live_status_stale_open_exact_provider_ids:cid_usa1_dallas_portlandtimbers_20261203",
+        "canonicalIds": [
+          "cid_usa1_dallas_portlandtimbers_20261203"
+        ],
+        "count": 1,
+        "staleAfterHours": 4,
+        "exactProviderIdOnly": true,
+        "heuristicFinalPromotion": false,
+        "fixtures": [
+          {
+            "canonicalId": "cid_usa1_dallas_portlandtimbers_20261203",
+            "providerId": "401933716",
+            "source": "espn",
+            "leagueSlug": "usa.1",
+            "providerLeagueSlug": null,
+            "kickoffUtc": "2026-12-03T01:00Z",
+            "ageHours": 9.293,
+            "status": "PRE",
+            "rawStatus": "STATUS_SCHEDULED",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          }
+        ]
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_not_clean",
+      "message": "Build report is not clean.",
+      "details": {
+        "clean": false,
+        "cleanStrict": false
       }
     },
     {
