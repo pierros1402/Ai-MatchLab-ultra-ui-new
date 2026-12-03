@@ -1,0 +1,52 @@
+name: Archive exact frozen provider evidence
+on:
+  push:
+    branches: ['evidence/frozen-provider-20261201-v1']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: frozen-provider-evidence-20261201-v1
+  cancel-in-progress: false
+jobs:
+  archive:
+    if: github.ref == 'refs/heads/evidence/frozen-provider-20261201-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+      - name: Fetch and verify exact original ZIP bytes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          test ! -e archives
+          mkdir archives
+          gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts/15510785647/zip" > archives/frozen-incident.zip
+          gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts/15587912293/zip" > archives/frozen-wire.zip
+          sha256sum --check <<'HASHES'
+          9d5f08ca4fcee430c4a0f7f06eff71dcba391c242231200865561c101ea48230  archives/frozen-incident.zip
+          602a19d020beead8e9f4b062a08022d1b0bfe9267bb80c9dcf89413c52a52921  archives/frozen-wire.zip
+          HASHES
+          test "$(wc -c < archives/frozen-incident.zip)" -eq 115406
+          test "$(wc -c < archives/frozen-wire.zip)" -eq 75229
+          unzip -tq archives/frozen-incident.zip
+          unzip -tq archives/frozen-wire.zip
+          git add -- archives/frozen-incident.zip archives/frozen-wire.zip
+          test "$(git diff --cached --name-only)" = "$(printf '%s\n' archives/frozen-incident.zip archives/frozen-wire.zip)"
+          for name in frozen-incident.zip frozen-wire.zip; do
+            git show ":archives/$name" | cmp - "archives/$name"
+          done
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Preserve exact historical provider evidence ZIPs'
+          test "$(git rev-parse HEAD^)" = "$GITHUB_SHA"
+          test "$(git ls-remote origin refs/heads/evidence/frozen-provider-20261201-v1 | cut -f1)" = "$GITHUB_SHA"
+          git push origin HEAD:refs/heads/evidence/frozen-provider-20261201-v1
+          test "$(git ls-remote origin refs/heads/evidence/frozen-provider-20261201-v1 | cut -f1)" = "$(git rev-parse HEAD)"
+          echo "ARCHIVE_COMMIT=$(git rev-parse HEAD)"
+          echo "EXACT_FROZEN_ARCHIVE_PASS"
