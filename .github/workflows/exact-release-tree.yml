@@ -1,0 +1,55 @@
+name: Exact release integration tree qualification
+on:
+  push:
+    branches: ['validation/exact-release-v94457']
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.ref == 'refs/heads/validation/exact-release-v94457'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: a92ba22da15cffc65c4d42c9b1f3316faf48c9bd
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Verify exact merge without modifying remote refs
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd candidate
+          C=a92ba22da15cffc65c4d42c9b1f3316faf48c9bd
+          M=a27fd3ce99e39b31a0046b5e1977dade697ce921
+          B=72929408715823c011a72bcc73e52eddc6cad8ee
+          test "$(git rev-parse HEAD)" = "$C"
+          git fetch --no-tags origin refs/heads/main
+          test "$(git merge-base "$C" "$M")" = "$B"
+          git merge-base --is-ancestor "$M" FETCH_HEAD
+          test -z "$(git status --porcelain)"
+          git diff --name-only "$B" "$M" > "$RUNNER_TEMP/main-paths"
+          git diff --name-only "$B" "$C" > "$RUNNER_TEMP/candidate-paths"
+          test "$(wc -l < "$RUNNER_TEMP/main-paths")" -eq 122
+          test "$(wc -l < "$RUNNER_TEMP/candidate-paths")" -eq 68
+          test -z "$(grep -v '^data/' "$RUNNER_TEMP/main-paths" || true)"
+          test -z "$(grep '^data/' "$RUNNER_TEMP/candidate-paths" || true)"
+          T="$(git merge-tree --write-tree "$M" "$C")"
+          test "$(git cat-file -t "$T")" = tree
+          test "$(git rev-parse "$T:data")" = "$(git rev-parse "$M:data")"
+          git diff --exit-code "$C" "$T" -- . ':!data'
+          git diff --exit-code "$M" "$T" -- data
+          git diff --name-only "$M" "$T" > "$RUNNER_TEMP/merged-paths"
+          cmp "$RUNNER_TEMP/candidate-paths" "$RUNNER_TEMP/merged-paths"
+          git ls-tree -r "$C" -- . ':!data' > "$RUNNER_TEMP/candidate-inventory" || true
+          echo "CANDIDATE=$C"
+          echo "MAIN=$M"
+          echo "MERGE_BASE=$B"
+          echo "MERGED_TREE=$T"
+          echo "MAIN_DATA_TREE=$(git rev-parse "$M:data")"
+          echo "MERGED_DATA_TREE=$(git rev-parse "$T:data")"
+          echo "NONDATA_EXACT=PASS"
+          echo "DATA_TREE_IDENTICAL=PASS"
+          echo "CANDIDATE_PATHS=68"
+          echo "EXACT_RELEASE_TREE_PASS"
