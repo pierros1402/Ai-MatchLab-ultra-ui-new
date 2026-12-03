@@ -10,14 +10,14 @@ permissions:
 
 jobs:
   operational:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/global-provider-observation-conflicts-v85' && github.event.pull_request.number == 396
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/global-provider-observation-conflicts-v85' && github.event.pull_request.number == 396 && github.event.pull_request.base.ref == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
       CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
       AIML_ISOLATED_SETTLEMENT_PREVIEW: '1'
-      PRODUCTION_INPUT_SHA: '75bc254ad859e8d9fae9a55b6ab7266f914f938f'
-      PRODUCTION_INPUT_DAY: '2026-12-02'
+      # Immutable base of this PR event, not a mutable branch lookup during replay.
+      PRODUCTION_INPUT_SHA: ${{ github.event.pull_request.base.sha }}
     defaults:
       run:
         working-directory: candidate
@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 1
           path: candidate
-      - name: Checkout pinned production input separately
+      - name: Checkout exact PR event production base separately
         uses: actions/checkout@v7
         with:
           ref: ${{ env.PRODUCTION_INPUT_SHA }}
@@ -53,16 +53,29 @@ jobs:
           test "$(git -C ../production-input rev-parse HEAD)" = "$PRODUCTION_INPUT_SHA"
           test -z "$(git status --porcelain --untracked-files=all)"
           test -z "$(git -C ../production-input status --porcelain --untracked-files=all)"
-          DAY_KEY="$PRODUCTION_INPUT_DAY"
-          LIVE_DAY="$(TZ=Europe/Athens date +%F)"
-          echo "LIVE_DAY=$LIVE_DAY" >> "$GITHUB_ENV"
-          printf '%s\n' "candidate=$CANDIDATE_SHA" "production_input=$PRODUCTION_INPUT_SHA" "day=$DAY_KEY" "production_input_day=$PRODUCTION_INPUT_DAY" > "$OUT/binding.txt"
-          if test "$LIVE_DAY" != "$DAY_KEY"; then
-            printf '%s\n' '{"status":"LIVE_OBSERVATION_NOT_EXERCISED_PINNED_DAY_EXPIRED","fullOperationalCoverage":false}' > "$OUT/live-observation.json"
+          [[ "$PRODUCTION_INPUT_SHA" =~ ^[0-9a-f]{40}$ ]]
+          DAY_KEY="$(TZ=Europe/Athens date +%F)"
+          BOUND_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          printf '%s\n' "candidate=$CANDIDATE_SHA" "production_input=$PRODUCTION_INPUT_SHA" "day=$DAY_KEY" "production_input_day=$DAY_KEY" "bound_at_utc=$BOUND_AT" "binding_mode=immutable_pr_event_base_athens_day" > "$OUT/binding.txt"
+          # A rerun may have an old event base. Never silently substitute a
+          # different day or move the source pin after checkout.
+          if ! git -C ../production-input ls-files --error-unmatch data/fixtures.json "data/deploy-snapshots/$DAY_KEY/manifest.json" || ! test -d "../production-input/data/canonical-fixtures/$DAY_KEY"; then
+            printf '%s\n' '{"status":"LIVE_OBSERVATION_BLOCKED_MISSING_CURRENT_DAY_INPUT","fullOperationalCoverage":false}' > "$OUT/live-observation.json"
+            echo "MISSING_CURRENT_ATHENS_DAY_INPUT day=$DAY_KEY source=$PRODUCTION_INPUT_SHA"
+            exit 1
           fi
-          echo "DAY_KEY=$DAY_KEY" >> "$GITHUB_ENV"
-          git -C ../production-input ls-files --error-unmatch data/fixtures.json "data/deploy-snapshots/$DAY_KEY/manifest.json"
-          test -d "../production-input/data/canonical-fixtures/$DAY_KEY" || { echo "MISSING_PRODUCTION_CANONICAL_DAY"; exit 1; }
+          DAY_KEY="$DAY_KEY" node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const day=process.env.DAY_KEY;
+          const root='../production-input/data/';
+          const manifest=JSON.parse(fs.readFileSync(root+'deploy-snapshots/'+day+'/manifest.json','utf8'));
+          assert.equal(manifest.date,day,'production snapshot day mismatch');
+          assert.equal(manifest.ok,true,'production snapshot not OK');
+          assert.equal(manifest.version,'deploy-snapshot-v2');
+          assert(fs.readdirSync(root+'canonical-fixtures/'+day).some(n=>n.endsWith('.json')),'empty canonical day');
+          JS
+          printf '%s\n' "DAY_KEY=$DAY_KEY" "PRODUCTION_INPUT_DAY=$DAY_KEY" >> "$GITHUB_ENV"
           # Import only Git objects into this private checkout. No remote ref update.
           git fetch --no-tags --no-write-fetch-head --update-shallow --depth=1 ../production-input "$PRODUCTION_INPUT_SHA"
           test "$(git rev-parse "$PRODUCTION_INPUT_SHA^{commit}")" = "$PRODUCTION_INPUT_SHA"
@@ -83,18 +96,27 @@ jobs:
           echo "VALIDATION_SHA=$VALIDATION_SHA" >> "$GITHUB_ENV"
           cat "$OUT/binding.txt"
       - name: Observe actual provider conflict without writes
-        if: env.LIVE_DAY == env.DAY_KEY
         id: observation
         shell: bash
         run: |
           set -euo pipefail
           OUT="$RUNNER_TEMP/operational-evidence"
+          if test "$(TZ=Europe/Athens date +%F)" != "$DAY_KEY"; then
+            printf '%s\n' '{"status":"LIVE_OBSERVATION_NOT_EXERCISED_DAY_ROLLOVER","fullOperationalCoverage":false}' > "$OUT/live-observation.json"
+            echo "conflict=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           set +e
           node engine-v1/jobs/reconcile-exact-provider-kickoffs-day.js "$DAY_KEY" > "$OUT/reconciliation.log" 2>&1
           RC=$?
           set -e
           printf '%s\n' "reconciliation_exit=$RC" >> "$OUT/binding.txt"
           test -z "$(git status --porcelain --untracked-files=all)"
+          if test "$(TZ=Europe/Athens date +%F)" != "$DAY_KEY"; then
+            printf '%s\n' '{"status":"LIVE_OBSERVATION_NOT_EXERCISED_DAY_ROLLOVER","fullOperationalCoverage":false}' > "$OUT/live-observation.json"
+            echo "conflict=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           RECONCILIATION_EXIT="$RC" node --input-type=module <<'JS'
           import fs from 'node:fs';
           import path from 'node:path';
