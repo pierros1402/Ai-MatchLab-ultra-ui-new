@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-03",
-  "generatedAt": "2026-12-03T12:14:45.318Z",
+  "generatedAt": "2026-12-03T13:17:27.057Z",
   "role": "derived_control_plane",
   "ledgerState": "OPEN",
-  "truthFingerprint": "4f11c82566cd33f06e103c1d6e129cfee99b3f40a9223acf0763616182aeeca0",
+  "truthFingerprint": "347d0801e4fcacf67916f43a7718773ea14b38d6a974d5f5f404eb071a98629d",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -19,8 +19,8 @@
     "canonicalRows": 40,
     "playedTerminal": 19,
     "nonPlayedTerminal": 4,
-    "scheduled": 17,
-    "live": 0,
+    "scheduled": 15,
+    "live": 2,
     "interrupted": 0,
     "delayed": 0,
     "operationalConflict": 0,
@@ -95,14 +95,14 @@
       "homeTeam": "Kitchee SC",
       "awayTeam": "Kuching City",
       "kickoffUtc": "2026-12-03T12:15Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -116,7 +116,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -242,14 +242,14 @@
       "homeTeam": "Phnom Penh Crown FC",
       "awayTeam": "Gangwon FC",
       "kickoffUtc": "2026-12-03T12:15Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 1
       },
       "verifiedFinal": {
         "present": false,
@@ -263,7 +263,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -2015,12 +2015,12 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-03",
-      "generatedAt": "2026-12-03T12:14:44.727Z",
+      "generatedAt": "2026-12-03T13:17:26.235Z",
       "severity": "error",
       "issueCounts": {
         "error": 20,
         "warning": 4,
-        "info": 10
+        "info": 9
       },
       "alert": false,
       "alertCounts": {
@@ -2028,44 +2028,13 @@
         "warning": 0,
         "info": 0
       },
-      "activeIssueCount": 34,
+      "activeIssueCount": 33,
       "actionableIssueCount": 24,
-      "newIssueCount": 1,
+      "newIssueCount": 0,
       "newActionableIssueCount": 0,
-      "resolvedIssueCount": 0,
+      "resolvedIssueCount": 1,
       "persistentIssueCount": 33,
       "activeIssues": [
-        {
-          "severity": "info",
-          "source": "manifest",
-          "type": "frozen_value_age_preserved",
-          "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
-          "details": {
-            "fixtures": 40,
-            "valuePicks": 3,
-            "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-12-03T12:00:14.474Z",
-            "valueArtifactAt": "2026-12-02T22:15:27.561Z",
-            "valueFreshAgainstCanonical": false,
-            "mode": "frozen_snapshot",
-            "frozenIdentityBound": true,
-            "frozenReleaseSafe": true,
-            "frozenPickCount": 3,
-            "orphanPickCount": 0,
-            "orphanPickIds": [],
-            "missingMatchIdPickCount": 0,
-            "missingMatchIdPickIndexes": [],
-            "dayBound": true,
-            "canonicalSourceBound": true,
-            "recoveryContractBound": false,
-            "recoveryPublishedUniverseBound": false,
-            "recoveryUniverseEvidenceSource": null,
-            "recoveryUniverseEvidenceCount": null,
-            "recoveryUniverseEvidenceHash": null,
-            "recoveryUniverseEvidencePlans": [],
-            "ok": true
-          }
-        },
         {
           "severity": "info",
           "source": "invariant-report",
@@ -2243,7 +2212,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 26626,
+            "count": 26726,
             "informational": true
           }
         },
@@ -2293,7 +2262,7 @@
                 "leagueSlug": "usa.1",
                 "providerLeagueSlug": null,
                 "kickoffUtc": "2026-12-03T01:00Z",
-                "ageHours": 11.193,
+                "ageHours": 12.226,
                 "status": "PRE",
                 "rawStatus": "STATUS_SCHEDULED",
                 "statusType": null,
@@ -3635,7 +3604,7 @@
                 "leagueSlug": "usa.1",
                 "providerLeagueSlug": null,
                 "kickoffUtc": "2026-12-03T01:00Z",
-                "ageHours": 11.193,
+                "ageHours": 12.226,
                 "status": "PRE",
                 "rawStatus": "STATUS_SCHEDULED",
                 "statusType": null,
@@ -4786,7 +4755,9 @@
           }
         }
       ],
-      "newIssues": [
+      "newIssues": [],
+      "newActionableIssues": [],
+      "resolvedIssues": [
         {
           "severity": "info",
           "source": "manifest",
@@ -4796,7 +4767,7 @@
             "fixtures": 40,
             "valuePicks": 3,
             "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-12-03T10:43:48.681Z",
+            "latestCanonicalUpdatedAt": "2026-12-03T12:00:14.474Z",
             "valueArtifactAt": "2026-12-02T22:15:27.561Z",
             "valueFreshAgainstCanonical": false,
             "mode": "frozen_snapshot",
@@ -4819,8 +4790,6 @@
           }
         }
       ],
-      "newActionableIssues": [],
-      "resolvedIssues": [],
       "persistentIssues": [
         {
           "severity": "info",
@@ -4999,7 +4968,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 26566,
+            "count": 26726,
             "informational": true
           }
         },
@@ -5049,7 +5018,7 @@
                 "leagueSlug": "usa.1",
                 "providerLeagueSlug": null,
                 "kickoffUtc": "2026-12-03T01:00Z",
-                "ageHours": 9.293,
+                "ageHours": 12.226,
                 "status": "PRE",
                 "rawStatus": "STATUS_SCHEDULED",
                 "statusType": null,
@@ -6305,7 +6274,7 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "4f11c82566cd33f06e103c1d6e129cfee99b3f40a9223acf0763616182aeeca0",
+      "truthFingerprint": "347d0801e4fcacf67916f43a7718773ea14b38d6a974d5f5f404eb071a98629d",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
@@ -6372,7 +6341,7 @@
         "sourcePath": "data/system-health/2026-12-03.json",
         "severity": "error",
         "alert": false,
-        "activeIssueCount": 34,
+        "activeIssueCount": 33,
         "actionableIssueCount": 24
       },
       "authority": {
