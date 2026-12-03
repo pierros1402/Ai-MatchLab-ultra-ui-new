@@ -182,3 +182,12 @@ Inspect exact path, Git status/worktree registration, unique commits/evidence, a
 **Current checkpoint:** V94.4.60_RELEASE_LIVE_POST_MERGE_3800_PASS_INTRADAY_TRUTH_PERSISTED_SETTLEMENT_ACTIVE_PUBLIC_DAILY_REAL_CONFLICT_OPEN.
 
 **Next exact safe step:** inspect actual completion and logs of run 47148341378, then P0 → P1 → P2 → P3; resume original G1–G9 obligations with exact approvals. Do not repeat deployment or closed qualification without contradiction evidence.
+
+
+## §65–68 — Production functional integrity recovery (2026-12-03)
+
+Intraday 47148341378 SUCCESS, but System Health at 16:46:49Z reports 20 errors, 4 warnings, 10 info; 24 actionable, zero new actionable. 18 known competition count shortfalls (33 reported fixtures), stale PRE ESPN 401933716, build not clean, legacy B/B2 each 12 assessment gaps, B2 25 missing trusted opponent standings, 45 unresolved competition mappings. Acquisition evidence absent in build report; selectedForAcquisition=false is not proof of actual skip. Public bodies and real positive conflict remain unverified. Source baseline 1fe83ea25034c1055d8efa4604f193c8c068b8eb.
+
+Owner-approved Value target: public Plan A remains current production Value; public Plan B exclusively consensus of legacy A/A2/B/B2, same UI presentation, independent frozen picks, settlement, history and statistics. Exact existing consensus rule must be recovered, not invented. C remains separate shadow, excluded from both public plans. Odds independent. No retroactive invented picks.
+
+Candidate first repair: extend existing Daily broken-league recovery using eligible exact-day discovery and expected counts, intersect effective seeds, deduplicate native source IDs within slug, include partial shortfalls, retain bounded target-day acquisition and report residual deficits. Count closure is not exact identity proof. Existing recovery provider order, identity guards and publication authority unchanged. Tests added; CI and live proof pending. Next: verify producer/consumer order and source binding, partial provider fallback and exact fixture membership, Intraday bounded recovery, stale PRE, scope, standings, assessments, public Value B/UI, endpoint parity. Official federation/league sites are additional evidence for unresolved provider conflicts; no guessed truth or new source authority. No production data changes or deploy in candidate.

@@ -4,16 +4,14 @@
  * Self-heal pass for fixture coverage. Instead of a human reading the daily
  * gap report and re-running acquisition by hand, this closes the loop:
  *
- *   1. Find leagues that have expected matches for the day but ZERO canonical
- *      fixtures (the BROKEN set — season-calendar false negatives and
- *      provider-zero-events).
+ *   1. Find in-scope leagues with a canonical count shortfall against expected
+ *      matches or eligible independent target-day discovery.
  *   2. Force-acquire exactly those leagues, ignoring the season filter and
  *      using every provider (ESPN → Flashscore fallback).
  *   3. Report what was recovered and what genuinely could not be found.
  *
  * Runs at the START of the daily cycle so recovered fixtures flow through
- * standings/details/value like any other match. Idempotent: leagues already
- * present in canonical are skipped.
+ * standings/details/value like any other match. Count-complete leagues are skipped; exact identity closure remains a separate gate.
  */
 
 import fs from "fs";
@@ -22,6 +20,8 @@ import { fileURLToPath } from "url";
 import { athensDayKey } from "../core/daykey.js";
 import { resolveDataPath } from "../storage/data-root.js";
 import { runFixtureAcquisitionChunk } from "./run-fixture-acquisition-chunk.js";
+import { effectiveLeagueSeedsForDay } from "../core/daily-league-admission.js";
+import { planCoverageRecovery } from "./plan-coverage-recovery.js";
 
 function log(...a) { console.log("[recover-broken-leagues]", ...a); }
 
@@ -52,12 +52,15 @@ function canonicalCountForLeague(dayKey, slug) {
 
 export async function recoverBrokenLeaguesDay(dayKey = athensDayKey(), options = {}) {
   const date = String(dayKey);
-  const expected = expectedLeaguesForDay(date);
-
-  // BROKEN = expected matches recorded, but nothing in canonical for the day.
-  const brokenLeagues = [...expected.keys()]
-    .filter(slug => canonicalCountForLeague(date, slug) === 0)
-    .sort();
+  const targets = planCoverageRecovery({
+    dayKey: date,
+    expected: expectedLeaguesForDay(date),
+    discovery: readJsonSafe(resolveDataPath("competition-discovery", `${date}.json`)),
+    effectiveSlugs: effectiveLeagueSeedsForDay(date, { write: false }).effectiveSeeds,
+    canonicalCount: slug => canonicalCountForLeague(date, slug)
+  });
+  const expected = new Map(targets.map(row => [row.slug, row.expected]));
+  const brokenLeagues = targets.map(row => row.slug);
 
   if (brokenLeagues.length === 0) {
     log("nothing to recover", { dayKey: date });
@@ -69,12 +72,12 @@ export async function recoverBrokenLeaguesDay(dayKey = athensDayKey(), options =
   let report = null;
   try {
     report = await runFixtureAcquisitionChunk({
+      ...options,
       dayKey: date,
       explicitLeagues: brokenLeagues,
       // Recovery only cares about the target day itself.
       daysBack: 0,
-      daysForward: 0,
-      ...options
+      daysForward: 0
     });
   } catch (err) {
     log("acquisition failed", { error: err?.message || String(err) });
@@ -92,7 +95,7 @@ export async function recoverBrokenLeaguesDay(dayKey = athensDayKey(), options =
   const stillBroken = [];
   for (const slug of brokenLeagues) {
     const count = canonicalCountForLeague(date, slug);
-    if (count > 0) {
+    if (count >= expected.get(slug)) {
       recovered.push({ slug, fixtures: count, expected: expected.get(slug) || 0 });
     } else {
       // Surface the provider attempts so a genuine "provider has nothing"
@@ -100,7 +103,7 @@ export async function recoverBrokenLeaguesDay(dayKey = athensDayKey(), options =
       const attempts = (report?.results || [])
         .filter(r => r.slug === slug)
         .map(r => ({ provider: r.provider, rawEvents: r.rawEvents, providerAttempts: r.providerAttempts, error: r.error }));
-      stillBroken.push({ slug, expected: expected.get(slug) || 0, attempts });
+      stillBroken.push({ slug, fixtures: count, expected: expected.get(slug) || 0, attempts });
     }
   }
 
@@ -110,7 +113,7 @@ export async function recoverBrokenLeaguesDay(dayKey = athensDayKey(), options =
     stillBroken: stillBroken.map(s => s.slug)
   });
 
-  return { ok: true, dayKey: date, brokenLeagues, recovered, stillBroken };
+  return { ok: stillBroken.length === 0, dayKey: date, brokenLeagues, recovered, stillBroken };
 }
 
 const isCli = (() => {
