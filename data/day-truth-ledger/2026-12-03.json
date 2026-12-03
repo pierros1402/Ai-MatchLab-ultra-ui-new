@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-03",
-  "generatedAt": "2026-12-03T18:46:05.057Z",
+  "generatedAt": "2026-12-03T19:35:28.814Z",
   "role": "derived_control_plane",
-  "ledgerState": "OPEN",
-  "truthFingerprint": "b96f594091a596c0ae277619b8b6b74b08a7c7dca6fcfb4ef671ded5ec3d7e1e",
+  "ledgerState": "CONFLICT",
+  "truthFingerprint": "4a3b417a38c3bc1b76515c9f3515f6b4e5232ca1bd1ea93b2e6c08d96d865ec8",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -19,20 +19,20 @@
     "canonicalRows": 40,
     "playedTerminal": 23,
     "nonPlayedTerminal": 4,
-    "scheduled": 9,
-    "live": 4,
+    "scheduled": 8,
+    "live": 5,
     "interrupted": 0,
     "delayed": 0,
     "operationalConflict": 0,
     "operationalUnresolved": 0,
-    "verifiedFinalArtifacts": 23,
-    "acceptedVerifiedFinalArtifacts": 23,
+    "verifiedFinalArtifacts": 24,
+    "acceptedVerifiedFinalArtifacts": 24,
     "convergedPlayedFinal": 23,
     "convergedNonPlayedTerminal": 4,
     "pendingVerifiedFinal": 0,
-    "openRows": 13,
+    "openRows": 12,
     "unresolvedRows": 0,
-    "conflictRows": 0,
+    "conflictRows": 1,
     "orphanVerifiedFinals": 0,
     "duplicateVerifiedFinalFixtureIds": 0,
     "historyEligible": 23,
@@ -1029,11 +1029,11 @@
       "baseState": "UNKNOWN",
       "operationalState": "LIVE",
       "canonical": {
-        "status": "FIRST_HALF",
+        "status": "SECOND_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_FIRST_HALF",
-        "scoreHome": 0,
-        "scoreAway": 2
+        "rawStatus": "STATUS_SECOND_HALF",
+        "scoreHome": 1,
+        "scoreAway": 3
       },
       "verifiedFinal": {
         "present": false,
@@ -1127,10 +1127,10 @@
       "baseState": "UNKNOWN",
       "operationalState": "LIVE",
       "canonical": {
-        "status": "FIRST_HALF",
+        "status": "SECOND_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_FIRST_HALF",
-        "scoreHome": 0,
+        "rawStatus": "STATUS_SECOND_HALF",
+        "scoreHome": 1,
         "scoreAway": 0
       },
       "verifiedFinal": {
@@ -1323,25 +1323,25 @@
       "baseState": "UNKNOWN",
       "operationalState": "LIVE",
       "canonical": {
-        "status": "HALF_TIME",
+        "status": "SECOND_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_HALFTIME",
-        "scoreHome": 1,
+        "rawStatus": "STATUS_SECOND_HALF",
+        "scoreHome": 3,
         "scoreAway": 0
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-03",
+        "scoreHome": 3,
+        "scoreAway": 0,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_live",
+        "status": "CONFLICT",
+        "reason": "verified_final_conflicts_with_open_canonical_state",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -1519,11 +1519,11 @@
       "baseState": "UNKNOWN",
       "operationalState": "LIVE",
       "canonical": {
-        "status": "FIRST_HALF",
+        "status": "SECOND_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_FIRST_HALF",
-        "scoreHome": 0,
-        "scoreAway": 2
+        "rawStatus": "STATUS_SECOND_HALF",
+        "scoreHome": 2,
+        "scoreAway": 4
       },
       "verifiedFinal": {
         "present": false,
@@ -1565,14 +1565,14 @@
       "homeTeam": "Roda JC Kerkrade",
       "awayTeam": "RKAV Volendam",
       "kickoffUtc": "2026-12-03T19:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -1586,7 +1586,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -2004,7 +2004,9 @@
   "anomalies": {
     "orphanVerifiedFinals": [],
     "duplicateVerifiedFinalFixtureIds": [],
-    "conflictFixtureIds": [],
+    "conflictFixtureIds": [
+      "cid_ksa1_alhilal_aldiriyah_20261203"
+    ],
     "pendingVerifiedFinalFixtureIds": []
   },
   "downstream": {
@@ -2015,7 +2017,7 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-03",
-      "generatedAt": "2026-12-03T18:46:04.312Z",
+      "generatedAt": "2026-12-03T19:35:28.125Z",
       "severity": "error",
       "issueCounts": {
         "error": 20,
@@ -2212,7 +2214,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 27060,
+            "count": 27072,
             "informational": true
           }
         },
@@ -2262,7 +2264,7 @@
                 "leagueSlug": "usa.1",
                 "providerLeagueSlug": null,
                 "kickoffUtc": "2026-12-03T01:00Z",
-                "ageHours": 17.712,
+                "ageHours": 18.549,
                 "status": "PRE",
                 "rawStatus": "STATUS_SCHEDULED",
                 "statusType": null,
@@ -3604,7 +3606,7 @@
                 "leagueSlug": "usa.1",
                 "providerLeagueSlug": null,
                 "kickoffUtc": "2026-12-03T01:00Z",
-                "ageHours": 17.712,
+                "ageHours": 18.549,
                 "status": "PRE",
                 "rawStatus": "STATUS_SCHEDULED",
                 "statusType": null,
@@ -4767,7 +4769,7 @@
             "fixtures": 40,
             "valuePicks": 3,
             "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-12-03T17:40:46.922Z",
+            "latestCanonicalUpdatedAt": "2026-12-03T18:22:47.939Z",
             "valueArtifactAt": "2026-12-02T22:15:27.561Z",
             "valueFreshAgainstCanonical": false,
             "mode": "frozen_snapshot",
@@ -4968,7 +4970,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 27060,
+            "count": 27072,
             "informational": true
           }
         },
@@ -5018,7 +5020,7 @@
                 "leagueSlug": "usa.1",
                 "providerLeagueSlug": null,
                 "kickoffUtc": "2026-12-03T01:00Z",
-                "ageHours": 17.712,
+                "ageHours": 18.549,
                 "status": "PRE",
                 "rawStatus": "STATUS_SCHEDULED",
                 "statusType": null,
@@ -6274,7 +6276,7 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "b96f594091a596c0ae277619b8b6b74b08a7c7dca6fcfb4ef671ded5ec3d7e1e",
+      "truthFingerprint": "4a3b417a38c3bc1b76515c9f3515f6b4e5232ca1bd1ea93b2e6c08d96d865ec8",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
@@ -6365,7 +6367,7 @@
     },
     "verifiedFinal": {
       "source": "data/final-results/2026-12-03",
-      "fileCount": 23,
+      "fileCount": 24,
       "authority": "scored_final_evidence"
     },
     "downstream": {
