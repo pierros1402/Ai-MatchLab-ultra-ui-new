@@ -5,6 +5,7 @@ import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {fileURLToPath} from "node:url";
 import {buildExactProviderIsolationBoundary} from "../core/exact-provider-isolation-boundary.js";
+import {planDailyPublicationMembership,verifyDailyPublicationMembership} from "../core/daily-publication-membership-plan.js";
 
 const fail=x=>{throw Error("daily_isolated_input:"+x);};
 const sha=b=>createHash("sha256").update(b).digest("hex");
@@ -138,6 +139,33 @@ function main(){
     for(const dir of ["node_modules","engine-v1/node_modules"]){
       const target=path.join(source,dir);
       if(fs.existsSync(target))fs.symlinkSync(target,path.join(checkout,dir),"dir");
+    }
+    // Bind the previous snapshot to the acquisition checkpoint, not a
+    // mutable latest pointer. Missing/invalid baseline stays held.
+    const prefix="data/deploy-snapshots/"+day+"/";
+    const baselinePath=path.join(checkout,prefix);
+    const output=path.join(root,"daily-isolated-input","publication-membership.json");
+    if(!fs.existsSync(path.join(baselinePath,"manifest.json"))){
+      fs.writeFileSync(output,JSON.stringify({status:"PUBLICATION_MEMBERSHIP_HOLD",dayKey:day,reason:"MISSING_PUBLISHED_BASELINE",checkpointCommit:receipt.checkpointCommit,authority:authority()},null,2)+"\n",{flag:"wx",mode:0o600});
+    }else{
+      const readBaseline=()=>{
+        const manifestBytes=regular(checkout,prefix+"manifest.json"),m=JSON.parse(manifestBytes);
+        const names=["manifest.json",...Object.keys(m.fileHashes??{}),...(m.details??[]).map(d=>"details/"+d.file)];
+        const baseline=new Map();
+        for(const name of names){
+          if(!/^(?:details\/)?[A-Za-z0-9._~-]+\.json$/u.test(name)||name.includes("..")||baseline.has(name))fail("invalid_baseline_inventory");
+          const b=regular(checkout,prefix+name);
+          if(!git(checkout,["show",receipt.checkpointCommit+":"+prefix+name],true).equals(b))fail("baseline_git_bytes_drift");
+          baseline.set(name,b);
+        }
+        return baseline;
+      };
+      const input=()=>({day,canonicalRows:dayFiles(checkout,day).rows,report:JSON.parse(fs.readFileSync(reportPath)),baseline:readBaseline()});
+      const plan=planDailyPublicationMembership(input());
+      fs.writeFileSync(output,JSON.stringify({checkpointCommit:receipt.checkpointCommit,plan},null,2)+"\n",{flag:"wx",mode:0o600});
+      verifyDailyPublicationMembership({plan:JSON.parse(fs.readFileSync(output)).plan,...input()});
+      verifySource();
+      console.log(JSON.stringify({status:plan.status,checkpointCommit:receipt.checkpointCommit,blockers:plan.blockers,authority:plan.authority}));
     }
     // Newly acquired fixture membership need not match the previous public
     // snapshot. Qualify canonical/runtime only; settlement/publication stay held.
