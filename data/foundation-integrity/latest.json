@@ -1,17 +1,22 @@
 {
   "schema": "ai-matchlab.foundation-integrity.v1",
-  "generatedAt": "2026-12-03T16:43:35.970Z",
-  "dayKey": "2026-12-03",
+  "generatedAt": "2026-12-03T17:09:05.327Z",
+  "dayKey": "2026-12-01",
   "season": "2026-2027",
-  "ok": true,
+  "ok": false,
   "modelReady": true,
-  "publicationReady": true,
-  "blocked": [],
+  "publicationReady": false,
+  "blocked": [
+    {
+      "component": "details",
+      "reason": "details_foundation_not_ready"
+    }
+  ],
   "warnings": [
     {
       "component": "historySemantic",
       "reason": "age_expired_results_rows_present",
-      "count": 27032,
+      "count": 27050,
       "informational": true
     },
     {
@@ -35,7 +40,7 @@
         "ok": false,
         "clean": false,
         "schema": "ai-matchlab.history-semantic-integrity.v1",
-        "generatedAt": "2026-12-03T16:43:34.509Z",
+        "generatedAt": "2026-12-03T17:09:03.782Z",
         "sourceContract": {
           "readOnlyTruthLayers": true,
           "truthWrites": 0,
@@ -71,7 +76,7 @@
           {
             "type": "results_expired_entries",
             "severity": "info",
-            "count": 27032,
+            "count": 27050,
             "detail": "Age-expired rows are reported separately and are not treated as duplicates."
           }
         ],
@@ -80,7 +85,7 @@
           "teamKeyCount": 17776,
           "entryCount": 436807,
           "reconstructedMatchIdCount": 218283,
-          "expiredEntryCount": 27032,
+          "expiredEntryCount": 27050,
           "invalidEntryCount": 0,
           "orphanMatchIdCount": 1,
           "multiSideMatchIdCount": 194,
@@ -2956,7 +2961,7 @@
       "reason": null,
       "detail": {
         "schema": "ai-matchlab.standings-foundation-audit.v1",
-        "generatedAt": "2026-12-03T16:43:34.658Z",
+        "generatedAt": "2026-12-03T17:09:03.905Z",
         "ok": true,
         "season": "2026-2027",
         "summary": {
@@ -279063,27 +279068,40 @@
       }
     },
     "details": {
-      "ok": true,
-      "reason": null,
+      "ok": false,
+      "reason": "details_foundation_not_ready",
       "detail": {
         "schema": "ai-matchlab.details-foundation-audit.v2",
-        "generatedAt": "2026-12-03T16:43:35.969Z",
-        "dayKey": "2026-12-03",
-        "ok": true,
+        "generatedAt": "2026-12-03T17:09:05.326Z",
+        "dayKey": "2026-12-01",
+        "ok": false,
         "publicationUniverse": {
           "mode": "intraday_status_only",
-          "currentFixtureCount": 40,
-          "publishedFixtureCount": 40,
+          "currentFixtureCount": 85,
+          "publishedFixtureCount": 86,
           "deferredFixtureCount": 0,
           "deferredFixtureIds": []
         },
         "summary": {
-          "expectedFixtures": 40,
-          "detailFiles": 40,
-          "checked": 40,
-          "issueCount": 0
+          "expectedFixtures": 86,
+          "detailFiles": 86,
+          "checked": 86,
+          "issueCount": 2
         },
-        "issues": []
+        "issues": [
+          {
+            "code": "PUBLISHED_FIXTURE_NOT_IN_CURRENT_UNIVERSE",
+            "ids": [
+              "cid_sco2_greenockmorton_ayrunited_20261201"
+            ]
+          },
+          {
+            "code": "PUBLICATION_COUNT_MISMATCH",
+            "field": "currentFixtureCount",
+            "declared": 86,
+            "actual": 85
+          }
+        ]
       }
     }
   },
@@ -279096,5 +279114,5 @@
     "detailsMustMatchCurrentFoundation": true,
     "deploySnapshotUsedAsTruth": false
   },
-  "latestForDay": "2026-12-03"
+  "latestForDay": "2026-12-01"
 }
