@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-03",
-  "generatedAt": "2026-12-03T05:35:45.268Z",
+  "generatedAt": "2026-12-03T06:23:12.796Z",
   "role": "derived_control_plane",
-  "ledgerState": "CONFLICT",
-  "truthFingerprint": "23bfe403a4058452528848300ce5e0a862648fa7afbe05b75ec51fbaf4b2df41",
+  "ledgerState": "OPEN",
+  "truthFingerprint": "de9c6ba14db5cd0f87335bd08f65553c7851a58be07418c24e605531c8cad43c",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -17,26 +17,26 @@
   },
   "summary": {
     "canonicalRows": 40,
-    "playedTerminal": 14,
+    "playedTerminal": 15,
     "nonPlayedTerminal": 4,
     "scheduled": 21,
-    "live": 1,
+    "live": 0,
     "interrupted": 0,
     "delayed": 0,
     "operationalConflict": 0,
     "operationalUnresolved": 0,
     "verifiedFinalArtifacts": 15,
     "acceptedVerifiedFinalArtifacts": 15,
-    "convergedPlayedFinal": 14,
+    "convergedPlayedFinal": 15,
     "convergedNonPlayedTerminal": 4,
     "pendingVerifiedFinal": 0,
     "openRows": 21,
     "unresolvedRows": 0,
-    "conflictRows": 1,
+    "conflictRows": 0,
     "orphanVerifiedFinals": 0,
     "duplicateVerifiedFinalFixtureIds": 0,
-    "historyEligible": 14,
-    "scoredSettlementEligible": 14,
+    "historyEligible": 15,
+    "scoredSettlementEligible": 15,
     "voidSettlementEligible": 4
   },
   "fixtures": [
@@ -1859,12 +1859,12 @@
       "homeTeam": "San Jose Earthquakes",
       "awayTeam": "Houston Dynamo FC",
       "kickoffUtc": "2026-12-03T03:00Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "SECOND_HALF",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_SECOND_HALF",
+        "rawStatus": "STATUS_FULL_TIME",
         "scoreHome": 3,
         "scoreAway": 1
       },
@@ -1879,11 +1879,11 @@
         "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -2004,9 +2004,7 @@
   "anomalies": {
     "orphanVerifiedFinals": [],
     "duplicateVerifiedFinalFixtureIds": [],
-    "conflictFixtureIds": [
-      "cid_usa1_sanjoseearthquakes_houstondynamo_20261203"
-    ],
+    "conflictFixtureIds": [],
     "pendingVerifiedFinalFixtureIds": []
   },
   "downstream": {
@@ -2017,7 +2015,7 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-03",
-      "generatedAt": "2026-12-03T05:35:44.492Z",
+      "generatedAt": "2026-12-03T06:23:11.939Z",
       "severity": "error",
       "issueCounts": {
         "error": 20,
@@ -2034,7 +2032,7 @@
       "actionableIssueCount": 24,
       "newIssueCount": 2,
       "newActionableIssueCount": 2,
-      "resolvedIssueCount": 6,
+      "resolvedIssueCount": 4,
       "persistentIssueCount": 31,
       "activeIssues": [
         {
@@ -2214,7 +2212,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 26520,
+            "count": 26526,
             "informational": true
           }
         },
@@ -2264,7 +2262,7 @@
                 "leagueSlug": "usa.1",
                 "providerLeagueSlug": null,
                 "kickoffUtc": "2026-12-03T01:00Z",
-                "ageHours": 4.468,
+                "ageHours": 5.331,
                 "status": "PRE",
                 "rawStatus": "STATUS_SCHEDULED",
                 "statusType": null,
@@ -3606,7 +3604,7 @@
                 "leagueSlug": "usa.1",
                 "providerLeagueSlug": null,
                 "kickoffUtc": "2026-12-03T01:00Z",
-                "ageHours": 4.468,
+                "ageHours": 5.331,
                 "status": "PRE",
                 "rawStatus": "STATUS_SCHEDULED",
                 "statusType": null,
@@ -4780,7 +4778,7 @@
                 "leagueSlug": "usa.1",
                 "providerLeagueSlug": null,
                 "kickoffUtc": "2026-12-03T01:00Z",
-                "ageHours": 4.468,
+                "ageHours": 5.331,
                 "status": "PRE",
                 "rawStatus": "STATUS_SCHEDULED",
                 "statusType": null,
@@ -4824,7 +4822,7 @@
                 "leagueSlug": "usa.1",
                 "providerLeagueSlug": null,
                 "kickoffUtc": "2026-12-03T01:00Z",
-                "ageHours": 4.468,
+                "ageHours": 5.331,
                 "status": "PRE",
                 "rawStatus": "STATUS_SCHEDULED",
                 "statusType": null,
@@ -4855,7 +4853,7 @@
             "fixtures": 40,
             "valuePicks": 3,
             "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-12-03T04:28:34.092Z",
+            "latestCanonicalUpdatedAt": "2026-12-03T05:09:50.063Z",
             "valueArtifactAt": "2026-12-02T22:15:27.561Z",
             "valueFreshAgainstCanonical": false,
             "mode": "frozen_snapshot",
@@ -4899,7 +4897,7 @@
             "artifact": "deploy-snapshots/2026-12-03/value.json",
             "at": 1796249727560,
             "staleReason": "snapshot_value_stale_against_canonical",
-            "olderThanLatestCanonicalMs": -22386532
+            "olderThanLatestCanonicalMs": -24862503
           }
         },
         {
@@ -4913,39 +4911,7 @@
             "at": "2026-12-02T22:15:27.561Z",
             "staleReason": "snapshot_value_audit_stale_against_canonical",
             "preservation": null,
-            "olderThanLatestCanonicalMs": -22386531
-          }
-        },
-        {
-          "severity": "info",
-          "source": "value-comparison",
-          "type": "plan_a_unresolved_settlement",
-          "message": "Plan A picks are still unresolved.",
-          "details": {
-            "dayKey": "2026-12-03",
-            "todayDayKey": "2026-12-03",
-            "ageDays": 0,
-            "overdue": false,
-            "settlementSource": "value-comparison",
-            "picks": 3,
-            "settled": 0,
-            "unresolved": 1
-          }
-        },
-        {
-          "severity": "info",
-          "source": "value-comparison",
-          "type": "plan_a2_unresolved_settlement",
-          "message": "Plan A2 picks are still unresolved.",
-          "details": {
-            "dayKey": "2026-12-03",
-            "todayDayKey": "2026-12-03",
-            "ageDays": 0,
-            "overdue": false,
-            "settlementSource": "value-comparison",
-            "picks": 3,
-            "settled": 0,
-            "unresolved": 1
+            "olderThanLatestCanonicalMs": -24862502
           }
         }
       ],
@@ -5127,7 +5093,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 26520,
+            "count": 26526,
             "informational": true
           }
         },
@@ -6391,13 +6357,13 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "23bfe403a4058452528848300ce5e0a862648fa7afbe05b75ec51fbaf4b2df41",
+      "truthFingerprint": "de9c6ba14db5cd0f87335bd08f65553c7851a58be07418c24e605531c8cad43c",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
         "sourceExists": true,
         "sourcePath": "data/history/2026-2027.json",
-        "expectedEligibleRows": 14,
+        "expectedEligibleRows": 15,
         "persistedRows": 0,
         "missingEligibleFixtureIds": [
           "cid_bra1_athleticopr_saopaulo_20261203",
@@ -6413,6 +6379,7 @@
           "cid_col1_atleticonacional_independientesantafe_20261203",
           "cid_col1_oncecaldas_independientemedellin_20261203",
           "cid_usa1_newenglandrevolution_philadelphiaunion_20261203",
+          "cid_usa1_sanjoseearthquakes_houstondynamo_20261203",
           "cid_usa1_stlouiscity_lafc_20261203"
         ],
         "unexpectedFixtureIds": [],
