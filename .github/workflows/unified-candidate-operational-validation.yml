@@ -27,7 +27,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
-          fetch-depth: 1
+          fetch-depth: 0
           path: candidate
       - name: Checkout exact PR event production base separately
         uses: actions/checkout@v7
@@ -35,7 +35,30 @@ jobs:
           ref: ${{ env.PRODUCTION_INPUT_SHA }}
           path: production-input
           persist-credentials: false
-          fetch-depth: 1
+          fetch-depth: 0
+      - name: Qualify exact integration tree against immutable PR base
+        shell: bash
+        run: |
+          set -euo pipefail
+          C="$CANDIDATE_SHA"
+          M="$PRODUCTION_INPUT_SHA"
+          test "$(git rev-parse HEAD)" = "$C"
+          test "$(git -C ../production-input rev-parse HEAD)" = "$M"
+          git fetch --no-tags --no-write-fetch-head ../production-input "$M"
+          B="$(git merge-base "$C" "$M")"
+          git diff --name-only "$B" "$M" > "$RUNNER_TEMP/release-main-paths"
+          git diff --name-only "$B" "$C" > "$RUNNER_TEMP/release-candidate-paths"
+          test -z "$(grep -v '^data/' "$RUNNER_TEMP/release-main-paths" || true)"
+          test -z "$(grep '^data/' "$RUNNER_TEMP/release-candidate-paths" || true)"
+          T="$(git merge-tree --write-tree "$M" "$C")"
+          test "$(git cat-file -t "$T")" = tree
+          test "$(git rev-parse "$T:data")" = "$(git rev-parse "$M:data")"
+          git diff --exit-code "$C" "$T" -- . ':(exclude)data'
+          git diff --exit-code "$M" "$T" -- data
+          git diff --name-only "$M" "$T" > "$RUNNER_TEMP/release-merged-paths"
+          cmp "$RUNNER_TEMP/release-candidate-paths" "$RUNNER_TEMP/release-merged-paths"
+          printf '%s\n' "CANDIDATE=$C" "MAIN=$M" "MERGE_BASE=$B" "MERGED_TREE=$T" "MAIN_DATA_TREE=$(git rev-parse "$M:data")" "MERGED_DATA_TREE=$(git rev-parse "$T:data")" "CANDIDATE_PATHS=$(wc -l < "$RUNNER_TEMP/release-candidate-paths")" "NONDATA_EXACT=PASS" "DATA_TREE_IDENTICAL=PASS" "EXACT_RELEASE_TREE_PASS" | tee "$RUNNER_TEMP/exact-release-tree.txt"
+          test -z "$(git status --porcelain --untracked-files=all)"
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
