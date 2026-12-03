@@ -2,6 +2,7 @@ name: Exact release integration tree qualification
 on:
   push:
     branches: ['validation/exact-release-v94457']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -42,7 +43,6 @@ jobs:
           git diff --exit-code "$M" "$T" -- data
           git diff --name-only "$M" "$T" > "$RUNNER_TEMP/merged-paths"
           cmp "$RUNNER_TEMP/candidate-paths" "$RUNNER_TEMP/merged-paths"
-          git ls-tree -r "$C" -- . ':!data' > "$RUNNER_TEMP/candidate-inventory" || true
           echo "CANDIDATE=$C"
           echo "MAIN=$M"
           echo "MERGE_BASE=$B"
