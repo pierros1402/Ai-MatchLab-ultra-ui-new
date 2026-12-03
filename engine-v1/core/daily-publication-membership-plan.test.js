@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {planDailyPublicationMembership,verifyDailyPublicationMembership} from "./daily-publication-membership-plan.js";
+import {planDailyPublicationMembership,verifyDailyPublicationMembership,selectDailySettlementPreview} from "./daily-publication-membership-plan.js";
 import {computeDeploySnapshotManifestHash,canonicalBufferSha256} from "./deploy-snapshot-release-contract.js";
 import {buildExactProviderConflictReport} from "./exact-provider-conflict-report.js";
 const day="2026-12-03";
@@ -47,4 +47,15 @@ test("rehashed plan cannot substitute membership or frozen bytes",()=>{
  const i=input(),p=planDailyPublicationMembership(i);p.matched.pop();
  assert.throws(()=>verifyDailyPublicationMembership({plan:p,...i}),/semantic_replay_mismatch/);
  const j=input([a,b,c]);assert.throws(()=>verifyDailyPublicationMembership({plan:planDailyPublicationMembership(input()),...j}),/semantic_replay_mismatch/);
+});
+
+test("only exact replayed membership enables the diagnostic settlement lane",()=>{
+ const i=input(),p=planDailyPublicationMembership(i);
+ assert.equal(selectDailySettlementPreview({plan:p,...i}),true);
+ assert.equal(selectDailySettlementPreview({plan:null}),false);
+ const j=input([a,c]),q=planDailyPublicationMembership(j);
+ assert.equal(selectDailySettlementPreview({plan:q,...j}),false);
+ const forged=structuredClone(q);forged.status="PUBLICATION_MEMBERSHIP_PARITY_VERIFIED";
+ assert.throws(()=>selectDailySettlementPreview({plan:forged,...j}),/semantic_replay_mismatch/);
+ assert.throws(()=>selectDailySettlementPreview({plan:p,...j}),/semantic_replay_mismatch/);
 });

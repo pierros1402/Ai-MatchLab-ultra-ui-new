@@ -31,7 +31,8 @@ if(!Array.isArray(manifest.details))throw Error("isolated_preview_missing_detail
 const existingDeployDetails=manifest.details.map(row=>{
   if(typeof row.file!=="string"||!/^[A-Za-z0-9._~-]+\.json$/u.test(row.file)||row.file.includes(".."))
     throw Error("isolated_preview_invalid_detail_name");
-  return {path:"data/deploy-snapshots/"+day+"/details/"+row.file,detail:json(get("details/"+row.file))};
+  const originalBytes=get("details/"+row.file);
+  return {path:"data/deploy-snapshots/"+day+"/details/"+row.file,detail:json(originalBytes),originalBytes};
 });
 const detailInventoryPaths=[...new Set([...existingDeployDetails.map(row=>row.path),
   ...fixtureUniverse.fixtures.map(row=>{

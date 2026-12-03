@@ -100,3 +100,12 @@ export function verifyDailyPublicationMembership({plan,...input}){
  if(!equal(plan,replay))fail("semantic_replay_mismatch");
  return replay;
 }
+
+ // A parity receipt is an input to a diagnostic preview, never a production grant.
+export function selectDailySettlementPreview({plan,...input}){
+ if(plan===null)return false;
+ const replay=verifyDailyPublicationMembership({plan,...input});
+ return replay.status==="PUBLICATION_MEMBERSHIP_PARITY_VERIFIED"&&replay.blockers.length===0&&
+ replay.newHeld.length===0&&replay.missingHeld.length===0&&replay.matched.length===replay.canonicalCount&&
+ replay.canonicalCount===replay.publishedCount;
+}

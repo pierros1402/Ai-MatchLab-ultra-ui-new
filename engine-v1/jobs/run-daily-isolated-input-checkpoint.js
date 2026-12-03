@@ -5,7 +5,7 @@ import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {fileURLToPath} from "node:url";
 import {buildExactProviderIsolationBoundary} from "../core/exact-provider-isolation-boundary.js";
-import {planDailyPublicationMembership,verifyDailyPublicationMembership} from "../core/daily-publication-membership-plan.js";
+import {planDailyPublicationMembership,verifyDailyPublicationMembership,selectDailySettlementPreview} from "../core/daily-publication-membership-plan.js";
 
 const fail=x=>{throw Error("daily_isolated_input:"+x);};
 const sha=b=>createHash("sha256").update(b).digest("hex");
@@ -145,6 +145,7 @@ function main(){
     const prefix="data/deploy-snapshots/"+day+"/";
     const baselinePath=path.join(checkout,prefix);
     const output=path.join(root,"daily-isolated-input","publication-membership.json");
+    let executeSettlementPreview=false, verifyMembership=()=>{};
     if(!fs.existsSync(path.join(baselinePath,"manifest.json"))){
       fs.writeFileSync(output,JSON.stringify({status:"PUBLICATION_MEMBERSHIP_HOLD",dayKey:day,reason:"MISSING_PUBLISHED_BASELINE",checkpointCommit:receipt.checkpointCommit,authority:authority()},null,2)+"\n",{flag:"wx",mode:0o600});
     }else{
@@ -163,18 +164,35 @@ function main(){
       const input=()=>({day,canonicalRows:dayFiles(checkout,day).rows,report:JSON.parse(fs.readFileSync(reportPath)),baseline:readBaseline()});
       const plan=planDailyPublicationMembership(input());
       fs.writeFileSync(output,JSON.stringify({checkpointCommit:receipt.checkpointCommit,plan},null,2)+"\n",{flag:"wx",mode:0o600});
-      verifyDailyPublicationMembership({plan:JSON.parse(fs.readFileSync(output)).plan,...input()});
+      const persisted=fs.readFileSync(output);
+      verifyMembership=()=>{
+        if(!fs.readFileSync(output).equals(persisted))fail("membership_receipt_drift");
+        const saved=JSON.parse(persisted);
+        if(saved.checkpointCommit!==receipt.checkpointCommit)fail("membership_checkpoint_drift");
+        verifyDailyPublicationMembership({plan:saved.plan,...input()});
+        return selectDailySettlementPreview({plan:saved.plan,...input()});
+      };
+      executeSettlementPreview=verifyMembership();
       verifySource();
       console.log(JSON.stringify({status:plan.status,checkpointCommit:receipt.checkpointCommit,blockers:plan.blockers,authority:plan.authority}));
     }
-    // Newly acquired fixture membership need not match the previous public
-    // snapshot. Qualify canonical/runtime only; settlement/publication stay held.
+    // Even exact parity permits only disposable settlement/publication.
+    // Population differences or a missing baseline retain the truth-only lane.
     const env={...process.env,AIML_ISOLATED_SETTLEMENT_PREVIEW:"0"};
-    for(const script of ["run-isolated-truth-candidate.js","verify-isolated-truth-candidate.js"]){
-      execFileSync(process.execPath,["engine-v1/jobs/"+script,day,reportPath],{cwd:checkout,env,stdio:"inherit",timeout:20*60*1000});
-      verifySource();
-    }
-    console.log(JSON.stringify({status:"DAILY_ISOLATED_TRUTH_VERIFIED_PUBLICATION_HOLD",checkpointCommit:receipt.checkpointCommit,authority:authority()}));
+    execFileSync(process.execPath,["engine-v1/jobs/run-isolated-truth-candidate.js",day,reportPath],{cwd:checkout,env,stdio:"inherit",timeout:20*60*1000});
+    verifySource();
+    if(executeSettlementPreview&&verifyMembership()!==true)fail("membership_admission_drift");
+    execFileSync(process.execPath,["engine-v1/jobs/verify-isolated-truth-candidate.js",day,reportPath],{cwd:checkout,env:{...env,AIML_ISOLATED_SETTLEMENT_PREVIEW:executeSettlementPreview?"1":"0"},stdio:"inherit",timeout:45*60*1000});
+    verifySource();
+    if(executeSettlementPreview&&verifyMembership()!==true)fail("membership_readback_drift");
+    const verification=JSON.parse(fs.readFileSync(path.join(root,"isolated-truth-verification.json")));
+    if(verification.baseCommit!==receipt.checkpointCommit||verification.dayKey!==day||verification.ok!==true||
+       Object.values(authority()).some(x=>x!==false)||verification.authority?.productionWrite!==false||
+       verification.authority?.publication!==false||verification.authority?.settlement!==false)fail("truth_receipt_binding");
+    if(executeSettlementPreview&&(verification.unifiedReadback?.status!=="ISOLATED_UNIFIED_SOURCE_REPLAY_VERIFIED"||
+       verification.unifiedReadback?.manifestSha256!==verification.unified?.manifestSha256))fail("unified_preview_not_verified");
+    if(!executeSettlementPreview&&(verification.settlement!==null||verification.publicationPreview!==null))fail("unexpected_downstream_preview");
+    console.log(JSON.stringify({status:executeSettlementPreview?"DAILY_ISOLATED_UNIFIED_PREVIEW_VERIFIED":"DAILY_ISOLATED_TRUTH_VERIFIED_PUBLICATION_HOLD",checkpointCommit:receipt.checkpointCommit,authority:authority()}));
   }finally{fs.rmSync(temporary,{recursive:true,force:true});}
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url))main();
