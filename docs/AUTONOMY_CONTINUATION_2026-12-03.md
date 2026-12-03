@@ -1,0 +1,184 @@
+# AI MatchLab Ultra — Master Plan Continuation: December 2026
+
+**Date:** 2026-12-03, Europe/Athens  
+**Status:** RELEASE LIVE / PRODUCTION QUALIFICATION OPEN  
+**Governance:** [AI_MATCHLAB_AUTONOMY_MASTER_PLAN.md](../AI_MATCHLAB_AUTONOMY_MASTER_PLAN.md) remains the sole active architecture and authority plan. This companion updates its operational checkpoint, not its security contracts. Read the root plan and this note together before resuming.  
+**Previous note:** [2026-11-30 coverage and checkpoint recovery](AUTONOMY_CONTINUATION_2026-11-30.md).  
+**Evidence cutoff:** observed release/Intraday state at documentation creation; not a live health report.
+
+## 1. Current Checkpoint
+
+| Object | Exact binding |
+|---|---|
+| Repository | pierros1402/Ai-MatchLab-ultra-ui-new |
+| PR #396 | CLOSED / MERGED |
+| Qualified candidate | 7f073c69d52fcfabbca1a267dc70c500b179b0c4 |
+| Candidate tree | 234c86472110ddd20d29fa106b153e4c4c9eaa86 |
+| Common ancestor / PR event base | 72929408715823c011a72bcc73e52eddc6cad8ee |
+| Previous main | f3195fcdf097af711e0427930e8ef19de2cfdf06 |
+| Integrated release | b46cb88a087202ba4aa532d2a9387708b6afc055 |
+| Integration tree | 0a86eced578a5ddc2ec96d6deee8c71acb520f1a |
+| Preserved production data tree | 6e1aa332b151a44f7570810f3e9353f253ef3598 |
+| Main at documentation preflight | 51d6225e14fee46795c16b435d343afc6f43f148 |
+| Engine service | srv-d7agffea2pns73adoap0 |
+| Engine deploy | dep-dc8p5ik9v7es739s65i0 — LIVE |
+| Deploy completed | 2026-12-03 16:09:33 UTC / 18:09:33 Athens |
+| Previous deploy / rollback reference | dep-dc6rqukipgvc73a80er0 / 7fb22848f18e5fac56a9642eaf42d8f929a785c7 |
+| UI service | srv-d5r59ou3jp1c73e3h9fg — not redeployed |
+| Auto-deploy | OFF both services |
+| First production Intraday | 47148341378 — IN_PROGRESS |
+
+Two-parent integration commit (main first, candidate second), non-force expected-SHA update. Exact Git root object readback proved main non-data identical to base, candidate data identical to base, merged non-data identical to candidate and merged data identical to latest main. Exactly 68 non-data paths admitted; 62 newer main commits/297 changed paths all data-only, no overlap. Render returned exact release SHA. Post-release main advanced by one data-only path during actual Intraday truth persistence. Documentation-only update is not a new engine release; no redeploy required.
+
+## 2. Closed work and scope
+
+| Deliverable | Status / proof |
+|---|---|
+| G0 historical state normalization | CLOSED 2026-09-24 per appended root-plan closure; current state still requires rebinding |
+| R27–R32 runtime identities | CLOSED per root plan; preserve established accounts and ACLs |
+| Exact-provider conflict report/isolation boundary | IMPLEMENTED / QUALIFIED / DEPLOYED; conflict reconciliation zero writes, protected identities, no heuristic FT |
+| Historical provider wire interpretation | QUALIFIED narrow reviewed historical projection; same-day strict contract unchanged |
+| Native canonical/runtime isolated transaction | QUALIFIED private clone, allowed write-set, runtime semantics, independent import/readback |
+| Historical admission/settlement preview | QUALIFIED 86 canonical rows, 28 admitted finals, 58 held; no production settlement |
+| Coupled publication preview/receiver | QUALIFIED 92 files, runtime/publication byte replay, immutable Value/Plan C inputs and held detail bytes |
+| V94.4.52 Daily dirty-acquisition checkpoint | QUALIFIED private checkpoint, allowlisted JSON inputs, exact inventory, commit/bundle; failure-only lane |
+| V94.4.53 Daily membership plan | QUALIFIED exact canonical/public membership, alias and frozen refs; new/missing holds |
+| V94.4.54 Daily diagnostic settlement gate | QUALIFIED exact replayed membership parity, independent receiver, authority false |
+| V94.4.55 permanent evidence archive | CLOSED original ZIP bytes, SHA/CRC |
+| V94.4.56 immutable replay | CLOSED three expiring downloads removed, CI verified |
+| V94.4.59 release qualification | CLOSED 19/19 workflows, 3800/3800 tests, exact tree against pinned base |
+| V94.4.60 current-main integration | CLOSED exact 68-path integration, production data preserved, PR merged |
+| V94.4.60 engine release | CLOSED Render LIVE, exact SHA, startup logs |
+| Integrated-main regression | CLOSED 3/3 workflows, 3800/3800 tests |
+| First Intraday | PARTIAL admission, checkout, reconciliation and truth checkpoint/persistence PASS; settlement step active |
+| Public endpoint certification | OPEN, response bodies not verified |
+| Real live conflict transaction | NOT_EXERCISED, clean live observation; sandbox success is not production authority |
+| Daily production resume #178 | OPEN / OFF; no stage skipping authorized |
+| Full unattended operation | OPEN, G1–G9 require exact closure evidence |
+
+## 3. Evidence Ledger
+
+### Permanent archive
+
+Archive branch evidence/frozen-provider-20261201-v1; [immutable archive commit](https://github.com/pierros1402/Ai-MatchLab-ultra-ui-new/tree/f3908be19ab1faab5371e4b930fe7d60b1d10ff6/archives) f3908be19ab1faab5371e4b930fe7d60b1d10ff6. Never merge into main or delete while referenced.
+
+| Original artifact | ZIP | Bytes | SHA-256 |
+|---|---|---:|---|
+| 15510785647 / run 46685892554 | frozen-incident.zip | 115406 | 9d5f08ca4fcee430c4a0f7f06eff71dcba391c242231200865561c101ea48230 |
+| 15587912293 / run 46848497711 | frozen-wire.zip | 75229 | 602a19d020beead8e9f4b062a08022d1b0bfe9267bb80c9dcf89413c52a52921 |
+
+Archive run 47067678870 job 144118776599: exact staged bytes, SHA-256, CRC, remote archive commit PASS; seven ZIP members each. Historical canonical source c6acce1fad66aa1f153f751587746f8fcdf071eb. Incident cid_syr1_homsalfidaa_damascusalahli_20261201, old kickoff 13:00 UTC, verified 12:00 UTC. Historical feed observed 2026-12-02T09:18:23.663Z for 2026-12-01; not same-day proof. Raw SHA-256 048d97fcb4c0d34619a9dab167dbff7ad402a09b7931639494512e0a25af0d63.
+
+### Source/test chain
+
+| Stage | Commit | Result |
+|---|---|---|
+| V94.4.49 data-only reconciliation | 8a94800ce3563f446632537f3a9189e9fbfa2a2f | 64 exact source paths |
+| V94.4.50 dynamic Athens day binding | 473d3c23e5ab8ffea2b4de5a775f2637dc0aa2c0 | 19/19, 3791 tests |
+| V94.4.52 Daily checkpoint | cf6ad457c6e4892b2bd39c643167232fb7d6e4fa | 19/19, 3794 tests |
+| V94.4.53 membership plan | 86d1e38121ed704acbf1b3511041522bd29e6d21 | 19/19, 3799 tests |
+| V94.4.54 settlement preview | b4782adb483a23269ac275f5c48ada5ae25cde12 | 19/19, 3800 tests |
+| V94.4.56 immutable replay | a92ba22da15cffc65c4d42c9b1f3316faf48c9bd | 19/19, 3800 tests |
+| V94.4.58 full-history validator | fe78f0992ba4043c10d41aa2b1be8c4b02e36897 | CANCELLED; all-refs fetch consumed 60-minute job limit |
+| V94.4.59 shallow/tree correction | 7f073c69d52fcfabbca1a267dc70c500b179b0c4 | 19/19, 3800 tests, exact tree PASS |
+| V94.4.60 release | b46cb88a087202ba4aa532d2a9387708b6afc055 | main integrated, Render LIVE |
+
+- [Candidate full regression](https://github.com/pierros1402/Ai-MatchLab-ultra-ui-new/actions/runs/47142452967), job 144381346621: 3800 pass, zero failures/cancelled/skipped/todo.
+- [Operational qualification](https://github.com/pierros1402/Ai-MatchLab-ultra-ui-new/actions/runs/47142452996), job 144381346708: EXACT_RELEASE_TREE_PASS against old immutable base; independent retrospective receiver 86/28/58/92, manifest SHA-256 bb7ea45f56032a7c18b28d3d95378ef8233a1187b57596642df07bd74a6ce454; realUnifiedTransaction=NOT_EXERCISED; productionAuthorization=false.
+- [Integrated-main regression](https://github.com/pierros1402/Ai-MatchLab-ultra-ui-new/actions/runs/47145947608), job 144393881929: 3800/3800, zero failures/cancelled/skipped/todo. Runs 47145947443 and 47145947392 also success.
+- [Render dashboard](https://dashboard.render.com/web/srv-d7agffea2pns73adoap0): LIVE exact SHA, startup confirmed, response bodies not certified.
+- [First production Intraday](https://github.com/pierros1402/Ai-MatchLab-ultra-ui-new/actions/runs/47148341378): admission job 144402545794 success; job 144402643485 IN_PROGRESS. Checkout completed; reconciliation success; conflict-only isolated transaction and receiver skipped; authoritative truth refresh/persistence success; step 17 Checkpoint current Value settlement independently active. Main 51d6225... persisted canonical truth with one data-only changed path. End-to-end outcome still OPEN.
+
+## 4. Gate Status Matrix — original G0–G9 roadmap
+
+| Gate | State | Remaining requirement |
+|---|---|---|
+| G0 authoritative state | HISTORICALLY CLOSED | Rebind actual source/data/runtime/protected local state for each action |
+| G1 dedicated production host/account | OPEN / foundation | Retrieve current R33+ evidence, verify least-privilege dedicated account/task/rollback; do not recreate known identities |
+| G2 unattended signer custody | OPEN BLOCKER | Independent fresh authorization, isolated custody, non-exportability/ACL and replay evidence |
+| G3 execution boundary | OPEN / substantial isolated foundation | Real-root adapter, verifier, bounded authorization, locks, journal, crash recovery, exact postimage |
+| G4 single-class production canary | NOT CERTIFIED | Value-comparison-only canary first after G1–G3 and scoped approval; frozen picks/details preserved |
+| G5 bounded expansion | OPEN | One class at a time; real conflict and coherent publication proofs |
+| G6 durable journal/reporting | PARTIAL | External append-only receipts, crash reconciliation, escalation, reporting |
+| G7 closed-loop learning | SHADOW / OPEN | Adjudicated truth, versioned models, common-cohort calibration, reliability, controlled promotion |
+| G8 constrained source repair | FUTURE | Known deterministic patch classes only, isolated review, no security self-modification |
+| G9 final unattended acceptance | OPEN | All G0–G9 closure evidence, agreed observation window, no daily manual intervention |
+
+Security checkpoint to preserve pending exact newer evidence: Q1 external-trust/native qualification, Golden Lock and fresh independent per-call authority remain HOLD. Toshiba not qualified as independent secure root signer; no continuously online Toshiba dependency. Lenovo autonomous ordinary operation preferred; no cached approvals, TPM or local verifier substitution for required independent fresh authority. No native protected calls or signer activation based on this note.
+
+## 5. Αναλυτική συνέχεια — ordered execution gates
+
+### P0 — First post-release Intraday (IMMEDIATE)
+
+1. Read current run 47148341378/job 144402643485 steps, logs, artifacts and exact source SHA. Checkout has passed; do not patch it merely because earlier validation fetch timed out.
+2. Verify actual admission, exact-provider report, discovery/coverage, canonical/runtime sync, final-result export, immutable Value, comparison/settlement, details/manifest, public parity, commit/push. Green workflow status alone insufficient. Record clean vs conflict lane, exact hashes, day, authority, mutation/write-set. This run's conflict-only lane skipped; cannot establish real positive conflict coverage.
+3. Rebind current remote main and examine changed paths, writer ownership, protected identities, truth changes supported by exact evidence and absence of unexpected historical edits. Missing evidence = HOLD/NOT_EXERCISED.
+4. On failure collect first causal step, exit code, source, paths, mutation and ownership; targeted correction only. No blanket Daily rerun. If future checkout stalls, inspect actual fetch and all history consumers before narrowing depth; preserve ancestry, leases, checkpoint pins and race checks.
+
+### P1 — Public endpoint and snapshot certification
+
+Read-only GET for correct Athens day and deployed source:
+- https://ai-matchlab-engine.onrender.com/system-health?day=2026-12-03
+- https://ai-matchlab-engine.onrender.com/value-picks?date=2026-12-03
+- Fixture list/detail routes discovered from source, corresponding snapshot manifest and detail files, Value audit and Plan A/B/C comparison/settlement artifacts.
+- https://ai-matchlab-ultra-ui-new.onrender.com — actual adapter, selected date and cache behavior.
+
+Record HTTP status, response body/hash, observation UTC/day, deploy/source binding, schema and counts. Compare identities, score/status/minute, canonical/runtime/detail truth, frozen picks, WIN/LOSS labels, settlement eligibility and public parity. A WARNING may be genuine; classify actual diagnostics, never force green. Inaccessible endpoint = UNVERIFIED. Use read-only GitHub runner or user browser/PowerShell capture if connector access insufficient. Determine UI deploy necessity from actual deployed-vs-release source and public behavior; no redundant deploy.
+
+### P2 — Actual next Daily
+
+Verify target Athens day, writer admission, acquisition, discovery, identity/coverage, checkpoint, canonical/runtime, model and frozen Value, comparison, settlement, manifest, details, public parity and actual remote changes. Retain source-bound receipts. #178 still requires complete real per-stage IO/freshness contract, source-bound real producer capture, independently replayed interrupted cross-run execution, measured time savings, exact baseline parity and fresh final publication gates before production stage skipping. Do not equate unit tests with real interrupted Daily proof.
+
+### P3 — Real conflict / coherent publication qualification
+
+- Current release implements failure-only isolated diagnostic lanes, not automatic production conflict correction.
+- Exercise real positive conflict when naturally observed; exact source-bound report, protected IDs, held rows and original detail bytes. Unknown/multiple contradictory failures quarantine.
+- Prove real Daily dirty acquisition allowlist/checkpoint, exact bytes, unchanged source, independent bundle receiver, runtime concurrency/locks and all-writer contract. Test clean and conflict lanes without touching ordinary truth.
+- Require exact membership replay. New/missing held identities, alias drift, missing baseline or inconsistent metadata hold. Investigate invalid baseline failure behavior separately; do not weaken safety.
+- Require exact native identity, admissible score/status and independent provenance for finals. Historical observation is not same-day proof; no guessed FT, null-to-zero or shootout regression.
+- Audit public state/finalized/health/sources/reconcileMeta and other derived metadata beyond currently projected status fields. Native builder consistency and independent byte replay must cover full publication semantics. Existing 92-file sandbox parity does not establish metadata freshness or real production settlement files.
+- Require coherent unified truth/runtime/final-result/settlement/publication candidate, exact pre/postimage/inventory, immutable Value/Plan C, zero suppressed-reference leaks, rollback rehearsal and separate approval before production authority.
+- Reconcile remaining #374/R04 strict identity coverage, #387 historical replay source drift and #335 safe historical application; no blanket archive overwrite or relaxed source equality. Preserve previous November note.
+
+### P4 — Original G1–G6 execution-authority roadmap
+
+Recover latest exact evidence and reconcile control-plane branch/host before touching it. Close G1 dedicated lane, G2 independent signer custody, G3 real-root adapter/transaction orchestration before G4 single-class Value-comparison canary. Require exact pre/postimage, scoped authorization, replay protection, durable journal, locks, crash/rollback and remote-race rejection. Only after independent canary closure expand G5 class by class. G6 journal stores observations, plans, authorization fingerprints, transaction IDs, paths, hashes, durations, outcome, rollback and escalation. No broad enable-all switch; no automatic force-push/rebase; separate repair, push and deploy permissions. Operator-approved December release does not confer autonomous authority.
+
+### P5 — G7–G9 learning and unattended acceptance
+
+Shadow-first independent adjudicated source outcomes, immutable prediction/model versions, sufficient samples, common-cohort Brier/log-loss/calibration/coverage, market/league stability, uncertainty, protected cohort regression, rollback parent and monitoring. No promotion from wins alone, raw peer agreement or small samples. Plan C remains shadow unless separately approved evidence changes policy. Odds sourcing independent of odds-independent statistical Value logic. G8 known-defect contracts, exact patch review and full regression; no autonomous signer/security/authority edits. G9 agreed unattended observation period with Daily/Intraday, known repair, quarantine, escalation, recovery and model controls proven. Only then AUTONOMY_PROGRAM_COMPLETE.
+
+### P6 — Release closure and cleanup
+
+Separate deployed-release closure from whole-program G9 closure. Release audit includes PR/source tree, actual main regression, Render deploy/rollback reference, public responses, real Daily/Intraday results, deviations, unresolved authority and evidence links. Cleanup only after necessary evidence archived and active jobs/worktrees no longer depend on it. Do not delete permanent evidence branch or historical proof.
+
+## 6. Workspace safety and cleanup
+
+Historical primary checkout C:\Ai-MatchLab-ULTRA-UI dirty with local Master Plan changes, settle-plan-c-shadow.js/test, .codex-attachments/, docs/, historical_recovery/. Not a current inspection. Do not reset, clean, stash, pull, checkout or overwrite primary. New documentation remote; reconcile local Master Plan changes explicitly before sync.
+
+Candidates for later verified cleanup:
+- C:\AI_MATCHLAB_CI_V94445 isolated shallow clone.
+- C:\AI_MATCHLAB_MERGED_REGRESSION_V94447 detached regression worktree.
+- C:\AI_MATCHLAB_TOOLS_V94447 portable Node and test runner.
+- Downloads AI_MATCHLAB_V94447_REGRESSION_EVIDENCE and AI_MATCHLAB_V94448_FAILURE_EVIDENCE.zip: preserve unique evidence; deletion of temporary ZIP previously proposed, not confirmed.
+- validation/exact-release-v94457 temporary branch: never merge; verify no evidence dependency before deletion. Permanent archive excluded.
+
+Inspect exact path, Git status/worktree registration, unique commits/evidence, active dependencies and hashes before removal. Explicit PowerShell commands beginning Set-Location; git worktree remove for registered clean worktree, never force-remove dirty/unverified paths. No blanket desktop/C: cleanup. Record deletion result. Future auxiliary work under C:\AI_MATCHLAB_KEEP\NEW-WORK, DIAGNOSTICS, RECOVERY, TEMP.
+
+## 7. Decision Log
+
+- D-009: Diagnostic isolation and settlement/publication preview are not production authority.
+- D-010: Preserve historical ZIPs in immutable Git archive, commit/SHA/length/CRC bound, original chronology intact.
+- D-011: No all-refs full-history fetch merely for disjoint tree proof; V94.4.58 timeout was a design error; use shallow inputs and exact Git object proofs.
+- D-012: Routine main data churn admitted only with exact tree equality, source path inventory, expected-SHA update and deploy binding. Unknown non-data drift requires replan.
+- D-013: Render LIVE, green tests, synthetic sandbox success and actual production conflict authority are separate states.
+- D-014: Preserve immutable published Value, explicit shootout truth, exact native identity, scope exclusions and held rows; no broad repair or heuristic promotion.
+- D-015: Keep G0–G9 architecture intact; do not infer signer/native/learning closure from this release.
+
+## 8. Append-only Change Log
+
+2026-12-03: V94.4.49–.54 data-only reconciliation, dynamic day binding, Daily checkpoint and exact membership/settlement preview. V94.4.55–.56 permanent archive and immutable replay. V94.4.57 separate validator trigger failed; V94.4.58 full-history timeout; V94.4.59 shallow/tree correction 19/19. V94.4.60 main exact integration, Render LIVE, integrated-main 3800/3800. First production Intraday reached truth persistence and settlement checkpoint. No UI deployment or new autonomous production authority. Documentation checkpoint records conversation continuity through §63 plus current Intraday observation.
+
+**Current checkpoint:** V94.4.60_RELEASE_LIVE_POST_MERGE_3800_PASS_INTRADAY_TRUTH_PERSISTED_SETTLEMENT_ACTIVE_PUBLIC_DAILY_REAL_CONFLICT_OPEN.
+
+**Next exact safe step:** inspect actual completion and logs of run 47148341378, then P0 → P1 → P2 → P3; resume original G1–G9 obligations with exact approvals. Do not repeat deployment or closed qualification without contradiction evidence.
