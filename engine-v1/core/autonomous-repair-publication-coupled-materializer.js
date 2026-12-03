@@ -18,6 +18,8 @@ import {
   buildPlanCShadowExportAudit,
   unavailablePlanCShadowDay,
   validatePlanCShadowDay,
+  validatePlanCShadowExportPayload,
+  validatePlanCShadowPreservedAudit,
 } from "../value/plan-c-shadow-export.js";
 
 export const AUTONOMOUS_REPAIR_PUBLICATION_COUPLED_MATERIAL_SCHEMA =
@@ -34,7 +36,7 @@ export const AUTONOMOUS_REPAIR_PUBLICATION_PRODUCER_POLICY =
         contractId: "canonical-publication-fixture-universe-v1",
         sourcePath: "engine-v1/core/day-fixture-universe.js",
         normalizedSourceSha256:
-          "4481e8362bae502d52fe15d2b7412e25f1c370b5f5758ff4d3fe084721b17b50",
+          "9bbc6f265d6d6cf6c1c29454339a818185dcdaf1d5775a64a63218f549eb61a3",
       }),
       fixtures: Object.freeze({
         contractId: "p0c-p4-deploy-snapshot-fixtures-v1",
@@ -340,6 +342,90 @@ function clone(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
+// Read-only preservation gate for an explicitly isolated candidate. Bind
+// held detail bytes and the unchanged official Value payload to the prior
+// manifest before admitting any derived material. This does not authorize
+// execution of a repair, or publication of the resulting candidate.
+export function assertIsolatedPublicationPreservation({
+  dayKey,fixtureUniverse,fixturesDocument,detailOutputs,existingDeployDetails,
+  sourceManifest,priorFixturesBytes,valueBytes,valueAuditBytes,
+  priorPlanCBytes=null,priorPlanCAuditBytes=null
+}){
+  const fail=reason=>{throw Error("exact_provider_publication_isolation:"+reason);};
+  const isolation=fixtureUniverse?.exactProviderIsolation;
+  if(fixtureUniverse?.source!=="canonical_with_isolated_runtime_overlay"||
+    isolation?.status!=="DOWNSTREAM_ISOLATED_READ_ONLY"||
+    isolation.authority?.valueWrite!==false||isolation.authority?.detailsWrite!==false||
+    isolation.authority?.publication!==false||!Array.isArray(isolation.heldCanonicalIds)||
+    !isolation.heldCanonicalIds.length||!Array.isArray(isolation.eligibleCanonicalIds))
+    fail("invalid_view");
+  const held=new Set(isolation.heldCanonicalIds),eligible=new Set(isolation.eligibleCanonicalIds);
+  if(held.size!==isolation.heldCanonicalIds.length||eligible.size!==isolation.eligibleCanonicalIds.length||
+    [...held].some(id=>typeof id!=="string"||!/^[A-Za-z0-9._~-]+$/u.test(id)||id.includes("..")||eligible.has(id)))
+    fail("invalid_partition");
+  if(sourceManifest?.version!=="deploy-snapshot-v2"||!validateDeploySnapshotManifest(sourceManifest,dayKey).ok)
+    fail("invalid_baseline_manifest");
+  const bind=(name,bytes)=>{
+    if(!Buffer.isBuffer(bytes)||canonicalBufferSha256(bytes)!==sourceManifest.fileHashes?.[name])
+      fail("baseline_hash_mismatch:"+name);
+  };
+  bind("fixtures.json",priorFixturesBytes);
+  bind("value.json",valueBytes);
+  if(sourceManifest.files?.valueAudit)bind("value-audit.json",valueAuditBytes);
+  else if(valueAuditBytes!==null)fail("unexpected_value_audit");
+  // Freeze the entire previously published Plan C pair. Do not regenerate
+  // settlement or infer new predictions while the exact-provider hold exists.
+  const planCDeclared=Boolean(sourceManifest.files?.planCShadow||sourceManifest.files?.planCShadowAudit||
+    sourceManifest.fileHashes?.["plan-c-shadow.json"]||sourceManifest.fileHashes?.["plan-c-shadow-audit.json"]);
+  if(planCDeclared){
+    if(sourceManifest.files?.planCShadow!=="plan-c-shadow.json"||
+      sourceManifest.files?.planCShadowAudit!=="plan-c-shadow-audit.json")
+      fail("plan_c_pair_invalid");
+    bind("plan-c-shadow.json",priorPlanCBytes);
+    bind("plan-c-shadow-audit.json",priorPlanCAuditBytes);
+    const shadow=parseJsonObject(priorPlanCBytes,"isolated_prior_plan_c");
+    if(!validatePlanCShadowExportPayload(shadow,dayKey).ok)fail("plan_c_payload_invalid");
+    if(shadow.available===false&&(shadow.generatedAt!==null||shadow.sourcePredictionSetHash!==null))fail("plan_c_unavailable_metadata_invalid");
+    const audit=parseJsonObject(priorPlanCAuditBytes,"isolated_prior_plan_c_audit");
+    if(!validatePlanCShadowPreservedAudit(audit,shadow,dayKey).ok)fail("plan_c_audit_invalid");
+  }else if(priorPlanCBytes!==null||priorPlanCAuditBytes!==null)fail("unexpected_plan_c_pair");
+  const prior=parseJsonObject(priorFixturesBytes,"isolated_prior_fixtures");
+  if(prior.date!==dayKey||!Array.isArray(prior.fixtures))fail("invalid_baseline_fixtures");
+  const index=rows=>{
+    if(!Array.isArray(rows))fail("invalid_rows");
+    const result=new Map();
+    for(const row of rows){
+      const id=row?.canonicalId;
+      if(typeof id!=="string"||!id||result.has(id))fail("invalid_identity");
+      result.set(id,row);
+    }
+    return result;
+  };
+  const old=index(prior.fixtures),view=index(fixtureUniverse.fixtures),next=index(fixturesDocument?.fixtures);
+  if(view.size!==held.size+eligible.size||next.size!==view.size||
+    [...view.keys()].some(id=>!held.has(id)&&!eligible.has(id)||!next.has(id)))fail("membership_drift");
+  for(const id of held){
+    if(!old.has(id)||!view.has(id)||!next.has(id)||
+      sha256Value(old.get(id))!==sha256Value(view.get(id))||
+      sha256Value(old.get(id))!==sha256Value(next.get(id)))fail("held_fixture_changed:"+id);
+    const targetPath="data/deploy-snapshots/"+dayKey+"/details/"+id+".json";
+    const records=existingDeployDetails.filter(r=>normalizePath(r.path||r.relativePath)===targetPath);
+    const outputs=detailOutputs.filter(r=>normalizePath(r.relativePath)===targetPath);
+    const manifestRows=sourceManifest.details.filter(r=>r.file===id+".json");
+    if(records.length!==1||outputs.length!==1||manifestRows.length!==1||outputs[0].action!=="write")
+      fail("held_detail_missing:"+id);
+    const original=records[0].detail??records[0].payload??records[0].content;
+    const originalBytes=records[0].originalBytes===undefined?outputBytes(original,"isolated_detail"):exactInputBytes(records[0].originalBytes,"held_detail");
+    if(sha256Value(parseJsonObject(originalBytes,"held_detail"))!==sha256Value(original))fail("held_detail_source_mismatch:"+id);
+    const nextBytes=outputBytes(outputs[0].content,"isolated_detail");
+    if(!original||typeof original!=="object"||Array.isArray(original)||
+      originalBytes.length!==manifestRows[0].bytes||canonicalBufferSha256(originalBytes)!==manifestRows[0].sha256||
+      !originalBytes.equals(nextBytes))fail("held_detail_changed:"+id);
+  }
+  return Object.freeze({ok:true,status:"ISOLATED_PUBLICATION_PRESERVATION_PASS",
+    heldCount:held.size,planCPreserved:planCDeclared,authority:Object.freeze({publication:false,filesystemWrite:false})});
+}
+
 export function buildAutonomousRepairPublicationCoupledMaterialBundle({
   dayKey,
   sourceManifestBytes,
@@ -355,6 +441,10 @@ export function buildAutonomousRepairPublicationCoupledMaterialBundle({
   planCSourceBytes = null,
   planCSourceMissing = false,
   buildTimestamp,
+  isolatedPreview = false,
+  priorFixturesBytes = null,
+  priorPlanCBytes = null,
+  priorPlanCAuditBytes = null,
   ...unsupportedInputs
 } = {}) {
   const unsupportedNames = Object.keys(unsupportedInputs).sort();
@@ -364,6 +454,11 @@ export function buildAutonomousRepairPublicationCoupledMaterialBundle({
     );
   }
 
+  const isolated=fixtureUniverse?.source==="canonical_with_isolated_runtime_overlay"||
+    Boolean(fixtureUniverse&&"exactProviderIsolation" in fixtureUniverse);
+  if(typeof isolatedPreview!=="boolean"||isolated!==isolatedPreview||
+    (isolatedPreview? !Buffer.isBuffer(priorFixturesBytes):priorFixturesBytes!==null||priorPlanCBytes!==null||priorPlanCAuditBytes!==null))
+    throw Error("exact_provider_publication_isolation:preview_admission_required");
   const day = clean(dayKey);
   if (!VALID_DAY.test(day)) {
     throw new Error(
@@ -379,7 +474,7 @@ export function buildAutonomousRepairPublicationCoupledMaterialBundle({
     !fixtureUniverse ||
     typeof fixtureUniverse !== "object" ||
     Array.isArray(fixtureUniverse) ||
-    fixtureUniverse.source !== "canonical_with_runtime_overlay" ||
+    fixtureUniverse.source !== (isolatedPreview?"canonical_with_isolated_runtime_overlay":"canonical_with_runtime_overlay") ||
     fixtureUniverse.snapshotRescuedCount !== 0 ||
     !Array.isArray(fixtureUniverse.fixtures)
   ) {
@@ -471,15 +566,21 @@ export function buildAutonomousRepairPublicationCoupledMaterialBundle({
     }
   }
 
+  // Held details must not enter the mutable producer at all. The ordinary
+  // producer can normalize a stale signature or identity even with unchanged
+  // fixture status. Keep those exact historical bytes instead.
+  const heldPaths=new Set(isolatedPreview?(fixtureUniverse.exactProviderIsolation?.heldCanonicalIds||[]).map(id=>"data/deploy-snapshots/"+day+"/details/"+id+".json"):[]);
+  const mutableDetailPaths=normalizedInventoryPaths.filter(p=>!heldPaths.has(p));
+  const mutableRecords=records=>records.filter(r=>!heldPaths.has(normalizePath(r.path||r.relativePath)));
   const detailsFamily =
     buildP0CP4DeploySnapshotDetails({
       dayKey: day,
       inventoryPaths:
-        normalizedInventoryPaths,
-      sourceDetails,
-      existingDeployDetails,
+        mutableDetailPaths,
+      sourceDetails:mutableRecords(sourceDetails),
+      existingDeployDetails:mutableRecords(existingDeployDetails),
       fixtureRows:
-        fixturesDocument.fixtures,
+        fixturesDocument.fixtures.filter(row=>!heldPaths.has("data/deploy-snapshots/"+day+"/details/"+row.canonicalId+".json")),
       preserveExistingDetails,
       patchedAt:
         clean(buildTimestamp),
@@ -495,8 +596,14 @@ export function buildAutonomousRepairPublicationCoupledMaterialBundle({
       "autonomous_repair_publication_coupled_material_detail_family_incomplete",
     );
   }
-  const detailOutputs =
-    detailsFamily.outputs;
+  const detailOutputs = [...detailsFamily.outputs,...[...heldPaths].map(relativePath=>{
+    const records=existingDeployDetails.filter(r=>normalizePath(r.path||r.relativePath)===relativePath);
+    if(records.length!==1||!inventoryPathSet.has(relativePath))throw Error("exact_provider_publication_isolation:held_detail_missing:"+relativePath);
+    const original=records[0].detail??records[0].payload??records[0].content;
+    const content=records[0].originalBytes===undefined?outputBytes(original,"held_detail"):exactInputBytes(records[0].originalBytes,"held_detail");
+    if(sha256Value(parseJsonObject(content,"held_detail"))!==sha256Value(original))throw Error("exact_provider_publication_isolation:held_detail_source_mismatch:"+relativePath);
+    return {relativePath,action:"write",content};
+  })].sort((a,b)=>a.relativePath.localeCompare(b.relativePath));
 
   const producerProof = Object.freeze({
     sourceDigestMode:
@@ -575,6 +682,78 @@ export function buildAutonomousRepairPublicationCoupledMaterialBundle({
     ? exactInputBytes(valueAuditBytes, "value_audit")
     : null;
 
+  if(isolatedPreview){
+    if(planCSourceMissing!==false||planCSourceBytes!==null)
+      throw Error("exact_provider_publication_isolation:plan_c_regeneration_forbidden");
+    const preservation=assertIsolatedPublicationPreservation({
+      dayKey:day,fixtureUniverse,fixturesDocument,detailOutputs,existingDeployDetails,
+      sourceManifest,priorFixturesBytes,valueBytes:valueBuffer,valueAuditBytes:valueAuditBuffer,
+      priorPlanCBytes,priorPlanCAuditBytes
+    });
+    const frozenOutput=(name,bytes)=>bytes===null?null:{
+      relativePath:"data/deploy-snapshots/"+day+"/"+name,action:"write",content:bytes
+    };
+    const candidateManifest=buildP0CP4DeploySnapshotManifest({
+      relativePath:"data/deploy-snapshots/"+day+"/manifest.json",
+      dayKey:day,sourceManifestBytes:sourceManifestBuffer,fixedOutputSetComplete:true,
+      fixedOutputFamilies:[...P0C_P4_DEPLOY_SNAPSHOT_MANIFEST_REQUIRED_FAMILIES],
+      fixturesOutput,valueOutput:frozenOutput("value.json",valueBuffer),
+      valueAuditOutput:frozenOutput("value-audit.json",valueAuditBuffer),
+      planCShadowOutput:frozenOutput("plan-c-shadow.json",priorPlanCBytes),
+      planCShadowAuditOutput:frozenOutput("plan-c-shadow-audit.json",priorPlanCAuditBytes),
+      detailOutputs,completeDayDetailSet:true,overlay,buildTimestamp:clean(buildTimestamp)
+    });
+    const candidateDocument=parseJsonObject(candidateManifest.content,"isolated_candidate_manifest");
+    const verifyHash=(name,bytes)=>{
+      if(candidateDocument.fileHashes?.[name]!==canonicalBufferSha256(bytes))
+        throw Error("exact_provider_publication_isolation:candidate_hash_mismatch:"+name);
+    };
+    verifyHash("fixtures.json",outputBytes(fixturesDocument,"fixtures"));
+    for(const [name,bytes] of [["value.json",valueBuffer],["value-audit.json",valueAuditBuffer],
+      ["plan-c-shadow.json",priorPlanCBytes],["plan-c-shadow-audit.json",priorPlanCAuditBytes]]){
+      if(bytes!==null)verifyHash(name,bytes);
+    }
+    for(const id of fixtureUniverse.exactProviderIsolation.heldCanonicalIds){
+      const name=id+".json";
+      const before=sourceManifest.details.find(row=>row.file===name);
+      const after=candidateDocument.details.find(row=>row.file===name);
+      if(!before||!after||before.sha256!==after.sha256||before.bytes!==after.bytes)
+        throw Error("exact_provider_publication_isolation:candidate_held_detail_hash_mismatch:"+id);
+    }
+    // Isolated preview deliberately returns no ordinary executable bundle.
+    // Even a passing check cannot be consumed by existing repair executors.
+    return Object.freeze({
+      schema:"ai-matchlab.isolated-publication-preview.v1",
+      dayKey:day,status:"ISOLATED_PUBLICATION_PREVIEW_PASS",ok:true,
+      preservation,fixtureCount:fixturesDocument.fixtures.length,
+      candidateFixturesSha256:sha256(outputBytes(fixturesDocument,"fixtures")),
+      candidateDetailsSha256:sha256Value(detailOutputs),
+      candidateManifestSha256:sha256(candidateManifest.content),
+      candidateManifestHash:candidateManifest.manifestHash,
+      // Material bytes are available only in the non-executable preview
+      // schema. Production repair validators must still reject this schema.
+      candidateFiles:Object.freeze([
+        ["fixtures.json",outputBytes(fixturesDocument,"fixtures")],
+        ["manifest.json",candidateManifest.content],
+        ["value.json",valueBuffer],
+        ["value-audit.json",valueAuditBuffer],
+        ["plan-c-shadow.json",priorPlanCBytes],
+        ["plan-c-shadow-audit.json",priorPlanCAuditBytes],
+        ...detailOutputs.filter(row=>row.action==="write").map(row=>[
+          row.relativePath.slice(("data/deploy-snapshots/"+day+"/").length),
+          outputBytes(row.content,"detail")
+        ])
+      ].filter(([,bytes])=>bytes!==null).map(([name,bytes])=>Object.freeze({
+        name,contentBase64:bytes.toString("base64"),sha256:sha256(bytes),bytes:bytes.length
+      }))),
+      baselineManifestSha256:sha256(sourceManifestBuffer),
+      baselineFixturesSha256:sha256(priorFixturesBytes),
+      frozenValueSha256:sha256(valueBuffer),
+      frozenPlanCSha256:priorPlanCBytes===null?null:sha256(priorPlanCBytes),
+      frozenPlanCAuditSha256:priorPlanCAuditBytes===null?null:sha256(priorPlanCAuditBytes),
+      authority:Object.freeze({...authority(),publication:false})
+    });
+  }
   if (!planCDeclared && (planCSourceMissing === true || planCSourceBytes !== null)) {
     throw new Error(
       "autonomous_repair_publication_coupled_material_plan_c_source_unexpected",

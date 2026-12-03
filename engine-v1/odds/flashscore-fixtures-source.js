@@ -165,6 +165,7 @@ export async function fetchFlashscoreFixtures(options = {}) {
   const attempts = [];
   const seen = new Set();
   const rows = [];
+  const observations = [];
 
   for (const off of offsets) {
     if (options.signal?.aborted) break;
@@ -173,11 +174,13 @@ export async function fetchFlashscoreFixtures(options = {}) {
     attempts.push({ offset: off, ok: res.ok, status: res.status, rows: parsed.length, error: res.error || null });
 
     for (const row of parsed) {
+      if (options.preserveObservations === true) observations.push({ ...row, requestedOffset: off });
       if (seen.has(row.matchId)) continue;
       seen.add(row.matchId);
       rows.push(row);
     }
   }
 
-  return { ok: rows.length > 0, rows, attempts };
+  return { ok: rows.length > 0, rows, attempts,
+    ...(options.preserveObservations === true ? { observations } : {}) };
 }

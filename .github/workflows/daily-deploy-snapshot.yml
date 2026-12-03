@@ -293,8 +293,42 @@ jobs:
         run: node ./engine-v1/jobs/prune-canonical-fixture-store.js "$DAY_KEY" --days-back 3 --days-forward 30
 
       - name: Reconcile exact primary provider kickoff evidence
+        id: exact-provider-reconciliation
         if: env.SKIP_BUILD != 'true'
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: node ./engine-v1/jobs/reconcile-exact-provider-kickoffs-day.js "$DAY_KEY" --write
+
+      - name: Preserve exact provider reconciliation conflict evidence
+        if: ${{ failure() && steps.exact-provider-reconciliation.outcome == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-exact-provider-conflict-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/exact-provider-conflict-report.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      # Failure-only diagnostic; never commit the dirty acquisition to main.
+      - name: Capture and verify isolated Daily acquisition truth
+        if: ${{ failure() && steps.exact-provider-reconciliation.outcome == 'failure' }}
+        shell: bash
+        run: node engine-v1/jobs/run-daily-isolated-input-checkpoint.js "$DAY_KEY" "$RUNNER_TEMP/exact-provider-conflict-report.json"
+
+      - name: Preserve Daily isolated checkpoint and truth evidence
+        if: ${{ failure() && steps.exact-provider-reconciliation.outcome == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-isolated-input-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/daily-isolated-input/
+            ${{ runner.temp }}/isolated-truth-candidate/
+            ${{ runner.temp }}/isolated-truth-verification.json
+            ${{ runner.temp }}/isolated-settlement-feed-evidence.json
+            ${{ runner.temp }}/isolated-settlement-candidate/
+            ${{ runner.temp }}/isolated-publication-candidate/
+            ${{ runner.temp }}/isolated-unified-candidate/
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Commit canonical fixture acquisition store
         if: env.SKIP_BUILD != 'true'

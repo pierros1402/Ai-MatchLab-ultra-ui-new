@@ -190,8 +190,57 @@ jobs:
       # by this run (2026-08-07 regression: the runner saw truth, then Value
       # self-heal failed and the canonical status changes disappeared with it).
       - name: Reconcile exact primary provider kickoff evidence
+        id: exact-provider-reconciliation
         if: env.SKIP_BUILD != 'true'
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: node ./engine-v1/jobs/reconcile-exact-provider-kickoffs-day.js "$DAY_KEY" --write
+
+      - name: Preserve exact provider reconciliation conflict evidence
+        if: ${{ failure() && steps.exact-provider-reconciliation.outcome == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: intraday-exact-provider-conflict-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/exact-provider-conflict-report.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      # Diagnostic lane only: a failed reconciliation must still block every
+      # ordinary writer. This preview runs against existing truth and never
+      # converts the original failure into publication authorization.
+      - name: Exercise isolated canonical and runtime transaction
+        if: ${{ failure() && steps.exact-provider-reconciliation.outcome == 'failure' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node engine-v1/jobs/run-isolated-truth-candidate.js "$DAY_KEY" "$RUNNER_TEMP/exact-provider-conflict-report.json"
+          git diff --exit-code
+          git diff --cached --exit-code
+
+      - name: Independently import and verify isolated truth candidate
+        if: ${{ failure() && steps.exact-provider-reconciliation.outcome == 'failure' }}
+        shell: bash
+        env:
+          AIML_ISOLATED_SETTLEMENT_PREVIEW: "1"
+        run: |
+          set -euo pipefail
+          node engine-v1/jobs/verify-isolated-truth-candidate.js "$DAY_KEY" "$RUNNER_TEMP/exact-provider-conflict-report.json"
+          git diff --exit-code
+          git diff --cached --exit-code
+
+      - name: Retain verified isolated truth candidate
+        if: ${{ failure() && steps.exact-provider-reconciliation.outcome == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: isolated-truth-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/isolated-truth-candidate/
+            ${{ runner.temp }}/isolated-truth-verification.json
+            ${{ runner.temp }}/isolated-settlement-feed-evidence.json
+            ${{ runner.temp }}/isolated-settlement-candidate/
+            ${{ runner.temp }}/isolated-unified-candidate/
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Refresh authoritative intraday truth checkpoint
         if: env.SKIP_BUILD != 'true'

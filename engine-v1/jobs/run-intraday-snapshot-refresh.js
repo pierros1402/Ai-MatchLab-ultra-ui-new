@@ -551,12 +551,24 @@ function patchDetailsBasic(
   };
 }
 
+export function assertIntradayIsolationAdmission(options = {}) {
+  if ("exactProviderConflictReport" in options || "exactProviderIsolation" in options) {
+    throw new Error("EXACT_PROVIDER_ISOLATION_SNAPSHOT_HOLD");
+  }
+}
+
 export async function runIntradaySnapshotRefresh(dayKey, options = {}) {
   const safeDayKey = normalizeText(dayKey);
 
   if (!isValidDayKey(safeDayKey)) {
     throw new Error(`invalid dayKey: ${dayKey}`);
   }
+
+  // The ordinary snapshot path performs additional unisolated writers.
+  // Until those consumers have a verified isolation contract, reject the
+  // explicit isolation request BEFORE acquisition, refresh, details or DB I/O.
+  // Do not silently drop the caller's report on a nested refresh.
+  assertIntradayIsolationAdmission(options);
 
   const chunks = Number.isFinite(Number(options.chunks)) && Number(options.chunks) >= 0
     ? Math.floor(Number(options.chunks))

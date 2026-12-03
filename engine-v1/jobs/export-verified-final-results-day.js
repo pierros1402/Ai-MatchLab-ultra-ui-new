@@ -10,6 +10,7 @@ import {
 import { resolveDataPath } from "../storage/data-root.js";
 import { teamPairMatches } from "../core/team-identity.js";
 import { canonicalFixturesForDay } from "../core/day-fixture-universe.js";
+import { buildExactProviderIsolationBoundary } from "../core/exact-provider-isolation-boundary.js";
 import { verifiedFinalVetoReason } from "../core/non-played-state.js";
 import {
   bindProductionResultIdentity,
@@ -2140,6 +2141,57 @@ export function checkpointVerifiedFinalExport({dayKey,write,allFixtures,written=
   return {enabled:false,reason:'no_export_mutation'};
 }
 
+// Separate exact identity admission from result derivation. A derived
+// target cannot acquire authority by merely omitting its canonical ID.
+function settlementIdentityKeys(row){
+  return new Set([row?.canonicalId,row?.matchId,row?.providerMatchId,row?.sourceId,
+    row?.sourceMatchId,row?.fixtureId,row?.id,...Object.values(row?.providerIds||{})]
+    .filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim()));
+}
+export function partitionIsolatedFinalTargets({dayKey,report,rows,targets}){
+  const boundary=buildExactProviderIsolationBoundary({dayKey,report,rows});
+  const heldIds=new Set(boundary.protectedCanonicalIds);
+  const heldKeys=new Set(rows.filter(r=>heldIds.has(r.canonicalId)).flatMap(r=>[...settlementIdentityKeys(r)]));
+  const canonicalById=new Map(rows.map(r=>[r.canonicalId,r]));
+  const held=[],eligible=[];
+  for(const target of targets){
+    const fixture=target?.canonicalFixture;
+    const keys=new Set([...settlementIdentityKeys(target),...settlementIdentityKeys(fixture)]);
+    if([...keys].some(k=>heldKeys.has(k))){
+      held.push(target);continue;
+    }
+    const canonical=canonicalById.get(fixture?.canonicalId);
+    if(!canonical||target.matchId!==canonical.canonicalId||target.canonicalId!==canonical.canonicalId)
+      throw Error("exact_provider_settlement_isolation:unbound_target");
+    eligible.push(target);
+  }
+  return {held,eligible,heldIds:[...heldIds].sort(),heldKeys:[...heldKeys].sort(),boundary};
+}
+// Publish fully serialized bytes using a hard-link admission step. The final
+// filename never exists with partial contents, and an existing final wins.
+export function writeIsolatedNewFinal(filePath,payload){
+  fs.mkdirSync(path.dirname(filePath),{recursive:true});
+  const tempDir=fs.mkdtempSync(path.join(path.dirname(filePath),".isolated-final-"));
+  const temp=path.join(tempDir,"payload.json");
+  try{
+    const bytes=Buffer.from(JSON.stringify(payload,null,2)+"\n");
+    const fd=fs.openSync(temp,"wx");
+    try{fs.writeFileSync(fd,bytes);fs.fsyncSync(fd);}finally{fs.closeSync(fd);}
+    fs.linkSync(temp,filePath);
+  }finally{fs.rmSync(tempDir,{recursive:true,force:true});}
+}
+function readSettlementIsolationRows(dayKey){
+  const root=resolveDataPath("canonical-fixtures",dayKey);
+  const names=fs.readdirSync(root).filter(n=>n.endsWith(".json")).sort();
+  if(!names.length)throw Error("exact_provider_settlement_isolation:missing_canonical_day");
+  return names.flatMap(name=>{
+    const payload=JSON.parse(fs.readFileSync(path.join(root,name),"utf8"));
+    if(!Array.isArray(payload?.fixtures)||payload.dayKey!==dayKey||payload.leagueSlug!==name.slice(0,-5)||
+      payload.fixtures.some(row=>row?.leagueSlug!==payload.leagueSlug))
+      throw Error("exact_provider_settlement_isolation:invalid_canonical_file");
+    return payload.fixtures;
+  });
+}
 export async function exportVerifiedFinalResultsDay(dayKey, options = {}) {
   const safeDayKey = clean(dayKey);
 
@@ -2152,10 +2204,22 @@ export async function exportVerifiedFinalResultsDay(dayKey, options = {}) {
     valuePathOverride: options.valuePath || ""
   });
 
+  // Explicit opt-in permits new verified finals only. Retractions, revisions,
+  // and the shared conflict backlog remain untouched in the isolated lane.
+  let isolation=null;
+  if(options.applyIsolatedSettlement===true&&(!("exactProviderConflictReport" in options)||options.write!==true))throw Error("EXACT_PROVIDER_SETTLEMENT_INVALID_REQUEST");
+  if("exactProviderConflictReport" in options){
+    if(options.write===true&&options.applyIsolatedSettlement!==true)throw Error("EXACT_PROVIDER_SETTLEMENT_WRITE_HOLD");
+    isolation=partitionIsolatedFinalTargets({dayKey:safeDayKey,report:options.exactProviderConflictReport,
+      rows:readSettlementIsolationRows(safeDayKey),targets:targetSource.targets});
+    targetSource.targets=isolation.eligible;
+  }
+
   const feed = await (options.dependencies?.fetchFlashscoreFixtures || fetchFlashscoreFixtures)({
     offsets: Array.isArray(options.offsets) && options.offsets.length ? options.offsets : [0]
   });
 
+  if(isolation)isolation.boundary.verifyCandidateRows(readSettlementIsolationRows(safeDayKey));
   const sourceRows = Array.isArray(feed?.rows) ? feed.rows : [];
   const outputDir = resolveDataPath("final-results", safeDayKey);
 
@@ -2252,7 +2316,7 @@ export async function exportVerifiedFinalResultsDay(dayKey, options = {}) {
               null
           };
 
-          if (options.write === true) {
+          if (options.write === true && !isolation) {
             fs.unlinkSync(
               pendingFilePath
             );
@@ -2504,7 +2568,7 @@ export async function exportVerifiedFinalResultsDay(dayKey, options = {}) {
           });
 
           retraction = "blocked";
-        } else if (options.write === true) {
+        } else if (options.write === true && !isolation) {
           fs.unlinkSync(staleFilePath);
           retracted.push(row);
           retraction = "retracted";
@@ -2605,7 +2669,7 @@ export async function exportVerifiedFinalResultsDay(dayKey, options = {}) {
               penaltyCorrection.reason
           };
 
-          if (options.write === true) {
+          if (options.write === true && !isolation) {
             writeJsonPretty(
               filePath,
               penaltyCorrection
@@ -2664,7 +2728,13 @@ export async function exportVerifiedFinalResultsDay(dayKey, options = {}) {
     }
 
     if (options.write === true) {
-      writeJsonPretty(filePath, payload);
+      if(isolation){
+        isolation.boundary.verifyCandidateRows(readSettlementIsolationRows(safeDayKey));
+        if(isolation.heldKeys.includes(target.matchId)||isolation.heldKeys.includes(target.canonicalId))throw Error("EXACT_PROVIDER_SETTLEMENT_HELD_TARGET");
+        // Exclusive creation: never overwrite an artifact that appeared after
+        // the earlier existence check. No destructive operation in this lane.
+        writeIsolatedNewFinal(filePath,payload);
+      }else writeJsonPretty(filePath, payload);
       written.push(row);
     } else {
       wouldWrite.push(row);
@@ -2677,7 +2747,7 @@ export async function exportVerifiedFinalResultsDay(dayKey, options = {}) {
   const wouldCorrectTerminalScores = [];
   const correctedTerminalIds = new Set();
 
-  if (targetSource.allFixtures) {
+  if (targetSource.allFixtures && !isolation) {
     finalScoreConflictBacklogPath = resolveDataPath(
       "final-result-conflicts",
       `${safeDayKey}.json`
@@ -2759,8 +2829,9 @@ export async function exportVerifiedFinalResultsDay(dayKey, options = {}) {
   const historyCheckpoint = checkpointVerifiedFinalExport({dayKey:safeDayKey,write:options.write,allFixtures:targetSource.allFixtures,
     written,retracted,correctedPenaltyScores,correctedTerminalScores}, options.dependencies?.checkpointHistoryIfRequired || checkpointHistoryIfRequired);
   return {
-    ok: completion.ok,
-    truthComplete: completion.truthComplete,
+    ok: isolation ? false : completion.ok,
+    truthComplete: isolation ? false : completion.truthComplete,
+    ...(isolation?{exactProviderIsolation:{status:options.write===true?"SETTLEMENT_ISOLATION_NEW_FINALS_ONLY":"SETTLEMENT_ISOLATION_DRY_RUN",heldCanonicalIds:isolation.heldIds,heldTargets:isolation.held.length,backlogPreserved:true,existingFinalsPreserved:true,authority:{settlement:options.write===true,publication:false}}}:{}),
     historyCheckpoint,
     conflictsIsolated: completion.conflictsIsolated,
     stage: options.write === true
@@ -2840,7 +2911,7 @@ export async function exportVerifiedFinalResultsDay(dayKey, options = {}) {
       finalResultsWrites: options.write === true,
       perMatchScoreConflictIsolation: true,
       scoreConflictBacklogPersistentOnAllFixturesWrite:
-        targetSource.allFixtures && options.write === true,
+        targetSource.allFixtures && options.write === true && !isolation,
       unresolvedScoreConflictNeverOverwritesVerifiedFinal: true,
       requiresExactTeamPairMatch: true,
       requiresNumericScore: true,
