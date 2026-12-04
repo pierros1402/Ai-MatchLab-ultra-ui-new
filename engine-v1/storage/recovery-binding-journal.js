@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import {spawnSync} from "node:child_process";
 import {resolveDataPath,ensureDir} from "./data-root.js";
 
 const hash=b=>crypto.createHash("sha256").update(b).digest("hex");
@@ -35,12 +36,19 @@ export function createRecoveryBindingJournal(root=resolveDataPath("recovery-bind
   const lock=day=>path.join(root,day+".lock");
   function withLock(day,fn){
     journal(day);ensureDir(root);
-    // Exclusive create, not a time-based lease. A live or indeterminate owner
-    // is never evicted. Dead-owner cleanup is deliberately manual/fail closed.
-    let fd;
-    try{fd=fs.openSync(lock(day),"wx",0o600);}catch(e){if(e.code==="EEXIST")throw Error("binding_journal_lock_held");throw e;}
-    try{fs.writeFileSync(fd,JSON.stringify({pid:process.pid,day}));fs.fsyncSync(fd);syncDir(root);return fn();}
-    finally{fs.closeSync(fd);fs.unlinkSync(lock(day));syncDir(root);}
+    // Linux flock binds to the inherited open file description, not a PID
+    // or a lease. Closing the parent fd (including SIGKILL) releases it.
+    // Never unlink the inode: a second process may already have it open.
+    if(process.platform!=="linux")throw Error("binding_journal_lock_platform_unsupported");
+    const fd=fs.openSync(lock(day),"a+",0o600);
+    try{
+      const result=spawnSync("flock",["-n","-E","75","3"],{stdio:["ignore","pipe","pipe",fd]});
+      if(result.error)throw Error("binding_journal_lock_unavailable",{cause:result.error});
+      if(result.status===75)throw Error("binding_journal_lock_held");
+      if(result.status!==0)throw Error("binding_journal_lock_failed:"+result.status);
+      syncDir(root);
+      return fn();
+    }finally{fs.closeSync(fd);}
   }
   function recoverLocked(day){
     const file=journal(day),raw=read(file);
