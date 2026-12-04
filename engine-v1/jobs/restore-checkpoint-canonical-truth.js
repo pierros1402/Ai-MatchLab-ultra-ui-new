@@ -51,17 +51,44 @@ export function planCanonicalRestoration({dayKey,final,archiveRows,existingRows,
  return {ok:true,canonical};
 }
 
+// This historical restoration lane is restricted to its isolated workspace.
+ // Its Windows-compatible history lock is intentionally not Linux flock.
+export function readCheckpointCanonicalDayState(root,dayKey){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(dayKey))throw Error('INVALID_RESTORATION_DAY');
+ const dir=path.join(root,'data/canonical-fixtures',dayKey);
+ return fs.readdirSync(dir).filter(n=>n.endsWith('.json')).sort().map(name=>{
+  const bytes=fs.readFileSync(path.join(dir,name));
+  return {name,sha256:hash(bytes)};
+ });
+}
+export function assertCheckpointRestorationAdmission(root,dayStates){
+ for(const [dayKey,state] of dayStates){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(dayKey))throw Error('INVALID_RESTORATION_DAY');
+  const pending=path.join(root,'data/recovery-binding-journal',dayKey+'.json');
+  try{fs.lstatSync(pending);throw Error('PENDING_BINDING_JOURNAL:'+dayKey);}
+  catch(error){if(error.code!=='ENOENT')throw error;}
+  if(state!==null&&JSON.stringify(readCheckpointCanonicalDayState(root,dayKey))!==JSON.stringify(state))
+   throw Error('CANONICAL_DAY_INPUT_DRIFT:'+dayKey);
+ }
+}
+
 export async function restoreCheckpointCanonicalTruth({checkpointDir,evidenceDir,protectionDir,write=false}){
  const root=getProjectRoot();if(path.resolve(root)!==path.resolve('C:/workspace/GLOBAL_HISTORY_COVERAGE_20261114'))throw Error('EXACT_ISOLATED_WORKSPACE_REQUIRED');
+ return withArtifactLock(path.join(root,'data/history-coverage/recovery.lock'),()=>restoreCheckpointCanonicalTruthLocked({root,checkpointDir,evidenceDir,protectionDir,write}));
+}
+async function restoreCheckpointCanonicalTruthLocked({root,checkpointDir,evidenceDir,protectionDir,write}){
  fs.mkdirSync(evidenceDir,{recursive:true});const protectionBefore=verifyGlobalRecoveryProtection(root,protectionDir);
  const report=read(path.join(checkpointDir,'coverage-after.json'));
  const days=report.truthDays.filter(d=>!d.ok);if(days.length!==69)throw Error('EXACT_69_DAY_CHECKPOINT_REQUIRED');
  const accepted=[],held=[],operations=[],archiveCache=new Map(),canonicalCache=new Map();
+ const dayStates=new Map(days.map(d=>[d.dayKey,null]));
+ assertCheckpointRestorationAdmission(root,dayStates);
  const archives=slug=>{if(!archiveCache.has(slug)){const dir=path.join(root,'data/history-archive',slug),files=fs.existsSync(dir)?fs.readdirSync(dir).filter(n=>n.endsWith('.json')):[];
   archiveCache.set(slug,files.map(n=>{const file=path.join(dir,n),bytes=fs.readFileSync(file),d=JSON.parse(bytes);return {file,sha256:hash(bytes),rows:Array.isArray(d)?d:d.matches||d.rows||[]};}));}return archiveCache.get(slug);};
  for(const day of days){
-  const dir=path.join(root,'data/canonical-fixtures',day.dayKey),names=fs.readdirSync(dir).filter(n=>n.endsWith('.json'));
-  const existing=names.flatMap(n=>read(path.join(dir,n)).fixtures||[]);
+  const dir=path.join(root,'data/canonical-fixtures',day.dayKey),state=readCheckpointCanonicalDayState(root,day.dayKey);
+  dayStates.set(day.dayKey,state);
+  const existing=state.flatMap(({name,sha256})=>{const bytes=fs.readFileSync(path.join(dir,name));if(hash(bytes)!==sha256)throw Error('CANONICAL_DAY_INPUT_DRIFT:'+day.dayKey);return JSON.parse(bytes).fixtures||[];});
   const finalDir=path.join(root,'data/final-results',day.dayKey),finalFiles=fs.readdirSync(finalDir).filter(n=>n.endsWith('.json')).map(n=>{const file=path.join(finalDir,n),bytes=fs.readFileSync(file);return {file,bytes,doc:JSON.parse(bytes)};});
   for(const e of day.errors.filter(e=>e.reason==='verified_final_missing_canonical_fixture')){
    const selected=finalFiles.filter(f=>f.doc.matchId===e.matchId);if(selected.length!==1){held.push({dayKey:day.dayKey,id:e.matchId,reason:'UNIQUE_VERIFIED_FINAL_ARTIFACT_REQUIRED'});continue;}
@@ -81,6 +108,7 @@ export async function restoreCheckpointCanonicalTruth({checkpointDir,evidenceDir
  fs.writeFileSync(path.join(evidenceDir,'prepared-canonical-restoration.json'),encode({accepted,held,operations}));
  let journal={ok:false,reason:'DRY_RUN'},appliedFiles=0;
  if(write){journal=await preflightHistoryJournal(root);if(journal.ok){
+  assertCheckpointRestorationAdmission(root,dayStates);
   for(const op of operations){const file=path.join(root,op.relative),current=fs.existsSync(file)?hash(fs.readFileSync(file)):null;if(current!==op.beforeSha256)throw Error('CANONICAL_INPUT_DRIFT');}
   for(const proof of accepted)if(hash(fs.readFileSync(path.join(root,proof.finalPath)))!==proof.finalSha256||hash(fs.readFileSync(path.join(root,proof.archivePath)))!==proof.archiveSha256)throw Error('RESTORATION_SOURCE_DRIFT');
   for(const op of operations){
@@ -89,13 +117,27 @@ export async function restoreCheckpointCanonicalTruth({checkpointDir,evidenceDir
    const record={schema:'aiml.checkpoint-canonical-restoration-transaction.v1',relative:op.relative,beforeSha256:op.beforeSha256,afterSha256:hash(encode(op.payload)),restoredRows:op.payload.fixtures.filter(r=>proofIds.has(r.canonicalId)),proofs:accepted.filter(p=>p.relative===op.relative)};
    const bytes=encode(record);await atomicArtifact(path.join(root,'data/history-recovery-journal/canonical-restorations',hash(bytes)+'.json'),bytes,{immutable:true});
   }
-  const written=[];try{for(const op of operations){await atomicArtifact(path.join(root,op.relative),encode(op.payload));written.push(op);}appliedFiles=written.length;}
-  catch(error){for(const op of written){if(op.before===null)fs.unlinkSync(path.join(root,op.relative));else await atomicArtifact(path.join(root,op.relative),op.before);}throw error;}
+  // Async immutable history receipts may take time; recheck all day membership
+  // and source proofs immediately before starting the canonical write phase.
+  assertCheckpointRestorationAdmission(root,dayStates);
+  for(const proof of accepted)if(hash(fs.readFileSync(path.join(root,proof.finalPath)))!==proof.finalSha256||hash(fs.readFileSync(path.join(root,proof.archivePath)))!==proof.archiveSha256)throw Error('RESTORATION_SOURCE_DRIFT');
+  const written=[];try{
+   for(const op of operations){
+    const file=path.join(root,op.relative),current=fs.existsSync(file)?hash(fs.readFileSync(file)):null;
+    if(current!==op.beforeSha256)throw Error('CANONICAL_INPUT_DRIFT');
+    await atomicArtifact(file,encode(op.payload));written.push(op);
+   }appliedFiles=written.length;
+  }catch(error){
+   // Never roll back over unrelated external changes.
+   for(const op of written){const file=path.join(root,op.relative);if(!fs.existsSync(file)||hash(fs.readFileSync(file))!==hash(encode(op.payload)))throw Error('CANONICAL_ROLLBACK_DRIFT:'+op.relative,{cause:error});}
+   for(const op of written.reverse()){if(op.before===null)fs.unlinkSync(path.join(root,op.relative));else await atomicArtifact(path.join(root,op.relative),op.before);}
+   throw error;
+  }
  }}
  const result={schema:'aiml.checkpoint-canonical-restoration.v1',write,accepted:accepted.length,held:held.length,proposedFiles:operations.length,appliedFiles,journal,protectionBefore,protectionAfter:verifyGlobalRecoveryProtection(root,protectionDir),existingCanonicalRowsEdited:0,verifiedFinalsEdited:0,fullCoverageCertified:false};
  fs.writeFileSync(path.join(evidenceDir,'execution.json'),encode(result));return result;
 }
 if(process.argv[1]&&fileURLToPath(import.meta.url)===path.resolve(process.argv[1])){
  const [checkpointDir,evidenceDir,protectionDir]=process.argv.slice(2);
- const result=await withArtifactLock(path.join(getProjectRoot(),'data/history-coverage/recovery.lock'),()=>restoreCheckpointCanonicalTruth({checkpointDir,evidenceDir,protectionDir,write:process.argv.includes('--write')}));console.log(JSON.stringify(result));
+ const result=await restoreCheckpointCanonicalTruth({checkpointDir,evidenceDir,protectionDir,write:process.argv.includes('--write')});console.log(JSON.stringify(result));if(result.ok===false)process.exitCode=1;
 }
