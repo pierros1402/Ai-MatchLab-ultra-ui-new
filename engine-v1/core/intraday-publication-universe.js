@@ -482,3 +482,13 @@ export function canBootstrapIntradayPublication(previousSnapshot, publicationLoc
     publicationLock.currentMissingIdIndexes.length === 0 &&
     publicationLock.currentDuplicateIds.length === 0;
 }
+
+/** Expand only a valid existing current-day publication. All old membership
+ * and detail checks must already have passed; full exporter backfills new
+ * details and refuses any missing detail before publication. */
+export function shouldExpandIntradayPublication({dayKey, todayDayKey, publicationLock}) {
+  return isDayKey(dayKey) && dayKey === todayDayKey &&
+    publicationLock?.ok === true &&
+    publicationLock.publishedFixtureCount > 0 &&
+    publicationLock.deferredFixtureIds.length > 0;
+}

@@ -3,6 +3,7 @@ import { spawnSync } from "child_process";
 import { fileURLToPath } from "url";
 import path from "path";
 
+import { athensDayKey } from "../core/daykey.js";
 import { refreshIntradayCoverageReadiness } from "./prepare-intraday-runtime-release.js";
 import { recoverIntradayDiscoveryDay } from "./recover-intraday-discovery-day.js";
 import { exportDeploySnapshotDay } from "./export-deploy-snapshot-day.js";
@@ -19,7 +20,8 @@ import {
   collectAuthoritativeWrongDayPublishedFixtureIds,
   collectMergedPublishedFixtureIds,
   intradayPublicationFixtureId,
-  resolveIntradayPublishedUniverse
+  resolveIntradayPublishedUniverse,
+  shouldExpandIntradayPublication
 } from "../core/intraday-publication-universe.js";
 import {
   isPreKickoffNonPlayed,
@@ -677,11 +679,9 @@ export async function runIntradaySnapshotRefresh(dayKey, options = {}) {
     completeCoverage: reconciliation.completeCoverage
   });
 
-  // The detail sweep must use the exact fixture projection that the snapshot
-  // exporter can publish. Status-only refresh is intentionally locked to the
-  // already-published, detail-complete universe. Newly discovered canonical
-  // fixtures remain source truth immediately but are deferred from publication
-  // until a normal full/detail-ready build.
+  // Validate the existing published universe before selecting the full
+  // detail-ready export for current-day additions. Historical status-only
+  // refresh retains its existing lock.
   const publishableStatusRows =
     fixturesForSnapshotDay(
       safeDayKey
@@ -782,8 +782,16 @@ export async function runIntradaySnapshotRefresh(dayKey, options = {}) {
     );
   }
 
+  const expandPublication = shouldExpandIntradayPublication({
+    dayKey: safeDayKey, todayDayKey: athensDayKey(), publicationLock
+  });
+  const fullPublication = bootstrapPublication || expandPublication;
+  if (expandPublication) console.log("[intraday-snapshot-refresh] publication-universe:detail-ready-expansion", {
+    dayKey: safeDayKey, deferredFixtureIds: publicationLock.deferredFixtureIds
+  });
+
   const allowedFixtureIdSet =
-    new Set(bootstrapPublication
+    new Set(fullPublication
       ? publishableStatusRows.map(intradayPublicationFixtureId)
       : publicationLock.allowedFixtureIds);
 
@@ -847,7 +855,7 @@ export async function runIntradaySnapshotRefresh(dayKey, options = {}) {
   const details = {
     ok: true,
     skipped: true,
-    reason: "intraday_status_only_preserves_existing_snapshot_details"
+    reason: fullPublication ? "exporter_backfills_missing_details" : "intraday_status_only_preserves_existing_snapshot_details"
   };
   console.log("[intraday-snapshot-refresh] details:skipped", {
     dayKey: safeDayKey,
@@ -872,13 +880,13 @@ export async function runIntradaySnapshotRefresh(dayKey, options = {}) {
       preserveDetails: true,
       preserveValue: true,
       publicationMode:
-        bootstrapPublication ? "full_current_universe" : "intraday_status_only",
+        fullPublication ? "full_current_universe" : "intraday_status_only",
       fixtureIdAllowlist:
-        bootstrapPublication ? undefined : publicationLock.allowedFixtureIds,
+        fullPublication ? undefined : publicationLock.allowedFixtureIds,
       authoritativelyRemovedFixtureIds:
         authoritativeRemovalLedger,
       legacyPrunedFixtureIds,
-      buildMissingDetails: bootstrapPublication,
+      buildMissingDetails: fullPublication,
       failOnMissingDetails: true
     }
   );
@@ -888,10 +896,10 @@ export async function runIntradaySnapshotRefresh(dayKey, options = {}) {
     dataRecovery = await recoverValueDataDay(safeDayKey, { apply: process.env.VALUE_DATA_RECOVERY_APPLY === "true" });
     if (dataRecovery.mutation) {
       snapshot = await exportDeploySnapshotDay(safeDayKey, {
-        preserveDetails: true, preserveValue: true, publicationMode: bootstrapPublication ? "full_current_universe" : "intraday_status_only",
-        fixtureIdAllowlist: bootstrapPublication ? undefined : publicationLock.allowedFixtureIds,
+        preserveDetails: true, preserveValue: true, publicationMode: fullPublication ? "full_current_universe" : "intraday_status_only",
+        fixtureIdAllowlist: fullPublication ? undefined : publicationLock.allowedFixtureIds,
         authoritativelyRemovedFixtureIds: authoritativeRemovalLedger,
-        legacyPrunedFixtureIds, buildMissingDetails: bootstrapPublication, failOnMissingDetails: true
+        legacyPrunedFixtureIds, buildMissingDetails: fullPublication, failOnMissingDetails: true
       });
     }
   } catch (error) {
