@@ -216,3 +216,8 @@ P0.2 candidate 34dc7c4c62a83f114dc306586f14d6b203200bd6 passed seven executed wo
 ### §77–78 — Flashscore acquisition window hardening candidate
 
 P0.3 passed 10 executed workflows and 3814/3814 tests. Found registry fetched identical offsets [0,1,2] for every requested day, cached even incomplete responses, and returned rows without exact day filtering. Candidate uses shared [-1,0,1,2] window, exact Athens-day filtering, 60s cache, complete transport requirement and explicit unavailable-date error outside conservative yesterday/today/tomorrow support. This deliberately does not claim coverage of the rolling 14-day horizon or historical archives; future-day coverage requires separate verified provider acquisition. Three tests added and graph blob bound. Official-source fallback remains pending, no authority changes, no merge/deploy. CI pending.
+
+
+### §79–80 — Rolling acquisition compatibility candidate
+
+Prior candidate 66613b01279e249ab13414d3507471d9dbaaddd3 passed 10 workflows and 3817/3817 tests. Removed accidental restriction to +1 day; adapter now attempts all configured default dates -1 through +14 using shared bounded offset groups, exact Athens date selection, coalesced requests, and 60s failure cooldown to avoid repeated failed requests per league. Offset attempts are not proof that Flashscore serves those dates; incomplete transport remains an explicit error. Synthetic tests exercise +14 and failed transport, not real provider reach. Graph binding updated, no production authority changes. Official-source fallback remains open. CI pending, no merge/deploy.

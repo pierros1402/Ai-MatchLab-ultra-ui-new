@@ -12,15 +12,33 @@ test("shared complete live window includes previous offset and exact Athens day"
   assert.deepEqual((await get("2026-12-05")).rows.map(r=>r.matchId),["c"]);
   assert.equal(calls,1);
 });
-test("partial feed rejected and not cached",async()=>{
-  let calls=0;
-  const get=createFlashscoreFixtureWindow({now,fetchFixtures:async()=>{calls++;return calls===1?{rows,attempts:[{offset:0,ok:true}]}:full();}});
+test("partial feed rejected with bounded retry cooldown",async()=>{
+  let calls=0, clock=Date.parse("2026-12-04T08:00:00Z");
+  const get=createFlashscoreFixtureWindow({now:()=>new Date(clock),fetchFixtures:async()=>{calls++;return calls===1?{rows,attempts:[{offset:0,ok:true}]}:full();}});
   await assert.rejects(get("2026-12-04"),/incomplete_window/);
+  await assert.rejects(get("2026-12-04"),/incomplete_window/);
+  assert.equal(calls,1);
+  clock+=60000;
   assert.equal((await get("2026-12-04")).rows.length,1);
   assert.equal(calls,2);
 });
-test("uncovered live dates are not represented as empty results",async()=>{
+test("rolling horizon attempts aligned offsets and shares requests across days",async()=>{
+  const calls=[];
+  const get=createFlashscoreFixtureWindow({now,fetchFixtures:async({offsets})=>{
+    calls.push(offsets);
+    return {rows:[{matchId:"future",kickoffUtc:"2026-12-18T10:00Z"}],attempts:offsets.map(offset=>({offset,ok:true}))};
+  }});
+  await get("2026-12-06");await get("2026-12-07");await get("2026-12-08");
+  assert.deepEqual(calls,[[1,2,3,4,5]]);
+  assert.deepEqual((await get("2026-12-18")).rows.map(r=>r.matchId),["future"]);
+  assert.deepEqual(calls[1],[13,14,15]);
+});
+test("unsupported future transport fails rather than certifying an empty slate",async()=>{
+  const get=createFlashscoreFixtureWindow({now,fetchFixtures:async({offsets})=>({rows:[],attempts:offsets.map(offset=>({offset,ok:false}))})});
+  await assert.rejects(get("2026-12-18"),/incomplete_window/);
+});
+test("dates outside configured acquisition horizon are rejected",async()=>{
   const get=createFlashscoreFixtureWindow({now,fetchFixtures:async()=>{throw Error("unexpected fetch");}});
-  for(const d of ["2026-12-02","2026-12-06"])await assert.rejects(get(d),/outside_live_window/);
+  for(const d of ["2026-12-02","2026-12-19"])await assert.rejects(get(d),/outside_live_window/);
   await assert.rejects(get("2026-02-30"),/invalid_day/);
 });
