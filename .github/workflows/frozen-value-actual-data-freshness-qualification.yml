@@ -81,6 +81,35 @@ jobs:
           git diff --exit-code HEAD -- engine-v1 workers .github docs
           git diff --exit-code "$INPUT_SHA" -- data
           test -z "$(git ls-files --others --exclude-standard)"
+      - name: Qualify comparison refresh on exact actual data
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {buildValuePlanComparisonDay} from './engine-v1/jobs/build-value-plan-comparison-day.js';
+          import {verifyArtifactFreshnessDay} from './engine-v1/jobs/verify-artifact-freshness-day.js';
+          const day='2026-12-04';
+          const out=process.env.RUNNER_TEMP+'/freshness-evidence/';
+          const before=verifyArtifactFreshnessDay(day);
+          assert.deepEqual(before.reasons,['value_plan_comparison_stale_against_canonical']);
+          const result=buildValuePlanComparisonDay(day,{write:true});
+          const after=verifyArtifactFreshnessDay(day);
+          const changed=execFileSync('git',['diff','--name-only',process.env.INPUT_SHA,'--','data'],{encoding:'utf8'}).trim().split('\n').filter(Boolean);
+          const untracked=execFileSync('git',['ls-files','--others','--exclude-standard','--','data'],{encoding:'utf8'}).trim().split('\n').filter(Boolean);
+          const receipt={producerOK:result.ok,reason:result.reason||null,generatedAt:result.generatedAt||null,before:before.reasons,after:after.reasons,afterOK:after.ok,changed,untracked,productionWrites:0,publicationAuthorized:false};
+          fs.writeFileSync(out+'comparison-refresh-receipt.json',JSON.stringify(receipt,null,2)+'\n');
+          fs.writeFileSync(out+'comparison-refresh-freshness.json',JSON.stringify(after,null,2)+'\n');
+          console.log('ACTUAL_COMPARISON_REFRESH',JSON.stringify(receipt));
+          assert.equal(result.ok,true);
+          assert.equal(after.ok,true);
+          assert.deepEqual(after.staleDerivedArtifacts,[]);
+          assert(changed.includes('data/value-comparison/'+day+'.json'));
+          execFileSync('git',['diff','--exit-code',process.env.INPUT_SHA,'--','data/canonical-fixtures','data/value-plans','data/value','data/deploy-snapshots','data/final-results','data/plan-a-observations'],{stdio:'inherit'});
+          assert(!untracked.some(p=>/^data\/(canonical-fixtures|value-plans|value|deploy-snapshots|final-results|plan-a-observations)\//.test(p)));
+          JS
+          git diff --exit-code HEAD -- engine-v1 workers .github docs
       - name: Retain evidence
         if: always()
         uses: actions/upload-artifact@v7
