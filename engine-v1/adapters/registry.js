@@ -4,7 +4,7 @@ import { fetchFlashscoreFixtures } from "../odds/flashscore-fixtures-source.js";
 import { resolveFlashscoreCompetitionIdentity } from "../core/flashscore-competition-identity.js";
 import { resolveInternational } from "../odds/international-competitions.js";
 import { buildCanonicalId } from "../core/canonical-id.js";
-import { athensDayFromKickoff } from "../core/daykey.js";
+import { athensDayFromKickoff, athensDayKey } from "../core/daykey.js";
 import { LEAGUES_COVERAGE } from "../../workers/_shared/leagues-coverage.js";
 
 const ESPN_SUPPORTED = new Set([
@@ -106,15 +106,54 @@ const FLASHSCORE_SUPPORTED = new Set(
 
 // Flashscore fetches the full day feed once and caches it per day.
 // Individual league queries slice from that cache — no per-league HTTP calls.
-const _fsCache = new Map(); // dayKey → { rows, fetchedAt }
-
-async function getFlashscoreRows(dayKey) {
-  if (_fsCache.has(dayKey)) return _fsCache.get(dayKey);
-  const feed = await fetchFlashscoreFixtures({ offsets: [0, 1, 2] });
-  const result = { rows: feed.rows || [], fetchedAt: Date.now() };
-  _fsCache.set(dayKey, result);
-  return result;
+// One shared bounded live window per Athens day, not one identical HTTP
+// request per requested day. Never represent a partial transport as complete.
+export function createFlashscoreFixtureWindow({
+  fetchFixtures = fetchFlashscoreFixtures,
+  now = () => new Date()
+} = {}) {
+  let cached = null;
+  let pending = null;
+  const offsets = [-1, 0, 1, 2];
+  return async function getRows(dayKey) {
+    const today = athensDayKey(now());
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dayKey) ||
+        !Number.isFinite(Date.parse(dayKey)) ||
+        new Date(dayKey).toISOString().slice(0,10) !== dayKey) {
+      throw Error("flashscore_fixture_invalid_day");
+    }
+    const distance = (Date.parse(dayKey) - Date.parse(today)) / 86400000;
+    if (distance < -1 || distance > 1) {
+      throw Error("flashscore_fixture_day_outside_live_window");
+    }
+    if (cached?.day !== today || now().getTime() - cached.fetchedAt >= 60000) {
+      if (!pending || pending.day !== today) {
+        const request = (async () => {
+          const feed = await fetchFixtures({offsets:[...offsets]});
+          if (!Array.isArray(feed?.rows) || !Array.isArray(feed?.attempts) ||
+              feed.attempts.length !== offsets.length ||
+              !offsets.every(offset => feed.attempts.filter(a => a.offset === offset && a.ok === true).length === 1)) {
+            throw Error("flashscore_fixture_incomplete_window");
+          }
+          if (athensDayKey(now()) !== today) throw Error("flashscore_fixture_day_rolled_over");
+          cached = {day:today, rows:feed.rows, fetchedAt:now().getTime()};
+          return cached;
+        })();
+        pending = {day:today, request};
+      }
+      const active = pending;
+      try { await active.request; }
+      finally { if (pending === active) pending = null; }
+    }
+    if (cached?.day !== today || athensDayKey(now()) !== today) throw Error("flashscore_fixture_day_rolled_over");
+    return {rows:cached.rows.filter(row => {
+      if (!Number.isFinite(Date.parse(row?.kickoffUtc))) return false;
+      return athensDayFromKickoff(row.kickoffUtc) === dayKey;
+    }), fetchedAt:cached.fetchedAt};
+  };
 }
+
+const getFlashscoreRows = createFlashscoreFixtureWindow();
 
 const FIXTURE_ADAPTERS = [
   {
