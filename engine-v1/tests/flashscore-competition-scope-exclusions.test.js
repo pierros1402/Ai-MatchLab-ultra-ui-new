@@ -179,3 +179,38 @@ test("disabled discovery stays non-acquirable and non-publishable", () => {
   assert.equal(disabled.publicationEligible,false);
   assert.equal(artifact.summary.targetDayCandidateCompetitionCount,1);
 });
+
+test("existing domestic scope exclusions apply to corroborated provider paths", () => {
+  for (const [country,leagueName,leaguePath,reason] of [
+    ["Italy","Serie C - Group A","/football/italy/serie-c-group-a/","out_of_coverage_italian_lower_division"],
+    ["Italy","Serie C - Group B","/football/italy/serie-c-group-b/","out_of_coverage_italian_lower_division"],
+    ["Italy","Serie C - Group C","/football/italy/serie-c-group-c/","out_of_coverage_italian_lower_division"],
+    ["Poland","III Liga - Group I","/football/poland/iii-liga-group-i/","out_of_coverage_polish_lower_division"],
+    ["England","National League North","/football/england/national-league-north/","out_of_coverage_english_regional_league"]
+  ]) {
+    const result=resolve({country,leagueName,leaguePath});
+    assert.equal(result.status,"excluded",leaguePath);
+    assert.equal(result.reasonCode,reason);
+    assert.equal(result.canonicalSlug,null);
+  }
+});
+test("domestic scope requires country and both identity markers, not merely an unknown path", () => {
+  for (const row of [
+    {country:"Italy",leagueName:"Serie C",leaguePath:"/football/italy/unknown/"},
+    {country:"Italy",leagueName:"Unknown",leaguePath:"/football/italy/serie-c-group-a/"},
+    {country:"France",leagueName:"Serie C",leaguePath:"/football/italy/serie-c-group-a/"},
+    {country:"Germany",leagueName:"Regionalliga Bayern",leaguePath:"/football/germany/regionalliga-bayern/"}
+  ]) assert.equal(resolve(row).status,"quarantined",row.leaguePath);
+  assert.equal(resolve({country:"Italy",leagueName:"Serie B",leaguePath:"/football/italy/serie-b/"}).canonicalSlug,"ita.2");
+});
+test("corroborated existing domestic exclusions do not become acquisition obligations", () => {
+  const {artifact}=buildProviderCompetitionDiscovery({dayKey:"2026-12-04",rows:[
+    {matchId:"serie-c",country:"Italy",leagueName:"Serie C - Group A",leaguePath:"/football/italy/serie-c-group-a/",kickoffUtc:"2026-12-04T12:00:00Z"},
+    {matchId:"serie-b",country:"Italy",leagueName:"Serie B",leaguePath:"/football/italy/serie-b/",kickoffUtc:"2026-12-04T12:00:00Z"}
+  ]});
+  const c=artifact.competitions.find(r=>r.providerName==="Serie C - Group A");
+  assert.equal(c.classification,"out_of_scope");
+  assert.equal(c.acquisitionEligible,false);
+  assert.equal(c.publicationEligible,false);
+  assert.equal(artifact.summary.targetDayPublishableCompetitionCount,1);
+});

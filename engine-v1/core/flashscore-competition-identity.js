@@ -1,7 +1,8 @@
 import {
   resolveSlug,
   resolveSlugFromPath,
-  disabledProviderPathSlug
+  disabledProviderPathSlug,
+  explicitDomesticProviderScopeReason
 } from "../odds/flashscore-league-map.js";
 
 import {
@@ -150,11 +151,12 @@ export function resolveFlashscoreCompetitionIdentity(
     };
   }
 
+  const domesticScopeReason = explicitDomesticProviderScopeReason({country, leagueName, leaguePath});
   const scopeReason =
     explicitScopeReason({
       leaguePath,
       leagueName
-    });
+    }) || (domesticScopeReason ? domesticScopeReason.toLowerCase() : null);
 
   if (scopeReason) {
     return {

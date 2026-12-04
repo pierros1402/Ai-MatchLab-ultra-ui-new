@@ -404,6 +404,18 @@ const DISABLED_PROVIDER_COUNTRY_CODES = Object.freeze({
   "sri-lanka": "sri"
 });
 
+// Reuse existing domestic scope policy, requiring independent agreement of
+// the provider country, exact path country and path/name competition markers.
+// A missing mapping alone is never evidence of exclusion.
+export function explicitDomesticProviderScopeReason({ country, leagueName, leaguePath } = {}) {
+  const match = /^\/football\/([a-z-]+)\/([a-z0-9-]+)\/$/u.exec(String(leaguePath || ""));
+  if (!match || match[1] !== String(country || "").trim().toLowerCase().replace(/\s+/gu, "-")) return null;
+  const nameReason = domesticCompetitionNameContradiction(country, leagueName);
+  if (!nameReason?.startsWith("OUT_OF_COVERAGE_")) return null;
+  const pathReason = domesticCompetitionNameContradiction(country, match[2].replace(/-/gu, " "));
+  return pathReason === nameReason ? nameReason : null;
+}
+
 export function disabledProviderPathSlug(leaguePath) {
   if (typeof leaguePath !== "string") return null;
   const slug = Object.hasOwn(PATH_SLUG_MAP, leaguePath) ? PATH_SLUG_MAP[leaguePath]
