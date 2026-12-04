@@ -202,8 +202,8 @@ export function recoveryProviderBindings(row) {
 }
 
 // Batch all supplemental provider namespaces into one strict registry replacement.
-export function registerRecoveryBindingBatch(dayKey, rows) {
-  const registry=readRecoveryRegistry(dayKey);
+export function planRecoveryRegistryBatch(dayKey, rows, registry) {
+  registry=structuredClone(registry);
   for(const row of rows){
     const bindings=recoveryProviderBindings(row);
     if(row.dayKey!==dayKey||!row.canonicalId||!row.leagueSlug||!bindings||!bindings.has("espn")||!bindings.has("flashscore"))throw Error("coverage_registry_batch_identity_invalid");
@@ -218,7 +218,12 @@ export function registerRecoveryBindingBatch(dayKey, rows) {
     const entry=registry[row.canonicalId]||{canonicalId:row.canonicalId,dayKey,leagueSlug:row.leagueSlug,homeTeam:row.homeTeam,awayTeam:row.awayTeam,kickoffUtc:row.kickoffUtc,providers:{},firstSeenAt:now};
     registry[row.canonicalId]={...entry,providers:{...entry.providers,...Object.fromEntries(bindings)},updatedAt:now};
   }
+  return registry;
+}
+
+export function registerRecoveryBindingBatch(dayKey, rows) {
   if(!rows.length)return;
+  const registry=planRecoveryRegistryBatch(dayKey,rows,readRecoveryRegistry(dayKey));
   const file=registryPath(dayKey);ensureDir(path.dirname(file));
   const temp=file+".binding-"+crypto.randomUUID()+".tmp";
   try {fs.writeFileSync(temp,JSON.stringify(registry,null,2),{encoding:"utf8",flag:"wx"});fs.renameSync(temp,file);}
