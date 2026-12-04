@@ -1,3 +1,4 @@
+import { createRecoveryBindingJournal } from "../storage/recovery-binding-journal.js";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -48,6 +49,7 @@ export function repairCanonicalStatusCoherenceDay(
   const day = clean(dayKey);
   if (!isDayKey(day)) throw new Error(`invalid_day_key:${dayKey}`);
 
+  const execute=()=>{
   const dayDir = path.join(canonicalRoot, day);
   if (!fs.existsSync(dayDir)) throw new Error(`canonical_day_missing:${day}`);
 
@@ -132,6 +134,8 @@ export function repairCanonicalStatusCoherenceDay(
   report.ok = report.unresolved.length === 0;
   report.writeApplied = write === true && report.ok;
   return report;
+  };
+  return write === true ? createRecoveryBindingJournal(path.join(path.dirname(path.resolve(canonicalRoot)),"recovery-binding-journal"),path.dirname(path.resolve(canonicalRoot))).withWriteAdmission(day,execute) : execute();
 }
 
 const isCli = process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);

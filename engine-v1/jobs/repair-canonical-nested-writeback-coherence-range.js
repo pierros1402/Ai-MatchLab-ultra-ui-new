@@ -1,3 +1,4 @@
+import { createRecoveryBindingJournal } from "../storage/recovery-binding-journal.js";
 import fs from "node:fs";
 import path from "node:path";
 import {
@@ -261,6 +262,7 @@ export function repairCanonicalNestedWritebackCoherenceRange({
   };
 
   for (const dayKey of days) {
+    const execute=()=>{
     const dir =
       path.join(
         canonicalRoot,
@@ -506,6 +508,9 @@ export function repairCanonicalNestedWritebackCoherenceRange({
         report.filesWritten++;
       }
     }
+    };
+    if(write === true) createRecoveryBindingJournal(path.join(path.dirname(path.resolve(canonicalRoot)),"recovery-binding-journal"),path.dirname(path.resolve(canonicalRoot))).withWriteAdmission(dayKey,execute);
+    else execute();
   }
 
   report.unresolvedRows =
