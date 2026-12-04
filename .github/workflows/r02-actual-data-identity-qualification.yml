@@ -169,6 +169,81 @@ jobs:
           assert.equal(execFileSync('git',['ls-files','--others','--exclude-standard'],{encoding:'utf8'}).trim(),'');
           assert.equal(feed.ok,true,'provider observation transport unavailable');
           JS
+      - name: Plan exact prior committed provider binding restoration (no writes)
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=40 origin "$INPUT_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$INPUT_SHA"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import crypto from 'node:crypto';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {readRecoveryCanonicalDayRows} from './engine-v1/jobs/run-fixture-acquisition-chunk.js';
+          import {planPriorProviderBindingRestoration} from './engine-v1/core/plan-prior-provider-binding-restoration.js';
+          const day='2026-12-04',out=path.join(process.env.RUNNER_TEMP,'r02-evidence');
+          const observed=JSON.parse(fs.readFileSync(path.join(out,'residual-provider-observations.json'),'utf8'));
+          const git=(...args)=>execFileSync('git',args,{encoding:'utf8',maxBuffer:32*1024*1024}).trim();
+          const rows=readRecoveryCanonicalDayRows(day);
+          const cid=r=>r.canonicalId||r.matchId;
+          const ids=(r,p)=>[...new Set([r.providerIds?.[p],r.sources?.[p]?.sourceId,...(r.source===p?[r.sourceId,r.sourceMatchId]:[])].filter(x=>typeof x==='string'&&x.trim()===x&&x))];
+          const commits=git('rev-list','--first-parent','--max-count=40',process.env.INPUT_SHA).split('\n');
+          assert.equal(commits[0],process.env.INPUT_SHA);
+          const eligible=observed.results.filter(r=>r.observations.length===1&&['EXACT_NAME_KICKOFF_CANDIDATE_NOT_AUTHORIZED','NO_EXACT_NAME_KICKOFF_CANDIDATE','AMBIGUOUS_CANONICAL_CANDIDATES'].includes(r.status));
+          const fixtures=eligible.map(r=>{const f=r.observations[0];return {provider:'flashscore',providerFixtureId:r.id,canonicalSlug:r.slug,dayKey:day,eligibility:'eligible',kickoffUtc:f.kickoffUtc,home:{name:f.home,providerTeamId:f.homeProviderTeamId},away:{name:f.away,providerTeamId:f.awayProviderTeamId}};});
+          const discovery={fixtureIdentitySchema:'ai-matchlab.provider-fixture-identity.v1',dayKey:day,generatedAt:observed.observedAt,hash:crypto.createHash('sha256').update(JSON.stringify(fixtures)).digest('hex'),fixtures};
+          const claims=new Map(eligible.map(x=>[x.id,[]]));
+          const targetPaths=[...new Set(eligible.map(x=>'data/canonical-fixtures/'+day+'/'+x.slug+'.json'))].sort();
+          const seen=new Set();
+          for(const commit of commits){
+            for(const line of git('ls-tree',commit,'--',...targetPaths).split('\n').filter(Boolean)){
+              const m=line.match(/^\d+ blob ([a-f0-9]{40})\t(.+)$/u);assert(m,'unexpected tree entry');
+              const [,blob,sourcePath]=m,key=sourcePath+'|'+blob;
+              if(seen.has(key))continue;seen.add(key);
+              const payload=JSON.parse(git('cat-file','blob',blob));
+              assert(Array.isArray(payload.fixtures));
+              for(const row of payload.fixtures){
+                for(const id of ids(row,'flashscore')){
+                  if(!claims.has(id))continue;
+                  claims.get(id).push({providerFixtureId:id,row,sourceCommit:commit,sourcePath,sourceBlobSha:blob});
+                }
+              }
+            }
+          }
+          const records=[],conflicts=[];
+          for(const [id,list] of claims){
+            if(!list.length)continue;
+            const target=eligible.find(r=>r.id===id);
+            const owners=new Set(list.map(r=>JSON.stringify([cid(r.row),r.row.leagueSlug,ids(r.row,'espn'),ids(r.row,'flashscore')])));
+            if(owners.size!==1||list.some(r=>r.row.leagueSlug!==target.slug||ids(r.row,'flashscore').length!==1)||rows.some(r=>ids(r,'flashscore').includes(id))){
+              conflicts.push({id,reason:'historical_or_current_ownership_conflict',claims:list.map(r=>({canonicalId:cid(r.row),sourceCommit:r.sourceCommit,sourceBlobSha:r.sourceBlobSha}))});continue;
+            }
+            records.push(list[0]);
+          }
+          const history={schema:'ai-matchlab.prior-explicit-provider-fixture-bindings.v1',dayKey:day,records};
+          const before=JSON.stringify(rows);
+          const plan=planPriorProviderBindingRestoration({canonicalFixtures:rows,discovery,history});
+          assert.equal(JSON.stringify(rows),before);
+          assert.equal(plan.fixtures.length,rows.length);
+          const beforeById=new Map(rows.map(r=>[cid(r),r]));
+          const allowed=new Set(['providerIds','providerTeamIds','providerIdentityLink','priorProviderBindingRestoration']);
+          for(const row of plan.fixtures){
+            const old=beforeById.get(cid(row));assert(old);
+            for(const key of new Set([...Object.keys(old),...Object.keys(row)]))if(!allowed.has(key))assert.deepEqual(row[key],old[key],'truth mutation: '+key);
+            assert.deepEqual(ids(row,'espn'),ids(old,'espn'));
+          }
+          for(const change of plan.changes){
+            assert.equal(plan.fixtures.filter(r=>ids(r,'flashscore').includes(change.providerFixtureId)).length,1,'duplicate proposed owner');
+          }
+          const receipt={day,sourceInput:process.env.INPUT_SHA,commits,uniquePathBlobs:seen.size,eligible:eligible.length,priorEvidenceRecords:records.length,conflicts,changes:plan.changes,rejected:plan.rejected,remaining:observed.results.length-plan.changes.length,productionWrites:0,publicationAuthorized:false};
+          fs.writeFileSync(path.join(out,'prior-binding-restoration-plan.json'),JSON.stringify(receipt,null,2)+'\n');
+          fs.writeFileSync(path.join(out,'prior-binding-source-evidence.json'),JSON.stringify({history,discovery},null,2)+'\n');
+          console.log('R02_PRIOR_BINDING_PLAN',JSON.stringify({commits:commits.length,uniquePathBlobs:seen.size,priorEvidenceRecords:records.length,conflicts:conflicts.length,proposed:plan.changes.length,rejected:plan.rejected.length,remaining:receipt.remaining}));
+          execFileSync('git',['diff','--exit-code',process.env.INPUT_SHA,'--','data'],{stdio:'inherit'});
+          execFileSync('git',['diff','--exit-code','HEAD','--','engine-v1','workers','.github','docs'],{stdio:'inherit'});
+          assert.equal(git('ls-files','--others','--exclude-standard'),'');
+          JS
       - name: Retain audit evidence
         if: always()
         uses: actions/upload-artifact@v7
