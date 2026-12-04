@@ -559,6 +559,97 @@ jobs:
           assert.equal(execFileSync('git',['ls-files','--others','--exclude-standard'],{encoding:'utf8'}).trim(),'');
           assert.equal(feed.ok,true,'primary feed unavailable');
           JS
+      - name: Exercise actual runtime planner and canonical registry persistence in isolation
+        run: |
+          set -euo pipefail
+          # Expose only the existing private writer inside a disposable copy of
+          # the module; no production source change or production credentials.
+          TEST_MODULE=engine-v1/jobs/.r02-runtime-binding-qualification.mjs
+          test ! -e "$TEST_MODULE"
+          trap 'rm -f "$TEST_MODULE"' EXIT
+          cp engine-v1/jobs/run-fixture-acquisition-chunk.js "$TEST_MODULE"
+          printf '\nexport { persistCoverageVerifiedBindings };\n' >> "$TEST_MODULE"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {planCoverageVerifiedBindings,persistCoverageVerifiedBindings,readRecoveryCanonicalDayRows,serializeFixture} from './engine-v1/jobs/.r02-runtime-binding-qualification.mjs';
+          import {readPrematchFinalForm} from './engine-v1/core/prematch-verified-final-form.js';
+          import {getRecoveryRegistryEntries} from './engine-v1/storage/canonical-match-registry.js';
+          import {getFixtureAdapters} from './engine-v1/adapters/registry.js';
+          import {missingFlashscoreMembership} from './engine-v1/jobs/plan-coverage-recovery.js';
+          const day='2026-12-04',out=path.join(process.env.RUNNER_TEMP,'r02-evidence');
+          const read=n=>JSON.parse(fs.readFileSync(path.join(out,n),'utf8'));
+          const prior=read('verified-binding-plan.json'), discovery=read('prior-binding-source-evidence.json').discovery;
+          const original=read('actual-data-audit.json');
+          const form=readPrematchFinalForm({},Date.parse(discovery.generatedAt));
+          const dir='data/canonical-fixtures/'+day, registry='data/canonical-registry/'+day+'.json';
+          const registryDirExisted=fs.existsSync(path.dirname(registry));
+          const backups=new Map(fs.readdirSync(dir).filter(n=>n.endsWith('.json')).map(n=>{const file=dir+'/'+n;return [file,fs.readFileSync(file)];}));
+          const registryBefore=fs.existsSync(registry)?fs.readFileSync(registry):null;
+          const initial=readRecoveryCanonicalDayRows(day);
+          const adapter=getFixtureAdapters().find(a=>a.id==='flashscore');assert(adapter);
+          const accepted=[],rejected=[],files=[];
+          const expectedIds=new Set(prior.changes.map(c=>c.providerFixtureId));
+          const allowed=new Set(['providerIds','providerTeamIds','providerIdentityLink','providerFixtureBindingEvidence']);
+          const restore=()=>{
+            for(const [file,bytes] of backups)fs.writeFileSync(file,bytes);
+            if(registryBefore)fs.writeFileSync(registry,registryBefore);else fs.rmSync(registry,{force:true});
+            if(!registryDirExisted&&fs.existsSync(path.dirname(registry))&&!fs.readdirSync(path.dirname(registry)).length)fs.rmdirSync(path.dirname(registry));
+          };
+          try{
+            for(const group of original.membership){
+              const observations=discovery.fixtures.filter(f=>f.canonicalSlug===group.slug&&group.missing.includes(f.providerFixtureId));
+              if(!observations.length)continue;
+              // Reconstruct the normalized acquisition input from captured feed
+              // evidence; no invented provider IDs or historical final seeds.
+              const candidates=observations.map(f=>serializeFixture({source:'flashscore',sourceId:f.providerFixtureId,sourceMatchId:f.providerFixtureId,matchId:f.providerFixtureId,leagueSlug:group.slug,dayKey:day,kickoffUtc:f.kickoffUtc,homeTeam:f.home.name,awayTeam:f.away.name,providerTeamIds:{flashscore:{home:f.home.providerTeamId,away:f.away.providerTeamId}}},'flashscore',day,{register:false}));
+              const args={dayRows:readRecoveryCanonicalDayRows(day),candidates,entries:getRecoveryRegistryEntries(day),dayKey:day,slug:group.slug,requiredIds:group.missing,linker:form.providerIdentityLinker,sourceSha:process.env.CANDIDATE_SHA,observedAt:discovery.generatedAt};
+              const plan=planCoverageVerifiedBindings(args);
+              rejected.push(...plan.rejected);
+              if(!plan.changes.length)continue;
+              const file=dir+'/'+group.slug+'.json', current=JSON.parse(fs.readFileSync(file,'utf8'));
+              const saved=persistCoverageVerifiedBindings(day,group.slug,current,plan);
+              assert.deepEqual(JSON.parse(fs.readFileSync(file,'utf8')),saved);
+              const old=new Map(current.fixtures.map(r=>[r.canonicalId,r]));
+              assert.equal(saved.fixtures.length,current.fixtures.length);
+              for(const row of saved.fixtures){
+                const previous=old.get(row.canonicalId);assert(previous);
+                for(const key of new Set([...Object.keys(previous),...Object.keys(row)]))if(!allowed.has(key))assert.deepEqual(row[key],previous[key]);
+              }
+              for(const change of plan.changes){
+                const entry=getRecoveryRegistryEntries(day).find(e=>e.canonicalId===change.canonicalId);
+                const row=saved.fixtures.find(r=>r.canonicalId===change.canonicalId);
+                assert(entry&&row);assert.equal(entry.providers.flashscore,change.providerFixtureId);
+                assert.equal(entry.providers.espn,row.providerIds.espn);
+              }
+              accepted.push(...plan.changes);files.push(file);
+              const second=planCoverageVerifiedBindings({...args,dayRows:readRecoveryCanonicalDayRows(day),entries:getRecoveryRegistryEntries(day)});
+              assert.equal(second.changes.length,0);
+              const beforeSecond=fs.readFileSync(file), registrySecond=fs.readFileSync(registry);
+              persistCoverageVerifiedBindings(day,group.slug,saved,second);
+              assert(fs.readFileSync(file).equals(beforeSecond));assert(fs.readFileSync(registry).equals(registrySecond));
+            }
+            assert.deepEqual(accepted.map(x=>x.providerFixtureId).sort(),[...expectedIds].sort());
+            const actual=readRecoveryCanonicalDayRows(day);
+            assert.equal(actual.length,initial.length);
+            const remaining=original.membership.reduce((n,g)=>n+missingFlashscoreMembership(g.missing,actual,{dayKey:day,slug:g.slug}).length,0);
+            assert.equal(remaining,prior.remaining);
+            const owners=new Set();
+            for(const entry of getRecoveryRegistryEntries(day))for(const [provider,id] of Object.entries(entry.providers)){const key=provider+':'+id;assert(!owners.has(key));owners.add(key);}
+            const receipt={day,sourceInput:process.env.INPUT_SHA,candidate:process.env.CANDIDATE_SHA,accepted:accepted.length,files,remaining,registryEntries:getRecoveryRegistryEntries(day).length,rejected,productionWrites:0,publicationAuthorized:false};
+            fs.writeFileSync(path.join(out,'runtime-binding-persistence-qualification.json'),JSON.stringify(receipt,null,2)+'\n');
+            console.log('R02_RUNTIME_BINDING_PERSISTENCE',JSON.stringify({accepted:accepted.length,files:files.length,remaining,registryEntries:receipt.registryEntries,secondPassChanges:0}));
+          }finally{restore();}
+          for(const [file,bytes] of backups)assert(fs.readFileSync(file).equals(bytes));
+          assert.deepEqual(fs.existsSync(registry)?fs.readFileSync(registry):null,registryBefore);
+          execFileSync('git',['diff','--exit-code',process.env.INPUT_SHA,'--','data'],{stdio:'inherit'});
+          JS
+          rm -f "$TEST_MODULE"
+          trap - EXIT
+          git diff --exit-code HEAD -- engine-v1 workers .github docs
+          test -z "$(git ls-files --others --exclude-standard)"
       - name: Retain audit evidence
         if: always()
         uses: actions/upload-artifact@v7

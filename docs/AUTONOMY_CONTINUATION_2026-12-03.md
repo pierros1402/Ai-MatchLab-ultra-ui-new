@@ -366,3 +366,8 @@ Head 4bc9b216daeebdddb59c96127fddeff4c6ebdeb8: 10/12 active workflows successful
 ### §259–262 — Static graph regression cardinality alignment (2026-12-04)
 
 Head a74bdb323eef8cf8f90f29110617f7f1ffdea51f: 10/12 active workflows successful; static graph run47391392571 failed after byte/edge closure verification because the structural test still expected 258 nodes rather than 259. Updated only exact expected counts 258/813 to 259/816, retaining all negative tests and authority flags. Full regression and actual runtime application remain pending. No production writes or deploy; Lenovo unaffected.
+
+
+### §263–268 — Full regression restored; actual runtime persistence qualification candidate (2026-12-04)
+
+Head 483add2bc17f9c220a34c741b79f7e46a7ecb530 passed 12/12 active workflows; static graph run47393492486 and full regression run47393492620 successful. Added isolated runtime qualification of production planCoverageVerifiedBindings and exact private persistence function via temporary module copy with only export appended. Reconstruct serialized acquisition inputs from captured discovery, reuse verified-final linker, require exact accepted ID set, canonical truth preservation, actual registry binding persistence, per-league second pass byte identity, whole registry provider uniqueness and restoration of canonical/registry bytes. No live adapter fetch/normalize or entire acquireLeagueDay invocation in this new step; crash/concurrency and rollback fault injection remain open. No production writes or deploy. Qualification pending.
