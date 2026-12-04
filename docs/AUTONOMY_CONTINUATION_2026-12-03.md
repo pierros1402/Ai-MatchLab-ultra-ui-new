@@ -246,3 +246,8 @@ Production runs 47277979818 and 47287025324 SUCCESS. Health at ebdafeba6f4b173b0
 ### §106–108 — Publication candidate CI compatibility repair
 
 PR398 candidate 81ad7c9d795bf60dfc4e1ebaeca87f29ef73d152 failed three assertions: static graph blob binding (47297868876), obsolete bootstrap-only export assertion (47297868840), and old allowlist wiring expression (full regression 47297868758). Correct exact core blob a2bc8be207a6aab45254e119cb2367f195b19155 -> b6ee5ec2b67c82ea2bbfae99a9c585ee0b3ae09a, no graph edges or authority changes; assert both export call sites, original lock before expansion, current-day admission and preserveValue. No production code change in this repair; actual isolated detail-ready export still required. No merge/deploy.
+
+
+### §109–112 — CI corrected; isolated publication qualification
+
+Candidate c08a5a2aa1bec673f3f82d9a0c3f60407d48e9fa: 5/5 executed workflows SUCCESS, full regression 3821/3821 (47299073099), 0 fail/skip/cancel. Two prior PR-specific lanes skipped. New PR398-only read-only operational workflow pins input c760ec5a086734bd9df8e0a114d7cc912631b28a, data tree 483b1f78bc3cb586c0d26de8694d9a92f5d92d52, manifest 38 published/122 canonical/84 deferred. Runs actual Intraday runner with chunks=0, no Value recovery apply, asserts exact required fixture membership, full detail parity, invariant gate, preserved tracked Value hashes and no Value writes. Positive production replay pending. No main writes or deployment by candidate. Failure must be investigated, not waived. Current-day test is time-bound; historical live replay forbidden.
