@@ -182,3 +182,52 @@ Inspect exact path, Git status/worktree registration, unique commits/evidence, a
 **Current checkpoint:** V94.4.60_RELEASE_LIVE_POST_MERGE_3800_PASS_INTRADAY_TRUTH_PERSISTED_SETTLEMENT_ACTIVE_PUBLIC_DAILY_REAL_CONFLICT_OPEN.
 
 **Next exact safe step:** inspect actual completion and logs of run 47148341378, then P0 → P1 → P2 → P3; resume original G1–G9 obligations with exact approvals. Do not repeat deployment or closed qualification without contradiction evidence.
+
+
+## §65–68 — Production functional integrity recovery (2026-12-03)
+
+Intraday 47148341378 SUCCESS, but System Health at 16:46:49Z reports 20 errors, 4 warnings, 10 info; 24 actionable, zero new actionable. 18 known competition count shortfalls (33 reported fixtures), stale PRE ESPN 401933716, build not clean, legacy B/B2 each 12 assessment gaps, B2 25 missing trusted opponent standings, 45 unresolved competition mappings. Acquisition evidence absent in build report; selectedForAcquisition=false is not proof of actual skip. Public bodies and real positive conflict remain unverified. Source baseline 1fe83ea25034c1055d8efa4604f193c8c068b8eb.
+
+Owner-approved Value target: public Plan A remains current production Value; public Plan B exclusively consensus of legacy A/A2/B/B2, same UI presentation, independent frozen picks, settlement, history and statistics. Exact existing consensus rule must be recovered, not invented. C remains separate shadow, excluded from both public plans. Odds independent. No retroactive invented picks.
+
+Candidate first repair: extend existing Daily broken-league recovery using eligible exact-day discovery and expected counts, intersect effective seeds, deduplicate native source IDs within slug, include partial shortfalls, retain bounded target-day acquisition and report residual deficits. Count closure is not exact identity proof. Existing recovery provider order, identity guards and publication authority unchanged. Tests added; CI and live proof pending. Next: verify producer/consumer order and source binding, partial provider fallback and exact fixture membership, Intraday bounded recovery, stale PRE, scope, standings, assessments, public Value B/UI, endpoint parity. Official federation/league sites are additional evidence for unresolved provider conflicts; no guessed truth or new source authority. No production data changes or deploy in candidate.
+
+
+### §69–70 — Static graph integration correction
+
+PR #397 initial candidate 1b69d04facf3efe7a2bf6b3ddac16554aaab2d6a failed full regression (47160925149) and static graph (47160925217) on the same source drift assertion for recover-broken-leagues-day.js. Corrected exact blob and lexical dependency edges, added planner node, graph 258 nodes / 812 edges; all authority flags remain false. Census roots unchanged. Reachability verified; CI rerun pending. No production writes or deploy.
+
+
+### §71–73 — Bounded partial-provider recovery candidate
+
+Prior candidate c9225593e84ef468bd3a4572cf70b97cffc3d76e passed 3806/3806 tests, six executed workflows, unified operational validation skipped. New change: recovery passes per-league targets, reads persisted exact-day counts between provider attempts, continues on partial coverage, restricts recovery rows to requested day/slug, quarantines collisions without overwriting existing canonical truth. Existing identity/dedupe/write gates retained; no claim of exact identity completeness. Source bindings updated atomically; CI pending. No merge or deploy. Official-source evidence, exact membership, Intraday and remaining Value work open.
+
+
+### §74 — Partial-provider regression fixture correction
+
+Candidate dc88d269a5b12b624c6a299a1700c6f3efd2a90b passed static graph and four other executed workflows, failed provider team evidence (47262688113) and full regression (47262688248: 3807/3808, one failure) on the same new test. Synthetic names Home/Away vs Other Home/Other Away are token subsets within existing dedupe tolerance; corrected positive control to disjoint team names and valid day-bound IDs, retained ambiguous name case as explicit negative test. Production code, identity/dedupe policy and graph unchanged. CI pending. No merge/deploy.
+
+
+### §75–76 — Intraday current-day coverage recovery candidate (2026-12-04)
+
+P0.2 candidate 34dc7c4c62a83f114dc306586f14d6b203200bd6 passed seven executed workflows and 3809/3809 full engine tests (47263527209), unified operational validation skipped. New Intraday coverage step after exact-provider reconciliation and before authoritative live/FT refresh and canonical checkpoint, within existing writer lock. Current Athens day only, requires accepted discovery, checks rollover, calls bounded coverage recovery with downstream and admission writes disabled. Residual deficits visible, no false success; unexpected exceptions fail. Existing authoritative checkpoint includes new files. Existing published fixture/detail universe lock unchanged; new canonical rows may remain deferred until a detail-ready build. Five regression tests added, targeted CI includes them. No source graph changes (new entrypoint is outside Daily lexical roots). CI, main reconciliation and production qualification pending. No deploy. Exact source membership, provider feed offsets and official-source fallback remain open.
+
+
+### §77–78 — Flashscore acquisition window hardening candidate
+
+P0.3 passed 10 executed workflows and 3814/3814 tests. Found registry fetched identical offsets [0,1,2] for every requested day, cached even incomplete responses, and returned rows without exact day filtering. Candidate uses shared [-1,0,1,2] window, exact Athens-day filtering, 60s cache, complete transport requirement and explicit unavailable-date error outside conservative yesterday/today/tomorrow support. This deliberately does not claim coverage of the rolling 14-day horizon or historical archives; future-day coverage requires separate verified provider acquisition. Three tests added and graph blob bound. Official-source fallback remains pending, no authority changes, no merge/deploy. CI pending.
+
+
+### §79–80 — Rolling acquisition compatibility candidate
+
+Prior candidate 66613b01279e249ab13414d3507471d9dbaaddd3 passed 10 workflows and 3817/3817 tests. Removed accidental restriction to +1 day; adapter now attempts all configured default dates -1 through +14 using shared bounded offset groups, exact Athens date selection, coalesced requests, and 60s failure cooldown to avoid repeated failed requests per league. Offset attempts are not proof that Flashscore serves those dates; incomplete transport remains an explicit error. Synthetic tests exercise +14 and failed transport, not real provider reach. Graph binding updated, no production authority changes. Official-source fallback remains open. CI pending, no merge/deploy.
+
+
+### §81–86 — Exact reconciliation and isolated coverage qualification (2026-12-04)
+
+Candidate ef93e3dabcd53e62b88e3223b1892e37d41db3f1: 3819/3819 tests (run 47271330897, job 144834375936), ten workflows successful. Previous operational lane is restricted to PR 396 and its 68-path release; skipped on PR 397 by design. Exact root-object comparison against 1fe83ea25034c1055d8efa4604f193c8c068b8eb proves main 362b805c5aea4aaaa3f85ea3d96b36b907d12cdf non-data equals base, candidate data equals base. Production data tree 9f9b79da058fdcbf61d541ed241c6bf0e40b4b3b retained in candidate integration only. 4 December health reports 45 competition shortfalls / 84 fixtures. Separate isolated PR 397 workflow runs actual current-day recovery with read-only token, verifies original canonical rows, native registry bindings, bounded paths and residual count. Count proof is not exact membership, publication or authority proof. No main update/deploy. Live recovery, registry side effects, actual provider horizon, official fallback, public publication and Value work remain open until evidence.
+
+
+### §87–89 — Isolated real coverage qualification PASS (2026-12-04)
+
+Candidate 2fb25be21662fa9b4f82d57308af4d3b26185143: 11 executed workflows SUCCESS; old PR396 lane skipped as designed. Full regression 3819/3819, run 47274849915. Real current-day isolated recovery run 47274850236/job 144846010088 selected and recovered 45/45 leagues, stillBroken empty; positive additions, original canonical rows unchanged, native registry bindings preserved, allowed write paths and zero count deficits asserted. Artifact 15812153960, 5027 bytes, SHA256 f773d5e9bd80221ef2baff7d78b349fc1cca57f9f7b563b0d75fd6523b5d4083, expires 2026-12-18; ZIP contents not independently downloaded here. Exact provider membership not certified; no production writes by isolated lane. Main advanced to 375ef7d6bee371cc30a90126380a3cc8b76e05a6; exact non-data parity with 362b805c5aea4aaaa3f85ea3d96b36b907d12cdf and candidate data equal prior main. Integration composition must retain newer main data tree 78ec4de9710f83d0e85fb52ae73248a825d58993; candidate engine and workflows unchanged; this documentation appendix only. Next: exact main readback, integrated CI, engine release if required, live Intraday and canonical/public coverage parity, exact membership and Value obligations. Do not equate count recovery with public completeness or autonomous authority.

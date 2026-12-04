@@ -1020,7 +1020,36 @@ function selectAdapterForLeague(slug) {
   };
 }
 
-async function acquireLeagueDay({ slug, dayKey, allowedDays }) {
+export function shouldContinueCoverageRecovery({ targetCount, canonicalCount, acceptedTargetRows }) {
+  return Number.isSafeInteger(targetCount) && targetCount > 0
+    ? canonicalCount < targetCount
+    : acceptedTargetRows === 0;
+}
+
+// Existing canonical rows are authoritative for this bounded coverage-only pass.
+// Deduplication is used as a collision detector, not as permission to replace truth.
+export function filterCoverageSupplement(existing, candidates, { slug, identityResolver = null } = {}) {
+  const retained = [...existing];
+  const additions = [];
+  let quarantined = 0;
+  for (const candidate of candidates) {
+    const keys = new Set(canonicalMergeIdentityKeys(candidate));
+    if (!keys.size || retained.some(row => canonicalMergeIdentityKeys(row).some(key => keys.has(key)))) {
+      quarantined++;
+      continue;
+    }
+    const pair = dedupeLeagueDayFixtures([...retained, candidate], { slug, identityResolver });
+    if (pair.rows.length !== retained.length + 1) {
+      quarantined++;
+      continue;
+    }
+    retained.push(candidate);
+    additions.push(candidate);
+  }
+  return { additions, quarantined };
+}
+
+async function acquireLeagueDay({ slug, dayKey, allowedDays, targetCount = null }) {
   if (isDisabledLeague(slug)) {
     return {
       slug,
@@ -1071,95 +1100,85 @@ async function acquireLeagueDay({ slug, dayKey, allowedDays }) {
     return stats;
   }
 
-  // Try providers in plan order (primary first). A provider that errors OR
-  // returns zero raw events hands over to the next one — an ESPN league day
-  // with real matches must not die on "ESPN rawEvents 0" while Flashscore has
-  // the fixtures in its day feed (fallbackPolicy: on_primary_failure_or_empty).
-  let adapter = null;
-  let events = [];
-
+  // Normal acquisition retains the first usable provider. Bounded coverage recovery
+  // tries the next planned provider only while the exact-day count is deficient.
+  const recovery = Number.isSafeInteger(targetCount) && targetCount > 0;
+  stats.coverageTarget = recovery ? targetCount : null;
+  let usableProvider = false;
   for (const candidate of plannedProviders) {
     let fetchError = null;
     let payload = [];
-
     try {
       const fetched = await candidate.fetch({ slug, dayKey });
-      payload = Array.isArray(fetched) ? fetched : [];
+      if (!Array.isArray(fetched)) throw new Error("invalid_provider_payload");
+      payload = fetched;
     } catch (err) {
       fetchError = String(err?.message || err);
     }
-
-    stats.providerAttempts.push({
-      provider: candidate.id,
-      rawEvents: payload.length,
-      error: fetchError
-    });
-
-    if (!fetchError && payload.length > 0) {
-      adapter = candidate;
-      events = payload;
-      break;
+    const attempt = { provider: candidate.id, rawEvents: payload.length, error: fetchError,
+      acceptedTargetRows: 0, quarantinedSupplementRows: 0 };
+    stats.providerAttempts.push(attempt);
+    stats.rawEvents += payload.length;
+    if (fetchError) continue;
+    const grouped = new Map();
+    for (const event of payload) {
+      const normalized = candidate.normalize(event, slug);
+      if (!normalized) continue;
+      stats.normalized++;
+      const fixtureDay = String(normalized.dayKey || "").trim();
+      if (!allowedDays.has(fixtureDay)) continue;
+      const outputSlug = normalized.leagueSlug || slug;
+      if (isDisabledLeague(outputSlug)) continue;
+      if (recovery && (fixtureDay !== dayKey || outputSlug !== slug)) continue;
+      const key = `${fixtureDay}::${outputSlug}`;
+      if (!grouped.has(key)) grouped.set(key, { dayKey: fixtureDay, slug: outputSlug, rows: [] });
+      grouped.get(key).rows.push(serializeFixture(normalized, candidate.id, dayKey));
     }
+    let acceptedThisProvider = 0;
+    for (const group of grouped.values()) {
+      const current = readCanonicalLeague(group.dayKey, group.slug);
+      let rows = group.rows;
+      if (recovery) {
+        const filtered = filterCoverageSupplement(current.fixtures, rows, {
+          slug: group.slug, identityResolver: getProductionIdentityResolver()
+        });
+        rows = filtered.additions;
+        attempt.quarantinedSupplementRows += filtered.quarantined;
+      }
+      if (!rows.length) continue;
+      const merged = mergeCanonicalFixtures(current.fixtures, rows);
+      writeCanonicalLeague(group.dayKey, group.slug, merged, {
+        acquisitionProvider: candidate.id,
+        requestedLeagueSlug: slug,
+        requestedDayKey: dayKey,
+        mergedAt: new Date().toISOString()
+      });
+      stats.accepted += rows.length;
+      acceptedThisProvider += rows.length;
+      if (group.dayKey === dayKey && group.slug === slug) attempt.acceptedTargetRows += rows.length;
+      stats.writtenByDay[group.dayKey] = (stats.writtenByDay[group.dayKey] || 0) + rows.length;
+    }
+    if (acceptedThisProvider > 0) {
+      if (!usableProvider) stats.provider = candidate.id;
+      usableProvider = true;
+    }
+    const canonicalCount = recovery ? readCanonicalLeague(dayKey, slug).fixtures.length : 0;
+    if (!recovery && acceptedThisProvider > 0) break;
+    if (recovery && !shouldContinueCoverageRecovery({ targetCount, canonicalCount,
+      acceptedTargetRows: attempt.acceptedTargetRows })) break;
   }
-
-  stats.provider = adapter?.id
-    || stats.providerAttempts[0]?.provider
-    || plannedProviders[0].id;
-
-  if (!adapter) {
-    const allErrored = stats.providerAttempts.every(a => a.error);
-    stats.error = allErrored ? stats.providerAttempts[0]?.error || "all_providers_failed" : null;
-    // No provider produced events. rawEvents stays 0; that is an honest result
-    // when no matches are scheduled, and a visible BROKEN signal in the gap
-    // report when expected matches exist.
-    stats.ok = !allErrored;
+  stats.provider ||= stats.providerAttempts[0]?.provider || plannedProviders[0].id;
+  if (stats.providerAttempts.every(a => a.error)) {
+    stats.error = stats.providerAttempts[0]?.error || "all_providers_failed";
     return stats;
   }
-
-  stats.rawEvents = events.length;
-
-  const grouped = new Map();
-
-  for (const event of events) {
-    const normalized = adapter.normalize(event, slug);
-    if (!normalized) continue;
-
-    stats.normalized++;
-
-    const fixtureDay = String(normalized.dayKey || "").trim();
-    if (!allowedDays.has(fixtureDay)) continue;
-
-    const row = serializeFixture(normalized, adapter.id, dayKey);
-    const outputSlug = normalized.leagueSlug || slug;
-    if (isDisabledLeague(outputSlug)) continue;
-
-    const key = `${fixtureDay}::${outputSlug}`;
-
-    if (!grouped.has(key)) {
-      grouped.set(key, {
-        dayKey: fixtureDay,
-        slug: outputSlug,
-        rows: []
-      });
+  if (recovery) {
+    stats.coverageActual = readCanonicalLeague(dayKey, slug).fixtures.length;
+    stats.coverageDeficit = Math.max(0, targetCount - stats.coverageActual);
+    if (stats.coverageDeficit > 0) {
+      stats.error = "coverage_shortfall_after_provider_attempts";
+      return stats;
     }
-
-    grouped.get(key).rows.push(row);
-    stats.accepted++;
-  }
-
-  for (const group of grouped.values()) {
-    const current = readCanonicalLeague(group.dayKey, group.slug);
-    const merged = mergeCanonicalFixtures(current.fixtures, group.rows);
-
-    writeCanonicalLeague(group.dayKey, group.slug, merged, {
-      acquisitionProvider: adapter.id,
-      requestedLeagueSlug: slug,
-      requestedDayKey: dayKey,
-      mergedAt: new Date().toISOString()
-    });
-
-    stats.writtenByDay[group.dayKey] =
-      (stats.writtenByDay[group.dayKey] || 0) + group.rows.length;
   }
 
   stats.ok = true;
@@ -1718,7 +1737,9 @@ export async function runFixtureAcquisitionChunk
       const row = await acquireLeagueDay({
         slug,
         dayKey: fetchDay,
-        allowedDays
+        allowedDays,
+        targetCount: explicitLeagues?.includes(slug) && fetchDay === opts.dayKey
+          ? opts.coverageTargets?.[slug] : null
       });
 
       report.results.push(row);

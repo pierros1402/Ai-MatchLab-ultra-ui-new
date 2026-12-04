@@ -4,7 +4,9 @@ import fs from "node:fs";
 
 import {
   mergeCanonicalFixtures,
-  serializeFixture
+  serializeFixture,
+  shouldContinueCoverageRecovery,
+  filterCoverageSupplement
 } from "./run-fixture-acquisition-chunk.js";
 
 test("explicit final evidence cannot be downgraded by a scheduled acquisition row", () => {
@@ -254,3 +256,29 @@ test("an ESPN refresh preserves an independently verified Flashscore fixture bin
   assert.equal(merged.scoreHome, 2);
 });
 
+
+
+test("coverage fallback uses persisted deficit rather than raw provider count", () => {
+  assert.equal(shouldContinueCoverageRecovery({targetCount:5,canonicalCount:2,acceptedTargetRows:2}),true);
+  assert.equal(shouldContinueCoverageRecovery({targetCount:5,canonicalCount:5,acceptedTargetRows:3}),false);
+  assert.equal(shouldContinueCoverageRecovery({targetCount:5,canonicalCount:1,acceptedTargetRows:0}),true);
+});
+test("coverage supplement cannot overwrite exact existing provider identity or canonical identity", () => {
+  const existing = [{canonicalId:"cid_eng1_home_away_20261203",matchId:"cid_eng1_home_away_20261203",dayKey:"2026-12-03",leagueSlug:"eng.1",source:"espn",sourceId:"123",homeTeam:"Home",awayTeam:"Away",kickoffUtc:"2026-12-03T18:00Z",status:"FT",scoreHome:2,scoreAway:1}];
+  const candidates = [{...existing[0],status:"PRE",scoreHome:null,scoreAway:null},
+    {...existing[0],canonicalId:"cid_eng1_homevariant_away_20261203",matchId:"cid_eng1_homevariant_away_20261203",scoreHome:9},
+    {canonicalId:"cid_eng1_arsenal_chelsea_20261203",matchId:"cid_eng1_arsenal_chelsea_20261203",dayKey:"2026-12-03",leagueSlug:"eng.1",source:"flashscore",sourceId:"abc",homeTeam:"Arsenal",awayTeam:"Chelsea",kickoffUtc:"2026-12-03T20:00Z",status:"PRE"}];
+  const result=filterCoverageSupplement(existing,candidates,{slug:"eng.1"});
+  assert.deepEqual(result.additions,[candidates[2]]);
+  assert.equal(result.quarantined,2);
+  assert.equal(existing[0].scoreHome,2);
+});
+
+test("coverage supplement quarantines ambiguous cross-provider name-subset collision", () => {
+  const existing = [{canonicalId:"cid_eng1_home_away_20261203",matchId:"cid_eng1_home_away_20261203",dayKey:"2026-12-03",leagueSlug:"eng.1",source:"espn",sourceId:"123",homeTeam:"Home",awayTeam:"Away",kickoffUtc:"2026-12-03T18:00Z",status:"FT",scoreHome:2,scoreAway:1}];
+  const candidate = {canonicalId:"cid_eng1_otherhome_otheraway_20261203",matchId:"cid_eng1_otherhome_otheraway_20261203",dayKey:"2026-12-03",leagueSlug:"eng.1",source:"flashscore",sourceId:"abc",homeTeam:"Other Home",awayTeam:"Other Away",kickoffUtc:"2026-12-03T20:00Z",status:"PRE"};
+  const result=filterCoverageSupplement(existing,[candidate],{slug:"eng.1"});
+  assert.deepEqual(result.additions,[]);
+  assert.equal(result.quarantined,1);
+  assert.equal(existing[0].scoreHome,2);
+});

@@ -242,6 +242,13 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      # Coverage-only acquisition runs under the existing writer slot. New
+      # canonical files are included by the authoritative checkpoint below.
+      # Never rebuild frozen Value or widen the status-only publication lock.
+      - name: Recover current-day independent fixture coverage
+        if: env.SKIP_BUILD != 'true'
+        run: node ./engine-v1/jobs/recover-intraday-coverage-day.js "$DAY_KEY"
+
       - name: Refresh authoritative intraday truth checkpoint
         if: env.SKIP_BUILD != 'true'
         run: node ./engine-v1/jobs/run-live-status-refresh-day.js "$DAY_KEY" --append-new-fixtures --include-all-open-states
