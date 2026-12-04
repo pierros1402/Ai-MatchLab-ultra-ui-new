@@ -25,7 +25,7 @@ import {
 } from "../core/deploy-snapshot-release-contract.js";
 import { resolveDataPath } from "../storage/data-root.js";
 import { beginPublication, finishPublication, waitForPublicationReadersToDrain } from "../system-health/runtime-publication-guard.js";
-import { prepareImmutableGeneration, activateImmutableGeneration } from "./runtime-immutable-generation.js";
+import { prepareImmutableGeneration, activateImmutableGeneration, readPinnedImmutableGeneration } from "./runtime-immutable-generation.js";
 import { prepareSettlementRevision, activateSettlementRevision } from "./runtime-settlement-generation.js";
 import { athensDayKey, shiftDay } from "../core/daykey.js";
 import { validatePlanCShadowExportPayload } from "../value/plan-c-shadow-export.js";
@@ -71,6 +71,29 @@ export const REQUIRED_VALUE_COMPARISON_PLANS =
 
 // A historical release may legitimately lack a comparison from before its
 // original publication. Never relax this for the pinned release's latest day.
+export function publicationAncestryProven(comparison, previousRef) {
+  return SHA_RE.test(previousRef || "") &&
+    comparison?.status === "ahead" && comparison?.behind_by === 0 &&
+    comparison?.merge_base_commit?.sha === previousRef;
+}
+
+export function publicationOrderRejection({ day, promoteLatest, activeLatest, activeManifest, manifest }) {
+  const validDay = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v;
+  const validManifest = v => v && typeof v.hash === "string" && /^[a-f0-9]{64}$/i.test(v.hash) && typeof v.generatedAt === "string" && Number.isFinite(Date.parse(v.generatedAt));
+  if (!validDay(day) || !validManifest(manifest)) return "publication_order_invalid_incoming";
+  if (promoteLatest && activeLatest !== undefined) {
+    if (!validDay(activeLatest?.date)) return "publication_order_invalid_active_day";
+    if (activeLatest.date > day) return "publication_order_latest_day_regression";
+  }
+  if (activeManifest !== undefined) {
+    if (!validManifest(activeManifest)) return "publication_order_invalid_manifest_evidence";
+    const previous = Date.parse(activeManifest.generatedAt), incoming = Date.parse(manifest.generatedAt);
+    if (incoming < previous || (incoming === previous && activeManifest.hash !== manifest.hash))
+      return "publication_order_manifest_regression_or_conflict";
+  }
+  return null;
+}
+
 export function shouldSyncRollingOddsForRelease(promoteLatest) {
   return promoteLatest === true;
 }
@@ -976,6 +999,99 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
       day, ref, manifestHash: manifest.hash, mode: "snapshot"
     });
     await waitForPublicationReadersToDrain(resolveDataPath());
+    let activeLatest, activeManifest;
+    if (promoteLatest) {
+      try {
+        activeLatest = JSON.parse(await fsp.readFile(resolveDataPath("deploy-snapshots", "latest.json"), "utf8"));
+      } catch (error) {
+        if (error?.code !== "ENOENT") throw error;
+      }
+    }
+    try {
+      activeManifest = JSON.parse(await fsp.readFile(path.join(targetDayDir, "manifest.json"), "utf8"));
+    } catch (error) {
+      if (error?.code !== "ENOENT" || fs.existsSync(targetDayDir)) throw error;
+    }
+    const rejection = publicationOrderRejection({ day, promoteLatest, activeLatest, activeManifest, manifest });
+    if (rejection) {
+      // Only proven ordering conflicts release the marker; invalid evidence remains HOLD.
+      if (rejection === "publication_order_latest_day_regression" || rejection === "publication_order_manifest_regression_or_conflict")
+        await finishPublication(resolveDataPath(), publication);
+      throw new Error(rejection);
+    }
+    // Bind same-day ancestry to the existing runtime witness, when present.
+    // A legacy installation may rebind the identical manifest, not replace unproven truth.
+    if (activeManifest !== undefined) {
+      let witness;
+      try {
+        witness = JSON.parse(await fsp.readFile(resolveDataPath("deploy-snapshots", "runtime-sync-state.json"), "utf8"));
+      } catch (error) {
+        if (error?.code !== "ENOENT") throw error;
+      }
+      // A verified active generation can supply a missing per-day witness.
+      // Never use a staged generation or override an existing malformed witness.
+      if (witness === undefined || (witness?.schema === "ai-matchlab.runtime-snapshot-sync.v2" &&
+          witness.days && typeof witness.days === "object" && !Array.isArray(witness.days) &&
+          !Object.hasOwn(witness.days, day))) {
+        let pinned;
+        try {
+          pinned = await readPinnedImmutableGeneration(resolveDataPath(), day);
+        } catch (error) {
+          if (error?.message !== "runtime_generation_pointer_missing") throw error;
+          // Absent pointer: identical legacy rebind only.
+        }
+        if (pinned && pinned.manifestHash !== activeManifest.hash)
+          throw new Error("publication_order_generation_unbound");
+        if (pinned) {
+          const pinnedManifest = JSON.parse(await fsp.readFile(path.join(pinned.directory, "manifest.json"), "utf8"));
+          if (pinnedManifest.generatedAt !== activeManifest.generatedAt)
+            throw new Error("publication_order_generation_unbound");
+          {
+            witness = { schema: "ai-matchlab.runtime-snapshot-sync.v2", days: {
+              [day]: { ref: pinned.ref, manifestHash: pinned.manifestHash, generatedAt: pinnedManifest.generatedAt }
+            }};
+          }
+        }
+        if (!witness?.days?.[day] &&
+            (activeManifest.hash !== manifest.hash || activeManifest.generatedAt !== manifest.generatedAt)) {
+          await finishPublication(resolveDataPath(), publication);
+          throw new Error("publication_order_legacy_replacement_unproven");
+        }
+      }
+      if (witness !== undefined) {
+        if (!witness || witness.schema !== "ai-matchlab.runtime-snapshot-sync.v2" ||
+            !witness.days || typeof witness.days !== "object" || Array.isArray(witness.days)) {
+          throw new Error("publication_order_witness_invalid");
+        }
+        const previous = witness.days[day];
+        if (Object.hasOwn(witness.days, day) && !previous) {
+          throw new Error("publication_order_witness_unbound");
+        }
+        if (previous && (!SHA_RE.test(previous.ref || "") ||
+            previous.manifestHash !== activeManifest.hash ||
+            previous.generatedAt !== activeManifest.generatedAt)) {
+          throw new Error("publication_order_witness_unbound");
+        }
+        if (previous && previous.ref !== ref) {
+          let comparison;
+          try {
+            const response = await fetchWithTimeout(
+              `https://api.github.com/repos/${repo}/compare/${previous.ref}...${ref}?per_page=1`
+            );
+            if (!response.ok) throw new Error("publication_order_ancestry_http_failure");
+            comparison = await response.json();
+          } catch (error) {
+            // No live writes yet: transient transport or decoding failure is retryable.
+            await finishPublication(resolveDataPath(), publication);
+            throw new Error("publication_order_ancestry_unavailable", { cause: error });
+          }
+          if (!publicationAncestryProven(comparison, previous.ref)) {
+            await finishPublication(resolveDataPath(), publication);
+            throw new Error("publication_order_ancestry_unproven");
+          }
+        }
+      }
+    }
     await promoteDirectory(stageDayDir, targetDayDir, backupDir);
 
     await mirrorRuntimeReleaseArtifacts({

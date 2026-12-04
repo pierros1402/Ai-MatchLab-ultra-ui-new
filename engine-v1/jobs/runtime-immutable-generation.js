@@ -145,7 +145,10 @@ export async function readPinnedImmutableGeneration(dataRoot, day) {
   if (typeof dataRoot !== 'string' || !path.isAbsolute(dataRoot) || !DAY.test(day)) fault('invalid_locator');
   let pointer;
   try { pointer = JSON.parse(await fsp.readFile(pointerFor(dataRoot, day), 'utf8')); }
-  catch { fault('pointer_missing_or_invalid'); }
+  catch (error) {
+    if (error?.code === 'ENOENT') fault('pointer_missing');
+    fault('pointer_missing_or_invalid');
+  }
   if (pointer?.schema !== POINTER_SCHEMA || pointer.day !== day ||
       !/^[0-9a-f]{32}$/.test(pointer.generation) ||
       !REF.test(pointer.ref) || !HASH.test(pointer.manifestHash)) fault('pointer_invalid');
