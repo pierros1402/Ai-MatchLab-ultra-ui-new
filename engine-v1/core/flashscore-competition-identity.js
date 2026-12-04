@@ -1,6 +1,7 @@
 import {
   resolveSlug,
-  resolveSlugFromPath
+  resolveSlugFromPath,
+  disabledProviderPathSlug
 } from "../odds/flashscore-league-map.js";
 
 import {
@@ -117,6 +118,18 @@ export function resolveFlashscoreCompetitionIdentity(
     leaguePath,
     providerCompetitionId
   });
+
+  if (disabledProviderPathSlug(leaguePath)) {
+    return {
+      ok: true,
+      status: "excluded",
+      reasonCode: "out_of_scope_disabled_league_policy",
+      canonicalSlug: null,
+      canonicalLabel: null,
+      resolutionMethod: "flashscore_explicit_disabled_path_policy",
+      ...evidence
+    };
+  }
 
   const exactPathSlug =
     leaguePath

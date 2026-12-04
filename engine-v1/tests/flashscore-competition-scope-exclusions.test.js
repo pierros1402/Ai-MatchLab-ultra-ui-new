@@ -145,3 +145,37 @@ test("discovery converts hard exclusions to out_of_scope but preserves senior ca
   assert.equal(iraq.reasonCode, "unmapped_provider_competition");
   assert.equal(iraq.publicationEligible, false);
 });
+
+test("disabled provider paths remain excluded rather than unresolved or routable", () => {
+  for (const [country, leagueName, leaguePath] of [
+    ["Ethiopia","Premier League","/football/ethiopia/premier-league/"],
+    ["Tanzania","Ligi Kuu Bara","/football/tanzania/ligi-kuu-bara/"],
+    ["Mauritius","Super League","/football/mauritius/super-league/"],
+    ["Suriname","SML","/football/suriname/sml/"],
+    ["Trinidad and Tobago","TT Premier League","/football/trinidad-and-tobago/tt-premier-league/"],
+    ["Sri Lanka","Super League - Championship Group","/football/sri-lanka/super-league/"],
+    ["Somalia","National League","/football/somalia/national-league/"],
+    ["Mozambique","Mocambola","/football/mozambique/mocambola/"]
+  ]) {
+    const result = resolve({country,leagueName,leaguePath});
+    assert.equal(result.status,"excluded",leaguePath);
+    assert.equal(result.reasonCode,"out_of_scope_disabled_league_policy");
+    assert.equal(result.canonicalSlug,null);
+  }
+});
+test("disabled policy does not infer exclusion from team names or unapproved country paths", () => {
+  assert.equal(resolve({country:"Iraq",leagueName:"Stars League",leaguePath:"/football/iraq/stars-league/"}).status,"quarantined");
+  assert.equal(resolve({country:"Africa",leagueName:"CAF Champions League",leaguePath:"/football/africa/caf-champions-league/"}).canonicalSlug,"caf.champions");
+  assert.equal(resolve({country:"Tanzania",leagueName:"Unknown",leaguePath:"/football/tanzania-other/unknown/"}).status,"quarantined");
+});
+test("disabled discovery stays non-acquirable and non-publishable", () => {
+  const {artifact}=buildProviderCompetitionDiscovery({dayKey:"2026-12-04",rows:[
+    {matchId:"disabled-1",leagueId:"disabled",country:"Tanzania",leagueName:"Ligi Kuu Bara",leaguePath:"/football/tanzania/ligi-kuu-bara/",kickoffUtc:"2026-12-04T12:00:00Z"},
+    {matchId:"unknown-1",leagueId:"unknown",country:"Iraq",leagueName:"Stars League",leaguePath:"/football/iraq/stars-league/",kickoffUtc:"2026-12-04T12:00:00Z"}
+  ]});
+  const disabled=artifact.competitions.find(r=>r.providerCompetitionId==="disabled");
+  assert.equal(disabled.classification,"out_of_scope");
+  assert.equal(disabled.acquisitionEligible,false);
+  assert.equal(disabled.publicationEligible,false);
+  assert.equal(artifact.summary.targetDayCandidateCompetitionCount,1);
+});
