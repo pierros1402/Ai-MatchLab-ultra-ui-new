@@ -27,3 +27,25 @@ test("expected-only recovery remains available and detects partial coverage",()=
 test("count-complete coverage does not claim exact fixture identity proof",()=>{
   assert.deepEqual(plan([row("alb.1",["a","b"])],{"alb.1":2}),[]);
 });
+
+test("count parity cannot hide missing exact provider membership",()=>{
+  const canonicalRows=()=>[{dayKey,leagueSlug:"alb.1",providerIds:{flashscore:"a"}},{dayKey,leagueSlug:"alb.1",providerIds:{flashscore:"c"}}];
+  assert.deepEqual(plan([row("alb.1",["a","b"])],{"alb.1":2},{canonicalRows}),[{slug:"alb.1",expected:2,requiredFlashscoreIds:["a","b"],missingFlashscoreIds:["b"]}]);
+});
+test("provider namespaces, day, competition, duplicate ownership and conflicting observations are fail-closed",()=>{
+  const base={dayKey,leagueSlug:"alb.1"};
+  const canonicalRows=()=>[
+    {...base,source:"espn",sourceId:"a"},
+    {...base,source:"reconciled",sourceId:"b"},
+    {...base,providerIds:{flashscore:"c"},sources:{flashscore:{sourceId:"other"}}},
+    {...base,providerIds:{flashscore:"d"}},{...base,providerIds:{flashscore:"d"}},
+    {...base,dayKey:"2026-12-02",providerIds:{flashscore:"e"}},
+    {...base,leagueSlug:"cyp.1",providerIds:{flashscore:"f"}}
+  ];
+  assert.deepEqual(plan([row("alb.1",["a","b","c","d","e","f"])],{"alb.1":7},{canonicalRows})[0].missingFlashscoreIds,["a","b","c","d","e","f"]);
+});
+test("exact provider observations satisfy membership without deleting other-provider rows",()=>{
+  const base={dayKey,leagueSlug:"alb.1"};
+  const canonicalRows=()=>[{...base,source:"reconciled",providerIds:{flashscore:"a"},sources:{flashscore:{sourceId:"a"}}},{...base,source:"flashscore",sourceId:"b",sourceMatchId:"b"},{...base,source:"espn",sourceId:"x"}];
+  assert.deepEqual(plan([row("alb.1",["a","b"])],{"alb.1":3},{canonicalRows}),[]);
+});

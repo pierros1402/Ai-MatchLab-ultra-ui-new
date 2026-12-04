@@ -1020,7 +1020,10 @@ function selectAdapterForLeague(slug) {
   };
 }
 
-export function shouldContinueCoverageRecovery({ targetCount, canonicalCount, acceptedTargetRows }) {
+import { missingFlashscoreMembership } from "./plan-coverage-recovery.js";
+
+export function shouldContinueCoverageRecovery({ targetCount, canonicalCount, acceptedTargetRows, missingFlashscoreIds = [] }) {
+  if (missingFlashscoreIds.length) return true;
   return Number.isSafeInteger(targetCount) && targetCount > 0
     ? canonicalCount < targetCount
     : acceptedTargetRows === 0;
@@ -1049,7 +1052,7 @@ export function filterCoverageSupplement(existing, candidates, { slug, identityR
   return { additions, quarantined };
 }
 
-async function acquireLeagueDay({ slug, dayKey, allowedDays, targetCount = null }) {
+async function acquireLeagueDay({ slug, dayKey, allowedDays, targetCount = null, requiredFlashscoreIds = [] }) {
   if (isDisabledLeague(slug)) {
     return {
       slug,
@@ -1165,7 +1168,8 @@ async function acquireLeagueDay({ slug, dayKey, allowedDays, targetCount = null 
     const canonicalCount = recovery ? readCanonicalLeague(dayKey, slug).fixtures.length : 0;
     if (!recovery && acceptedThisProvider > 0) break;
     if (recovery && !shouldContinueCoverageRecovery({ targetCount, canonicalCount,
-      acceptedTargetRows: attempt.acceptedTargetRows })) break;
+      acceptedTargetRows: attempt.acceptedTargetRows,
+      missingFlashscoreIds: missingFlashscoreMembership(requiredFlashscoreIds, readCanonicalLeague(dayKey,slug).fixtures,{dayKey,slug}) })) break;
   }
   stats.provider ||= stats.providerAttempts[0]?.provider || plannedProviders[0].id;
   if (stats.providerAttempts.every(a => a.error)) {
@@ -1175,7 +1179,8 @@ async function acquireLeagueDay({ slug, dayKey, allowedDays, targetCount = null 
   if (recovery) {
     stats.coverageActual = readCanonicalLeague(dayKey, slug).fixtures.length;
     stats.coverageDeficit = Math.max(0, targetCount - stats.coverageActual);
-    if (stats.coverageDeficit > 0) {
+    stats.missingFlashscoreIds = missingFlashscoreMembership(requiredFlashscoreIds, readCanonicalLeague(dayKey,slug).fixtures,{dayKey,slug});
+    if (stats.coverageDeficit > 0 || stats.missingFlashscoreIds.length > 0) {
       stats.error = "coverage_shortfall_after_provider_attempts";
       return stats;
     }
@@ -1739,7 +1744,9 @@ export async function runFixtureAcquisitionChunk
         dayKey: fetchDay,
         allowedDays,
         targetCount: explicitLeagues?.includes(slug) && fetchDay === opts.dayKey
-          ? opts.coverageTargets?.[slug] : null
+          ? opts.coverageTargets?.[slug] : null,
+        requiredFlashscoreIds: explicitLeagues?.includes(slug) && fetchDay === opts.dayKey
+          ? opts.coverageRequiredFlashscoreIds?.[slug] || [] : []
       });
 
       report.results.push(row);
