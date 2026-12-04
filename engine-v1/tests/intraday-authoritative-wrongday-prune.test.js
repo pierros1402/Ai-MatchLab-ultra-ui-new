@@ -486,10 +486,12 @@ test(
 
     assert.match(source, /const bootstrapPublication\s*=\s*canBootstrapIntradayPublication\(previousSnapshot, publicationLock\)/);
     assert.match(source, /if\s*\(!publicationLock\.ok\s*&&\s*!bootstrapPublication\)\s*\{\s*throw new Error/);
-    assert.equal([...source.matchAll(/fixtureIdAllowlist:\s*bootstrapPublication\s*\?\s*undefined\s*:\s*publicationLock\.allowedFixtureIds/g)].length, 2);
+    assert.match(source, /const fullPublication = bootstrapPublication \|\| expandPublication/);
+    assert.ok(source.indexOf("if (!publicationLock.ok && !bootstrapPublication)") < source.indexOf("const expandPublication ="));
+    assert.equal([...source.matchAll(/fixtureIdAllowlist:\s*fullPublication\s*\?\s*undefined\s*:\s*publicationLock\.allowedFixtureIds/g)].length, 2);
     assert.match(
       source,
-      /fixtureIdAllowlist:\s*bootstrapPublication\s*\?\s*undefined\s*:\s*publicationLock\.allowedFixtureIds/g
+      /fixtureIdAllowlist:\s*fullPublication\s*\?\s*undefined\s*:\s*publicationLock\.allowedFixtureIds/g
     );
   }
 );

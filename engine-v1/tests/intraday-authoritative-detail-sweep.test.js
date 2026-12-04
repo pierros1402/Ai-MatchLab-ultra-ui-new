@@ -254,15 +254,19 @@ test("intraday detail patch synchronizes basic state and signature before export
 });
 
 
-test("intraday first publication uses full export only for absent manifest, fixtures and details", () => {
+test("intraday full export requires absent publication or guarded current-day detail-ready expansion", () => {
   const source = fs.readFileSync(
     new URL("../jobs/run-intraday-snapshot-refresh.js", import.meta.url),
     "utf8"
   );
   assert.match(source, /canBootstrapIntradayPublication\(previousSnapshot, publicationLock\)/);
   assert.match(source, /if \(!publicationLock\.ok && !bootstrapPublication\)/);
-  assert.match(source, /bootstrapPublication \? "full_current_universe" : "intraday_status_only"/);
-  assert.match(source, /buildMissingDetails: bootstrapPublication/);
+  assert.match(source, /const expandPublication = shouldExpandIntradayPublication\(\{\s*dayKey: safeDayKey, todayDayKey: athensDayKey\(\), publicationLock\s*\}\)/);
+  assert.match(source, /const fullPublication = bootstrapPublication \|\| expandPublication/);
+  assert.ok(source.indexOf("if (!publicationLock.ok && !bootstrapPublication)") < source.indexOf("const expandPublication ="));
+  assert.equal([...source.matchAll(/fullPublication \? "full_current_universe" : "intraday_status_only"/g)].length, 2);
+  assert.equal([...source.matchAll(/buildMissingDetails: fullPublication/g)].length, 2);
   assert.match(source, /failOnMissingDetails: true/);
-  assert.match(source, /bootstrapPublication \? undefined : publicationLock\.allowedFixtureIds/);
+  assert.equal([...source.matchAll(/fullPublication \? undefined : publicationLock\.allowedFixtureIds/g)].length, 2);
+  assert.equal([...source.matchAll(/preserveValue: true/g)].length, 2);
 });
