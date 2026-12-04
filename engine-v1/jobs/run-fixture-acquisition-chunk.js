@@ -1,5 +1,9 @@
 import { retainCertifiedKickoff } from "../core/exact-provider-kickoff-evidence.js";
 import fs from "fs";
+import crypto from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { readPrematchFinalForm } from "../core/prematch-verified-final-form.js";
+import { planVerifiedProviderFixtureBindings } from "../core/plan-verified-provider-fixture-bindings.js";
 import path from "path";
 import { fileURLToPath } from "url";
 import { ESPN_BASE, LEAGUE_SEEDS, leagueName } from "../config.js";
@@ -23,7 +27,7 @@ import {
   repositoryFixtureIdForRow
 } from "../core/day-fixture-universe.js";
 import { getProductionIdentityResolver } from "../core/production-identity-resolver-runtime.js";
-import { registerMatch, getRecoveryRegistryEntries } from "../storage/canonical-match-registry.js";
+import { registerMatch, getRecoveryRegistryEntries, registerRecoveryBindingBatch } from "../storage/canonical-match-registry.js";
 import { shiftDay, athensDayKey } from "../core/daykey.js";
 import { resolveDataPath, ensureDir } from "../storage/data-root.js";
 import { refreshValueArtifactsDay } from "./refresh-value-artifacts-day.js";
@@ -1053,19 +1057,90 @@ export function shouldContinueCoverageRecovery({ targetCount, canonicalCount, ac
 // Deduplication is used as a collision detector, not as permission to replace truth.
 // Guard against conflicting existing ownership in the registry. Never replace
 // a provider binding as part of a bounded additive coverage recovery.
+function recoveryProviderBindings(row) {
+  const values = new Map();
+  const put = (provider, id) => {
+    if (typeof provider !== "string" || !provider || typeof id !== "string" || !id || id.trim() !== id) return false;
+    if (values.has(provider) && values.get(provider) !== id) return false;
+    values.set(provider, id);
+    return true;
+  };
+  if (!put(row?.source, row?.sourceId)) return null;
+  if (row.sourceMatchId && row.sourceMatchId !== row.sourceId) return null;
+  for (const [provider,id] of Object.entries(row.providerIds || {})) if (!put(provider,id)) return null;
+  for (const [provider,entry] of Object.entries(row.sources || {})) if (entry?.sourceId && !put(provider,entry.sourceId)) return null;
+  return values;
+}
+
 export function coverageRegistryCompatible(row, entries) {
-  const id = row?.canonicalId;
-  const source = row?.source;
-  const sourceId = row?.sourceId;
-  if (!id || !source || !sourceId) return false;
+  const bindings = recoveryProviderBindings(row);
+  if (!row?.canonicalId || !bindings) return false;
   return entries.every(entry => {
-    const binding = entry?.providers?.[source];
-    if (entry?.canonicalId === id) {
-      return entry.dayKey === row.dayKey && entry.leagueSlug === row.leagueSlug &&
-        (binding == null || binding === sourceId);
+    if (entry.canonicalId === row.canonicalId &&
+        (entry.dayKey !== row.dayKey || entry.leagueSlug !== row.leagueSlug)) return false;
+    for (const [provider,id] of bindings) {
+      const bound = entry.providers?.[provider];
+      if (entry.canonicalId === row.canonicalId ? bound != null && bound !== id : bound === id) return false;
     }
-    return binding !== sourceId;
+    return true;
   });
+}
+
+// Use only the existing independently verified-final proof and reviewed planner.
+// Do not merge status/score/name data from the supplemental observation.
+export function planCoverageVerifiedBindings({dayRows, candidates, entries, dayKey, slug, requiredIds, linker, sourceSha, observedAt}) {
+  const required = new Set(requiredIds);
+  const claims = new Map();
+  for (const row of candidates) {
+    if (row.source !== "flashscore" || row.dayKey !== dayKey || row.leagueSlug !== slug || !required.has(row.sourceId)) continue;
+    const list = claims.get(row.sourceId) || [];
+    list.push(row); claims.set(row.sourceId,list);
+  }
+  const proposals = [], held = new Set();
+  for (const [id,list] of claims) {
+    const owner = dayRows.filter(r => canonicalMergeIdentityKeys(r).includes("provider:flashscore:"+id) || r.sources?.flashscore?.sourceId === id);
+    if (owner.length) { held.add(id); continue; }
+    if (list.length !== 1) { held.add(id); continue; }
+    const row=list[0], pair=row.providerTeamIds?.flashscore;
+    if (!pair || !recoveryProviderBindings(row) || row.hasConflict || row.providerTeamIdentityConflict) { held.add(id); continue; }
+    const candidate={providerMatchId:id,leagueSlug:slug,kickoffUtc:row.kickoffUtc,home:row.homeTeam,away:row.awayTeam,homeProviderTeamId:pair.home,awayProviderTeamId:pair.away};
+    const matches=dayRows.filter(c=>c.dayKey===dayKey&&c.leagueSlug===slug&&!c.providerIdentityLink&&!c.providerTeamIdentityConflict&&recoveryProviderBindings(c)&&!recoveryProviderBindings(c).has("flashscore")).map(c=>({c,proof:linker(candidate,c)})).filter(x=>x.proof);
+    if (matches.length) held.add(id);
+    if (matches.length===1) proposals.push({canonicalId:matches[0].c.canonicalId,providerFixtureId:id,leagueSlug:slug,proof:matches[0].proof});
+  }
+  const audit={schema:"ai-matchlab.r04-existing-verified-provider-binding-audit.v1",policy:"existing_two_original_verified_finals_no_seed_propagation",sourceSha,generatedAt:observedAt,dayKey,discoveryHash:crypto.createHash("sha256").update(JSON.stringify(candidates)).digest("hex"),proposals};
+  const proposed=planVerifiedProviderFixtureBindings({canonicalFixtures:dayRows,audit});
+  const changes=[], replacements=new Map();
+  for(const change of proposed.changes){
+    const row=proposed.fixtures.find(r=>r.canonicalId===change.canonicalId);
+    if (!coverageRegistryCompatible(row,entries) || dayRows.some(other=>other.canonicalId!==row.canonicalId&&canonicalMergeIdentityKeys(other).includes("provider:flashscore:"+change.providerFixtureId))) continue;
+    changes.push(change);replacements.set(row.canonicalId,row);
+  }
+  return {changes,replacements,held,rejected:proposed.rejected};
+}
+
+function persistCoverageVerifiedBindings(dayKey,slug,current,plan) {
+  if (!plan.changes.length) return current;
+  const file=canonicalLeagueFile(dayKey,slug);
+  const original=fs.readFileSync(file);
+  const parsed=JSON.parse(original);
+  if(JSON.stringify(parsed)!==JSON.stringify(current))throw Error("coverage_binding_input_drift");
+  const fixtures=parsed.fixtures.map(row=>plan.replacements.get(row.canonicalId)||row);
+  if(fixtures.filter((row,i)=>row!==parsed.fixtures[i]).length!==plan.changes.length)throw Error("coverage_binding_write_set_mismatch");
+  const next={...parsed,fixtures};
+  const temp=file+".binding-"+crypto.randomUUID()+".tmp";
+  const bytes=JSON.stringify(next,null,2);
+  try {
+    fs.writeFileSync(temp,bytes,{encoding:"utf8",flag:"wx"});
+    if(!fs.readFileSync(file).equals(original))throw Error("coverage_binding_input_drift");
+    fs.renameSync(temp,file);
+    try { registerRecoveryBindingBatch(dayKey,[...plan.replacements.values()]); }
+    catch(error) {
+      if(fs.readFileSync(file,"utf8")!==bytes)throw Error("coverage_binding_rollback_drift",{cause:error});
+      fs.writeFileSync(temp,original,{flag:"wx"});fs.renameSync(temp,file);throw error;
+    }
+  } finally { fs.rmSync(temp,{force:true}); }
+  return next;
 }
 
 export function filterCoverageSupplement(existing, candidates, { slug, identityResolver = null } = {}) {
@@ -1176,11 +1251,27 @@ async function acquireLeagueDay({ slug, dayKey, allowedDays, targetCount = null,
     }
     let acceptedThisProvider = 0;
     for (const group of grouped.values()) {
-      const current = readCanonicalLeague(group.dayKey, group.slug);
+      let current = readCanonicalLeague(group.dayKey, group.slug);
       let rows = group.rows;
       if (recovery) {
-        const entries = getRecoveryRegistryEntries(group.dayKey);
-        const dayRows = readRecoveryCanonicalDayRows(group.dayKey);
+        let entries = getRecoveryRegistryEntries(group.dayKey);
+        let dayRows = readRecoveryCanonicalDayRows(group.dayKey);
+        if (candidate.id === "flashscore" && requiredFlashscoreIds.length &&
+            rows.some(row=>requiredFlashscoreIds.includes(row.sourceId)&&!dayRows.some(r=>canonicalMergeIdentityKeys(r).includes("provider:flashscore:"+row.sourceId))) &&
+            current.fixtures.some(row=>row.source==="espn"&&!row.providerIds?.flashscore)) {
+          const observedAt=new Date().toISOString();
+          const sourceSha=execFileSync("git",["rev-parse","HEAD"],{encoding:"utf8"}).trim();
+          const form=readPrematchFinalForm({},Date.parse(observedAt));
+          const bindingPlan=planCoverageVerifiedBindings({dayRows,candidates:rows,entries,dayKey:group.dayKey,slug:group.slug,requiredIds:requiredFlashscoreIds,linker:form.providerIdentityLinker,sourceSha,observedAt});
+          current=persistCoverageVerifiedBindings(group.dayKey,group.slug,current,bindingPlan);
+          attempt.verifiedProviderBindings=(attempt.verifiedProviderBindings||0)+bindingPlan.changes.length;
+          stats.accepted=(stats.accepted||0)+bindingPlan.changes.length;
+          acceptedThisProvider+=bindingPlan.changes.length;
+          stats.writtenByDay[group.dayKey]=(stats.writtenByDay[group.dayKey]||0)+bindingPlan.changes.length;
+          rows=rows.filter(row=>!bindingPlan.held.has(row.sourceId));
+          entries=getRecoveryRegistryEntries(group.dayKey);
+          dayRows=readRecoveryCanonicalDayRows(group.dayKey);
+        }
         const otherLeagueKeys = new Set(dayRows.filter(row => row.leagueSlug !== group.slug)
           .flatMap(row => canonicalMergeIdentityKeys(row)));
         const compatible = rows.filter(row => coverageRegistryCompatible(row, entries) &&

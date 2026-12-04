@@ -29,6 +29,7 @@
  */
 
 import fs from "fs";
+import crypto from "node:crypto";
 import path from "path";
 import { resolveDataPath, ensureDir } from "./data-root.js";
 
@@ -183,4 +184,27 @@ export function getAllForDay(dayKey) {
 export function getByProvider(dayKey, source) {
   return Object.values(readRegistry(dayKey))
     .filter(e => e.providers?.[source] != null);
+}
+
+// Batch all supplemental provider namespaces into one strict registry replacement.
+export function registerRecoveryBindingBatch(dayKey, rows) {
+  const registry=readRecoveryRegistry(dayKey);
+  for(const row of rows){
+    if(row.dayKey!==dayKey||!row.canonicalId||!row.leagueSlug||!row.source||!row.sourceId||row.providerIds?.[row.source]!==row.sourceId)throw Error("coverage_registry_batch_identity_invalid");
+    for(const [provider,id] of Object.entries(row.providerIds)){
+      if(typeof id!=="string"||!id||id.trim()!==id)throw Error("coverage_registry_batch_identity_invalid");
+      for(const entry of Object.values(registry)){
+        const bound=entry.providers?.[provider];
+        if(entry.canonicalId===row.canonicalId?entry.leagueSlug!==row.leagueSlug||(bound!=null&&bound!==id):bound===id)throw Error("coverage_registry_identity_conflict");
+      }
+    }
+    const now=new Date().toISOString();
+    const entry=registry[row.canonicalId]||{canonicalId:row.canonicalId,dayKey,leagueSlug:row.leagueSlug,homeTeam:row.homeTeam,awayTeam:row.awayTeam,kickoffUtc:row.kickoffUtc,providers:{},firstSeenAt:now};
+    registry[row.canonicalId]={...entry,providers:{...entry.providers,...row.providerIds},updatedAt:now};
+  }
+  if(!rows.length)return;
+  const file=registryPath(dayKey);ensureDir(path.dirname(file));
+  const temp=file+".binding-"+crypto.randomUUID()+".tmp";
+  try {fs.writeFileSync(temp,JSON.stringify(registry,null,2),{encoding:"utf8",flag:"wx"});fs.renameSync(temp,file);}
+  finally {fs.rmSync(temp,{force:true});}
 }
