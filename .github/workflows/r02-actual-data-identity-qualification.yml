@@ -515,6 +515,50 @@ jobs:
           execFileSync('git',['diff','--exit-code','HEAD','--','engine-v1','workers','.github','docs'],{stdio:'inherit'});
           assert.equal(execFileSync('git',['ls-files','--others','--exclude-standard'],{encoding:'utf8'}).trim(),'');
           JS
+      - name: Collect exact primary match-page evidence for residual IDs
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {fetchFlashscoreFixtures} from './engine-v1/odds/flashscore-fixtures-source.js';
+          import {parseFlashscoreExactKickoffPage} from './engine-v1/core/exact-provider-kickoff-evidence.js';
+          import {fetchExactProviderEvidence} from './engine-v1/core/exact-provider-transport-recovery.js';
+          import {athensDayKey,athensDayFromKickoff} from './engine-v1/core/daykey.js';
+          import {resolveFlashscoreCompetitionIdentity} from './engine-v1/core/flashscore-competition-identity.js';
+          const day='2026-12-04',out=path.join(process.env.RUNNER_TEMP,'r02-evidence');
+          const residual=JSON.parse(fs.readFileSync(path.join(out,'residual-approved-identity-classification.json'),'utf8'));
+          const offset=(Date.parse(day+'T00:00:00Z')-Date.parse(athensDayKey()+'T00:00:00Z'))/86400000;
+          assert(Number.isInteger(offset)&&Math.abs(offset)<=2,'bounded provider window expired');
+          const feed=await fetchFlashscoreFixtures({offsets:[offset-1,offset,offset+1],preserveObservations:true,timeoutMs:15000});
+          const token=x=>typeof x==='string'&&/^[A-Za-z0-9]{8}$/.test(x);
+          const results=[];
+          for(const target of residual.results){
+            const observations=(feed.observations||[]).filter(x=>x.matchId===target.id);
+            const distinct=[...new Map(observations.map(x=>{const v={id:x.matchId,tournament:x.tournamentId,home:x.homeProviderTeamId,away:x.awayProviderTeamId,kickoff:x.kickoffUtc,homeName:x.home,awayName:x.away,nonPlayedTerminal:x.nonPlayedTerminal,slug:resolveFlashscoreCompetitionIdentity({country:x.country,leagueName:x.leagueName,leaguePath:x.leaguePath,providerCompetitionId:x.tournamentId}).canonicalSlug};return [JSON.stringify(v),v];})).values()];
+            const row=distinct[0],prior=target.observation;
+            if(distinct.length!==1||!row||!prior||!token(row.id)||!token(row.tournament)||!token(row.home)||!token(row.away)||row.home===row.away||row.nonPlayedTerminal||row.slug!==target.slug||!Number.isFinite(Date.parse(row.kickoff))||athensDayFromKickoff(row.kickoff)!==day||row.home!==prior.home.providerTeamId||row.away!==prior.away.providerTeamId||Date.parse(row.kickoff)!==Date.parse(prior.kickoffUtc)){
+              results.push({id:target.id,status:'FEED_IDENTITY_UNPROVEN_OR_CHANGED',observations:distinct});continue;
+            }
+            const fixture={providerFixtureId:row.id,providerCompetitionId:row.tournament,dayKey:day,kickoffUtc:row.kickoff,home:{providerTeamId:row.home},away:{providerTeamId:row.away}};
+            const url='https://www.flashscore.com/match/'+row.id+'/';
+            try{
+              const response=await fetchExactProviderEvidence(url,{format:'text',errorPrefix:'flashscore_primary_http_',headers:{'user-agent':'Mozilla/5.0','accept':'text/html'}});
+              const proof=parseFlashscoreExactKickoffPage(response.body,fixture);
+              results.push({id:target.id,slug:target.slug,status:proof.ok?'PRIMARY_IDENTITY_CONFIRMED':'PRIMARY_IDENTITY_UNPROVEN',fixture,proof,attempts:response.attempts});
+            }catch(e){results.push({id:target.id,slug:target.slug,status:'PRIMARY_TRANSPORT_UNAVAILABLE',reason:String(e.message),attempts:e.transportAttempts||[]});}
+          }
+          assert.equal(results.length,residual.results.length);
+          const counts={};for(const r of results)counts[r.status]=(counts[r.status]||0)+1;
+          fs.writeFileSync(path.join(out,'residual-primary-page-evidence.json'),JSON.stringify({day,feedOK:feed.ok,feedAttempts:feed.attempts,counts,results,bindingsAuthorized:0,productionWrites:0,publicationAuthorized:false},null,2)+'\n');
+          console.log('R02_RESIDUAL_PRIMARY_EVIDENCE',JSON.stringify({remaining:results.length,counts,bindingsAuthorized:0}));
+          execFileSync('git',['diff','--exit-code',process.env.INPUT_SHA,'--','data'],{stdio:'inherit'});
+          execFileSync('git',['diff','--exit-code','HEAD','--','engine-v1','workers','.github','docs'],{stdio:'inherit'});
+          assert.equal(execFileSync('git',['ls-files','--others','--exclude-standard'],{encoding:'utf8'}).trim(),'');
+          assert.equal(feed.ok,true,'primary feed unavailable');
+          JS
       - name: Retain audit evidence
         if: always()
         uses: actions/upload-artifact@v7
