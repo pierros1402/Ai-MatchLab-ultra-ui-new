@@ -119,6 +119,56 @@ jobs:
           assert.equal(untracked,'');
           save('receipt.json',{status:'PASS_REAL_DATA_IDENTITY_AUDIT',membershipComplete:report.missing===0,missing:report.missing,productionWrites:0,publicationAuthorized:false,liveRecoveryExecuted:false});
           JS
+      - name: Collect exact residual provider observations (read only)
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {athensDayKey,athensDayFromKickoff} from './engine-v1/core/daykey.js';
+          import {fetchFlashscoreFixtures} from './engine-v1/odds/flashscore-fixtures-source.js';
+          import {resolveFlashscoreCompetitionIdentity} from './engine-v1/core/flashscore-competition-identity.js';
+          import {readRecoveryCanonicalDayRows} from './engine-v1/jobs/run-fixture-acquisition-chunk.js';
+          const day='2026-12-04',out=path.join(process.env.RUNNER_TEMP,'r02-evidence');
+          const audit=JSON.parse(fs.readFileSync(path.join(out,'actual-data-audit.json'),'utf8'));
+          const targets=audit.membership.flatMap(x=>x.missing.map(id=>({id,slug:x.slug})));
+          assert.equal(targets.length,37);
+          assert.equal(new Set(targets.map(x=>x.id)).size,targets.length,'cross-league residual claim');
+          const today=athensDayKey();
+          const offset=(Date.parse(day+'T00:00:00Z')-Date.parse(today+'T00:00:00Z'))/86400000;
+          const save=x=>fs.writeFileSync(path.join(out,'residual-provider-observations.json'),JSON.stringify(x,null,2)+'\n');
+          if(!Number.isInteger(offset)||Math.abs(offset)>2){
+            save({day,today,targets,status:'HOLD_TARGET_OUTSIDE_BOUNDED_PROVIDER_WINDOW',productionWrites:0,publicationAuthorized:false});
+            throw new Error('residual_provider_window_unavailable');
+          }
+          const feed=await fetchFlashscoreFixtures({offsets:[offset-1,offset,offset+1],preserveObservations:true,timeoutMs:15000});
+          const rows=readRecoveryCanonicalDayRows(day);
+          const clean=v=>typeof v==='string'?v.trim():'';
+          const token=v=>/^[A-Za-z0-9]{6,16}$/.test(clean(v));
+          const name=v=>clean(v).normalize('NFC').toLowerCase().replace(/\s+/gu,' ');
+          const canonId=r=>r.canonicalId||r.matchId;
+          const results=targets.map(target=>{
+            const observations=(feed.observations||[]).filter(r=>r.matchId===target.id).map(r=>{
+              const identity=resolveFlashscoreCompetitionIdentity({country:r.country,leagueName:r.leagueName,leaguePath:r.leaguePath,providerCompetitionId:r.tournamentId});
+              return {id:r.matchId,slug:identity.canonicalSlug||null,competitionStatus:identity.status,day:r.kickoffUtc?athensDayFromKickoff(r.kickoffUtc):null,kickoffUtc:r.kickoffUtc,home:r.home,away:r.away,homeProviderTeamId:r.homeProviderTeamId,awayProviderTeamId:r.awayProviderTeamId,nonPlayedTerminal:r.nonPlayedTerminal===true,requestedOffset:r.requestedOffset};
+            });
+            const distinct=[...new Map(observations.map(({requestedOffset,...r})=>[JSON.stringify(r),r])).values()];
+            const observed=distinct.length===1?distinct[0]:null;
+            const valid=observed&&observed.competitionStatus==='resolved'&&observed.slug===target.slug&&observed.day===day&&!observed.nonPlayedTerminal&&Number.isFinite(Date.parse(observed.kickoffUtc))&&token(observed.homeProviderTeamId)&&token(observed.awayProviderTeamId)&&observed.homeProviderTeamId!==observed.awayProviderTeamId;
+            const candidates=valid?rows.filter(r=>r.leagueSlug===target.slug&&Date.parse(r.kickoffUtc)===Date.parse(observed.kickoffUtc)&&name(r.homeTeam)===name(observed.home)&&name(r.awayTeam)===name(observed.away)).map(r=>({canonicalId:canonId(r),source:r.source,providerIds:r.providerIds||{},providerTeamIds:r.providerTeamIds||{},conflict:r.hasConflict===true||r.providerTeamIdentityConflict===true})):[];
+            return {...target,observations:distinct,observationCount:observations.length,candidates,status:!distinct.length?'NOT_OBSERVED':distinct.length!==1?'CONFLICTING_OBSERVATIONS':!valid?'INELIGIBLE_OR_INCOMPLETE_EVIDENCE':candidates.length===1?'EXACT_NAME_KICKOFF_CANDIDATE_NOT_AUTHORIZED':candidates.length>1?'AMBIGUOUS_CANONICAL_CANDIDATES':'NO_EXACT_NAME_KICKOFF_CANDIDATE'};
+          });
+          const counts={};for(const r of results)counts[r.status]=(counts[r.status]||0)+1;
+          const receipt={day,today,offset,sourceInput:process.env.INPUT_SHA,candidate:process.env.CANDIDATE_SHA,observedAt:new Date().toISOString(),feedOK:feed.ok,attempts:feed.attempts,counts,results,bindingsAuthorized:0,productionWrites:0,publicationAuthorized:false};
+          save(receipt);
+          console.log('R02_RESIDUAL_PROVIDER_OBSERVATIONS',JSON.stringify({feedOK:feed.ok,attempts:feed.attempts,counts,bindingsAuthorized:0}));
+          execFileSync('git',['diff','--exit-code',process.env.INPUT_SHA,'--','data'],{stdio:'inherit'});
+          execFileSync('git',['diff','--exit-code','HEAD','--','engine-v1','workers','.github','docs'],{stdio:'inherit'});
+          assert.equal(execFileSync('git',['ls-files','--others','--exclude-standard'],{encoding:'utf8'}).trim(),'');
+          assert.equal(feed.ok,true,'provider observation transport unavailable');
+          JS
       - name: Retain audit evidence
         if: always()
         uses: actions/upload-artifact@v7
