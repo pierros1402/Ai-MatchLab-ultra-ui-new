@@ -196,3 +196,8 @@ Candidate first repair: extend existing Daily broken-league recovery using eligi
 ### §69–70 — Static graph integration correction
 
 PR #397 initial candidate 1b69d04facf3efe7a2bf6b3ddac16554aaab2d6a failed full regression (47160925149) and static graph (47160925217) on the same source drift assertion for recover-broken-leagues-day.js. Corrected exact blob and lexical dependency edges, added planner node, graph 258 nodes / 812 edges; all authority flags remain false. Census roots unchanged. Reachability verified; CI rerun pending. No production writes or deploy.
+
+
+### §71–73 — Bounded partial-provider recovery candidate
+
+Prior candidate c9225593e84ef468bd3a4572cf70b97cffc3d76e passed 3806/3806 tests, six executed workflows, unified operational validation skipped. New change: recovery passes per-league targets, reads persisted exact-day counts between provider attempts, continues on partial coverage, restricts recovery rows to requested day/slug, quarantines collisions without overwriting existing canonical truth. Existing identity/dedupe/write gates retained; no claim of exact identity completeness. Source bindings updated atomically; CI pending. No merge or deploy. Official-source evidence, exact membership, Intraday and remaining Value work open.

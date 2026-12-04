@@ -75,6 +75,7 @@ export async function recoverBrokenLeaguesDay(dayKey = athensDayKey(), options =
       ...options,
       dayKey: date,
       explicitLeagues: brokenLeagues,
+      coverageTargets: Object.fromEntries(expected),
       // Recovery only cares about the target day itself.
       daysBack: 0,
       daysForward: 0
