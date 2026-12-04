@@ -361,3 +361,8 @@ Head 1a40844c32b85defa449fe2826547d111cd1a6eb 12/12 active workflows successful;
 ### §254–258 — Static import graph source drift correction (2026-12-04)
 
 Head 4bc9b216daeebdddb59c96127fddeff4c6ebdeb8: 10/12 active workflows successful, two failed (47389414821 static graph, 47389413437 full regression), both logs show source drift in acquisition job after runtime integration. Updated lexical graph from exact Git blobs for acquisition job and canonical registry, added missing verified binding planner and new import edges, traversed all roots with no missing or unreachable nodes. Graph sourceCommit now binds runtime candidate; authority flags unchanged. CI must verify every node byte and edge, full regression pending. Actual runtime application, crash/concurrent writer safety and remaining 15 cross-provider bindings still open. No production writes or deploy.
+
+
+### §259–262 — Static graph regression cardinality alignment (2026-12-04)
+
+Head a74bdb323eef8cf8f90f29110617f7f1ffdea51f: 10/12 active workflows successful; static graph run47391392571 failed after byte/edge closure verification because the structural test still expected 258 nodes rather than 259. Updated only exact expected counts 258/813 to 259/816, retaining all negative tests and authority flags. Full regression and actual runtime application remain pending. No production writes or deploy; Lenovo unaffected.
