@@ -32,6 +32,7 @@ import fs from "fs";
 import crypto from "node:crypto";
 import path from "path";
 import { resolveDataPath, ensureDir } from "./data-root.js";
+import { createRecoveryBindingJournal } from "./recovery-binding-journal.js";
 
 function registryPath(dayKey) {
   return resolveDataPath("canonical-registry", `${dayKey}.json`);
@@ -103,6 +104,7 @@ function writeRegistry(dayKey, data) {
 export function registerMatch(dayKey, { canonicalId, leagueSlug, homeTeam, awayTeam, kickoffUtc, source, sourceId }, { strictRecovery = false } = {}) {
   if (!canonicalId || !dayKey) return null;
 
+  return createRecoveryBindingJournal().withWriteAdmission(dayKey,()=>{
   const registry = strictRecovery ? readRecoveryRegistry(dayKey) : readRegistry(dayKey);
   if (strictRecovery) {
     if (!source || !sourceId) throw Error("coverage_registry_missing_provider_identity");
@@ -148,6 +150,7 @@ export function registerMatch(dayKey, { canonicalId, leagueSlug, homeTeam, awayT
     } finally { fs.rmSync(temp,{force:true}); }
   } else writeRegistry(dayKey, registry);
   return registry[canonicalId];
+  });
 }
 
 /**
@@ -223,9 +226,11 @@ export function planRecoveryRegistryBatch(dayKey, rows, registry) {
 
 export function registerRecoveryBindingBatch(dayKey, rows) {
   if(!rows.length)return;
+  return createRecoveryBindingJournal().withWriteAdmission(dayKey,()=>{
   const registry=planRecoveryRegistryBatch(dayKey,rows,readRecoveryRegistry(dayKey));
   const file=registryPath(dayKey);ensureDir(path.dirname(file));
   const temp=file+".binding-"+crypto.randomUUID()+".tmp";
   try {fs.writeFileSync(temp,JSON.stringify(registry,null,2),{encoding:"utf8",flag:"wx"});fs.renameSync(temp,file);}
   finally {fs.rmSync(temp,{force:true});}
+  });
 }

@@ -51,3 +51,16 @@ for(const phase of ["journal","canonical","registry"])test("real SIGKILL after "
  assert.deepEqual(fs.readFileSync(f.registry),f.after[1]);
  assert.equal(f.journal.recover(day),false);
 });
+
+test("ordinary writer admission refuses pending transaction and shares kernel lock",t=>{
+ const f=fixture(t);
+ f.record();let called=0;
+ assert.throws(()=>f.journal.withWriteAdmission(day,()=>called++),/recovery_required/);
+ assert.equal(called,0);
+ f.journal.recover(day);
+ f.journal.withWriteAdmission(day,()=>{
+   assert.throws(()=>f.journal.withWriteAdmission(day,()=>called++),/lock_held/);
+   called++;
+ });
+ assert.equal(called,1);
+});

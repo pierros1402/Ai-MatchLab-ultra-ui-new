@@ -587,8 +587,10 @@ function writeCanonicalLeague(dayKey, slug, fixtures, meta = {}) {
     fixtures: cleanFixtures
   };
 
-  writeJson(canonicalLeagueFile(dayKey, slug), payload);
-  return payload;
+  return createRecoveryBindingJournal().withWriteAdmission(dayKey,()=>{
+    writeJson(canonicalLeagueFile(dayKey, slug), payload);
+    return payload;
+  });
 }
 
 const EXPLICIT_FINAL_STATUS_TOKENS = new Set([

@@ -78,5 +78,9 @@ export function createRecoveryBindingJournal(root=resolveDataPath("recovery-bind
       recoverLocked(day);
     });
   }
-  return {commit,recover:day=>withLock(day,()=>recoverLocked(day)),pending:day=>read(journal(day))!==null};
+  return {commit,recover:day=>withLock(day,()=>recoverLocked(day)),pending:day=>read(journal(day))!==null,
+    withWriteAdmission:(day,fn)=>withLock(day,()=>{
+      if(read(journal(day))!==null)throw Error("binding_journal_recovery_required");
+      return fn();
+    })};
 }
