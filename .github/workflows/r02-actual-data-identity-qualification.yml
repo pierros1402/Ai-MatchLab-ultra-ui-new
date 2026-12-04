@@ -244,6 +244,65 @@ jobs:
           execFileSync('git',['diff','--exit-code','HEAD','--','engine-v1','workers','.github','docs'],{stdio:'inherit'});
           assert.equal(git('ls-files','--others','--exclude-standard'),'');
           JS
+      - name: Evaluate independent verified-final cross-provider bindings
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {readRecoveryCanonicalDayRows} from './engine-v1/jobs/run-fixture-acquisition-chunk.js';
+          import {readPrematchFinalForm} from './engine-v1/core/prematch-verified-final-form.js';
+          import {planVerifiedProviderFixtureBindings} from './engine-v1/core/plan-verified-provider-fixture-bindings.js';
+          const day='2026-12-04',out=path.join(process.env.RUNNER_TEMP,'r02-evidence');
+          const read=n=>JSON.parse(fs.readFileSync(path.join(out,n),'utf8'));
+          const observed=read('residual-provider-observations.json');
+          const prior=read('prior-binding-restoration-plan.json');
+          const discovery=read('prior-binding-source-evidence.json').discovery;
+          const rows=readRecoveryCanonicalDayRows(day);
+          const cid=r=>r.canonicalId||r.matchId;
+          const ids=(r,p)=>[...new Set([r.providerIds?.[p],r.sources?.[p]?.sourceId,...(r.source===p?[r.sourceId,r.sourceMatchId]:[])].filter(x=>typeof x==='string'&&x.trim()===x&&x))];
+          const nowMs=Date.parse(observed.observedAt);
+          assert(Number.isFinite(nowMs));
+          const evidence=readPrematchFinalForm({},nowMs);
+          const linked= new Set(prior.changes.map(c=>c.providerFixtureId));
+          const priorOwners=new Set(prior.changes.map(c=>c.canonicalId));
+          const proposals=[],diagnostics=[];
+          for(const f of discovery.fixtures){
+            if(linked.has(f.providerFixtureId))continue;
+            const candidate={providerMatchId:f.providerFixtureId,leagueSlug:f.canonicalSlug,kickoffUtc:f.kickoffUtc,home:f.home.name,away:f.away.name,homeProviderTeamId:f.home.providerTeamId,awayProviderTeamId:f.away.providerTeamId};
+            const matches=rows.filter(c=>c.leagueSlug===candidate.leagueSlug&&!priorOwners.has(cid(c))&&!c.providerIdentityLink&&c.providerTeamIdentityConflict!==true&&!ids(c,'flashscore').length&&ids(c,'espn').length===1).map(c=>({c,proof:evidence.providerIdentityLinker(candidate,c)})).filter(x=>x.proof);
+            diagnostics.push({id:f.providerFixtureId,slug:f.canonicalSlug,proofCandidates:matches.map(x=>cid(x.c))});
+            if(matches.length!==1)continue;
+            const {c,proof}=matches[0];
+            if(rows.some(r=>ids(r,'flashscore').includes(f.providerFixtureId)))continue;
+            proposals.push({canonicalId:cid(c),providerFixtureId:f.providerFixtureId,leagueSlug:c.leagueSlug,proof});
+          }
+          const audit={schema:'ai-matchlab.r04-existing-verified-provider-binding-audit.v1',policy:'existing_two_original_verified_finals_no_seed_propagation',sourceSha:process.env.INPUT_SHA,generatedAt:observed.observedAt,dayKey:day,discoveryHash:discovery.hash,proposals};
+          const before=JSON.stringify(rows);
+          const plan=planVerifiedProviderFixtureBindings({canonicalFixtures:rows,audit,discovery});
+          assert.equal(JSON.stringify(rows),before);
+          assert.equal(plan.fixtures.length,rows.length);
+          const oldRows=new Map(rows.map(r=>[cid(r),r]));
+          const allowed=new Set(['providerIds','providerTeamIds','providerIdentityLink','providerFixtureBindingEvidence']);
+          for(const row of plan.fixtures){
+            const old=oldRows.get(cid(row));assert(old);
+            for(const key of new Set([...Object.keys(old),...Object.keys(row)]))if(!allowed.has(key))assert.deepEqual(row[key],old[key],'truth mutation: '+key);
+            assert.deepEqual(ids(row,'espn'),ids(old,'espn'));
+          }
+          for(const c of plan.changes){
+            assert.equal(plan.fixtures.filter(r=>ids(r,'flashscore').includes(c.providerFixtureId)).length,1,'duplicate proposed owner');
+            assert(!linked.has(c.providerFixtureId)&&!priorOwners.has(c.canonicalId));
+          }
+          const receipt={day,sourceInput:process.env.INPUT_SHA,researchSummary:evidence.summary,diagnostics,proposals:proposals.length,changes:plan.changes,rejected:plan.rejected,remaining:observed.results.length-prior.changes.length-plan.changes.length,productionWrites:0,publicationAuthorized:false};
+          fs.writeFileSync(path.join(out,'verified-binding-audit.json'),JSON.stringify(audit,null,2)+'\n');
+          fs.writeFileSync(path.join(out,'verified-binding-plan.json'),JSON.stringify(receipt,null,2)+'\n');
+          console.log('R02_VERIFIED_BINDING_PLAN',JSON.stringify({researchCandidates:evidence.summary.candidates,bootstrapSeeds:evidence.summary.exactNameBootstrapSeeds,proposals:proposals.length,accepted:plan.changes.length,rejected:plan.rejected.length,remaining:receipt.remaining}));
+          execFileSync('git',['diff','--exit-code',process.env.INPUT_SHA,'--','data'],{stdio:'inherit'});
+          execFileSync('git',['diff','--exit-code','HEAD','--','engine-v1','workers','.github','docs'],{stdio:'inherit'});
+          assert.equal(execFileSync('git',['ls-files','--others','--exclude-standard'],{encoding:'utf8'}).trim(),'');
+          JS
       - name: Retain audit evidence
         if: always()
         uses: actions/upload-artifact@v7
