@@ -314,3 +314,13 @@ test(
     }
   }
 );
+
+test("Indian Super League modern exact path preserves existing ind.1 identity", () => {
+  const adapter=flashscoreAdapter();
+  const raw=fixture({country:"India",leagueName:"ISL",leaguePath:"/football/india/isl/"});
+  assert.equal(adapter.normalize(raw,"ind.1")?.leagueSlug,"ind.1");
+  assert.equal(adapter.normalize(raw,"ind.2"),null);
+  assert.equal(adapter.normalize({...raw,leagueName:"IWL Women",leaguePath:"/football/india/iwl-women/"},"ind.1"),null);
+  assert.equal(adapter.normalize({...raw,leagueName:"I-League 2",leaguePath:"/football/india/i-league-2/"},"ind.1"),null);
+  assert.equal(adapter.normalize({...raw,leaguePath:"/football/india/indian-super-league/"},"ind.1")?.leagueSlug,"ind.1");
+});

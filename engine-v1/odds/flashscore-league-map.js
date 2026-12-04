@@ -373,6 +373,7 @@ export const DOMESTIC_PATH_SLUG = {
   "/football/tunisia/ligue-professionnelle-1/": "tun.1",
   "/football/tunisia/ligue-2/": "tun.2",
   "/football/india/indian-super-league/": "ind.1",
+  "/football/india/isl/": "ind.1", // AIFF-confirmed ISL identity; existing approved league
   "/football/india/i-league/": "ind.2",
   "/football/australia/a-league/": "aus.1",
   "/football/bolivia/division-profesional/": "bol.1",
