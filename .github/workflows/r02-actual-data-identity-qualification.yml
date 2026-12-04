@@ -1,0 +1,129 @@
+name: R02 actual-data identity qualification (isolated)
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.event.pull_request.number == 399 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'work/production-scope-foundation-bundle-20261204' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+      INPUT_SHA: 4dc46564a02102009aff729d18a0435be1dffeab
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Bind exact candidate and production data without repository publication
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          mkdir -p "$RUNNER_TEMP/r02-evidence"
+          git fetch --no-tags --depth=1 origin "$INPUT_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$INPUT_SHA"
+          test "$(git rev-parse FETCH_HEAD:data)" = b51c4f2ab2a1322c2c410b49d7e3f6df3ff868db
+          git restore --source="$INPUT_SHA" --staged --worktree -- data
+          test "$(git write-tree)" != "$(git rev-parse HEAD^{tree})"
+          test "$(git ls-tree "$INPUT_SHA" data | awk '{print $3}')" = b51c4f2ab2a1322c2c410b49d7e3f6df3ff868db
+          git diff --exit-code "$INPUT_SHA" -- data
+          printf '%s\n' "candidate=$CANDIDATE_SHA" "input=$INPUT_SHA" "data_tree=b51c4f2ab2a1322c2c410b49d7e3f6df3ff868db" > "$RUNNER_TEMP/r02-evidence/binding.txt"
+      - name: Install dependencies
+        run: |
+          npm ci --no-audit --no-fund --ignore-scripts
+          npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Audit actual identity membership using candidate production functions
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {readRecoveryCanonicalDayRows,coverageRegistryCompatible,filterCoverageSupplement} from './engine-v1/jobs/run-fixture-acquisition-chunk.js';
+          import {getRecoveryRegistryEntries} from './engine-v1/storage/canonical-match-registry.js';
+          import {missingFlashscoreMembership,planCoverageRecovery} from './engine-v1/jobs/plan-coverage-recovery.js';
+          import {effectiveLeagueSeedsForDay} from './engine-v1/core/daily-league-admission.js';
+          const day='2026-12-04',out=path.join(process.env.RUNNER_TEMP,'r02-evidence');
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const dir='data/canonical-fixtures/'+day;
+          const files=fs.readdirSync(dir).filter(x=>x.endsWith('.json')).sort();
+          const raw=files.flatMap(f=>read(dir+'/'+f).fixtures);
+          const issues=[];
+          let rows=[],registry=[];
+          try{rows=readRecoveryCanonicalDayRows(day);}catch(e){issues.push({kind:'canonical_strict_read',error:String(e)});}
+          try{registry=getRecoveryRegistryEntries(day);}catch(e){issues.push({kind:'registry_strict_read',error:String(e)});}
+          const discovery=read('data/competition-discovery/'+day+'.json');
+          const effectiveSlugs=effectiveLeagueSeedsForDay(day,{write:false}).effectiveSeeds;
+          const expected=new Map();
+          const ef='data/expected-matches/'+day+'.json';
+          if(fs.existsSync(ef))for(const m of read(ef).matches||[])if(m.leagueSlug)expected.set(m.leagueSlug,(expected.get(m.leagueSlug)||0)+1);
+          let plan=[];
+          try{plan=planCoverageRecovery({dayKey:day,expected,discovery,effectiveSlugs,canonicalCount:s=>rows.filter(r=>r.leagueSlug===s).length,canonicalDayRows:()=>rows});}catch(e){issues.push({kind:'planner',error:String(e)});}
+          const owners=new Map(), required=new Map(), canonical=new Map();
+          for(const row of raw){
+            const cid=row.canonicalId||row.matchId;
+            const list=canonical.get(cid)||[];list.push(row.leagueSlug);canonical.set(cid,list);
+            for(const provider of ['espn','flashscore']){
+              const values=[row.providerIds?.[provider],row.sources?.[provider]?.sourceId];
+              if(row.source===provider)values.push(row.sourceId,row.sourceMatchId);
+              const ids=[...new Set(values.filter(x=>typeof x==='string'&&x&&x===x.trim()))];
+              for(const id of ids){const key=provider+':'+id;const list=owners.get(key)||[];list.push({cid,slug:row.leagueSlug,valid:ids.length===1});owners.set(key,list);}
+            }
+          }
+          for(const c of discovery.competitions||[]){
+            if(c.classification!=='known_active'||!c.acquisitionEligible||!c.publicationEligible||!effectiveSlugs.includes(c.canonicalSlug))continue;
+            const ids=required.get(c.canonicalSlug)||new Set();for(const id of c.targetDaySourceIds||[])ids.add(id);required.set(c.canonicalSlug,ids);
+          }
+          const membership=[...required].map(([slug,ids])=>({slug,required:ids.size,missing:missingFlashscoreMembership([...ids],rows,{dayKey:day,slug})}));
+          const duplicates=[...owners].filter(([key,list])=>list.length!==1||list.some(x=>!x.valid));
+          const canonicalDuplicates=[...canonical].filter(([id,list])=>!id||list.length!==1);
+          const registryConflicts=[];
+          for(const entry of registry)for(const [provider,id] of Object.entries(entry.providers||{})){
+            const matches=owners.get(provider+':'+id)||[];
+            if(matches.some(x=>x.cid!==entry.canonicalId||x.slug!==entry.leagueSlug))registryConflicts.push({entry:entry.canonicalId,provider,id,matches});
+          }
+          const manifest=read('data/deploy-snapshots/'+day+'/manifest.json');
+          const report={day,files:files.length,rawRows:raw.length,strictRows:rows.length,registryFilePresent:fs.existsSync('data/canonical-registry/'+day+'.json'),registryEntries:registry.length,canonicalDuplicates,providerConflicts:duplicates,registryConflicts,required:membership.reduce((n,r)=>n+r.required,0),missing:membership.reduce((n,r)=>n+r.missing.length,0),membership,plan,issues,snapshot:manifest.counts,productionWrites:0,publicationAuthorized:false};
+          save('actual-data-audit.json',report);
+          console.log('R02_ACTUAL_DATA_AUDIT',JSON.stringify({files:report.files,rows:report.rawRows,strictRows:report.strictRows,registryEntries:report.registryEntries,required:report.required,missing:report.missing,issues,duplicateProviders:duplicates.length,registryConflicts:registryConflicts.length}));
+          assert.equal(files.length,68);
+          assert.equal(raw.length,122);
+          assert.equal(manifest.counts.fixtures,122);
+          assert.equal(manifest.counts.detailsMatchedToFixtures,122);
+          assert.equal(issues.length,0,'strict real-data compatibility failed');
+          assert.equal(rows.length,raw.length);
+          assert.equal(canonicalDuplicates.length,0);
+          assert.equal(duplicates.length,0,'existing provider conflicts require separate review');
+          assert.equal(registryConflicts.length,0,'existing registry conflicts require separate review');
+          const before=JSON.stringify(rows);
+          const target=rows.find(r=>r.source==='flashscore'&&r.sourceId);
+          if(target){
+            assert.equal(filterCoverageSupplement([target],[structuredClone(target)],{slug:target.leagueSlug}).additions.length,0);
+            assert.equal(coverageRegistryCompatible(target,[{canonicalId:'conflicting-id',dayKey:day,leagueSlug:target.leagueSlug,providers:{flashscore:target.sourceId}}]),false);
+          }
+          assert.equal(JSON.stringify(rows),before);
+          const changed=execFileSync('git',['diff','--name-only','HEAD','--','.','!data'],{encoding:'utf8'});
+          // Data checkout is deliberately staged in runner; no runtime modifications allowed.
+          execFileSync('git',['diff','--exit-code','HEAD','--','engine-v1','workers','.github','docs'],{stdio:'inherit'});
+          execFileSync('git',['diff','--exit-code',process.env.INPUT_SHA,'--','data'],{stdio:'inherit'});
+          const untracked=execFileSync('git',['ls-files','--others','--exclude-standard'],{encoding:'utf8'}).trim();
+          assert.equal(untracked,'');
+          save('receipt.json',{status:'PASS_REAL_DATA_IDENTITY_AUDIT',membershipComplete:report.missing===0,missing:report.missing,productionWrites:0,publicationAuthorized:false,liveRecoveryExecuted:false});
+          JS
+      - name: Retain audit evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: r02-actual-data-audit
+          path: ${{ runner.temp }}/r02-evidence
+          if-no-files-found: warn
+          retention-days: 14
