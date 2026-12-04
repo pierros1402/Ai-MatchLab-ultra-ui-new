@@ -341,8 +341,18 @@ export function evaluateFrozenValuePublicationMembership({
       );
     });
 
+  // A subsequent status-only refresh can retain a previously expanded
+  // publication. Prove the complete current set and retain every frozen
+  // identity; never authorize a mixed partial expansion or implicit prune.
+  const expandedStatusOnly =
+    publicationMode === "intraday_status_only" &&
+    publishedOutsideFrozen.length > 0 &&
+    sameIds(snapshotIds, current.canonicalIds) &&
+    frozen.canonicalIds.every(snapshotContainsIdentity);
+
   if (
     !fullCurrentPublication &&
+    !expandedStatusOnly &&
     publishedOutsideFrozen.length >
     0
   ) {
@@ -536,7 +546,7 @@ export function evaluateFrozenValuePublicationMembership({
       )
     ];
 
-  if (fullCurrentPublication) {
+  if (fullCurrentPublication || expandedStatusOnly) {
     const publishedPicks =
       Array.isArray(
         publishedPlan?.picks
@@ -604,6 +614,35 @@ export function evaluateFrozenValuePublicationMembership({
         );
       }
     }
+  }
+
+  if (expandedStatusOnly) {
+    const explicit = normalizeIds(publication?.authoritativelyRemovedFixtureIds);
+    const legacy = normalizeIds(publication?.legacyPrunedFixtureIds);
+    if (!explicit.ok || !legacy.ok || explicit.ids.length || legacy.ids.length ||
+        Number(publication?.authoritativelyRemovedFixtureCount) !== 0 ||
+        Number(publication?.legacyPrunedFixtureCount) !== 0) {
+      return fail("expanded_status_only_prune_evidence_invalid");
+    }
+    const resolved = frozen.canonicalIds.map(id =>
+      snapshotSet.has(id) ? id : snapshotAliasToCanonical.get(id));
+    if (new Set(resolved).size !== frozen.count) {
+      return fail("expanded_status_only_frozen_identity_collapse");
+    }
+    return {
+      ok: true,
+      reason: "frozen_value_expanded_status_only_membership_preserved",
+      publicationMembershipPreserved: true,
+      authorizedShrink: false,
+      removedFixtureIds,
+      deferredCurrentFixtureIds,
+      publishedOutsideFrozenFixtureIds: publishedOutsideFrozen.sort(),
+      resolvedFrozenAliasMappings,
+      evidenceSource: "expanded_status_only_exact_current_and_frozen_membership",
+      frozenFixtureCount: frozen.count,
+      currentFixtureCount: current.count,
+      publishedFixtureCount: snapshotIds.length
+    };
   }
 
   if (fullCurrentPublication) {
