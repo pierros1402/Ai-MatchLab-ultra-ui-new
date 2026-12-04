@@ -27,7 +27,7 @@ import {
   repositoryFixtureIdForRow
 } from "../core/day-fixture-universe.js";
 import { getProductionIdentityResolver } from "../core/production-identity-resolver-runtime.js";
-import { registerMatch, getRecoveryRegistryEntries, registerRecoveryBindingBatch } from "../storage/canonical-match-registry.js";
+import { registerMatch, getRecoveryRegistryEntries, registerRecoveryBindingBatch, recoveryProviderBindings } from "../storage/canonical-match-registry.js";
 import { shiftDay, athensDayKey } from "../core/daykey.js";
 import { resolveDataPath, ensureDir } from "../storage/data-root.js";
 import { refreshValueArtifactsDay } from "./refresh-value-artifacts-day.js";
@@ -1057,21 +1057,6 @@ export function shouldContinueCoverageRecovery({ targetCount, canonicalCount, ac
 // Deduplication is used as a collision detector, not as permission to replace truth.
 // Guard against conflicting existing ownership in the registry. Never replace
 // a provider binding as part of a bounded additive coverage recovery.
-function recoveryProviderBindings(row) {
-  const values = new Map();
-  const put = (provider, id) => {
-    if (typeof provider !== "string" || !provider || typeof id !== "string" || !id || id.trim() !== id) return false;
-    if (values.has(provider) && values.get(provider) !== id) return false;
-    values.set(provider, id);
-    return true;
-  };
-  if (!put(row?.source, row?.sourceId)) return null;
-  if (row.sourceMatchId && row.sourceMatchId !== row.sourceId) return null;
-  for (const [provider,id] of Object.entries(row.providerIds || {})) if (!put(provider,id)) return null;
-  for (const [provider,entry] of Object.entries(row.sources || {})) if (entry?.sourceId && !put(provider,entry.sourceId)) return null;
-  return values;
-}
-
 export function coverageRegistryCompatible(row, entries) {
   const bindings = recoveryProviderBindings(row);
   if (!row?.canonicalId || !bindings) return false;

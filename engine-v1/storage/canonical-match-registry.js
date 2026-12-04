@@ -186,12 +186,28 @@ export function getByProvider(dayKey, source) {
     .filter(e => e.providers?.[source] != null);
 }
 
+export function recoveryProviderBindings(row) {
+  const values = new Map();
+  const put = (provider, id) => {
+    if (typeof provider !== "string" || !provider || typeof id !== "string" || !id || id.trim() !== id) return false;
+    if (values.has(provider) && values.get(provider) !== id) return false;
+    values.set(provider, id);
+    return true;
+  };
+  if (!put(row?.source, row?.sourceId)) return null;
+  if (row.sourceMatchId && row.sourceMatchId !== row.sourceId) return null;
+  for (const [provider,id] of Object.entries(row.providerIds || {})) if (!put(provider,id)) return null;
+  for (const [provider,entry] of Object.entries(row.sources || {})) if (entry?.sourceId && !put(provider,entry.sourceId)) return null;
+  return values;
+}
+
 // Batch all supplemental provider namespaces into one strict registry replacement.
 export function registerRecoveryBindingBatch(dayKey, rows) {
   const registry=readRecoveryRegistry(dayKey);
   for(const row of rows){
-    if(row.dayKey!==dayKey||!row.canonicalId||!row.leagueSlug||!row.source||!row.sourceId||row.providerIds?.[row.source]!==row.sourceId)throw Error("coverage_registry_batch_identity_invalid");
-    for(const [provider,id] of Object.entries(row.providerIds)){
+    const bindings=recoveryProviderBindings(row);
+    if(row.dayKey!==dayKey||!row.canonicalId||!row.leagueSlug||!bindings||!bindings.has("espn")||!bindings.has("flashscore"))throw Error("coverage_registry_batch_identity_invalid");
+    for(const [provider,id] of bindings){
       if(typeof id!=="string"||!id||id.trim()!==id)throw Error("coverage_registry_batch_identity_invalid");
       for(const entry of Object.values(registry)){
         const bound=entry.providers?.[provider];
@@ -200,7 +216,7 @@ export function registerRecoveryBindingBatch(dayKey, rows) {
     }
     const now=new Date().toISOString();
     const entry=registry[row.canonicalId]||{canonicalId:row.canonicalId,dayKey,leagueSlug:row.leagueSlug,homeTeam:row.homeTeam,awayTeam:row.awayTeam,kickoffUtc:row.kickoffUtc,providers:{},firstSeenAt:now};
-    registry[row.canonicalId]={...entry,providers:{...entry.providers,...row.providerIds},updatedAt:now};
+    registry[row.canonicalId]={...entry,providers:{...entry.providers,...Object.fromEntries(bindings)},updatedAt:now};
   }
   if(!rows.length)return;
   const file=registryPath(dayKey);ensureDir(path.dirname(file));

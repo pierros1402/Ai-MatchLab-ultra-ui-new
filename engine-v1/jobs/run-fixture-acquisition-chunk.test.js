@@ -337,3 +337,12 @@ test("recovery registry parser rejects corrupt, malformed and wrong-day entries"
  assert.equal(planCoverageVerifiedBindings({...args,entries:[{canonicalId:"b",dayKey,leagueSlug:slug,providers:{flashscore:candidate.sourceId}}]}).changes.length,0);
  assert.equal(planCoverageVerifiedBindings({...args,dayRows:[next]}).changes.length,0);
  });
+
+ test("strict recovery binding extraction accepts legacy primary source fields but rejects contradictory IDs",async()=>{
+ const {recoveryProviderBindings}=await import("../storage/canonical-match-registry.js");
+ const row={source:"espn",sourceId:"123",sourceMatchId:"123",providerIds:{flashscore:"FS123456"}};
+ assert.deepEqual(Object.fromEntries(recoveryProviderBindings(row)),{espn:"123",flashscore:"FS123456"});
+ assert.equal(recoveryProviderBindings({...row,providerIds:{espn:"999",flashscore:"FS123456"}}),null);
+ assert.equal(recoveryProviderBindings({...row,sourceMatchId:"999"}),null);
+ assert.equal(recoveryProviderBindings({...row,sources:{espn:{sourceId:"999"}}}),null);
+ });

@@ -622,7 +622,7 @@ jobs:
                 const entry=getRecoveryRegistryEntries(day).find(e=>e.canonicalId===change.canonicalId);
                 const row=saved.fixtures.find(r=>r.canonicalId===change.canonicalId);
                 assert(entry&&row);assert.equal(entry.providers.flashscore,change.providerFixtureId);
-                assert.equal(entry.providers.espn,row.providerIds.espn);
+                assert.equal(entry.providers.espn,row.providerIds.espn|| (row.source==='espn'?row.sourceId:undefined));
               }
               accepted.push(...plan.changes);files.push(file);
               const second=planCoverageVerifiedBindings({...args,dayRows:readRecoveryCanonicalDayRows(day),entries:getRecoveryRegistryEntries(day)});
