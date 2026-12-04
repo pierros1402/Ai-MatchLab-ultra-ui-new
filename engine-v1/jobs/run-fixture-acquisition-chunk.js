@@ -27,7 +27,8 @@ import {
   repositoryFixtureIdForRow
 } from "../core/day-fixture-universe.js";
 import { getProductionIdentityResolver } from "../core/production-identity-resolver-runtime.js";
-import { registerMatch, getRecoveryRegistryEntries, registerRecoveryBindingBatch, recoveryProviderBindings } from "../storage/canonical-match-registry.js";
+import { registerMatch, getRecoveryRegistryEntries, parseRecoveryRegistry, planRecoveryRegistryBatch, recoveryProviderBindings } from "../storage/canonical-match-registry.js";
+import { createRecoveryBindingJournal } from "../storage/recovery-binding-journal.js";
 import { shiftDay, athensDayKey } from "../core/daykey.js";
 import { resolveDataPath, ensureDir } from "../storage/data-root.js";
 import { refreshValueArtifactsDay } from "./refresh-value-artifacts-day.js";
@@ -1113,18 +1114,12 @@ function persistCoverageVerifiedBindings(dayKey,slug,current,plan) {
   const fixtures=parsed.fixtures.map(row=>plan.replacements.get(row.canonicalId)||row);
   if(fixtures.filter((row,i)=>row!==parsed.fixtures[i]).length!==plan.changes.length)throw Error("coverage_binding_write_set_mismatch");
   const next={...parsed,fixtures};
-  const temp=file+".binding-"+crypto.randomUUID()+".tmp";
-  const bytes=JSON.stringify(next,null,2);
-  try {
-    fs.writeFileSync(temp,bytes,{encoding:"utf8",flag:"wx"});
-    if(!fs.readFileSync(file).equals(original))throw Error("coverage_binding_input_drift");
-    fs.renameSync(temp,file);
-    try { registerRecoveryBindingBatch(dayKey,[...plan.replacements.values()]); }
-    catch(error) {
-      if(fs.readFileSync(file,"utf8")!==bytes)throw Error("coverage_binding_rollback_drift",{cause:error});
-      fs.writeFileSync(temp,original,{flag:"wx"});fs.renameSync(temp,file);throw error;
-    }
-  } finally { fs.rmSync(temp,{force:true}); }
+  const registryFile=resolveDataPath("canonical-registry",dayKey+".json");
+  let registryBefore=null;
+  try{registryBefore=fs.readFileSync(registryFile);}catch(error){if(error.code!=="ENOENT")throw error;}
+  const registry=registryBefore===null?{}:parseRecoveryRegistry(registryBefore.toString("utf8"),dayKey);
+  const registryAfter=planRecoveryRegistryBatch(dayKey,[...plan.replacements.values()],registry);
+  createRecoveryBindingJournal().commit(dayKey,slug,[original,registryBefore],[Buffer.from(JSON.stringify(next,null,2)),Buffer.from(JSON.stringify(registryAfter,null,2))]);
   return next;
 }
 
@@ -1758,6 +1753,8 @@ export async function runFixtureAcquisitionChunk
     opts.daysForward
   );
 
+  const journal=createRecoveryBindingJournal();
+  for(const day of dateWindow)if(journal.pending(day))journal.recover(day);
   const allowedDays =
     new Set(dateWindow);
 
