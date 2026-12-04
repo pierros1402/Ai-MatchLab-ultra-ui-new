@@ -1,17 +1,22 @@
 {
   "schema": "ai-matchlab.foundation-integrity.v1",
-  "generatedAt": "2026-12-03T22:04:58.153Z",
+  "generatedAt": "2026-12-04T10:51:07.077Z",
   "dayKey": "2026-12-03",
   "season": "2026-2027",
-  "ok": true,
+  "ok": false,
   "modelReady": true,
-  "publicationReady": true,
-  "blocked": [],
+  "publicationReady": false,
+  "blocked": [
+    {
+      "component": "details",
+      "reason": "details_foundation_not_ready"
+    }
+  ],
   "warnings": [
     {
       "component": "historySemantic",
       "reason": "age_expired_results_rows_present",
-      "count": 27104,
+      "count": 27140,
       "informational": true
     },
     {
@@ -35,7 +40,7 @@
         "ok": false,
         "clean": false,
         "schema": "ai-matchlab.history-semantic-integrity.v1",
-        "generatedAt": "2026-12-03T22:04:57.128Z",
+        "generatedAt": "2026-12-04T10:51:05.958Z",
         "sourceContract": {
           "readOnlyTruthLayers": true,
           "truthWrites": 0,
@@ -71,7 +76,7 @@
           {
             "type": "results_expired_entries",
             "severity": "info",
-            "count": 27104,
+            "count": 27140,
             "detail": "Age-expired rows are reported separately and are not treated as duplicates."
           }
         ],
@@ -80,7 +85,7 @@
           "teamKeyCount": 17776,
           "entryCount": 436807,
           "reconstructedMatchIdCount": 218283,
-          "expiredEntryCount": 27104,
+          "expiredEntryCount": 27140,
           "invalidEntryCount": 0,
           "orphanMatchIdCount": 1,
           "multiSideMatchIdCount": 194,
@@ -389,7 +394,7 @@
             {
               "slug": "col.1",
               "actionable": 6,
-              "expiredEntryCount": 292,
+              "expiredEntryCount": 296,
               "invalidEntryCount": 0,
               "orphanMatchIdCount": 0,
               "mirrorConflictCount": 6,
@@ -1462,7 +1467,7 @@
             {
               "slug": "mex.2",
               "actionable": 3,
-              "expiredEntryCount": 210,
+              "expiredEntryCount": 214,
               "invalidEntryCount": 0,
               "orphanMatchIdCount": 0,
               "mirrorConflictCount": 3,
@@ -2236,7 +2241,7 @@
             {
               "slug": "arg.1",
               "actionable": 1,
-              "expiredEntryCount": 398,
+              "expiredEntryCount": 406,
               "invalidEntryCount": 0,
               "orphanMatchIdCount": 0,
               "mirrorConflictCount": 0,
@@ -2956,7 +2961,7 @@
       "reason": null,
       "detail": {
         "schema": "ai-matchlab.standings-foundation-audit.v1",
-        "generatedAt": "2026-12-03T22:04:57.224Z",
+        "generatedAt": "2026-12-04T10:51:06.060Z",
         "ok": true,
         "season": "2026-2027",
         "summary": {
@@ -279063,16 +279068,16 @@
       }
     },
     "details": {
-      "ok": true,
-      "reason": null,
+      "ok": false,
+      "reason": "details_foundation_not_ready",
       "detail": {
         "schema": "ai-matchlab.details-foundation-audit.v2",
-        "generatedAt": "2026-12-03T22:04:58.152Z",
+        "generatedAt": "2026-12-04T10:51:07.076Z",
         "dayKey": "2026-12-03",
-        "ok": true,
+        "ok": false,
         "publicationUniverse": {
           "mode": "intraday_status_only",
-          "currentFixtureCount": 40,
+          "currentFixtureCount": 41,
           "publishedFixtureCount": 40,
           "deferredFixtureCount": 0,
           "deferredFixtureIds": []
@@ -279081,9 +279086,22 @@
           "expectedFixtures": 40,
           "detailFiles": 40,
           "checked": 40,
-          "issueCount": 0
+          "issueCount": 2
         },
-        "issues": []
+        "issues": [
+          {
+            "code": "CURRENT_FIXTURE_UNACCOUNTED",
+            "ids": [
+              "cid_isr1_hbeersheva_sakhnin_20261203"
+            ]
+          },
+          {
+            "code": "PUBLICATION_COUNT_MISMATCH",
+            "field": "currentFixtureCount",
+            "declared": 40,
+            "actual": 41
+          }
+        ]
       }
     }
   },
