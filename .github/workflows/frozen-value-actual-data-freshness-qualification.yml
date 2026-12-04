@@ -1,0 +1,91 @@
+name: Frozen Value actual-data freshness qualification (isolated)
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.event.pull_request.number == 399 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'work/production-scope-foundation-bundle-20261204' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+      INPUT_SHA: 0ef38172463466c6c2a934443bdb4de8657987d5
+      BASELINE_SHA: 95f464db393664e3f886110f972b5340a155d49b
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Bind exact candidate and production inputs
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          mkdir -p "$RUNNER_TEMP/freshness-evidence"
+          git fetch --no-tags --depth=1 origin "$INPUT_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$INPUT_SHA"
+          test "$(git rev-parse FETCH_HEAD:data)" = a9d9ddc9ad1d74e15b492695ddf54a60d59dec71
+          git restore --source="$INPUT_SHA" --staged --worktree -- data
+          git diff --exit-code "$INPUT_SHA" -- data
+          git fetch --no-tags --depth=1 origin "$BASELINE_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$BASELINE_SHA"
+          printf '%s\n' "candidate=$CANDIDATE_SHA" "input=$INPUT_SHA" "baseline=$BASELINE_SHA" "data_tree=a9d9ddc9ad1d74e15b492695ddf54a60d59dec71" > "$RUNNER_TEMP/freshness-evidence/binding.txt"
+      - name: Install dependencies
+        run: |
+          npm ci --no-audit --no-fund --ignore-scripts
+          npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Compare original and candidate contracts on identical real inputs
+        run: |
+          set -euo pipefail
+          TARGET=engine-v1/core/frozen-value-publication-membership.js
+          trap 'git restore --source=HEAD --worktree -- "$TARGET"' EXIT
+          git show "$BASELINE_SHA:$TARGET" > "$TARGET"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {verifyArtifactFreshnessDay} from './engine-v1/jobs/verify-artifact-freshness-day.js';
+          const report=verifyArtifactFreshnessDay('2026-12-04');
+          fs.writeFileSync(process.env.RUNNER_TEMP+'/freshness-evidence/baseline.json',JSON.stringify(report,null,2)+'\n');
+          console.log('BASELINE_FRESHNESS',JSON.stringify({ok:report.ok,reasons:report.reasons,stale:report.staleDerivedArtifacts.map(x=>x.kind)}));
+          JS
+          git restore --source=HEAD --worktree -- "$TARGET"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {verifyArtifactFreshnessDay} from './engine-v1/jobs/verify-artifact-freshness-day.js';
+          const out=process.env.RUNNER_TEMP+'/freshness-evidence/';
+          const before=JSON.parse(fs.readFileSync(out+'baseline.json','utf8'));
+          const after=verifyArtifactFreshnessDay('2026-12-04');
+          fs.writeFileSync(out+'candidate.json',JSON.stringify(after,null,2)+'\n');
+          const expected=['plan_a2','plan_a2_audit','plan_b_audit','plan_b2_audit'];
+          const preserved=after.preservedHistoricalDerivedArtifacts.filter(x=>expected.includes(x.kind)&&x.preservation?.removalEvidenceSource==='expanded_status_only_exact_current_and_frozen_membership');
+          const result={baselineOK:before.ok,candidateOK:after.ok,baselineReasons:before.reasons,candidateReasons:after.reasons,preserved:preserved.map(x=>({kind:x.kind,proof:x.preservation})),remainingStale:after.staleDerivedArtifacts.map(x=>x.kind),productionWrites:0,publicationAuthorized:false};
+          fs.writeFileSync(out+'receipt.json',JSON.stringify(result,null,2)+'\n');
+          console.log('ACTUAL_FROZEN_FRESHNESS',JSON.stringify({baselineOK:before.ok,candidateOK:after.ok,preserved:preserved.map(x=>x.kind),reasons:after.reasons}));
+          assert.equal(before.ok,false,'baseline failure not reproduced');
+          for(const kind of expected){
+            assert(before.staleDerivedArtifacts.some(x=>x.kind===kind),'baseline stale artifact not reproduced: '+kind);
+            assert(preserved.some(x=>x.kind===kind),'missing actual preservation proof: '+kind);
+            assert(!after.staleDerivedArtifacts.some(x=>x.kind===kind),'still stale: '+kind);
+          }
+          assert.deepEqual(after.staleInputs,before.staleInputs,'unrelated input freshness changed');
+          assert.deepEqual(after.missingRequiredArtifacts,before.missingRequiredArtifacts,'required artifacts changed');
+          assert.deepEqual(after.fourPlanContract,before.fourPlanContract,'four-plan coverage changed');
+          assert.deepEqual(after.staleDerivedArtifacts.filter(x=>!expected.includes(x.kind)).map(x=>x.kind),before.staleDerivedArtifacts.filter(x=>!expected.includes(x.kind)).map(x=>x.kind),'unrelated derived freshness changed');
+          JS
+          git diff --exit-code HEAD -- engine-v1 workers .github docs
+          git diff --exit-code "$INPUT_SHA" -- data
+          test -z "$(git ls-files --others --exclude-standard)"
+      - name: Retain evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: isolated-frozen-value-freshness
+          path: ${{ runner.temp }}/freshness-evidence
+          if-no-files-found: warn
+          retention-days: 14
