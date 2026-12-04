@@ -304,3 +304,14 @@ test("coverage registry guard rejects provider overwrite and cross-canonical own
 test("coverage recovery does not stop at count parity with missing exact provider ids", () => {
   assert.equal(shouldContinueCoverageRecovery({targetCount:3,canonicalCount:3,acceptedTargetRows:1,missingFlashscoreIds:["missing"]}),true);
 });
+
+test("recovery registry parser rejects corrupt, malformed and wrong-day entries", async () => {
+  const {parseRecoveryRegistry}=await import("../storage/canonical-match-registry.js");
+  const dayKey="2026-12-04";
+  const entry={canonicalId:"a",dayKey,leagueSlug:"eng.1",providers:{flashscore:"id1"}};
+  assert.deepEqual(parseRecoveryRegistry(JSON.stringify({a:entry}),dayKey),{a:entry});
+  assert.deepEqual(parseRecoveryRegistry("{}",dayKey),{});
+  for (const input of ["{","null","[]",JSON.stringify({a:{...entry,dayKey:"2026-12-03"}}),JSON.stringify({b:entry}),JSON.stringify({a:{...entry,providers:[]}}),JSON.stringify({a:{...entry,providers:{flashscore:123}}})]) {
+    assert.throws(()=>parseRecoveryRegistry(input,dayKey));
+  }
+});

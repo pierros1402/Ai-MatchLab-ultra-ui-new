@@ -36,6 +36,38 @@ function registryPath(dayKey) {
   return resolveDataPath("canonical-registry", `${dayKey}.json`);
 }
 
+// Strict recovery reads must never interpret corrupted bytes as an empty store.
+export function parseRecoveryRegistry(text, dayKey) {
+  const registry = JSON.parse(text);
+  if (!registry || typeof registry !== "object" || Array.isArray(registry)) {
+    throw Error("coverage_registry_invalid_root");
+  }
+  for (const [id, entry] of Object.entries(registry)) {
+    if (!entry || entry.canonicalId !== id || entry.dayKey !== dayKey ||
+        typeof entry.leagueSlug !== "string" || !entry.leagueSlug ||
+        !entry.providers || typeof entry.providers !== "object" || Array.isArray(entry.providers) ||
+        Object.values(entry.providers).some(value => typeof value !== "string" || !value || value !== value.trim())) {
+      throw Error("coverage_registry_invalid_entry:" + id);
+    }
+  }
+  return registry;
+}
+
+function readRecoveryRegistry(dayKey) {
+  let text;
+  try {
+    text = fs.readFileSync(registryPath(dayKey), "utf8");
+  } catch (error) {
+    if (error.code === "ENOENT") return {};
+    throw error;
+  }
+  return parseRecoveryRegistry(text, dayKey);
+}
+
+export function getRecoveryRegistryEntries(dayKey) {
+  return Object.values(readRecoveryRegistry(dayKey));
+}
+
 function readRegistry(dayKey) {
   const file = registryPath(dayKey);
   try {
@@ -67,10 +99,19 @@ function writeRegistry(dayKey, data) {
  * @param {string} opts.sourceId     provider-specific match ID
  * @returns {object} the registry entry
  */
-export function registerMatch(dayKey, { canonicalId, leagueSlug, homeTeam, awayTeam, kickoffUtc, source, sourceId }) {
+export function registerMatch(dayKey, { canonicalId, leagueSlug, homeTeam, awayTeam, kickoffUtc, source, sourceId }, { strictRecovery = false } = {}) {
   if (!canonicalId || !dayKey) return null;
 
-  const registry = readRegistry(dayKey);
+  const registry = strictRecovery ? readRecoveryRegistry(dayKey) : readRegistry(dayKey);
+  if (strictRecovery) {
+    if (!source || !sourceId) throw Error("coverage_registry_missing_provider_identity");
+    for (const entry of Object.values(registry)) {
+      const bound = entry.providers?.[source];
+      if (entry.canonicalId === canonicalId
+        ? entry.leagueSlug !== leagueSlug || (bound != null && bound !== sourceId)
+        : bound === sourceId) throw Error("coverage_registry_identity_conflict");
+    }
+  }
   const now = new Date().toISOString();
 
   const existing = registry[canonicalId];
@@ -96,7 +137,15 @@ export function registerMatch(dayKey, { canonicalId, leagueSlug, homeTeam, awayT
     };
   }
 
-  writeRegistry(dayKey, registry);
+  if (strictRecovery) {
+    const file = registryPath(dayKey);
+    ensureDir(path.dirname(file));
+    const temp = file + ".recovery-" + process.pid + "-" + Date.now() + ".tmp";
+    try {
+      fs.writeFileSync(temp, JSON.stringify(registry, null, 2), {encoding:"utf8",flag:"wx"});
+      fs.renameSync(temp, file);
+    } finally { fs.rmSync(temp,{force:true}); }
+  } else writeRegistry(dayKey, registry);
   return registry[canonicalId];
 }
 

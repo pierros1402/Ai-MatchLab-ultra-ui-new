@@ -23,7 +23,7 @@ import {
   repositoryFixtureIdForRow
 } from "../core/day-fixture-universe.js";
 import { getProductionIdentityResolver } from "../core/production-identity-resolver-runtime.js";
-import { registerMatch, getAllForDay } from "../storage/canonical-match-registry.js";
+import { registerMatch, getRecoveryRegistryEntries } from "../storage/canonical-match-registry.js";
 import { shiftDay, athensDayKey } from "../core/daykey.js";
 import { resolveDataPath, ensureDir } from "../storage/data-root.js";
 import { refreshValueArtifactsDay } from "./refresh-value-artifacts-day.js";
@@ -1159,7 +1159,7 @@ async function acquireLeagueDay({ slug, dayKey, allowedDays, targetCount = null,
       const current = readCanonicalLeague(group.dayKey, group.slug);
       let rows = group.rows;
       if (recovery) {
-        const entries = getAllForDay(group.dayKey);
+        const entries = getRecoveryRegistryEntries(group.dayKey);
         const compatible = rows.filter(row => coverageRegistryCompatible(row, entries));
         attempt.quarantinedSupplementRows += rows.length - compatible.length;
         const filtered = filterCoverageSupplement(current.fixtures, compatible, {
@@ -1186,10 +1186,10 @@ async function acquireLeagueDay({ slug, dayKey, allowedDays, targetCount = null,
         attempt.quarantinedSupplementRows += rows.length - retained.length;
         rows = retained;
         for (const row of rows) {
-          if (!coverageRegistryCompatible(row, getAllForDay(group.dayKey))) {
+          if (!coverageRegistryCompatible(row, getRecoveryRegistryEntries(group.dayKey))) {
             throw Error("coverage_registry_binding_changed_after_canonical_write");
           }
-          registerMatch(group.dayKey, row);
+          registerMatch(group.dayKey, row, {strictRecovery:true});
         }
       }
       stats.accepted += rows.length;
