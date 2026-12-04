@@ -23,7 +23,7 @@ import {
   repositoryFixtureIdForRow
 } from "../core/day-fixture-universe.js";
 import { getProductionIdentityResolver } from "../core/production-identity-resolver-runtime.js";
-import { registerMatch } from "../storage/canonical-match-registry.js";
+import { registerMatch, getAllForDay } from "../storage/canonical-match-registry.js";
 import { shiftDay, athensDayKey } from "../core/daykey.js";
 import { resolveDataPath, ensureDir } from "../storage/data-root.js";
 import { refreshValueArtifactsDay } from "./refresh-value-artifacts-day.js";
@@ -928,7 +928,7 @@ export function mergeCanonicalFixtures(existingFixtures = [], incomingFixtures =
   });
 }
 
-export function serializeFixture(normalized, adapterId, fetchedDayKey) {
+export function serializeFixture(normalized, adapterId, fetchedDayKey, { register = true } = {}) {
   const canonicalId = normalized.canonicalId
     || buildCanonicalId(
         normalized.leagueSlug,
@@ -937,7 +937,7 @@ export function serializeFixture(normalized, adapterId, fetchedDayKey) {
         normalized.dayKey || fetchedDayKey || normalized.kickoffUtc
       );
 
-  if (canonicalId && normalized.dayKey) {
+  if (register && canonicalId && normalized.dayKey) {
     registerMatch(normalized.dayKey, {
       canonicalId,
       leagueSlug: normalized.leagueSlug,
@@ -1031,6 +1031,23 @@ export function shouldContinueCoverageRecovery({ targetCount, canonicalCount, ac
 
 // Existing canonical rows are authoritative for this bounded coverage-only pass.
 // Deduplication is used as a collision detector, not as permission to replace truth.
+// Guard against conflicting existing ownership in the registry. Never replace
+// a provider binding as part of a bounded additive coverage recovery.
+export function coverageRegistryCompatible(row, entries) {
+  const id = row?.canonicalId;
+  const source = row?.source;
+  const sourceId = row?.sourceId;
+  if (!id || !source || !sourceId) return false;
+  return entries.every(entry => {
+    const binding = entry?.providers?.[source];
+    if (entry?.canonicalId === id) {
+      return entry.dayKey === row.dayKey && entry.leagueSlug === row.leagueSlug &&
+        (binding == null || binding === sourceId);
+    }
+    return binding !== sourceId;
+  });
+}
+
 export function filterCoverageSupplement(existing, candidates, { slug, identityResolver = null } = {}) {
   const retained = [...existing];
   const additions = [];
@@ -1135,14 +1152,17 @@ async function acquireLeagueDay({ slug, dayKey, allowedDays, targetCount = null,
       if (recovery && (fixtureDay !== dayKey || outputSlug !== slug)) continue;
       const key = `${fixtureDay}::${outputSlug}`;
       if (!grouped.has(key)) grouped.set(key, { dayKey: fixtureDay, slug: outputSlug, rows: [] });
-      grouped.get(key).rows.push(serializeFixture(normalized, candidate.id, dayKey));
+      grouped.get(key).rows.push(serializeFixture(normalized, candidate.id, dayKey, { register: !recovery }));
     }
     let acceptedThisProvider = 0;
     for (const group of grouped.values()) {
       const current = readCanonicalLeague(group.dayKey, group.slug);
       let rows = group.rows;
       if (recovery) {
-        const filtered = filterCoverageSupplement(current.fixtures, rows, {
+        const entries = getAllForDay(group.dayKey);
+        const compatible = rows.filter(row => coverageRegistryCompatible(row, entries));
+        attempt.quarantinedSupplementRows += rows.length - compatible.length;
+        const filtered = filterCoverageSupplement(current.fixtures, compatible, {
           slug: group.slug, identityResolver: getProductionIdentityResolver()
         });
         rows = filtered.additions;
@@ -1150,12 +1170,28 @@ async function acquireLeagueDay({ slug, dayKey, allowedDays, targetCount = null,
       }
       if (!rows.length) continue;
       const merged = mergeCanonicalFixtures(current.fixtures, rows);
-      writeCanonicalLeague(group.dayKey, group.slug, merged, {
+      const persisted = writeCanonicalLeague(group.dayKey, group.slug, merged, {
         acquisitionProvider: candidate.id,
         requestedLeagueSlug: slug,
         requestedDayKey: dayKey,
         mergedAt: new Date().toISOString()
       });
+      if (recovery) {
+        // Register only candidates whose exact identity survived the canonical
+        // write and membership gate. Existing canonical/provider bindings stay intact.
+        const retained = rows.filter(row => persisted.fixtures.some(saved =>
+          saved.canonicalId === row.canonicalId && saved.source === row.source &&
+          saved.sourceId === row.sourceId && saved.leagueSlug === group.slug &&
+          saved.dayKey === group.dayKey));
+        attempt.quarantinedSupplementRows += rows.length - retained.length;
+        rows = retained;
+        for (const row of rows) {
+          if (!coverageRegistryCompatible(row, getAllForDay(group.dayKey))) {
+            throw Error("coverage_registry_binding_changed_after_canonical_write");
+          }
+          registerMatch(group.dayKey, row);
+        }
+      }
       stats.accepted += rows.length;
       acceptedThisProvider += rows.length;
       if (group.dayKey === dayKey && group.slug === slug) attempt.acceptedTargetRows += rows.length;

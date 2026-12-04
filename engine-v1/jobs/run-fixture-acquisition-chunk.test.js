@@ -6,7 +6,8 @@ import {
   mergeCanonicalFixtures,
   serializeFixture,
   shouldContinueCoverageRecovery,
-  filterCoverageSupplement
+  filterCoverageSupplement,
+  coverageRegistryCompatible
 } from "./run-fixture-acquisition-chunk.js";
 
 test("explicit final evidence cannot be downgraded by a scheduled acquisition row", () => {
@@ -281,4 +282,25 @@ test("coverage supplement quarantines ambiguous cross-provider name-subset colli
   assert.deepEqual(result.additions,[]);
   assert.equal(result.quarantined,1);
   assert.equal(existing[0].scoreHome,2);
+});
+
+test("recovery candidate serialization performs no registry write", () => {
+  const dayKey="2099-12-31";
+  const file=new URL("../../data/canonical-registry/"+dayKey+".json",import.meta.url);
+  const before=fs.existsSync(file)?fs.readFileSync(file):null;
+  const row=serializeFixture({canonicalId:"cid_registry_recovery_test",dayKey,leagueSlug:"eng.1",source:"flashscore",sourceId:"test123",homeTeam:"Home",awayTeam:"Away"},"flashscore",dayKey,{register:false});
+  assert.equal(row.providerIds.flashscore,"test123");
+  assert.deepEqual(fs.existsSync(file)?fs.readFileSync(file):null,before);
+});
+test("coverage registry guard rejects provider overwrite and cross-canonical ownership", () => {
+  const row={canonicalId:"a",source:"flashscore",sourceId:"id1",dayKey:"2026-12-04",leagueSlug:"eng.1"};
+  const existing={canonicalId:"a",dayKey:row.dayKey,leagueSlug:row.leagueSlug,providers:{espn:"other"}};
+  assert.equal(coverageRegistryCompatible(row,[existing]),true);
+  assert.equal(coverageRegistryCompatible(row,[{...existing,providers:{flashscore:"id1"}}]),true);
+  assert.equal(coverageRegistryCompatible(row,[{...existing,providers:{flashscore:"id2"}}]),false);
+  assert.equal(coverageRegistryCompatible(row,[{...existing,canonicalId:"b",providers:{flashscore:"id1"}}]),false);
+  assert.equal(coverageRegistryCompatible(row,[{...existing,leagueSlug:"eng.2"}]),false);
+});
+test("coverage recovery does not stop at count parity with missing exact provider ids", () => {
+  assert.equal(shouldContinueCoverageRecovery({targetCount:3,canonicalCount:3,acceptedTargetRows:1,missingFlashscoreIds:["missing"]}),true);
 });
