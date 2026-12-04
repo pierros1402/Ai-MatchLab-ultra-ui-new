@@ -23,6 +23,7 @@
 import fs from "fs";
 import path from "path";
 import { pathToFileURL } from "node:url";
+import { createRecoveryBindingJournal } from "../storage/recovery-binding-journal.js";
 import { resolveDataPath } from "../storage/data-root.js";
 import { overlayResultsTruth } from "../core/results-truth-overlay.js";
 import { assertCanonicalStatusCoherence } from "../core/canonical-status-coherence.js";
@@ -33,6 +34,7 @@ export function applyResultsTruthToCanonicalDay(dayKey) {
     return { ok: false, reason: "invalid_day_key", dayKey };
   }
 
+  return createRecoveryBindingJournal().withWriteAdmission(safeDayKey,()=>{
   const dir = resolveDataPath("canonical-fixtures", safeDayKey);
   const stats = {
     ok: true,
@@ -89,6 +91,7 @@ export function applyResultsTruthToCanonicalDay(dayKey) {
   }
 
   return stats;
+  });
 }
 
 const entryUrl = process.argv[1] ? pathToFileURL(process.argv[1]).href : null;

@@ -6,6 +6,7 @@ import { athensDayFromKickoff } from "../core/daykey.js";
 import { sameTeamName } from "../core/fixture-dedup.js";
 import { classifyMatchState, MATCH_STATE_CLASS } from "../core/non-played-state.js";
 import { assertCanonicalStatusCoherence } from "../core/canonical-status-coherence.js";
+import { createRecoveryBindingJournal } from "../storage/recovery-binding-journal.js";
 import { resolveDataPath } from "../storage/data-root.js";
 
 const VERIFIED_FINAL_VERDICTS = new Set([
@@ -267,6 +268,7 @@ export function promoteVerifiedFinalTruthToCanonicalDay(dayKey, { write = true }
   };
 
   if (!/^\d{4}-\d{2}-\d{2}$/u.test(expectedDay)) return { ...report, ok: false, reason: "invalid_day_key" };
+  const execute=()=>{
   const canonicalDir = resolveDataPath("canonical-fixtures", expectedDay);
   const finalDir = resolveDataPath("final-results", expectedDay);
   if (!fs.existsSync(canonicalDir)) return { ...report, ok: false, reason: "canonical_day_missing" };
@@ -385,6 +387,8 @@ export function promoteVerifiedFinalTruthToCanonicalDay(dayKey, { write = true }
   }
 
   return report;
+  };
+  return write ? createRecoveryBindingJournal().withWriteAdmission(expectedDay,execute) : execute();
 }
 
 const entryUrl = process.argv[1] ? pathToFileURL(process.argv[1]).href : null;
