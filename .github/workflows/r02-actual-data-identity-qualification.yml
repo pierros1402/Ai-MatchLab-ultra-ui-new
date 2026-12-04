@@ -470,6 +470,51 @@ jobs:
           git restore --source="$INPUT_SHA" --staged --worktree -- data
           git diff --exit-code "$INPUT_SHA" -- data
           trap - EXIT
+      - name: Classify remaining IDs using approved exact team identities
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {getProductionIdentityResolver} from './engine-v1/core/production-identity-resolver-runtime.js';
+          import {readRecoveryCanonicalDayRows} from './engine-v1/jobs/run-fixture-acquisition-chunk.js';
+          const day='2026-12-04',out=path.join(process.env.RUNNER_TEMP,'r02-evidence');
+          const read=n=>JSON.parse(fs.readFileSync(path.join(out,n),'utf8'));
+          const simulation=read('verified-binding-application-simulation.json');
+          const discovery=read('prior-binding-source-evidence.json').discovery;
+          const rows=readRecoveryCanonicalDayRows(day);
+          const resolver=getProductionIdentityResolver();
+          const cid=r=>r.canonicalId||r.matchId;
+          const resolve=(alias,leagueSlug,globalClubId)=>resolver.resolveTeamReference({alias,leagueSlug,...(globalClubId?{globalClubId}:{})});
+          const valid=r=>r?.ok===true&&r.fuzzyMatchingAttempted===false&&/^gcid_[a-f0-9]{24}$/.test(r.globalClubId||'');
+          const results=[];
+          for(const group of simulation.residual)for(const id of group.missing){
+            const f=discovery.fixtures.find(x=>x.providerFixtureId===id&&x.canonicalSlug===group.slug);
+            if(!f){results.push({id,slug:group.slug,status:'OBSERVATION_UNAVAILABLE'});continue;}
+            const home=resolve(f.home.name,group.slug),away=resolve(f.away.name,group.slug);
+            const ordered=[],unresolved=[];
+            for(const row of rows.filter(r=>r.leagueSlug===group.slug)){
+              const h=resolve(row.homeTeam,group.slug,row.homeGlobalClubId);
+              const a=resolve(row.awayTeam,group.slug,row.awayGlobalClubId);
+              if(!valid(h)||!valid(a)){unresolved.push({canonicalId:cid(row),home:h.status,away:a.status});continue;}
+              if(valid(home)&&valid(away)&&home.globalClubId!==away.globalClubId&&h.globalClubId===home.globalClubId&&a.globalClubId===away.globalClubId){
+                ordered.push({canonicalId:cid(row),kickoffUtc:row.kickoffUtc,deltaMs:Date.parse(row.kickoffUtc)-Date.parse(f.kickoffUtc),providerIds:row.providerIds||{},conflict:row.hasConflict===true||row.providerTeamIdentityConflict===true,home:h,away:a});
+              }
+            }
+            const status=!valid(home)||!valid(away)||home.globalClubId===away.globalClubId?'APPROVED_TEAM_PAIR_UNPROVEN':ordered.length>1?'AMBIGUOUS_ORDERED_PAIR':ordered.length===0?'NO_APPROVED_ORDERED_PAIR':ordered[0].conflict?'CANONICAL_CONFLICT':ordered[0].deltaMs===0?'EXACT_APPROVED_PAIR_AND_CLOCK_DIAGNOSTIC_ONLY':'APPROVED_PAIR_CLOCK_DIFFERS';
+            results.push({id,slug:group.slug,status,home,away,observation:f,ordered,unresolved});
+          }
+          assert.equal(results.length,simulation.remaining);
+          assert.equal(new Set(results.map(r=>r.id)).size,results.length);
+          const counts={};for(const r of results)counts[r.status]=(counts[r.status]||0)+1;
+          fs.writeFileSync(path.join(out,'residual-approved-identity-classification.json'),JSON.stringify({day,inputSha:process.env.INPUT_SHA,counts,results,bindingsAuthorized:0,productionWrites:0,publicationAuthorized:false},null,2)+'\n');
+          console.log('R02_RESIDUAL_APPROVED_IDENTITY',JSON.stringify({remaining:results.length,counts,bindingsAuthorized:0}));
+          execFileSync('git',['diff','--exit-code',process.env.INPUT_SHA,'--','data'],{stdio:'inherit'});
+          execFileSync('git',['diff','--exit-code','HEAD','--','engine-v1','workers','.github','docs'],{stdio:'inherit'});
+          assert.equal(execFileSync('git',['ls-files','--others','--exclude-standard'],{encoding:'utf8'}).trim(),'');
+          JS
       - name: Retain audit evidence
         if: always()
         uses: actions/upload-artifact@v7
