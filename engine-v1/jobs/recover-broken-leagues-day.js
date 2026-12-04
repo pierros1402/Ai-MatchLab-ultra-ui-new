@@ -19,7 +19,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { athensDayKey } from "../core/daykey.js";
 import { resolveDataPath } from "../storage/data-root.js";
-import { runFixtureAcquisitionChunk } from "./run-fixture-acquisition-chunk.js";
+import { runFixtureAcquisitionChunk, readRecoveryCanonicalDayRows } from "./run-fixture-acquisition-chunk.js";
 import { effectiveLeagueSeedsForDay } from "../core/daily-league-admission.js";
 import { planCoverageRecovery, missingFlashscoreMembership } from "./plan-coverage-recovery.js";
 
@@ -61,7 +61,7 @@ export async function recoverBrokenLeaguesDay(dayKey = athensDayKey(), options =
     discovery: readJsonSafe(resolveDataPath("competition-discovery", `${date}.json`)),
     effectiveSlugs: effectiveLeagueSeedsForDay(date, { write: false }).effectiveSeeds,
     canonicalCount: slug => canonicalCountForLeague(date, slug),
-    canonicalRows: slug => canonicalRowsForLeague(date, slug)
+    canonicalDayRows: () => readRecoveryCanonicalDayRows(date)
   });
   const expected = new Map(targets.map(row => [row.slug, row.expected]));
   const brokenLeagues = targets.map(row => row.slug);
@@ -99,10 +99,11 @@ export async function recoverBrokenLeaguesDay(dayKey = athensDayKey(), options =
 
   const recovered = [];
   const stillBroken = [];
+  const dayRowsAfter = readRecoveryCanonicalDayRows(date);
   for (const slug of brokenLeagues) {
     const count = canonicalCountForLeague(date, slug);
     const required = targets.find(row => row.slug === slug)?.requiredFlashscoreIds || [];
-    const missingFlashscoreIds = missingFlashscoreMembership(required, canonicalRowsForLeague(date,slug), {dayKey:date,slug});
+    const missingFlashscoreIds = missingFlashscoreMembership(required, dayRowsAfter, {dayKey:date,slug});
     if (count >= expected.get(slug) && missingFlashscoreIds.length === 0) {
       recovered.push({ slug, fixtures: count, expected: expected.get(slug) || 0 });
     } else {

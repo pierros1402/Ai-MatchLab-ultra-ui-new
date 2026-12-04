@@ -49,3 +49,26 @@ test("exact provider observations satisfy membership without deleting other-prov
   const canonicalRows=()=>[{...base,source:"reconciled",providerIds:{flashscore:"a"},sources:{flashscore:{sourceId:"a"}}},{...base,source:"flashscore",sourceId:"b",sourceMatchId:"b"},{...base,source:"espn",sourceId:"x"}];
   assert.deepEqual(plan([row("alb.1",["a","b"])],{"alb.1":3},{canonicalRows}),[]);
 });
+
+test("whole-day membership rejects duplicate IDs in another league even when target count matches",()=>{
+  const base={dayKey,providerIds:{flashscore:"a"}};
+  const result=plan([row("alb.1",["a"])],{"alb.1":1},{canonicalDayRows:()=>[
+    {...base,leagueSlug:"alb.1"},{...base,leagueSlug:"cyp.1"}
+  ]});
+  assert.deepEqual(result[0].missingFlashscoreIds,["a"]);
+});
+test("conflicting observations cannot be hidden behind another valid owner",()=>{
+  const base={dayKey,leagueSlug:"alb.1",providerIds:{flashscore:"a"}};
+  assert.deepEqual(plan([row("alb.1",["a"])],{"alb.1":2},{canonicalDayRows:()=>[
+    base,{...base,leagueSlug:"cyp.1",sources:{flashscore:{sourceId:"b"}}}
+  ]})[0].missingFlashscoreIds,["a"]);
+});
+test("cross-league discovery claims fail before recovery planning",()=>{
+  assert.throws(()=>plan([row("alb.1",["a"]),row("cyp.1",["a"])],{}),/coverage_discovery_cross_league_identity_conflict:a/);
+});
+test("same-day unique ownership passes; different day does not contaminate the membership check",()=>{
+  assert.deepEqual(plan([row("alb.1",["a"])],{"alb.1":1},{canonicalDayRows:()=>[
+    {dayKey,leagueSlug:"alb.1",providerIds:{flashscore:"a"}},
+    {dayKey:"2026-12-02",leagueSlug:"cyp.1",providerIds:{flashscore:"a"}}
+  ]}),[]);
+});
