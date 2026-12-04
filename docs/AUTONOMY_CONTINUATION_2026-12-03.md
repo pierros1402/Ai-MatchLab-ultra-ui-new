@@ -201,3 +201,8 @@ PR #397 initial candidate 1b69d04facf3efe7a2bf6b3ddac16554aaab2d6a failed full r
 ### §71–73 — Bounded partial-provider recovery candidate
 
 Prior candidate c9225593e84ef468bd3a4572cf70b97cffc3d76e passed 3806/3806 tests, six executed workflows, unified operational validation skipped. New change: recovery passes per-league targets, reads persisted exact-day counts between provider attempts, continues on partial coverage, restricts recovery rows to requested day/slug, quarantines collisions without overwriting existing canonical truth. Existing identity/dedupe/write gates retained; no claim of exact identity completeness. Source bindings updated atomically; CI pending. No merge or deploy. Official-source evidence, exact membership, Intraday and remaining Value work open.
+
+
+### §74 — Partial-provider regression fixture correction
+
+Candidate dc88d269a5b12b624c6a299a1700c6f3efd2a90b passed static graph and four other executed workflows, failed provider team evidence (47262688113) and full regression (47262688248: 3807/3808, one failure) on the same new test. Synthetic names Home/Away vs Other Home/Other Away are token subsets within existing dedupe tolerance; corrected positive control to disjoint team names and valid day-bound IDs, retained ambiguous name case as explicit negative test. Production code, identity/dedupe policy and graph unchanged. CI pending. No merge/deploy.
