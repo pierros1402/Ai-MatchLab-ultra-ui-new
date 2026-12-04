@@ -383,6 +383,93 @@ jobs:
           execFileSync('git',['diff','--exit-code','HEAD','--','engine-v1','workers','.github','docs'],{stdio:'inherit'});
           assert.equal(execFileSync('git',['ls-files','--others','--exclude-standard'],{encoding:'utf8'}).trim(),'');
           JS
+      - name: Requalify verified bindings against newer pinned production state
+        run: |
+          set -euo pipefail
+          NEW_SHA=eef07695930651485ab781695d08f02868bf0af6
+          NEW_TREE=9f300e486680bc9378c731c2f217e56ba1e3e2ae
+          git fetch --no-tags --depth=1 origin "$NEW_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$NEW_SHA"
+          test "$(git rev-parse FETCH_HEAD:data)" = "$NEW_TREE"
+          export NEW_SHA NEW_TREE
+          trap 'git restore --source="$INPUT_SHA" --staged --worktree -- data' EXIT
+          git restore --source="$NEW_SHA" --staged --worktree -- data
+          git diff --exit-code "$NEW_SHA" -- data
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {readRecoveryCanonicalDayRows} from './engine-v1/jobs/run-fixture-acquisition-chunk.js';
+          import {readPrematchFinalForm} from './engine-v1/core/prematch-verified-final-form.js';
+          import {planVerifiedProviderFixtureBindings} from './engine-v1/core/plan-verified-provider-fixture-bindings.js';
+          import {missingFlashscoreMembership} from './engine-v1/jobs/plan-coverage-recovery.js';
+          import {effectiveLeagueSeedsForDay} from './engine-v1/core/daily-league-admission.js';
+          const day='2026-12-04',out=path.join(process.env.RUNNER_TEMP,'r02-evidence');
+          const read=n=>JSON.parse(fs.readFileSync(path.join(out,n),'utf8'));
+          const oldAudit=read('verified-binding-audit.json');
+          const oldPlan=read('verified-binding-plan.json');
+          const discovery=read('prior-binding-source-evidence.json').discovery;
+          const rows=readRecoveryCanonicalDayRows(day);
+          const cid=r=>r.canonicalId||r.matchId;
+          const ids=(r,p)=>[...new Set([r.providerIds?.[p],r.sources?.[p]?.sourceId,...(r.source===p?[r.sourceId,r.sourceMatchId]:[])].filter(x=>typeof x==='string'&&x.trim()===x&&x))];
+          const effective=effectiveLeagueSeedsForDay(day,{write:false}).effectiveSeeds;
+          const current=JSON.parse(fs.readFileSync('data/competition-discovery/'+day+'.json','utf8'));
+          const required=new Map();
+          for(const c of current.competitions||[]){
+            if(c.classification!=='known_active'||!c.acquisitionEligible||!c.publicationEligible||!effective.includes(c.canonicalSlug))continue;
+            const set=required.get(c.canonicalSlug)||new Set();for(const id of c.targetDaySourceIds||[])set.add(id);required.set(c.canonicalSlug,set);
+          }
+          const membership=[...required].map(([slug,ids])=>({slug,required:ids.size,missing:missingFlashscoreMembership([...ids],rows,{dayKey:day,slug})}));
+          const owners=new Map();
+          for(const row of rows)for(const p of ['espn','flashscore'])for(const id of ids(row,p)){
+            const key=p+':'+id;assert(!owners.has(key),'current duplicate owner '+key);owners.set(key,cid(row));
+          }
+          assert.equal(new Set(rows.map(cid)).size,rows.length);
+          const form=readPrematchFinalForm({},Date.parse(discovery.generatedAt));
+          const proposals=[],diagnostics=[];
+          for(const change of oldPlan.changes){
+            const old=oldAudit.proposals.find(p=>p.canonicalId===change.canonicalId&&p.providerFixtureId===change.providerFixtureId);
+            assert(old);
+            const f=discovery.fixtures.find(x=>x.providerFixtureId===change.providerFixtureId);
+            assert(f);
+            const owner=owners.get('flashscore:'+f.providerFixtureId);
+            if(owner){diagnostics.push({id:f.providerFixtureId,status:owner===change.canonicalId?'ALREADY_BOUND':'OWNERSHIP_CONFLICT',owner});continue;}
+            if(!membership.some(x=>x.slug===f.canonicalSlug&&x.missing.includes(f.providerFixtureId))){diagnostics.push({id:f.providerFixtureId,status:'NO_LONGER_REQUIRED'});continue;}
+            const candidate={providerMatchId:f.providerFixtureId,leagueSlug:f.canonicalSlug,kickoffUtc:f.kickoffUtc,home:f.home.name,away:f.away.name,homeProviderTeamId:f.home.providerTeamId,awayProviderTeamId:f.away.providerTeamId};
+            const matches=rows.filter(c=>c.leagueSlug===candidate.leagueSlug&&!c.providerIdentityLink&&c.providerTeamIdentityConflict!==true&&!ids(c,'flashscore').length&&ids(c,'espn').length===1).map(c=>({c,proof:form.providerIdentityLinker(candidate,c)})).filter(x=>x.proof);
+            if(matches.length!==1||cid(matches[0].c)!==change.canonicalId){diagnostics.push({id:f.providerFixtureId,status:'PROOF_OR_OWNER_DRIFT',owners:matches.map(x=>cid(x.c))});continue;}
+            proposals.push({...old,proof:matches[0].proof});
+          }
+          const audit={...oldAudit,sourceSha:process.env.NEW_SHA,proposals};
+          const before=JSON.stringify(rows);
+          const plan=planVerifiedProviderFixtureBindings({canonicalFixtures:rows,audit,discovery});
+          assert.equal(JSON.stringify(rows),before);
+          const originals=new Map(rows.map(r=>[cid(r),r]));
+          const allowed=new Set(['providerIds','providerTeamIds','providerIdentityLink','providerFixtureBindingEvidence']);
+          const newOwners=new Map();
+          assert.equal(plan.fixtures.length,rows.length);
+          for(const row of plan.fixtures){
+            const old=originals.get(cid(row));assert(old);
+            for(const k of new Set([...Object.keys(old),...Object.keys(row)]))if(!allowed.has(k))assert.deepEqual(row[k],old[k]);
+            assert.deepEqual(ids(row,'espn'),ids(old,'espn'));
+            for(const p of ['espn','flashscore'])for(const id of ids(row,p)){
+              const key=p+':'+id;assert(!newOwners.has(key),'proposed duplicate owner '+key);newOwners.set(key,cid(row));
+            }
+          }
+          const residual=membership.map(x=>({slug:x.slug,missing:missingFlashscoreMembership(x.missing,plan.fixtures,{dayKey:day,slug:x.slug})}));
+          const missing=membership.reduce((n,x)=>n+x.missing.length,0),remaining=residual.reduce((n,x)=>n+x.missing.length,0);
+          assert.equal(missing-remaining,plan.changes.length);
+          const receipt={day,inputSha:process.env.NEW_SHA,inputDataTree:process.env.NEW_TREE,previousAccepted:oldPlan.changes.length,rows:rows.length,required:membership.reduce((n,x)=>n+x.required,0),missing,accepted:plan.changes.length,remaining,diagnostics,rejected:plan.rejected,changes:plan.changes,residual,productionWrites:0,publicationAuthorized:false};
+          fs.writeFileSync(path.join(out,'current-main-binding-requalification.json'),JSON.stringify(receipt,null,2)+'\n');
+          fs.writeFileSync(path.join(out,'current-main-binding-audit.json'),JSON.stringify(audit,null,2)+'\n');
+          console.log('R02_CURRENT_MAIN_REQUALIFICATION',JSON.stringify({rows:receipt.rows,required:receipt.required,missing,accepted:receipt.accepted,remaining,diagnostics,rejected:plan.rejected.length}));
+          execFileSync('git',['diff','--exit-code',process.env.NEW_SHA,'--','data'],{stdio:'inherit'});
+          assert.equal(execFileSync('git',['ls-files','--others','--exclude-standard'],{encoding:'utf8'}).trim(),'');
+          JS
+          git restore --source="$INPUT_SHA" --staged --worktree -- data
+          git diff --exit-code "$INPUT_SHA" -- data
+          trap - EXIT
       - name: Retain audit evidence
         if: always()
         uses: actions/upload-artifact@v7
