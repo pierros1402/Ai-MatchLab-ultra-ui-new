@@ -7,6 +7,7 @@ on:
       - 'tools/inspect-publication-archive-incident.mjs'
 permissions:
   contents: read
+  actions: read
 jobs:
   inspect:
     if: github.event.pull_request.number == 403 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/publication-checkpoint-recovery-20261205'
