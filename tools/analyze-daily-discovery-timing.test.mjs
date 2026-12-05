@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {analyzeDailyDiscoveryTiming} from "./analyze-daily-discovery-timing.mjs";
+import {analyzeDailyDiscoveryTiming, analyzeDiscoveryArchiveTiming} from "./analyze-daily-discovery-timing.mjs";
 const line=(time,message)=>"2026-12-05T"+time+"Z "+message;
 const start=line("13:45:47.4791393","[daily-cycle] discoverWindow:start");
 const end=line("14:44:53.6044469","[daily-cycle] discoverWindow:done");
@@ -39,4 +39,36 @@ test("mismatched and overlapping build markers invalidate attribution",()=>{
  const r=analyzeDailyDiscoveryTiming([start,...bad,end].join("\n"));
  assert.equal(r.windows[0].measured,false);
  }
+});
+
+const archiveRows=[
+ ["13:57:41.3312769","2026-12-04",1796478674804,156542],
+ ["14:17:26.1656202","2026-12-05",1796479874465,159762],
+ ["14:34:44.6945702","2026-12-06",1796480912854,161966],
+ ["14:44:53.6035912","2026-12-07",1796481521421,162680]
+];
+const receipt=([time,day,ms,count],run="47521839860",attempt="1")=>line(time,"[history-preservation] durable "+JSON.stringify({ok:true,reused:true,archiveCommit:"a".repeat(40),fileCount:count,manifestPath:`checkpoints/${day}/${run}/${attempt}/plan-a-value-built-${ms}-1/manifest.json`}));
+const archiveLog=rows=>[start,...pairs.flatMap(([a,b,d],i)=>[build("start",a,d),...(rows[i]||[]),build("done",b,d)]),end].join("\n");
+const binding={runId:"47521839860"};
+test("attributes observed archive receipt intervals without claiming authority",()=>{
+ const r=analyzeDiscoveryArchiveTiming(archiveLog(archiveRows.map(x=>[receipt(x)])),binding);
+ const w=r.windows[0];
+ assert.equal(w.archiveMeasured,true);
+ assert.equal(w.archiveMs,1502249);
+ assert.equal(w.nonArchiveValueMs,1629709);
+ assert.deepEqual(w.builds.map(b=>b.archive.ms),[386527,371700,371840,372182]);
+ assert.equal(r.resumeAuthorized,false);
+ assert.equal(r.publicationAuthorized,false);
+});
+test("missing, duplicate, foreign run, wrong attempt and outside-build receipts stay unmeasured",()=>{
+ const good=archiveRows.map(x=>[receipt(x)]);
+ for(const bad of [[],[good[0][0],good[0][0]],[receipt(archiveRows[0],"999")],[receipt(archiveRows[0],"47521839860","2")],[receipt(["13:57:41.3312769","2026-12-04",1796470000000,156542])]]) {
+  const w=analyzeDiscoveryArchiveTiming(archiveLog([bad,...good.slice(1)]),binding).windows[0];
+  assert.equal(w.archiveMeasured,false);
+  assert.equal(w.archiveMs,null);
+  assert.equal(w.nonArchiveValueMs,null);
+ }
+});
+test("archive attribution requires an explicit run binding",()=>{
+ assert.throws(()=>analyzeDiscoveryArchiveTiming("",{}),/daily_archive_timing_run_binding_invalid/);
 });
