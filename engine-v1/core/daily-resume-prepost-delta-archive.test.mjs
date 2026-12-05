@@ -1,3 +1,4 @@
+import {createHash} from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -242,4 +243,32 @@ test("partitioned capture rejects final tree drift and cleans incomplete archive
   }),/stage20_prepost_final_tree_drift/);
   assert.equal(fs.existsSync(f.archive),false);
   assert.equal(fs.readdirSync(f.home).some(n=>n.startsWith(".prepost-partition-incomplete-")),false);
+}));
+
+test("observed incident scale of 13476 changed paths needs two bounded partitions",()=>fixture(f=>{
+  const hash="a".repeat(64), changedHash="b".repeat(64);
+  const old=[],next=[];
+  for(let i=0;i<594;i++){
+    const name="data/value/modified-"+String(i).padStart(5,"0")+".json";
+    old.push({path:name,bytes:2,sha256:hash});
+    next.push({path:name,bytes:2,sha256:changedHash});
+  }
+  for(let i=0;i<6;i++)old.push({path:"data/value/deleted-"+i+".json",bytes:2,sha256:hash});
+  for(let i=0;i<12876;i++)next.push({path:"data/value/added-"+String(i).padStart(5,"0")+".json",bytes:2,sha256:hash});
+  // Synthetic inventories preserve the exact production inventory schema.
+  const make=rows=>{
+    const {manifestSha256,...body}=f.before;
+    const files=[...rows].sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+    const value={...body,files,fileCount:files.length,totalBytes:files.reduce((sum,row)=>sum+row.bytes,0)};
+    return {...value,manifestSha256:createHash("sha256").update(JSON.stringify(value)).digest("hex")};
+  };
+  const before=make(old),after=make(next);
+  assert.throws(()=>capturePrepostDeltaToIsolatedArchive(f.repo,f.archive,before,after),/stage20_prepost_delta_count_invalid/);
+  const plan=planPrepostDeltaPartitions(before,after,{maxPartitions:2,maxEntriesPerPartition:10000});
+  assert.equal(plan.changeCount,13476);
+  assert.deepEqual(plan.parts.map(p=>p.entries.length),[10000,3476]);
+  assert.equal(new Set(plan.parts.flatMap(p=>p.entries.map(e=>e.path))).size,13476);
+  assert.equal(plan.parts.flatMap(p=>p.entries).filter(e=>e.op==="DELETE").length,6);
+  assert.equal(plan.totalWriteBytes,26940);
+  assert.equal(plan.resumeAuthorized,false);
 }));
