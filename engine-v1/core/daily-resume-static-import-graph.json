@@ -1,6 +1,6 @@
 {
   "schema": "ai-matchlab.daily-static-import-graph.v1",
-  "sourceCommit": "1b69d04facf3efe7a2bf6b3ddac16554aaab2d6a",
+  "sourceCommit": "e5699458a7679ab0286a6cb0c36c613d806bd6f3",
   "roots": [
     "engine-v1/jobs/run-daily-cycle.js",
     "engine-v1/jobs/build-details-day.js",
@@ -420,7 +420,7 @@
     },
     {
       "path": "engine-v1/core/flashscore-competition-identity.js",
-      "blob": "6d8639adf57cc0e260b43a35b8f542a912ce0db8",
+      "blob": "b9de0553d4973f458f84c5813049ad730a8a24fa",
       "edges": [
         "engine-v1/odds/flashscore-league-map.js",
         "engine-v1/odds/international-competitions.js"
@@ -442,7 +442,7 @@
     },
     {
       "path": "engine-v1/core/frozen-value-publication-membership.js",
-      "blob": "e4bba19947032944839487f1762b18aa78675417",
+      "blob": "5cb1cda5bac43cb4e37d5e8ade1c0ce92c9e9eb9",
       "edges": [
         "engine-v1/core/value-fixture-universe.js"
       ]
@@ -593,6 +593,13 @@
       "blob": "1411a03f3f715400f349f4c2b5ea441e42b592c2",
       "edges": [
         "engine-v1/core/opponent-strength-adjusted-form.js"
+      ]
+    },
+    {
+      "path": "engine-v1/core/plan-verified-provider-fixture-bindings.js",
+      "blob": "938fdda065ad9774b52baaaa4693be07bd04a674",
+      "edges": [
+        "engine-v1/core/daykey.js"
       ]
     },
     {
@@ -900,11 +907,12 @@
     },
     {
       "path": "engine-v1/jobs/apply-results-truth-to-canonical-day.js",
-      "blob": "6fc96de43f51c2294fa607c27853c58f7a10a7d5",
+      "blob": "2bb1037663aec6fa3ab5297a28111edda8770942",
       "edges": [
         "engine-v1/core/canonical-status-coherence.js",
         "engine-v1/core/results-truth-overlay.js",
-        "engine-v1/storage/data-root.js"
+        "engine-v1/storage/data-root.js",
+        "engine-v1/storage/recovery-binding-journal.js"
       ]
     },
     {
@@ -1474,7 +1482,7 @@
     },
     {
       "path": "engine-v1/jobs/plan-coverage-recovery.js",
-      "blob": "6fd5e92f5de0fd007f6512afec16fc1e8079b50a",
+      "blob": "cbc2944d03ab55b69bd043755e2cff2d4092b6f5",
       "edges": []
     },
     {
@@ -1498,13 +1506,14 @@
     },
     {
       "path": "engine-v1/jobs/promote-verified-final-truth-to-canonical-day.js",
-      "blob": "70913f61e39e2b6963fdb5025f4cc25f04bb938e",
+      "blob": "93c7273ab6ae303c236f7fdfc674fcfd6e494362",
       "edges": [
         "engine-v1/core/canonical-status-coherence.js",
         "engine-v1/core/daykey.js",
         "engine-v1/core/fixture-dedup.js",
         "engine-v1/core/non-played-state.js",
-        "engine-v1/storage/data-root.js"
+        "engine-v1/storage/data-root.js",
+        "engine-v1/storage/recovery-binding-journal.js"
       ]
     },
     {
@@ -1535,7 +1544,7 @@
     },
     {
       "path": "engine-v1/jobs/recover-broken-leagues-day.js",
-      "blob": "9355febd70b3437b0636170777b0c0888685819d",
+      "blob": "195e64b0c8923be07f2e31c382b2a7a912db14c5",
       "edges": [
         "engine-v1/core/daily-league-admission.js",
         "engine-v1/core/daykey.js",
@@ -1655,7 +1664,7 @@
     },
     {
       "path": "engine-v1/jobs/run-fixture-acquisition-chunk.js",
-      "blob": "d315c07657af1452f049708ce88cbd241224f11e",
+      "blob": "250a0daad6e8405e318a1ef539a0286508d4c61b",
       "edges": [
         "engine-v1/adapters/registry.js",
         "engine-v1/config.js",
@@ -1668,12 +1677,16 @@
         "engine-v1/core/fixture-dedup.js",
         "engine-v1/core/non-played-state.js",
         "engine-v1/core/normalize.js",
+        "engine-v1/core/plan-verified-provider-fixture-bindings.js",
+        "engine-v1/core/prematch-verified-final-form.js",
         "engine-v1/core/production-identity-resolver-runtime.js",
+        "engine-v1/jobs/plan-coverage-recovery.js",
         "engine-v1/jobs/refresh-value-artifacts-day.js",
         "engine-v1/source-discovery/disabled-leagues.js",
         "engine-v1/source-discovery/season-calendar.js",
         "engine-v1/storage/canonical-match-registry.js",
         "engine-v1/storage/data-root.js",
+        "engine-v1/storage/recovery-binding-journal.js",
         "workers/_shared/leagues-coverage.js"
       ]
     },
@@ -1795,7 +1808,7 @@
     },
     {
       "path": "engine-v1/odds/flashscore-league-map.js",
-      "blob": "505263edd651f49ce9a36063d225438f4e2e269a",
+      "blob": "8f6f2612b8c72ec584fc562258d362d2f9d8ff5a",
       "edges": [
         "engine-v1/core/competition-name-scope.js",
         "engine-v1/source-discovery/disabled-leagues.js",
@@ -1922,9 +1935,10 @@
     },
     {
       "path": "engine-v1/storage/canonical-match-registry.js",
-      "blob": "b101240903ee1efda3d7cedddaac8cadd9c509b9",
+      "blob": "cf53d039b8af7e1c65bda5f353766240e496c762",
       "edges": [
-        "engine-v1/storage/data-root.js"
+        "engine-v1/storage/data-root.js",
+        "engine-v1/storage/recovery-binding-journal.js"
       ]
     },
     {
@@ -2028,6 +2042,13 @@
     {
       "path": "engine-v1/storage/player-usage-db.js",
       "blob": "6b9b66c6cf80066d0b82f97d987f6b34bf8ec70c",
+      "edges": [
+        "engine-v1/storage/data-root.js"
+      ]
+    },
+    {
+      "path": "engine-v1/storage/recovery-binding-journal.js",
+      "blob": "c66a2eb756f9590119775fb54946f76a3d4713bf",
       "edges": [
         "engine-v1/storage/data-root.js"
       ]

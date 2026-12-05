@@ -11,7 +11,7 @@
  *   3. Report what was recovered and what genuinely could not be found.
  *
  * Runs at the START of the daily cycle so recovered fixtures flow through
- * standings/details/value like any other match. Count-complete leagues are skipped; exact identity closure remains a separate gate.
+ * standings/details/value like any other match. Count-complete leagues with missing provider membership remain recovery targets.
  */
 
 import fs from "fs";
@@ -19,9 +19,9 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { athensDayKey } from "../core/daykey.js";
 import { resolveDataPath } from "../storage/data-root.js";
-import { runFixtureAcquisitionChunk } from "./run-fixture-acquisition-chunk.js";
+import { runFixtureAcquisitionChunk, readRecoveryCanonicalDayRows } from "./run-fixture-acquisition-chunk.js";
 import { effectiveLeagueSeedsForDay } from "../core/daily-league-admission.js";
-import { planCoverageRecovery } from "./plan-coverage-recovery.js";
+import { planCoverageRecovery, missingFlashscoreMembership } from "./plan-coverage-recovery.js";
 
 function log(...a) { console.log("[recover-broken-leagues]", ...a); }
 
@@ -45,9 +45,12 @@ function expectedLeaguesForDay(dayKey) {
   return counts;
 }
 
-function canonicalCountForLeague(dayKey, slug) {
+function canonicalRowsForLeague(dayKey, slug) {
   const payload = readJsonSafe(resolveDataPath("canonical-fixtures", dayKey, `${slug}.json`), null);
-  return Array.isArray(payload?.fixtures) ? payload.fixtures.length : 0;
+  return Array.isArray(payload?.fixtures) ? payload.fixtures : [];
+}
+function canonicalCountForLeague(dayKey, slug) {
+  return canonicalRowsForLeague(dayKey, slug).length;
 }
 
 export async function recoverBrokenLeaguesDay(dayKey = athensDayKey(), options = {}) {
@@ -57,7 +60,8 @@ export async function recoverBrokenLeaguesDay(dayKey = athensDayKey(), options =
     expected: expectedLeaguesForDay(date),
     discovery: readJsonSafe(resolveDataPath("competition-discovery", `${date}.json`)),
     effectiveSlugs: effectiveLeagueSeedsForDay(date, { write: false }).effectiveSeeds,
-    canonicalCount: slug => canonicalCountForLeague(date, slug)
+    canonicalCount: slug => canonicalCountForLeague(date, slug),
+    canonicalDayRows: () => readRecoveryCanonicalDayRows(date)
   });
   const expected = new Map(targets.map(row => [row.slug, row.expected]));
   const brokenLeagues = targets.map(row => row.slug);
@@ -76,6 +80,7 @@ export async function recoverBrokenLeaguesDay(dayKey = athensDayKey(), options =
       dayKey: date,
       explicitLeagues: brokenLeagues,
       coverageTargets: Object.fromEntries(expected),
+      coverageRequiredFlashscoreIds: Object.fromEntries(targets.map(row => [row.slug,row.requiredFlashscoreIds || []])),
       // Recovery only cares about the target day itself.
       daysBack: 0,
       daysForward: 0
@@ -94,9 +99,12 @@ export async function recoverBrokenLeaguesDay(dayKey = athensDayKey(), options =
 
   const recovered = [];
   const stillBroken = [];
+  const dayRowsAfter = readRecoveryCanonicalDayRows(date);
   for (const slug of brokenLeagues) {
     const count = canonicalCountForLeague(date, slug);
-    if (count >= expected.get(slug)) {
+    const required = targets.find(row => row.slug === slug)?.requiredFlashscoreIds || [];
+    const missingFlashscoreIds = missingFlashscoreMembership(required, dayRowsAfter, {dayKey:date,slug});
+    if (count >= expected.get(slug) && missingFlashscoreIds.length === 0) {
       recovered.push({ slug, fixtures: count, expected: expected.get(slug) || 0 });
     } else {
       // Surface the provider attempts so a genuine "provider has nothing"
@@ -104,7 +112,7 @@ export async function recoverBrokenLeaguesDay(dayKey = athensDayKey(), options =
       const attempts = (report?.results || [])
         .filter(r => r.slug === slug)
         .map(r => ({ provider: r.provider, rawEvents: r.rawEvents, providerAttempts: r.providerAttempts, error: r.error }));
-      stillBroken.push({ slug, fixtures: count, expected: expected.get(slug) || 0, attempts });
+      stillBroken.push({ slug, fixtures: count, expected: expected.get(slug) || 0, missingFlashscoreIds, attempts });
     }
   }
 

@@ -373,6 +373,7 @@ export const DOMESTIC_PATH_SLUG = {
   "/football/tunisia/ligue-professionnelle-1/": "tun.1",
   "/football/tunisia/ligue-2/": "tun.2",
   "/football/india/indian-super-league/": "ind.1",
+  "/football/india/isl/": "ind.1", // AIFF-confirmed ISL identity; existing approved league
   "/football/india/i-league/": "ind.2",
   "/football/australia/a-league/": "aus.1",
   "/football/bolivia/division-profesional/": "bol.1",
@@ -392,6 +393,40 @@ export const DOMESTIC_PATH_SLUG = {
   "/football/latvia/1-liga/": "lva.2",
   "/football/wales/cymru-north/": "wal.2",
 };
+
+// Scope classification must distinguish a known disabled league from an
+// unknown provider path, without making disabled leagues routable.
+// Country segments below are explicit identities under disabled-leagues.js;
+// the existing policy, not the provider label, determines exclusion.
+const DISABLED_PROVIDER_COUNTRY_CODES = Object.freeze({
+  ethiopia: "eth", tanzania: "tan", somalia: "som", mozambique: "moz",
+  mauritius: "mri", suriname: "sur", "trinidad-and-tobago": "tri",
+  "sri-lanka": "sri"
+});
+
+// Reuse existing domestic scope policy, requiring independent agreement of
+// the provider country, exact path country and path/name competition markers.
+// A missing mapping alone is never evidence of exclusion.
+export function explicitDomesticProviderScopeReason({ country, leagueName, leaguePath } = {}) {
+  const match = /^\/football\/([a-z-]+)\/([a-z0-9-]+)\/$/u.exec(String(leaguePath || ""));
+  if (!match || match[1] !== String(country || "").trim().toLowerCase().replace(/\s+/gu, "-")) return null;
+  const nameReason = domesticCompetitionNameContradiction(country, leagueName);
+  if (!nameReason?.startsWith("OUT_OF_COVERAGE_")) return null;
+  const pathReason = domesticCompetitionNameContradiction(country, match[2].replace(/-/gu, " "));
+  return pathReason === nameReason ? nameReason : null;
+}
+
+export function disabledProviderPathSlug(leaguePath) {
+  if (typeof leaguePath !== "string") return null;
+  const slug = Object.hasOwn(PATH_SLUG_MAP, leaguePath) ? PATH_SLUG_MAP[leaguePath]
+    : Object.hasOwn(DOMESTIC_PATH_SLUG, leaguePath) ? DOMESTIC_PATH_SLUG[leaguePath] : null;
+  if (slug && isDisabledLeague(slug)) return slug;
+  if (slug) return null;
+  const country = /^\/football\/([a-z-]+)\/[a-z0-9-]+\/$/u.exec(leaguePath)?.[1];
+  if (!country || !Object.hasOwn(DISABLED_PROVIDER_COUNTRY_CODES, country)) return null;
+  const policySlug = DISABLED_PROVIDER_COUNTRY_CODES[country] + ".1";
+  return isDisabledLeague(policySlug) ? policySlug : null;
+}
 
 export function resolveSlugFromPath(leaguePath) {
   if (!leaguePath) return null;

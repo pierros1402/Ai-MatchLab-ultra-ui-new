@@ -6,7 +6,9 @@ import {
   mergeCanonicalFixtures,
   serializeFixture,
   shouldContinueCoverageRecovery,
-  filterCoverageSupplement
+  filterCoverageSupplement,
+  coverageRegistryCompatible,
+  planCoverageVerifiedBindings
 } from "./run-fixture-acquisition-chunk.js";
 
 test("explicit final evidence cannot be downgraded by a scheduled acquisition row", () => {
@@ -282,3 +284,65 @@ test("coverage supplement quarantines ambiguous cross-provider name-subset colli
   assert.equal(result.quarantined,1);
   assert.equal(existing[0].scoreHome,2);
 });
+
+test("recovery candidate serialization performs no registry write", () => {
+  const dayKey="2099-12-31";
+  const file=new URL("../../data/canonical-registry/"+dayKey+".json",import.meta.url);
+  const before=fs.existsSync(file)?fs.readFileSync(file):null;
+  const row=serializeFixture({canonicalId:"cid_registry_recovery_test",dayKey,leagueSlug:"eng.1",source:"flashscore",sourceId:"test123",homeTeam:"Home",awayTeam:"Away"},"flashscore",dayKey,{register:false});
+  assert.equal(row.providerIds.flashscore,"test123");
+  assert.deepEqual(fs.existsSync(file)?fs.readFileSync(file):null,before);
+});
+test("coverage registry guard rejects provider overwrite and cross-canonical ownership", () => {
+  const row={canonicalId:"a",source:"flashscore",sourceId:"id1",dayKey:"2026-12-04",leagueSlug:"eng.1"};
+  const existing={canonicalId:"a",dayKey:row.dayKey,leagueSlug:row.leagueSlug,providers:{espn:"other"}};
+  assert.equal(coverageRegistryCompatible(row,[existing]),true);
+  assert.equal(coverageRegistryCompatible(row,[{...existing,providers:{flashscore:"id1"}}]),true);
+  assert.equal(coverageRegistryCompatible(row,[{...existing,providers:{flashscore:"id2"}}]),false);
+  assert.equal(coverageRegistryCompatible(row,[{...existing,canonicalId:"b",providers:{flashscore:"id1"}}]),false);
+  assert.equal(coverageRegistryCompatible(row,[{...existing,leagueSlug:"eng.2"}]),false);
+});
+test("coverage recovery does not stop at count parity with missing exact provider ids", () => {
+  assert.equal(shouldContinueCoverageRecovery({targetCount:3,canonicalCount:3,acceptedTargetRows:1,missingFlashscoreIds:["missing"]}),true);
+});
+
+test("recovery registry parser rejects corrupt, malformed and wrong-day entries", async () => {
+  const {parseRecoveryRegistry}=await import("../storage/canonical-match-registry.js");
+  const dayKey="2026-12-04";
+  const entry={canonicalId:"a",dayKey,leagueSlug:"eng.1",providers:{flashscore:"id1"}};
+  assert.deepEqual(parseRecoveryRegistry(JSON.stringify({a:entry}),dayKey),{a:entry});
+  assert.deepEqual(parseRecoveryRegistry("{}",dayKey),{});
+  for (const input of ["{","null","[]",JSON.stringify({a:{...entry,dayKey:"2026-12-03"}}),JSON.stringify({b:entry}),JSON.stringify({a:{...entry,providers:[]}}),JSON.stringify({a:{...entry,providers:{flashscore:123}}})]) {
+    assert.throws(()=>parseRecoveryRegistry(input,dayKey));
+  }
+});
+
+ test("coverage registry validates supplemental provider ownership",()=>{
+ const row={canonicalId:"a",source:"espn",sourceId:"123",dayKey:"2026-12-04",leagueSlug:"eng.1",providerIds:{espn:"123",flashscore:"FS123456"}};
+ assert.equal(coverageRegistryCompatible(row,[{canonicalId:"b",dayKey:row.dayKey,leagueSlug:row.leagueSlug,providers:{flashscore:"FS123456"}}]),false);
+ assert.equal(coverageRegistryCompatible({...row,providerIds:{espn:"999"}},[]),false);
+ assert.equal(coverageRegistryCompatible(row,[]),true);
+ });
+ test("verified coverage enrichment preserves canonical truth and rejects ambiguity",()=>{
+ const dayKey="2026-12-04",slug="eng.1",kickoffUtc=dayKey+"T18:00:00Z";
+ const row={canonicalId:"cid_test",source:"espn",sourceId:"123",providerIds:{espn:"123"},dayKey,leagueSlug:slug,kickoffUtc,homeTeam:"Home",awayTeam:"Away",status:"FT",scoreHome:2,scoreAway:1};
+ const candidate={canonicalId:"cid_other",source:"flashscore",sourceId:"FS123456",providerIds:{flashscore:"FS123456"},providerTeamIds:{flashscore:{home:"HOME1234",away:"AWAY1234"}},dayKey,leagueSlug:slug,kickoffUtc,homeTeam:"H",awayTeam:"A",status:"PRE"};
+ const side=(native,canonicalTeam)=>({providerTeamId:native,canonicalTeam,canonicalIds:["cid_seed1","cid_seed2"],days:["2026-11-01","2026-11-02"],providerMatchIds:["seed0001","seed0002"]});
+ const linker=()=>({schema:"ai-matchlab.verified-provider-identity-link.v1",canonicalIdentityUnchanged:true,canonicalId:row.canonicalId,providerMatchId:candidate.sourceId,espnMatchId:"123",leagueSlug:slug,kickoffUtc,sides:{home:side("HOME1234","Home"),away:side("AWAY1234","Away")}});
+ const args={dayRows:[row],candidates:[candidate],entries:[],dayKey,slug,requiredIds:[candidate.sourceId],linker,sourceSha:"a".repeat(40),observedAt:dayKey+"T17:00:00Z"};
+ const plan=planCoverageVerifiedBindings(args);
+ assert.equal(plan.changes.length,1);assert(plan.held.has(candidate.sourceId));
+ const next=plan.replacements.get(row.canonicalId);assert.equal(next.scoreHome,2);assert.equal(next.status,"FT");assert.equal(next.source,"espn");assert.equal(next.providerIds.flashscore,candidate.sourceId);assert.equal(row.providerIds.flashscore,undefined);
+ assert.equal(planCoverageVerifiedBindings({...args,candidates:[candidate,candidate]}).changes.length,0);
+ assert.equal(planCoverageVerifiedBindings({...args,entries:[{canonicalId:"b",dayKey,leagueSlug:slug,providers:{flashscore:candidate.sourceId}}]}).changes.length,0);
+ assert.equal(planCoverageVerifiedBindings({...args,dayRows:[next]}).changes.length,0);
+ });
+
+ test("strict recovery binding extraction accepts legacy primary source fields but rejects contradictory IDs",async()=>{
+ const {recoveryProviderBindings}=await import("../storage/canonical-match-registry.js");
+ const row={source:"espn",sourceId:"123",sourceMatchId:"123",providerIds:{flashscore:"FS123456"}};
+ assert.deepEqual(Object.fromEntries(recoveryProviderBindings(row)),{espn:"123",flashscore:"FS123456"});
+ assert.equal(recoveryProviderBindings({...row,providerIds:{espn:"999",flashscore:"FS123456"}}),null);
+ assert.equal(recoveryProviderBindings({...row,sourceMatchId:"999"}),null);
+ assert.equal(recoveryProviderBindings({...row,sources:{espn:{sourceId:"999"}}}),null);
+ });

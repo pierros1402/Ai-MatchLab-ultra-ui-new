@@ -11,6 +11,7 @@ import { classifyProviderObservations } from "../core/provider-observation-confl
 import { fetchFlashscoreFixtures } from "../odds/flashscore-fixtures-source.js";
 import { resolveFlashscoreCompetitionIdentity } from "../core/flashscore-competition-identity.js";
 import { isDisabledLeague } from "../source-discovery/disabled-leagues.js";
+import { createRecoveryBindingJournal } from "../storage/recovery-binding-journal.js";
 import { resolveDataPath } from "../storage/data-root.js";
 const day=process.argv[2]||athensDayKey(),write=process.argv.includes("--write");
 if(!/^\d{4}-\d{2}-\d{2}$/.test(day))throw Error("invalid_kickoff_reconciliation_day");
@@ -33,7 +34,7 @@ const {accepted,conflicts}=classifyProviderObservations(feed.observations.map(ra
 const independentByLeague=new Map();
 const root=resolveDataPath("canonical-fixtures",day),changed=[],verified=[],errors=[],pendingWrites=[];
 for(const file of fs.readdirSync(root).filter(f=>f.endsWith(".json")).sort()){
- const pathname=path.join(root,file),payload=JSON.parse(fs.readFileSync(pathname,"utf8"));let dirty=false;
+ const pathname=path.join(root,file),before=fs.readFileSync(pathname),payload=JSON.parse(before.toString("utf8"));let dirty=false;
  payload.fixtures=(payload.fixtures||[]).map(c=>({...c}));
  for(const c of payload.fixtures){
   const id=String(c.providerIds?.flashscore||"");
@@ -101,10 +102,15 @@ for(const file of fs.readdirSync(root).filter(f=>f.endsWith(".json")).sort()){
    errors.push(failure);
   }
  }
- if(dirty&&write)pendingWrites.push({pathname,content:JSON.stringify(payload,null,2)+"\n"});
+ if(dirty&&write)pendingWrites.push({pathname,before,content:JSON.stringify(payload,null,2)+"\n"});
 }
 // Never persist a partially reconciled candidate when any evidence check failed.
-if(!errors.length&&write)for(const item of pendingWrites)fs.writeFileSync(item.pathname,item.content);
+if(!errors.length&&write&&pendingWrites.length)createRecoveryBindingJournal().withWriteAdmission(day,()=>{
+ // Network acquisition occurs outside the lock. Refuse the entire write
+ // set if any candidate's exact input bytes changed in the meantime.
+ for(const item of pendingWrites)if(!fs.readFileSync(item.pathname).equals(item.before))throw Error("kickoff_reconciliation_input_drift:"+item.pathname);
+ for(const item of pendingWrites)fs.writeFileSync(item.pathname,item.content);
+});
 const writesApplied=errors.length||!write?0:pendingWrites.length;
 const conflictReport=emitConflictReport(errors,pendingWrites.length,writesApplied);
 console.log(JSON.stringify({dayKey:day,write,changed,verified,errors,writesApplied,conflictReport},null,2));

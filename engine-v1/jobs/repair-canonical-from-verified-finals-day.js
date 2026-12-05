@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { createRecoveryBindingJournal } from "../storage/recovery-binding-journal.js";
 import { resolveDataPath } from "../storage/data-root.js";
 import {
   classifyMatchState,
@@ -453,6 +454,7 @@ export function repairCanonicalFromVerifiedFinalsDay(
     throw new Error(`canonical_verified_final_repair_invalid_day:${dayKey}`);
   }
 
+  const execute=()=>{
   const canonicalEntries = readCanonicalDay(dayKey, canonicalRoot);
   const finalEntries = readFinalResultsDay(dayKey, finalResultsRoot);
   const resolvedCanonicalRows = canonicalFixturesForDay(dayKey);
@@ -508,6 +510,8 @@ export function repairCanonicalFromVerifiedFinalsDay(
     writeApplied: true,
     filesWritten: actionsByPath.size,
   };
+  };
+  return write ? createRecoveryBindingJournal(path.join(path.dirname(path.resolve(canonicalRoot)),"recovery-binding-journal"),path.dirname(path.resolve(canonicalRoot))).withWriteAdmission(dayKey,execute) : execute();
 }
 
 function parseArgs(argv) {

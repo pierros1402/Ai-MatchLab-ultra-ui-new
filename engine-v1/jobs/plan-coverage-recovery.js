@@ -1,5 +1,28 @@
 // Discovery is a coverage signal, never authority to manufacture canonical rows.
-export function planCoverageRecovery({ dayKey, expected = new Map(), discovery, effectiveSlugs, canonicalCount }) {
+// Only explicitly provider-scoped identities count. Unscoped IDs and team-name
+// resemblance are not membership evidence. Conflicting IDs on one row and
+// duplicate ownership across rows cannot certify membership.
+export function missingFlashscoreMembership(requiredIds, rows, {dayKey, slug} = {}) {
+  const owners = new Map();
+  for (const row of rows || []) {
+    if (row?.dayKey !== dayKey) continue;
+    const values = [row.providerIds?.flashscore, row.sources?.flashscore?.sourceId];
+    if (row.source === "flashscore") values.push(row.sourceId, row.sourceMatchId);
+    const ids = [...new Set(values.filter(v => typeof v === "string" && v.length && v === v.trim()))];
+    for (const id of ids) {
+      const entries = owners.get(id) || [];
+      entries.push({slug:row.leagueSlug, valid:ids.length === 1});
+      owners.set(id, entries);
+    }
+  }
+  return [...new Set(requiredIds || [])].filter(id => {
+    const entries = owners.get(id) || [];
+    return entries.length !== 1 || !entries[0].valid || entries[0].slug !== slug;
+  }).sort();
+}
+
+export function planCoverageRecovery({ dayKey, expected = new Map(), discovery, effectiveSlugs, canonicalCount, canonicalRows, canonicalDayRows }) {
+  const idsBySlug = new Map();
   const scope = new Set(effectiveSlugs);
   const targets = new Map();
   for (const [slug, count] of expected) {
@@ -8,7 +31,6 @@ export function planCoverageRecovery({ dayKey, expected = new Map(), discovery, 
   if (discovery?.schema === "ai-matchlab.provider-competition-discovery.v1" &&
       discovery.ok === true && discovery.dayKey === dayKey &&
       discovery.provider === "flashscore" && Array.isArray(discovery.competitions)) {
-    const idsBySlug = new Map();
     for (const row of discovery.competitions) {
       const slug = row?.canonicalSlug;
       if (!scope.has(slug) || row.classification !== "known_active" ||
@@ -23,11 +45,28 @@ export function planCoverageRecovery({ dayKey, expected = new Map(), discovery, 
       for (const id of ids) union.add(id);
       idsBySlug.set(slug, union);
     }
+    const claimedBy = new Map();
+    for (const [slug, ids] of idsBySlug) {
+      for (const id of ids) {
+        if (claimedBy.has(id) && claimedBy.get(id) !== slug) {
+          throw Error("coverage_discovery_cross_league_identity_conflict:" + id);
+        }
+        claimedBy.set(id,slug);
+      }
+    }
     for (const [slug, ids] of idsBySlug) {
       targets.set(slug, Math.max(targets.get(slug) || 0, ids.size));
     }
   }
-  return [...targets].filter(([slug, count]) => canonicalCount(slug) < count)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([slug, count]) => ({ slug, expected: count }));
+  const dayRows = typeof canonicalDayRows === "function" ? canonicalDayRows() : null;
+  return [...targets].sort(([a], [b]) => a.localeCompare(b))
+    .map(([slug, count]) => {
+      const requiredIds = [...(idsBySlug.get(slug) || [])].sort();
+      const membershipEnabled = dayRows !== null || typeof canonicalRows === "function";
+      const missing = membershipEnabled
+        ? missingFlashscoreMembership(requiredIds, dayRows ?? canonicalRows(slug), {dayKey, slug}) : [];
+      return {slug, expected:count, ...(membershipEnabled && requiredIds.length
+        ? {requiredFlashscoreIds:requiredIds, missingFlashscoreIds:missing} : {})};
+    })
+    .filter(row => canonicalCount(row.slug) < row.expected || row.missingFlashscoreIds?.length);
 }

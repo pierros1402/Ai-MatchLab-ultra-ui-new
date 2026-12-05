@@ -1509,9 +1509,33 @@ jobs:
             }, null, 2));
 
             if (!comparisonMaterialChanged) {
-              console.log("Only value-comparison generatedAt changed. Restoring comparison file to avoid timestamp-only commit.");
-              execFileSync("git", ["restore", "--staged", "--", comparisonFile], { stdio: "inherit" });
-              execFileSync("git", ["restore", "--", comparisonFile], { stdio: "inherit" });
+              // Check the actual candidate against current canonical inputs before
+              // suppressing timestamp churn. A freshness repair is material.
+              const report = JSON.parse(execFileSync(process.execPath, [
+                '--input-type=module', '-e',
+                'import {verifyArtifactFreshnessDay} from "./engine-v1/jobs/verify-artifact-freshness-day.js"; console.log(JSON.stringify(verifyArtifactFreshnessDay(process.argv[1])));',
+                day
+              ], { encoding: 'utf8' }));
+              const entry = report.derivedArtifacts.find(row =>
+                row.kind === 'value_plan_comparison' &&
+                row.artifact === `value-comparison/${day}.json`);
+              const beforeAt = Date.parse(comparisonBefore.generatedAt);
+              const afterAt = Date.parse(comparisonAfter.generatedAt);
+              if (!entry || entry.at !== comparisonAfter.generatedAt ||
+                  !Number.isFinite(entry.olderThanLatestCanonicalMs) ||
+                  !Number.isFinite(beforeAt) || !Number.isFinite(afterAt)) {
+                throw new Error('comparison_timestamp_suppression_freshness_unproven');
+              }
+              const candidateDelta = entry.olderThanLatestCanonicalMs;
+              const previousDelta = candidateDelta + beforeAt - afterAt;
+              if (candidateDelta >= 0 && previousDelta < 0 && comparisonAfter.ok === true) {
+                console.log('Retaining required comparison freshness repair.');
+              } else {
+                if (candidateDelta < 0) throw new Error('comparison_candidate_still_stale');
+                console.log("Only value-comparison generatedAt changed. Restoring comparison file to avoid timestamp-only commit.");
+                execFileSync("git", ["restore", "--staged", "--", comparisonFile], { stdio: "inherit" });
+                execFileSync("git", ["restore", "--", comparisonFile], { stdio: "inherit" });
+              }
             }
           }
 
