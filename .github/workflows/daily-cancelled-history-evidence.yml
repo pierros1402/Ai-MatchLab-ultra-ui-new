@@ -10,7 +10,7 @@ jobs:
   inspect:
     if: github.event.pull_request.number == 403 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/publication-checkpoint-recovery-20261205'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
@@ -227,3 +227,365 @@ jobs:
             ${{ runner.temp }}/cancelled-evidence/plan-a-before.sha256
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Pin protected publication inputs
+        working-directory: recovered-source
+        run: sha256sum data/value-plans/2026-12-05/plan-a.json data/deploy-snapshots/latest.json > "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Enforce Value Plans B/B2 assessment input (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -euo pipefail
+          node - <<'NODE'
+          const fs = require("fs");
+          const day = process.env.DAY_KEY;
+          
+          const plans = [
+            {
+              label: "B",
+              planId: "plan-b",
+              outputMode: "plan-b-observation",
+              planFile: `data/value-plans/${day}/plan-b.json`,
+              auditFile: `data/value-plans/${day}/plan-b-audit.json`
+            },
+            {
+              label: "B2",
+              planId: "plan-b2",
+              outputMode: "plan-b2-observation",
+              planFile: `data/value-plans/${day}/plan-b2.json`,
+              auditFile: `data/value-plans/${day}/plan-b2-audit.json`
+            }
+          ];
+          
+          for (const spec of plans) {
+            if (!fs.existsSync(spec.planFile)) {
+              throw new Error(`Plan ${spec.label} observation missing: ${spec.planFile}`);
+            }
+          
+            if (!fs.existsSync(spec.auditFile)) {
+              throw new Error(`Plan ${spec.label} assessment audit missing: ${spec.auditFile}`);
+            }
+          
+            const plan = JSON.parse(fs.readFileSync(spec.planFile, "utf8"));
+            const audit = JSON.parse(fs.readFileSync(spec.auditFile, "utf8"));
+          
+            const membership = audit?.membership || {};
+            const auditSource = audit?.sourceContract || {};
+            const planSource = plan?.sourceContract || {};
+            const auditRecovery = audit?.recoveryContract || {};
+            const planRecovery = plan?.recoveryContract || {};
+          
+            const canonicalFixtures = Number(
+              membership.canonicalFixtures ??
+              membership.fixtureUniverse?.count ??
+              membership.evaluatedFixtureCount ??
+              0
+            );
+          
+            const assessmentRows = Number(membership.assessmentRows ?? 0);
+            const joinedMatches = Number(membership.joinedMatches ?? 0);
+          
+            const auditUniverse =
+              membership.fixtureUniverse ??
+              auditSource.fixtureUniverse ??
+              {};
+          
+            const planUniverse = planSource.fixtureUniverse ?? {};
+          
+            const explicitZeroPickRecovery =
+              plan?.ok === true &&
+              audit?.ok === true &&
+              plan?.date === day &&
+              audit?.date === day &&
+              plan?.planId === spec.planId &&
+              audit?.planId === spec.planId &&
+              plan?.outputMode === spec.outputMode &&
+              audit?.outputMode === spec.outputMode &&
+              plan?.source === "historical_missing_observation_recovery_sentinel" &&
+              audit?.source === "historical_missing_observation_recovery_sentinel" &&
+              Number(plan?.count) === 0 &&
+              Array.isArray(plan?.picks) &&
+              plan.picks.length === 0 &&
+              planSource.recoveryObservation === true &&
+              auditSource.recoveryObservation === true &&
+              planSource.retrospectiveModelOutputUsed === false &&
+              auditSource.retrospectiveModelOutputUsed === false &&
+              planRecovery.authenticPayloadRecovered === false &&
+              auditRecovery.authenticPayloadRecovered === false &&
+              planRecovery.retrospectivePredictionGeneration === false &&
+              auditRecovery.retrospectivePredictionGeneration === false &&
+              planRecovery.inventedHistoricalPicks === false &&
+              auditRecovery.inventedHistoricalPicks === false &&
+              Number(membership.outputPicks ?? 0) === 0 &&
+              Number(membership.outputValidPicks ?? 0) === 0 &&
+              Number(membership.outputOrphanPicks ?? 0) === 0 &&
+              Number(membership.outputAmbiguousPicks ?? 0) === 0 &&
+              canonicalFixtures > 0 &&
+              Number(planUniverse.count ?? -1) === canonicalFixtures &&
+              Number(auditUniverse.count ?? -1) === canonicalFixtures &&
+              typeof planUniverse.hash === "string" &&
+              planUniverse.hash.length > 0 &&
+              planUniverse.hash === auditUniverse.hash;
+          
+            console.log(JSON.stringify({
+              plan: spec.label,
+              canonicalFixtures,
+              assessmentRows,
+              joinedMatches,
+              explicitZeroPickRecovery
+            }));
+          
+            if (explicitZeroPickRecovery) {
+              if (assessmentRows !== 0 || joinedMatches !== 0) {
+                throw new Error(
+                  `Plan ${spec.label} recovery sentinel must not claim assessment/join rows`
+                );
+              }
+          
+              console.log(
+                `Plan ${spec.label}: accepted explicit zero-pick recovery sentinel; retrospective model output remains forbidden.`
+              );
+              continue;
+            }
+          
+            if (canonicalFixtures > 0 && assessmentRows <= 0) {
+              throw new Error(
+                `Plan ${spec.label} has ${canonicalFixtures} fixtures but zero aiAssessment rows`
+              );
+            }
+          
+            if (assessmentRows > 0 && joinedMatches <= 0) {
+              throw new Error(
+                `Plan ${spec.label} has aiAssessment rows but zero canonical identity joins`
+              );
+            }
+          }
+          NODE
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Build cumulative value comparison (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node ./engine-v1/jobs/build-value-comparison-cumulative.js --write
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Refresh snapshot invariant report (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node ./engine-v1/jobs/run-snapshot-invariant-check.js "$DAY_KEY"
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Snapshot fixture coverage floor (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node ./engine-v1/jobs/verify-deploy-snapshot-fixture-coverage-floor-file.js --date="$DAY_KEY" --min-fixtures=20 --min-leagues=5 --use-manifest-min-targets --output "data/football-truth/_diagnostics/deploy-snapshot-fixture-coverage-floor/${DAY_KEY}.deploy-snapshot-fixture-coverage-floor.json"
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Snapshot verification (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node - <<'NODE'
+          const fs = require("fs");
+          
+          const day = process.env.DAY_KEY;
+          const manifestFile = `data/deploy-snapshots/${day}/manifest.json`;
+          const valueFile = `data/deploy-snapshots/${day}/value.json`;
+          const detailsDir = `data/deploy-snapshots/${day}/details`;
+          
+          if (!fs.existsSync(manifestFile)) {
+            throw new Error(`missing manifest: ${manifestFile}`);
+          }
+          
+          const manifest = JSON.parse(fs.readFileSync(manifestFile, "utf8"));
+          const value = fs.existsSync(valueFile) ? JSON.parse(fs.readFileSync(valueFile, "utf8")) : null;
+          const details = fs.existsSync(detailsDir) ? fs.readdirSync(detailsDir).filter(f => f.endsWith(".json")) : [];
+          
+          console.log(JSON.stringify({
+            date: manifest.date,
+            hash: manifest.hash,
+            counts: manifest.counts,
+            coverage: manifest.coverage,
+            valueCount: value ? value.count : 0,
+            valuePicks: value && Array.isArray(value.picks) ? value.picks.length : 0,
+            detailsFiles: details.length,
+            warnings: [
+              !value ? "value.json missing έΑΦ low-fixture day (WC/tournament week?)" : null,
+              !details.length ? "zero detail files έΑΦ low-fixture day (WC/tournament week?)" : null
+            ].filter(Boolean)
+          }, null, 2));
+          
+          if (manifest.date !== day) {
+            throw new Error(`manifest date mismatch: expected ${day}, got ${manifest.date}`);
+          }
+          
+          if (!details.length) {
+            console.warn("WARNING: snapshot has zero detail files έΑΦ continuing (low-fixture day)");
+          }
+          NODE
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Artifact freshness gate (self-heal, pre-publish) (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -euo pipefail
+          if ! node ./engine-v1/jobs/verify-artifact-freshness-day.js --date="$DAY_KEY" --gate; then
+            echo "Snapshot stale against upstream inputs; rebuilding details, re-exporting, and refreshing Value artifacts."
+            node ./engine-v1/jobs/build-details-day.js "$DAY_KEY" --rebuild
+            node ./engine-v1/jobs/export-deploy-snapshot-day.js "$DAY_KEY" --no-update-latest --replace-details --no-build-missing-details --fail-on-missing-details
+            node ./engine-v1/jobs/refresh-value-artifacts-day.js --date="$DAY_KEY" --no-update-latest
+            node ./engine-v1/jobs/verify-details-value-mirror-day.js --date="$DAY_KEY" --gate
+            node ./engine-v1/jobs/build-value-comparison-cumulative.js --write
+            node ./engine-v1/jobs/run-snapshot-invariant-check.js "$DAY_KEY" || true
+          fi
+          node ./engine-v1/jobs/verify-artifact-freshness-day.js --date="$DAY_KEY" --gate
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Details foundation semantic preflight (self-heal, pre-publish) (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -euo pipefail
+          node ./engine-v1/jobs/build-foundation-integrity-report.js --date="$DAY_KEY"
+          
+          if node -e 'const fs=require("fs"); const p="data/foundation-integrity/"+process.env.DAY_KEY+".json"; const r=JSON.parse(fs.readFileSync(p,"utf8")); process.exit(r.publicationReady===true?0:1)'; then
+            echo "Details foundation already publication-ready."
+          else
+            if ! node -e 'const fs=require("fs"); const p="data/foundation-integrity/"+process.env.DAY_KEY+".json"; const r=JSON.parse(fs.readFileSync(p,"utf8")); process.exit(r.modelReady===true?0:1)'; then
+              echo "Model foundation is not ready; refusing late foundation mutation."
+              node ./engine-v1/jobs/build-foundation-integrity-report.js --date="$DAY_KEY" --gate
+            fi
+          
+            echo "Model foundation is ready but Details semantic binding failed; rebuilding Details and downstream artifacts."
+            node ./engine-v1/jobs/build-details-day.js "$DAY_KEY" --rebuild
+            node ./engine-v1/jobs/export-deploy-snapshot-day.js "$DAY_KEY" --no-update-latest --replace-details --no-build-missing-details --fail-on-missing-details
+            node ./engine-v1/jobs/refresh-value-artifacts-day.js --date="$DAY_KEY" --no-update-latest
+            node ./engine-v1/jobs/verify-details-value-mirror-day.js --date="$DAY_KEY" --gate
+            node ./engine-v1/jobs/build-value-comparison-cumulative.js --write
+            node ./engine-v1/jobs/run-snapshot-invariant-check.js "$DAY_KEY" || true
+            node ./engine-v1/jobs/verify-artifact-freshness-day.js --date="$DAY_KEY" --gate
+            node ./engine-v1/jobs/build-foundation-integrity-report.js --date="$DAY_KEY" --gate
+          fi
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Invariant gate (pre-publish) (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node ./engine-v1/jobs/run-snapshot-invariant-check.js "$DAY_KEY" --gate
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Value artifact gate (pre-publish) (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node engine-v1/jobs/check-value-artifact-gate.js --date="${DAY_KEY}"
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Foundation integrity gate (pre-publish) (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node ./engine-v1/jobs/build-foundation-integrity-report.js --date="$DAY_KEY" --gate
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Refresh final Value coverage provenance (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node ./engine-v1/jobs/build-value-coverage-report-day.js "$DAY_KEY"
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Build day report (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node ./engine-v1/jobs/build-day-report.js --date="$DAY_KEY"
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Build system health alert artifact (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node ./engine-v1/jobs/build-system-health-alerts-day.js --date="$DAY_KEY"
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Build Day Truth Ledger control artifact (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node ./engine-v1/jobs/build-day-truth-ledger-day.js --date="$DAY_KEY" --write
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Complete daily prepublish contract gate (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node ./engine-v1/jobs/verify-daily-publish-contract.js --date="$DAY_KEY" --prepublish --gate
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Verify canonical FT parity before latest promotion (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -euo pipefail
+          node ./engine-v1/jobs/check-publication-ft.mjs --day="$DAY_KEY" --root="$(pwd)" \
+            | tee "$RUNNER_TEMP/daily-publication-ft-parity.json"
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Record isolated prepublication qualification
+        run: |
+          echo ISOLATED_PREPUBLICATION_GATES_PASS
+          echo PRODUCTION_RESUME_AUTHORIZED=false
