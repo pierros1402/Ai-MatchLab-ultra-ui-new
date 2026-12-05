@@ -1,0 +1,40 @@
+// Read-only incident inspection, pinned to the original archive commit.
+import fs from 'node:fs';
+import path from 'node:path';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+const repo='pierros1402/Ai-MatchLab-ultra-ui-new',ref='5264c3a3b4c1250a2198039206b787018bb2777e';
+const day='2026-12-05',runId='47494521196',attempt='1',stage='unified-production-record-captured-1796458799146-1',sourceCommit='8947761d1244707c67fa06b8b96c0202e0a93ad3';
+const manifestPath=`checkpoints/${day}/${runId}/${attempt}/${stage}/manifest.json`;
+const sha=b=>createHash('sha256').update(b).digest('hex');
+const gitBlob=b=>createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
+const get=p=>execFileSync('gh',['api','--method','GET','-H','Accept: application/vnd.github.raw+json',`repos/${repo}/contents/${p}?ref=${ref}`],{maxBuffer:128*1024*1024,timeout:180000});
+const out=process.argv[2];if(!out)throw Error('output directory required');
+const raw=get(manifestPath);
+if(gitBlob(raw)!=='28940f18df6348668541a09f01436b268ea6c547')throw Error('incident_manifest_blob_mismatch');
+const m=JSON.parse(raw);
+const {schema,dayKey,files,missingBaselineFiles}=m;
+if(schema!=='ai-matchlab.history-checkpoint.v1'||dayKey!==day||m.stage!==stage||m.runId!==runId||m.attempt!==attempt||m.sourceCommit!==sourceCommit||m.publicationApproved!==false||m.purpose!=='recovery_evidence_only'||!Array.isArray(files)||files.length!==161581||!Array.isArray(missingBaselineFiles))throw Error('incident_manifest_context_mismatch');
+if(sha(JSON.stringify({schema,dayKey,stage,runId,attempt,sourceCommit,files,missingBaselineFiles}))!==m.fingerprint)throw Error('incident_manifest_fingerprint_mismatch');
+const byPath=new Map();for(const f of files){if(byPath.has(f.path))throw Error('duplicate_manifest_path');byPath.set(f.path,f);}
+const expected=[...['a','a2','b','b2'].map(id=>`data/value-plans/${day}/plan-${id}.json`),`data/value-comparison/${day}.json`,`data/value-unified/${day}/public-plan.json`];
+const records=files.filter(f=>new RegExp('^data/value-unified/'+day+'/observations/[a-f0-9]{64}\\.json$').test(f.path)).map(f=>f.path);
+if(records.length>20)throw Error('incident_record_scope_exceeded');
+const selected=[...expected,...records],results=[];
+for(const p of selected){
+ const f=byPath.get(p);
+ if(!f){results.push({path:p,status:'ABSENT_FROM_MANIFEST',missingBaseline:missingBaselineFiles.includes(p)});continue;}
+ if(!Number.isSafeInteger(f.bytes)||f.bytes<0||f.bytes>20*1024*1024||!Array.isArray(f.chunks)||!f.chunks.length)throw Error('incident_payload_scope_invalid:'+p);
+ const chunks=f.chunks.map(c=>{
+  if(!/^[a-f0-9]{64}$/.test(c.sha256)||!/^[a-f0-9]{40}$/.test(c.oid))throw Error('invalid_chunk_binding');
+  const bytes=get(`blobs/${c.sha256.slice(0,2)}/${c.sha256}`);
+  if(bytes.length!==c.bytes||sha(bytes)!==c.sha256||gitBlob(bytes)!==c.oid)throw Error('incident_chunk_mismatch:'+p);
+  return bytes;
+ });
+ const bytes=Buffer.concat(chunks);if(bytes.length!==f.bytes||sha(bytes)!==f.sha256)throw Error('incident_file_mismatch:'+p);
+ let body;try{body=JSON.parse(bytes)}catch{body=null;}
+ results.push({path:p,status:'VERIFIED_BYTES',sha256:f.sha256,bytes:f.bytes,jsonValid:body!==null,date:body?.date??null,count:body?.count??null,ok:body?.ok??null,analysisComplete:body?.analysisComplete??null});
+}
+const report={schema:'ai-matchlab.publication-incident-evidence.v1',ref,manifestPath,sourceCommit,manifestFingerprint:m.fingerprint,manifestFileCount:files.length,results,scope:'selected_payloads_only',fullArchiveVerified:false,publicationAuthorized:false,resumeAuthorized:false};
+fs.writeFileSync(path.join(out,'incident.json'),JSON.stringify(report,null,2)+'\n');
+console.log(JSON.stringify(report));
