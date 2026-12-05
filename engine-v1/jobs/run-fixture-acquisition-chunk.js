@@ -480,7 +480,11 @@ function readCanonicalLeague(dayKey, slug) {
   return payload;
 }
 
-function writeCanonicalLeague(dayKey, slug, fixtures, meta = {}) {
+export function assertCanonicalMergeInput(current,expected){
+  if(JSON.stringify(current)!==JSON.stringify(expected))throw Error("canonical_acquisition_merge_input_drift");
+}
+
+function writeCanonicalLeague(dayKey, slug, fixtures, meta = {}, expectedCurrent) {
   if (isDisabledLeague(slug)) {
     console.log("[fixture-acquisition] disabled_league_write_suppressed", { dayKey, slug });
     return readCanonicalLeague(dayKey, slug);
@@ -588,7 +592,14 @@ function writeCanonicalLeague(dayKey, slug, fixtures, meta = {}) {
   };
 
   return createRecoveryBindingJournal().withWriteAdmission(dayKey,()=>{
-    writeJson(canonicalLeagueFile(dayKey, slug), payload);
+    if(!expectedCurrent)throw Error("canonical_acquisition_merge_input_required");
+    // Strictly re-read the input inside the same lock as the replacement.
+    const file=canonicalLeagueFile(dayKey,slug);
+    let actual;
+    try{actual=JSON.parse(fs.readFileSync(file,"utf8"));}
+    catch(error){if(error.code!=="ENOENT")throw error;actual=readCanonicalLeague(dayKey,slug);}
+    assertCanonicalMergeInput(actual,expectedCurrent);
+    writeJson(file, payload);
     return payload;
   });
 }
@@ -1272,7 +1283,7 @@ async function acquireLeagueDay({ slug, dayKey, allowedDays, targetCount = null,
         requestedLeagueSlug: slug,
         requestedDayKey: dayKey,
         mergedAt: new Date().toISOString()
-      });
+      }, current);
       if (recovery) {
         // Register only candidates whose exact identity survived the canonical
         // write and membership gate. Existing canonical/provider bindings stay intact.
@@ -1576,7 +1587,7 @@ async function acquireEspnAllScoreboardSupplemental({
         requestedDayKey: dayKey,
         mergedAt: new Date().toISOString(),
         mode: "supplemental_target_seed_only"
-      });
+      }, current);
 
       stats.writtenByDay[group.dayKey] =
         (stats.writtenByDay[group.dayKey] || 0) + group.rows.length;
