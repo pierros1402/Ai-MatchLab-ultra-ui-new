@@ -112,3 +112,22 @@ test("output drift between verification and staging is rejected and staging is r
   assert.throws(() => stageArchive(f.stage, f.binding, {}, f.store, a.checkpoint.evidenceSha256, f.root), /resume_archive_output_changed/);
   assert.equal(fs.readdirSync(f.root).some(name => name.startsWith('aiml-resume-stage-')), false);
 }));
+
+test("archive restore rejects missing, extra and forged dependency identities", () => exercise(f => {
+  f.stage.dependsOn = ["upstream"];
+  const deps = {upstream:digest("verified upstream")};
+  const a = archiveStage(f.stage,f.binding,deps,f.store);
+  assert.equal(verifyArchive(f.stage,f.binding,deps,f.store,a.checkpoint.evidenceSha256).ok,true);
+  for (const invalid of [{}, {...deps,extra:digest("extra")}, {wrong:deps.upstream}, {upstream:digest("changed")}, {upstream:undefined}]) {
+    assert.equal(verifyArchive(f.stage,f.binding,invalid,f.store,a.checkpoint.evidenceSha256).ok,false);
+    assert.throws(()=>stageArchive(f.stage,f.binding,invalid,f.store,a.checkpoint.evidenceSha256,f.root), /resume_archive_not_verified/);
+  }
+  const {evidenceSha256,...body} = a.checkpoint;
+  body.dependencies = {wrong:deps.upstream};
+  const forgedId = digest(Buffer.from(JSON.stringify(body),"utf8"));
+  const forgedFolder = path.join(path.dirname(a.folder),forgedId);
+  fs.renameSync(a.folder,forgedFolder);
+  fs.writeFileSync(path.join(forgedFolder,"manifest.json"),JSON.stringify({...body,evidenceSha256:forgedId}));
+  assert.equal(verifyArchive(f.stage,f.binding,{wrong:deps.upstream},f.store,forgedId).ok,false);
+  assert.equal(fs.readdirSync(f.root).some(name=>name.startsWith("aiml-resume-stage-")),false);
+}));
