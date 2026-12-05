@@ -1,0 +1,67 @@
+name: Cancelled Daily history artifact inspection (read only)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/daily-cancelled-history-evidence.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    if: github.event.pull_request.number == 403 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/publication-checkpoint-recovery-20261205'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Inspect immutable cancelled-run evidence without extracting payload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/cancelled-evidence"
+          cd "$RUNNER_TEMP/cancelled-evidence"
+          gh api "repos/$REPO/actions/runs/47521839860" > run.json
+          gh api "repos/$REPO/actions/runs/47521839860/attempts/1/jobs?per_page=100" > jobs.json
+          gh api "repos/$REPO/actions/artifacts/15945296265" > artifact.json
+          gh api "repos/$REPO/actions/artifacts/15945296265/zip" > history.zip
+          echo 'd5aa0a077d592082906f6bc90d374f722883ba0af386283d56f2e9b3ba5272fa  history.zip' | sha256sum -c -
+          python3 - <<'PY'
+          import json, zipfile, pathlib, hashlib
+          run=json.load(open('run.json'))
+          meta=json.load(open('artifact.json'))
+          jobs=json.load(open('jobs.json'))
+          assert run['id']==47521839860 and run['head_sha']=='b30b36b3a3dfdd1129528b99769549252e7e657d'
+          assert meta['id']==15945296265 and meta['workflow_run']['id']==run['id']
+          assert jobs['total_count']==len(jobs['jobs'])
+          report={'run':{k:run.get(k) for k in ('id','event','status','conclusion','run_attempt','head_sha','created_at','run_started_at','updated_at')},
+                  'jobs':[{k:j.get(k) for k in ('id','name','status','conclusion','started_at','completed_at','steps')} for j in jobs['jobs']],
+                  'artifactId':meta['id'],'archiveSha256':meta['digest'],'publicationAuthorized':False,'resumeAuthorized':False}
+          with zipfile.ZipFile('history.zip') as z:
+              entries=z.infolist()
+              assert len(entries)<=300000
+              names=[x.filename for x in entries]
+              assert len(set(names))==len(names)
+              assert all(not n.startswith('/') and '\\' not in n and '..' not in pathlib.PurePosixPath(n).parts for n in names)
+              report['entryCount']=len(entries)
+              report['uncompressedBytes']=sum(x.file_size for x in entries)
+              report['topLevel']=sorted(set(n.split('/')[0] for n in names))[:100]
+              report['manifestCandidates']=[]
+              for x in entries:
+                  if pathlib.PurePosixPath(x.filename).name in ('manifest.json','inventory.json','checkpoint.json') and x.file_size<=64*1024*1024:
+                      if len(report['manifestCandidates'])>=20: break
+                      raw=z.read(x)
+                      try: doc=json.loads(raw)
+                      except (ValueError,UnicodeError): continue
+                      if not isinstance(doc,dict): continue
+                      report['manifestCandidates'].append({'path':x.filename,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'keys':sorted(doc.keys()),'schema':doc.get('schema'),'stage':doc.get('stage'),'dayKey':doc.get('dayKey'),'sourceCommit':doc.get('sourceCommit'),'fileCount':len(doc['files']) if isinstance(doc.get('files'),list) else None})
+              report['allPayloadsVerified']=False
+          pathlib.Path('report.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps({k:v for k,v in report.items() if k!='jobs'}))
+          PY
+          rm history.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cancelled-daily-history-inspection
+          path: ${{ runner.temp }}/cancelled-evidence/report.json
+          if-no-files-found: error
+          retention-days: 14
