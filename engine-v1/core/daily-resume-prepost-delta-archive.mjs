@@ -401,3 +401,54 @@ export function capturePartitionedPrepostDeltaToIsolatedArchive(root,archiveRoot
       replayAuthorized:false,resumeAuthorized:false,publicationAuthorized:false};
   }finally{if(fs.existsSync(temp))fs.rmSync(temp,{recursive:true,force:true});}
 }
+
+
+// Complete base payload for independent transport. Pin the inventory digest
+// outside the transported directory. Qualification only; no resume grant.
+export function captureCompleteBaseForQualification(root,destination,inventory) {
+  check(verifyDataInventory(inventory).ok,"stage20_base_inventory_invalid");
+  const base=canonicalDirectory(root,"stage20_base_root_invalid");
+  check(path.isAbsolute(destination),"stage20_base_destination_invalid");
+  const parent=canonicalDirectory(path.dirname(destination),"stage20_base_parent_invalid");
+  const target=path.join(parent,path.basename(destination));
+  check(!insideOrEqual(base,parent) && !insideOrEqual(target,base),
+    "stage20_base_external_destination_required");
+  check(!fs.lstatSync(target,{throwIfNoEntry:false}),"stage20_base_destination_exists");
+  check(inventoryDataTree(base,inventory.dayKey).manifestSha256===inventory.manifestSha256,
+    "stage20_base_source_mismatch");
+  const tmp=fs.mkdtempSync(path.join(parent,".stage20-base-incomplete-"));
+  try {
+    const payload=path.join(tmp,"payload");
+    fs.mkdirSync(payload);
+    for(const row of inventory.files) {
+      const out=path.join(payload,row.path);
+      fs.mkdirSync(path.dirname(out),{recursive:true});
+      fs.copyFileSync(fileAt(base,row.path,700),out,fs.constants.COPYFILE_EXCL);
+    }
+    fs.writeFileSync(path.join(tmp,"inventory.json"),JSON.stringify(inventory),{flag:"wx",mode:0o600});
+    verifyCompleteBaseForQualification(tmp,inventory.manifestSha256);
+    check(inventoryDataTree(base,inventory.dayKey).manifestSha256===inventory.manifestSha256,
+      "stage20_base_source_drift");
+    check(!fs.lstatSync(target,{throwIfNoEntry:false}),"stage20_base_destination_exists");
+    fs.renameSync(tmp,target);
+    return {folder:target,inventorySha256:inventory.manifestSha256,
+      files:inventory.fileCount,bytes:inventory.totalBytes,resumeAuthorized:false};
+  }finally{if(fs.existsSync(tmp))fs.rmSync(tmp,{recursive:true,force:true});}
+}
+export function verifyCompleteBaseForQualification(folder,expectedInventorySha256) {
+  check(typeof expectedInventorySha256==="string" && SHA256.test(expectedInventorySha256),
+    "stage20_base_external_pin_invalid");
+  const root=canonicalDirectory(folder,"stage20_base_archive_invalid");
+  exactDirectoryEntries(root,["inventory.json","payload"],"stage20_base_archive_set");
+  const manifest=path.join(root,"inventory.json");
+  const stat=fs.lstatSync(manifest);
+  check(stat.isFile() && !stat.isSymbolicLink() && stat.size<=256*1024*1024,
+    "stage20_base_inventory_file_invalid");
+  const inventory=JSON.parse(fs.readFileSync(manifest,"utf8"));
+  check(verifyDataInventory(inventory).ok && inventory.manifestSha256===expectedInventorySha256,
+    "stage20_base_inventory_pin_mismatch");
+  const payload=canonicalDirectory(path.join(root,"payload"),"stage20_base_payload_invalid");
+  check(payload===path.join(root,"payload"),"stage20_base_payload_invalid");
+  verifyMaterializedFiles(payload,inventory,"stage20_base_payload");
+  return {inventory,payload,completeBaseFileTreeVerified:true,resumeAuthorized:false};
+}
