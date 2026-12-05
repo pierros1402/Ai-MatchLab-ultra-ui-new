@@ -207,6 +207,9 @@ jobs:
           assert.ok(r.counts.fixtures>0);
           assert.ok(!r.violations.some(v=>['production_value_missing','production_value_invalid_json','plan_a_publication_authority_invalid','snapshot_fixtures_invalid','publication_pick_missing_identity','publication_pick_outside_snapshot_fixture_universe'].includes(v.code)));
           NODE
+          # Recovery time differs from capture time. Refresh provider truth before rebuilding any consumer.
+          node ./engine-v1/jobs/run-live-status-refresh-day.js "$DAY_KEY" | tee "$OUT/recovery-live-refresh.log"
+          sha256sum -c "$OUT/plan-a-before.sha256"
           node ./engine-v1/jobs/build-details-day.js "$DAY_KEY" --rebuild | tee "$OUT/step47.log"
           grep -q 'cli:done' "$OUT/step47.log"
           sha256sum -c "$OUT/plan-a-before.sha256"
@@ -222,6 +225,7 @@ jobs:
           path: |
             ${{ runner.temp }}/cancelled-evidence/mirror-before.json
             ${{ runner.temp }}/cancelled-evidence/mirror-after.json
+            ${{ runner.temp }}/cancelled-evidence/recovery-live-refresh.log
             ${{ runner.temp }}/cancelled-evidence/step47.log
             ${{ runner.temp }}/cancelled-evidence/step48.log
             ${{ runner.temp }}/cancelled-evidence/plan-a-before.sha256
@@ -571,7 +575,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node ./engine-v1/jobs/verify-daily-publish-contract.js --date="$DAY_KEY" --prepublish --gate
+          node ./engine-v1/jobs/verify-daily-publish-contract.js --date="$DAY_KEY" --prepublish --gate | tee "$RUNNER_TEMP/cancelled-evidence/prepublish-result.json"
           sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
       - name: Verify canonical FT parity before latest promotion (isolated)
         working-directory: recovered-source
@@ -589,3 +593,15 @@ jobs:
         run: |
           echo ISOLATED_PREPUBLICATION_GATES_PASS
           echo PRODUCTION_RESUME_AUTHORIZED=false
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: recovery-prepublication-diagnostics
+          path: |
+            ${{ runner.temp }}/cancelled-evidence/prepublish-result.json
+            recovered-source/data/build-reports/2026-12-05.json
+            recovered-source/data/system-health/2026-12-05.json
+            recovered-source/data/day-truth-ledger/2026-12-05.json
+          if-no-files-found: warn
+          retention-days: 14
