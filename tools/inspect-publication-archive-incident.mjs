@@ -35,6 +35,18 @@ for(const p of selected){
  let body;try{body=JSON.parse(bytes)}catch{body=null;}
  results.push({path:p,status:'VERIFIED_BYTES',sha256:f.sha256,bytes:f.bytes,jsonValid:body!==null,date:body?.date??null,count:body?.count??null,ok:body?.ok??null,analysisComplete:body?.analysisComplete??null});
 }
+// Discover the actual archived day-input surface without downloading unrelated history.
+const dayPaths=files.filter(f=>f.path.split('/').some(part=>part===day||part===day+'.json'));
+const families={};
+for(const f of dayPaths){
+ const parts=f.path.split('/'),family=parts.slice(0,2).join('/');
+ const entry=families[family]??={count:0,bytes:0};
+ if(!Number.isSafeInteger(f.bytes)||f.bytes<0)throw Error('invalid_day_input_size');
+ entry.count++;entry.bytes+=f.bytes;
+}
+const dayInventory={count:dayPaths.length,families,paths:dayPaths.map(f=>({path:f.path,bytes:f.bytes,sha256:f.sha256})),scope:'manifest_metadata_only'};
+fs.writeFileSync(path.join(out,'day-input-inventory.json'),JSON.stringify(dayInventory,null,2)+'\n');
+console.log(JSON.stringify({dayInputCount:dayInventory.count,families}));
 const report={schema:'ai-matchlab.publication-incident-evidence.v1',ref,manifestPath,sourceCommit,manifestFingerprint:m.fingerprint,manifestFileCount:files.length,results,scope:'selected_payloads_only',fullArchiveVerified:false,publicationAuthorized:false,resumeAuthorized:false};
 fs.writeFileSync(path.join(out,'incident.json'),JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify(report));
