@@ -1,7 +1,7 @@
 {
   "ok": true,
   "schema": "ai-matchlab.value-plan-comparison-cumulative.v1",
-  "generatedAt": "2026-12-04T19:21:31.278Z",
+  "generatedAt": "2026-12-05T13:38:53.810Z",
   "note": "Rolled-up immutable Plan A vs Plan B observations for the full trial window. Historical minimum-sample exclusions are applied only to derived statistics; frozen observations remain immutable. Snapshot-integrity warnings remain diagnostics.",
   "historicalStatisticsCorrection": {
     "active": true,
@@ -39,7 +39,7 @@
     "correctedStatisticalPopulation": 401
   },
   "trialStartDay": "2026-07-05",
-  "dayCount": 141,
+  "dayCount": 142,
   "firstDay": "2026-07-05",
   "lastDay": "2026-12-04",
   "requireIntegrityClean": false,
@@ -181,6 +181,7 @@
     "2026-11-25",
     "2026-11-26",
     "2026-11-28",
+    "2026-11-29",
     "2026-11-30",
     "2026-12-01",
     "2026-12-02",
@@ -1640,6 +1641,17 @@
       }
     },
     {
+      "dayKey": "2026-11-29",
+      "reason": "build_report_not_clean",
+      "details": {
+        "ok": false,
+        "reason": "build_report_not_clean",
+        "hardFailures": [
+          "snapshot_stale"
+        ]
+      }
+    },
+    {
       "dayKey": "2026-12-01",
       "reason": "build_report_not_clean",
       "details": {
@@ -1659,6 +1671,7 @@
         "reason": "build_report_not_clean",
         "hardFailures": [
           "foundation_publication_not_ready",
+          "snapshot_stale",
           "live_status_stale_open_exact_provider_ids:cid_usa1_dallas_portlandtimbers_20261203"
         ]
       }
@@ -1675,17 +1688,17 @@
       }
     }
   ],
-  "integrityWarningDayCount": 125,
+  "integrityWarningDayCount": 126,
   "plans": {
     "A": {
       "id": "plan-a",
       "label": "Plan A - frozen production observation",
       "totals": {
-        "picks": 395,
-        "uniqueMatches": 379,
-        "settled": 386,
+        "picks": 397,
+        "uniqueMatches": 380,
+        "settled": 388,
         "wins": 248,
-        "losses": 138,
+        "losses": 140,
         "voids": 7,
         "unresolved": 2,
         "unsupported": 0,
@@ -1693,7 +1706,7 @@
         "totalStake": 206,
         "totalReturn": 205.68,
         "profit": -0.3199999999999993,
-        "hitRate": 0.6425,
+        "hitRate": 0.6392,
         "roi": -0.0016
       }
     },
@@ -1701,29 +1714,29 @@
       "id": "plan-b",
       "label": "Plan B - strict value-policy-v2.3 observation",
       "totals": {
-        "picks": 261,
-        "uniqueMatches": 159,
-        "settled": 257,
-        "wins": 183,
-        "losses": 74,
-        "voids": 0,
-        "unresolved": 4,
+        "picks": 266,
+        "uniqueMatches": 162,
+        "settled": 263,
+        "wins": 186,
+        "losses": 77,
+        "voids": 2,
+        "unresolved": 1,
         "unsupported": 0,
-        "oddsAvailable": 97,
-        "totalStake": 97,
-        "totalReturn": 132.41,
-        "profit": 35.41,
-        "hitRate": 0.7121,
-        "roi": 0.3651
+        "oddsAvailable": 99,
+        "totalStake": 99,
+        "totalReturn": 133.69,
+        "profit": 34.69,
+        "hitRate": 0.7072,
+        "roi": 0.3504
       }
     }
   },
   "comparison": {
-    "picksDeltaPlanBMinusPlanA": -134,
-    "settledDeltaPlanBMinusPlanA": -129,
-    "winsDeltaPlanBMinusPlanA": -65,
-    "lossesDeltaPlanBMinusPlanA": -64,
-    "hitRateDeltaPlanBMinusPlanA": 0.0696,
-    "roiDeltaPlanBMinusPlanA": 0.3667
+    "picksDeltaPlanBMinusPlanA": -131,
+    "settledDeltaPlanBMinusPlanA": -125,
+    "winsDeltaPlanBMinusPlanA": -62,
+    "lossesDeltaPlanBMinusPlanA": -63,
+    "hitRateDeltaPlanBMinusPlanA": 0.068,
+    "roiDeltaPlanBMinusPlanA": 0.352
   }
 }

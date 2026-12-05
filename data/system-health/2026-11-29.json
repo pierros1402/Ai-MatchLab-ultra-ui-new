@@ -1,26 +1,57 @@
 {
   "schema": "ai-matchlab.system-health-alerts.v1",
   "dayKey": "2026-11-29",
-  "generatedAt": "2026-11-29T21:55:48.452Z",
+  "generatedAt": "2026-12-05T13:17:39.774Z",
   "severity": "error",
   "issueCounts": {
     "error": 2,
     "warning": 13,
-    "info": 13
+    "info": 11
   },
   "alert": true,
   "alertCounts": {
-    "error": 0,
-    "warning": 4,
+    "error": 1,
+    "warning": 8,
     "info": 0
   },
-  "activeIssueCount": 28,
+  "activeIssueCount": 26,
   "actionableIssueCount": 15,
-  "newIssueCount": 9,
-  "newActionableIssueCount": 4,
-  "resolvedIssueCount": 13,
-  "persistentIssueCount": 19,
+  "newIssueCount": 14,
+  "newActionableIssueCount": 9,
+  "resolvedIssueCount": 7,
+  "persistentIssueCount": 12,
   "activeIssues": [
+    {
+      "severity": "info",
+      "source": "manifest",
+      "type": "frozen_value_age_preserved",
+      "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
+      "details": {
+        "fixtures": 302,
+        "valuePicks": 2,
+        "valueSource": "canonical_fixtures",
+        "latestCanonicalUpdatedAt": "2026-11-29T21:25:27.956Z",
+        "valueArtifactAt": "2026-11-29T10:10:59.749Z",
+        "valueFreshAgainstCanonical": false,
+        "mode": "frozen_snapshot",
+        "frozenIdentityBound": true,
+        "frozenReleaseSafe": true,
+        "frozenPickCount": 2,
+        "orphanPickCount": 0,
+        "orphanPickIds": [],
+        "missingMatchIdPickCount": 0,
+        "missingMatchIdPickIndexes": [],
+        "dayBound": true,
+        "canonicalSourceBound": true,
+        "recoveryContractBound": false,
+        "recoveryPublishedUniverseBound": false,
+        "recoveryUniverseEvidenceSource": null,
+        "recoveryUniverseEvidenceCount": null,
+        "recoveryUniverseEvidenceHash": null,
+        "recoveryUniverseEvidencePlans": [],
+        "ok": true
+      }
+    },
     {
       "severity": "warning",
       "source": "freshness-report",
@@ -28,6 +59,7 @@
       "message": "Freshness report is not OK.",
       "details": {
         "reasons": [
+          "four_plan_artifacts_missing_or_invalid",
           "plan_a2_stale_against_canonical",
           "plan_a2_audit_stale_against_canonical",
           "plan_b_audit_stale_against_canonical",
@@ -129,6 +161,19 @@
         "at": null,
         "staleReason": "plan_b2_stale_against_canonical",
         "preservation": null,
+        "skipped": "artifact_missing_or_no_timestamp"
+      }
+    },
+    {
+      "severity": "info",
+      "source": "freshness-report",
+      "type": "skipped_freshness_input",
+      "message": "Freshness report skipped an optional/missing input.",
+      "details": {
+        "kind": "value_plan_comparison",
+        "artifact": "value-comparison/2026-11-29.json",
+        "at": null,
+        "staleReason": "value_plan_comparison_stale_against_canonical",
         "skipped": "artifact_missing_or_no_timestamp"
       }
     },
@@ -393,70 +438,6 @@
           "rejectedCount": 14,
           "alreadyDeclaredCount": 0
         }
-      }
-    },
-    {
-      "severity": "info",
-      "source": "value-comparison",
-      "type": "plan_a_unresolved_settlement",
-      "message": "Plan A picks are still unresolved.",
-      "details": {
-        "dayKey": "2026-11-29",
-        "todayDayKey": "2026-11-29",
-        "ageDays": 0,
-        "overdue": false,
-        "settlementSource": "value-comparison",
-        "picks": 2,
-        "settled": 0,
-        "unresolved": 2
-      }
-    },
-    {
-      "severity": "info",
-      "source": "value-comparison",
-      "type": "plan_a2_unresolved_settlement",
-      "message": "Plan A2 picks are still unresolved.",
-      "details": {
-        "dayKey": "2026-11-29",
-        "todayDayKey": "2026-11-29",
-        "ageDays": 0,
-        "overdue": false,
-        "settlementSource": "value-comparison",
-        "picks": 2,
-        "settled": 0,
-        "unresolved": 2
-      }
-    },
-    {
-      "severity": "info",
-      "source": "value-comparison",
-      "type": "plan_b_unresolved_settlement",
-      "message": "Plan B picks are still unresolved.",
-      "details": {
-        "dayKey": "2026-11-29",
-        "todayDayKey": "2026-11-29",
-        "ageDays": 0,
-        "overdue": false,
-        "settlementSource": "value-comparison",
-        "picks": 5,
-        "settled": 1,
-        "unresolved": 2
-      }
-    },
-    {
-      "severity": "info",
-      "source": "value-comparison",
-      "type": "plan_b2_unresolved_settlement",
-      "message": "Plan B2 picks are still unresolved.",
-      "details": {
-        "dayKey": "2026-11-29",
-        "todayDayKey": "2026-11-29",
-        "ageDays": 0,
-        "overdue": false,
-        "settlementSource": "value-comparison",
-        "picks": 5,
-        "settled": 1,
-        "unresolved": 2
       }
     },
     {
@@ -1146,13 +1127,13 @@
           "summary": {
             "picks": 2,
             "uniqueMatches": 1,
-            "settled": 0,
+            "settled": 2,
             "wins": 0,
-            "losses": 0,
+            "losses": 2,
             "voids": 0,
-            "unresolved": 2,
+            "unresolved": 0,
             "unsupported": 0,
-            "hitRate": null,
+            "hitRate": 0,
             "oddsAvailable": 0,
             "averageOdds": null,
             "totalStake": null,
@@ -1166,13 +1147,13 @@
           "summary": {
             "picks": 2,
             "uniqueMatches": 1,
-            "settled": 0,
+            "settled": 2,
             "wins": 0,
-            "losses": 0,
+            "losses": 2,
             "voids": 0,
-            "unresolved": 2,
+            "unresolved": 0,
             "unsupported": 0,
-            "hitRate": null,
+            "hitRate": 0,
             "oddsAvailable": 0,
             "averageOdds": null,
             "totalStake": null,
@@ -1186,19 +1167,19 @@
           "summary": {
             "picks": 5,
             "uniqueMatches": 3,
-            "settled": 1,
+            "settled": 3,
             "wins": 0,
-            "losses": 1,
+            "losses": 3,
             "voids": 2,
-            "unresolved": 2,
+            "unresolved": 0,
             "unsupported": 0,
             "hitRate": 0,
-            "oddsAvailable": 0,
-            "averageOdds": null,
-            "totalStake": null,
-            "totalReturn": null,
-            "profit": null,
-            "roi": null
+            "oddsAvailable": 1,
+            "averageOdds": 1.33,
+            "totalStake": 1,
+            "totalReturn": 0,
+            "profit": -1,
+            "roi": -1
           }
         },
         "planB2": {
@@ -1206,19 +1187,19 @@
           "summary": {
             "picks": 5,
             "uniqueMatches": 3,
-            "settled": 1,
+            "settled": 3,
             "wins": 0,
-            "losses": 1,
+            "losses": 3,
             "voids": 2,
-            "unresolved": 2,
+            "unresolved": 0,
             "unsupported": 0,
             "hitRate": 0,
-            "oddsAvailable": 0,
-            "averageOdds": null,
-            "totalStake": null,
-            "totalReturn": null,
-            "profit": null,
-            "roi": null
+            "oddsAvailable": 1,
+            "averageOdds": 1.33,
+            "totalStake": 1,
+            "totalReturn": 0,
+            "profit": -1,
+            "roi": -1
           }
         }
       }
@@ -1232,6 +1213,7 @@
       "message": "Freshness report is not OK.",
       "details": {
         "reasons": [
+          "four_plan_artifacts_missing_or_invalid",
           "plan_a2_stale_against_canonical",
           "plan_a2_audit_stale_against_canonical",
           "plan_b_audit_stale_against_canonical",
@@ -2134,769 +2116,36 @@
   ],
   "newIssues": [
     {
-      "severity": "warning",
-      "source": "freshness-report",
-      "type": "stale_derived_artifact",
-      "message": "Freshness report found stale derived artifact.",
-      "details": {
-        "kind": "plan_a2",
-        "artifact": "value-plans/2026-11-29/plan-a2.json",
-        "at": 1795951831973,
-        "staleReason": "plan_a2_stale_against_canonical",
-        "preservation": null,
-        "olderThanLatestCanonicalMs": -35695983
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "freshness-report",
-      "type": "stale_derived_artifact",
-      "message": "Freshness report found stale derived artifact.",
-      "details": {
-        "kind": "plan_a2_audit",
-        "artifact": "value-plans/2026-11-29/plan-a2-audit.json",
-        "at": "2026-11-29T11:30:31.976Z",
-        "staleReason": "plan_a2_audit_stale_against_canonical",
-        "preservation": null,
-        "olderThanLatestCanonicalMs": -35695980
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "freshness-report",
-      "type": "stale_derived_artifact",
-      "message": "Freshness report found stale derived artifact.",
-      "details": {
-        "kind": "plan_b_audit",
-        "artifact": "value-plans/2026-11-29/plan-b-audit.json",
-        "at": "2026-11-29T11:19:48.735Z",
-        "staleReason": "plan_b_audit_stale_against_canonical",
-        "preservation": null,
-        "olderThanLatestCanonicalMs": -36339221
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "freshness-report",
-      "type": "stale_derived_artifact",
-      "message": "Freshness report found stale derived artifact.",
-      "details": {
-        "kind": "plan_b2_audit",
-        "artifact": "value-plans/2026-11-29/plan-b2-audit.json",
-        "at": "2026-11-29T11:34:59.112Z",
-        "staleReason": "plan_b2_audit_stale_against_canonical",
-        "preservation": null,
-        "olderThanLatestCanonicalMs": -35428844
-      }
-    },
-    {
       "severity": "info",
-      "source": "value-comparison",
-      "type": "plan_a_unresolved_settlement",
-      "message": "Plan A picks are still unresolved.",
-      "details": {
-        "dayKey": "2026-11-29",
-        "todayDayKey": "2026-11-29",
-        "ageDays": 0,
-        "overdue": false,
-        "settlementSource": "value-comparison",
-        "picks": 2,
-        "settled": 0,
-        "unresolved": 2
-      }
-    },
-    {
-      "severity": "info",
-      "source": "value-comparison",
-      "type": "plan_a2_unresolved_settlement",
-      "message": "Plan A2 picks are still unresolved.",
-      "details": {
-        "dayKey": "2026-11-29",
-        "todayDayKey": "2026-11-29",
-        "ageDays": 0,
-        "overdue": false,
-        "settlementSource": "value-comparison",
-        "picks": 2,
-        "settled": 0,
-        "unresolved": 2
-      }
-    },
-    {
-      "severity": "info",
-      "source": "value-comparison",
-      "type": "plan_b_unresolved_settlement",
-      "message": "Plan B picks are still unresolved.",
-      "details": {
-        "dayKey": "2026-11-29",
-        "todayDayKey": "2026-11-29",
-        "ageDays": 0,
-        "overdue": false,
-        "settlementSource": "value-comparison",
-        "picks": 5,
-        "settled": 1,
-        "unresolved": 2
-      }
-    },
-    {
-      "severity": "info",
-      "source": "value-comparison",
-      "type": "plan_b2_unresolved_settlement",
-      "message": "Plan B2 picks are still unresolved.",
-      "details": {
-        "dayKey": "2026-11-29",
-        "todayDayKey": "2026-11-29",
-        "ageDays": 0,
-        "overdue": false,
-        "settlementSource": "value-comparison",
-        "picks": 5,
-        "settled": 1,
-        "unresolved": 2
-      }
-    },
-    {
-      "severity": "info",
-      "source": "value-comparison",
-      "type": "value_plan_comparison_summary",
-      "message": "Four-plan Value comparison artifact is available.",
-      "details": {
-        "complete": true,
-        "requiredPlans": [
-          "A",
-          "A2",
-          "B",
-          "B2"
-        ],
-        "presentPlans": [
-          "A",
-          "A2",
-          "B",
-          "B2"
-        ],
-        "missingPlans": [],
-        "planA": {
-          "count": 2,
-          "summary": {
-            "picks": 2,
-            "uniqueMatches": 1,
-            "settled": 0,
-            "wins": 0,
-            "losses": 0,
-            "voids": 0,
-            "unresolved": 2,
-            "unsupported": 0,
-            "hitRate": null,
-            "oddsAvailable": 0,
-            "averageOdds": null,
-            "totalStake": null,
-            "totalReturn": null,
-            "profit": null,
-            "roi": null
-          }
-        },
-        "planA2": {
-          "count": 2,
-          "summary": {
-            "picks": 2,
-            "uniqueMatches": 1,
-            "settled": 0,
-            "wins": 0,
-            "losses": 0,
-            "voids": 0,
-            "unresolved": 2,
-            "unsupported": 0,
-            "hitRate": null,
-            "oddsAvailable": 0,
-            "averageOdds": null,
-            "totalStake": null,
-            "totalReturn": null,
-            "profit": null,
-            "roi": null
-          }
-        },
-        "planB": {
-          "count": 5,
-          "summary": {
-            "picks": 5,
-            "uniqueMatches": 3,
-            "settled": 1,
-            "wins": 0,
-            "losses": 1,
-            "voids": 2,
-            "unresolved": 2,
-            "unsupported": 0,
-            "hitRate": 0,
-            "oddsAvailable": 0,
-            "averageOdds": null,
-            "totalStake": null,
-            "totalReturn": null,
-            "profit": null,
-            "roi": null
-          }
-        },
-        "planB2": {
-          "count": 5,
-          "summary": {
-            "picks": 5,
-            "uniqueMatches": 3,
-            "settled": 1,
-            "wins": 0,
-            "losses": 1,
-            "voids": 2,
-            "unresolved": 2,
-            "unsupported": 0,
-            "hitRate": 0,
-            "oddsAvailable": 0,
-            "averageOdds": null,
-            "totalStake": null,
-            "totalReturn": null,
-            "profit": null,
-            "roi": null
-          }
-        }
-      }
-    }
-  ],
-  "newActionableIssues": [
-    {
-      "severity": "warning",
-      "source": "freshness-report",
-      "type": "stale_derived_artifact",
-      "message": "Freshness report found stale derived artifact.",
-      "details": {
-        "kind": "plan_a2",
-        "artifact": "value-plans/2026-11-29/plan-a2.json",
-        "at": 1795951831973,
-        "staleReason": "plan_a2_stale_against_canonical",
-        "preservation": null,
-        "olderThanLatestCanonicalMs": -35695983
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "freshness-report",
-      "type": "stale_derived_artifact",
-      "message": "Freshness report found stale derived artifact.",
-      "details": {
-        "kind": "plan_a2_audit",
-        "artifact": "value-plans/2026-11-29/plan-a2-audit.json",
-        "at": "2026-11-29T11:30:31.976Z",
-        "staleReason": "plan_a2_audit_stale_against_canonical",
-        "preservation": null,
-        "olderThanLatestCanonicalMs": -35695980
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "freshness-report",
-      "type": "stale_derived_artifact",
-      "message": "Freshness report found stale derived artifact.",
-      "details": {
-        "kind": "plan_b_audit",
-        "artifact": "value-plans/2026-11-29/plan-b-audit.json",
-        "at": "2026-11-29T11:19:48.735Z",
-        "staleReason": "plan_b_audit_stale_against_canonical",
-        "preservation": null,
-        "olderThanLatestCanonicalMs": -36339221
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "freshness-report",
-      "type": "stale_derived_artifact",
-      "message": "Freshness report found stale derived artifact.",
-      "details": {
-        "kind": "plan_b2_audit",
-        "artifact": "value-plans/2026-11-29/plan-b2-audit.json",
-        "at": "2026-11-29T11:34:59.112Z",
-        "staleReason": "plan_b2_audit_stale_against_canonical",
-        "preservation": null,
-        "olderThanLatestCanonicalMs": -35428844
-      }
-    }
-  ],
-  "resolvedIssues": [
-    {
-      "severity": "error",
       "source": "manifest",
-      "type": "value_gate_failed",
-      "message": "Manifest Value gate failed.",
+      "type": "frozen_value_age_preserved",
+      "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
       "details": {
         "fixtures": 302,
-        "valuePicks": 0,
-        "valueSource": "missing_local_value_file",
-        "latestCanonicalUpdatedAt": "2026-11-28T23:48:15.235Z",
-        "valueArtifactAt": null,
-        "valueFreshAgainstCanonical": null,
-        "mode": "current_value",
-        "frozenIdentityBound": false,
-        "frozenReleaseSafe": false,
-        "frozenPickCount": 0,
+        "valuePicks": 2,
+        "valueSource": "canonical_fixtures",
+        "latestCanonicalUpdatedAt": "2026-11-29T21:25:27.956Z",
+        "valueArtifactAt": "2026-11-29T10:10:59.749Z",
+        "valueFreshAgainstCanonical": false,
+        "mode": "frozen_snapshot",
+        "frozenIdentityBound": true,
+        "frozenReleaseSafe": true,
+        "frozenPickCount": 2,
         "orphanPickCount": 0,
         "orphanPickIds": [],
         "missingMatchIdPickCount": 0,
         "missingMatchIdPickIndexes": [],
-        "dayBound": false,
-        "canonicalSourceBound": false,
+        "dayBound": true,
+        "canonicalSourceBound": true,
         "recoveryContractBound": false,
         "recoveryPublishedUniverseBound": false,
         "recoveryUniverseEvidenceSource": null,
         "recoveryUniverseEvidenceCount": null,
         "recoveryUniverseEvidenceHash": null,
         "recoveryUniverseEvidencePlans": [],
-        "ok": false
+        "ok": true
       }
     },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "coverage_report",
-        "artifact": "coverage-reports/2026-11-29.json",
-        "at": null,
-        "staleReason": "snapshot_stale_against_coverage_report",
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "snapshot_value",
-        "artifact": "deploy-snapshots/2026-11-29/value.json",
-        "at": null,
-        "staleReason": "snapshot_value_stale_against_canonical",
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "snapshot_value_audit",
-        "artifact": "deploy-snapshots/2026-11-29/value-audit.json",
-        "at": null,
-        "staleReason": "snapshot_value_audit_stale_against_canonical",
-        "preservation": null,
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "plan_a2",
-        "artifact": "value-plans/2026-11-29/plan-a2.json",
-        "at": null,
-        "staleReason": "plan_a2_stale_against_canonical",
-        "preservation": null,
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "plan_a2_audit",
-        "artifact": "value-plans/2026-11-29/plan-a2-audit.json",
-        "at": null,
-        "staleReason": "plan_a2_audit_stale_against_canonical",
-        "preservation": null,
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "plan_b_audit",
-        "artifact": "value-plans/2026-11-29/plan-b-audit.json",
-        "at": null,
-        "staleReason": "plan_b_audit_stale_against_canonical",
-        "preservation": null,
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "plan_b2_audit",
-        "artifact": "value-plans/2026-11-29/plan-b2-audit.json",
-        "at": null,
-        "staleReason": "plan_b2_audit_stale_against_canonical",
-        "preservation": null,
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "value_plan_comparison",
-        "artifact": "value-comparison/2026-11-29.json",
-        "at": null,
-        "staleReason": "value_plan_comparison_stale_against_canonical",
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "error",
-      "source": "foundation-integrity",
-      "type": "foundation_publication_not_ready",
-      "message": "Publication foundation is not ready.",
-      "details": {
-        "blocked": [
-          {
-            "component": "details",
-            "reason": "details_foundation_not_ready"
-          }
-        ]
-      }
-    },
-    {
-      "severity": "error",
-      "source": "live-status-completeness",
-      "type": "stale_open_exact_provider_ids",
-      "message": "Exact-provider fixtures remain non-terminal beyond the conservative completeness window.",
-      "details": {
-        "raw": "live_status_stale_open_exact_provider_ids:cid_aut1_rbsalzburg_lasklinz_20261129,cid_cafchampions_petroluanda_nouadhibou_20261129,cid_cafconfed_alahly_primeiroagosto_20261129,cid_cafconfed_sportifsfaxien_associacaoblackbulls_20261129,cid_eng1_arsenal_manchestercity_20261129,cid_esp1_deportivo_barcelona_20261129,cid_esp2_mallorca_castellon_20261129,cid_fra1_toulouse_staderennais_20261129,cid_ger1_tsghoffenheim_augsburg_20261129,cid_gre1_oficrete_levadiakos_20261129,cid_ita2_sampdoria_cremonese_20261129,cid_ned1_peczwolle_azalkmaar_20261129,cid_ned2_rodajckerkrade_graafschap_20261129,cid_nor1_ikstart_sarpsborg_20261129,cid_nor1_sandefjord_tromso_20261129,cid_nor1_skbrann_kristiansund_20261129,cid_rsa1_sekhukhuneunited_siwelele_20261129,cid_rus1_lokomotivmoscow_dynamomakhachkala_20261129,cid_tur1_fenerbahce_erzurumbb_20261129",
-        "canonicalIds": [
-          "cid_aut1_rbsalzburg_lasklinz_20261129",
-          "cid_cafchampions_petroluanda_nouadhibou_20261129",
-          "cid_cafconfed_alahly_primeiroagosto_20261129",
-          "cid_cafconfed_sportifsfaxien_associacaoblackbulls_20261129",
-          "cid_eng1_arsenal_manchestercity_20261129",
-          "cid_esp1_deportivo_barcelona_20261129",
-          "cid_esp2_mallorca_castellon_20261129",
-          "cid_fra1_toulouse_staderennais_20261129",
-          "cid_ger1_tsghoffenheim_augsburg_20261129",
-          "cid_gre1_oficrete_levadiakos_20261129",
-          "cid_ita2_sampdoria_cremonese_20261129",
-          "cid_ned1_peczwolle_azalkmaar_20261129",
-          "cid_ned2_rodajckerkrade_graafschap_20261129",
-          "cid_nor1_ikstart_sarpsborg_20261129",
-          "cid_nor1_sandefjord_tromso_20261129",
-          "cid_nor1_skbrann_kristiansund_20261129",
-          "cid_rsa1_sekhukhuneunited_siwelele_20261129",
-          "cid_rus1_lokomotivmoscow_dynamomakhachkala_20261129",
-          "cid_tur1_fenerbahce_erzurumbb_20261129"
-        ],
-        "count": 19,
-        "staleAfterHours": 4,
-        "exactProviderIdOnly": true,
-        "heuristicFinalPromotion": false,
-        "fixtures": [
-          {
-            "canonicalId": "cid_aut1_rbsalzburg_lasklinz_20261129",
-            "providerId": "401881742",
-            "source": "espn",
-            "leagueSlug": "aut.1",
-            "providerLeagueSlug": "aut.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_cafchampions_petroluanda_nouadhibou_20261129",
-            "providerId": "401932183",
-            "source": "espn",
-            "leagueSlug": "caf.champions",
-            "providerLeagueSlug": "caf.champions",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_cafconfed_alahly_primeiroagosto_20261129",
-            "providerId": "401932110",
-            "source": "espn",
-            "leagueSlug": "caf.confed",
-            "providerLeagueSlug": "caf.confed",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_cafconfed_sportifsfaxien_associacaoblackbulls_20261129",
-            "providerId": "401932106",
-            "source": "espn",
-            "leagueSlug": "caf.confed",
-            "providerLeagueSlug": "caf.confed",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_eng1_arsenal_manchestercity_20261129",
-            "providerId": "401878753",
-            "source": "espn",
-            "leagueSlug": "eng.1",
-            "providerLeagueSlug": "eng.1",
-            "kickoffUtc": "2026-11-29T16:30Z",
-            "ageHours": 4.442,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_esp1_deportivo_barcelona_20261129",
-            "providerId": "401882794",
-            "source": "espn",
-            "leagueSlug": "esp.1",
-            "providerLeagueSlug": "esp.1",
-            "kickoffUtc": "2026-11-29T15:15Z",
-            "ageHours": 5.692,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_esp2_mallorca_castellon_20261129",
-            "providerId": "401882295",
-            "source": "espn",
-            "leagueSlug": "esp.2",
-            "providerLeagueSlug": "esp.2",
-            "kickoffUtc": "2026-11-29T15:15Z",
-            "ageHours": 5.692,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_fra1_toulouse_staderennais_20261129",
-            "providerId": "401876386",
-            "source": "espn",
-            "leagueSlug": "fra.1",
-            "providerLeagueSlug": "fra.1",
-            "kickoffUtc": "2026-11-29T16:15Z",
-            "ageHours": 4.692,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_ger1_tsghoffenheim_augsburg_20261129",
-            "providerId": "401884725",
-            "source": "espn",
-            "leagueSlug": "ger.1",
-            "providerLeagueSlug": "ger.1",
-            "kickoffUtc": "2026-11-29T16:30Z",
-            "ageHours": 4.442,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_gre1_oficrete_levadiakos_20261129",
-            "providerId": "401896722",
-            "source": "espn",
-            "leagueSlug": "gre.1",
-            "providerLeagueSlug": "gre.1",
-            "kickoffUtc": "2026-11-29T15:30Z",
-            "ageHours": 5.442,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_ita2_sampdoria_cremonese_20261129",
-            "providerId": "401899521",
-            "source": "espn",
-            "leagueSlug": "ita.2",
-            "providerLeagueSlug": "ita.2",
-            "kickoffUtc": "2026-11-29T16:15Z",
-            "ageHours": 4.692,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_ned1_peczwolle_azalkmaar_20261129",
-            "providerId": "401875532",
-            "source": "espn",
-            "leagueSlug": "ned.1",
-            "providerLeagueSlug": "ned.1",
-            "kickoffUtc": "2026-11-29T15:45Z",
-            "ageHours": 5.192,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_ned2_rodajckerkrade_graafschap_20261129",
-            "providerId": "401876063",
-            "source": "espn",
-            "leagueSlug": "ned.2",
-            "providerLeagueSlug": "ned.2",
-            "kickoffUtc": "2026-11-29T15:45Z",
-            "ageHours": 5.192,
-            "status": "SECOND_HALF",
-            "rawStatus": "STATUS_SECOND_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_nor1_ikstart_sarpsborg_20261129",
-            "providerId": "401843491",
-            "source": "espn",
-            "leagueSlug": "nor.1",
-            "providerLeagueSlug": "nor.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_nor1_sandefjord_tromso_20261129",
-            "providerId": "401843498",
-            "source": "espn",
-            "leagueSlug": "nor.1",
-            "providerLeagueSlug": "nor.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_nor1_skbrann_kristiansund_20261129",
-            "providerId": "401843494",
-            "source": "espn",
-            "leagueSlug": "nor.1",
-            "providerLeagueSlug": "nor.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_rsa1_sekhukhuneunited_siwelele_20261129",
-            "providerId": "401902001",
-            "source": "espn",
-            "leagueSlug": "rsa.1",
-            "providerLeagueSlug": "rsa.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_rus1_lokomotivmoscow_dynamomakhachkala_20261129",
-            "providerId": "401879795",
-            "source": "espn",
-            "leagueSlug": "rus.1",
-            "providerLeagueSlug": "rus.1",
-            "kickoffUtc": "2026-11-29T16:45Z",
-            "ageHours": 4.192,
-            "status": "FIRST_HALF",
-            "rawStatus": "STATUS_FIRST_HALF",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          },
-          {
-            "canonicalId": "cid_tur1_fenerbahce_erzurumbb_20261129",
-            "providerId": "401888238",
-            "source": "espn",
-            "leagueSlug": "tur.1",
-            "providerLeagueSlug": "tur.1",
-            "kickoffUtc": "2026-11-29T16:00Z",
-            "ageHours": 4.942,
-            "status": "HALF_TIME",
-            "rawStatus": "STATUS_HALFTIME",
-            "statusType": null,
-            "operationalState": null,
-            "classification": "stale_open_exact_provider_id"
-          }
-        ]
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "value-audit",
-      "type": "artifact_missing",
-      "message": "Production value audit artifact is missing.",
-      "details": {
-        "artifact": "data/deploy-snapshots/2026-11-29/value-audit.json"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "value-comparison",
-      "type": "artifact_missing",
-      "message": "Four-plan Value comparison artifact is missing.",
-      "details": {
-        "artifact": "data/value-comparison/2026-11-29.json",
-        "requiredPlans": [
-          "A",
-          "A2",
-          "B",
-          "B2"
-        ]
-      }
-    }
-  ],
-  "persistentIssues": [
     {
       "severity": "warning",
       "source": "freshness-report",
@@ -2904,11 +2153,68 @@
       "message": "Freshness report is not OK.",
       "details": {
         "reasons": [
+          "four_plan_artifacts_missing_or_invalid",
           "plan_a2_stale_against_canonical",
           "plan_a2_audit_stale_against_canonical",
           "plan_b_audit_stale_against_canonical",
           "plan_b2_audit_stale_against_canonical"
         ]
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "stale_derived_artifact",
+      "message": "Freshness report found stale derived artifact.",
+      "details": {
+        "kind": "plan_a2",
+        "artifact": "value-plans/2026-11-29/plan-a2.json",
+        "at": 1795951831973,
+        "staleReason": "plan_a2_stale_against_canonical",
+        "preservation": null,
+        "olderThanLatestCanonicalMs": -35695983
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "stale_derived_artifact",
+      "message": "Freshness report found stale derived artifact.",
+      "details": {
+        "kind": "plan_a2_audit",
+        "artifact": "value-plans/2026-11-29/plan-a2-audit.json",
+        "at": "2026-11-29T11:30:31.976Z",
+        "staleReason": "plan_a2_audit_stale_against_canonical",
+        "preservation": null,
+        "olderThanLatestCanonicalMs": -35695980
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "stale_derived_artifact",
+      "message": "Freshness report found stale derived artifact.",
+      "details": {
+        "kind": "plan_b_audit",
+        "artifact": "value-plans/2026-11-29/plan-b-audit.json",
+        "at": "2026-11-29T11:19:48.735Z",
+        "staleReason": "plan_b_audit_stale_against_canonical",
+        "preservation": null,
+        "olderThanLatestCanonicalMs": -36339221
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "stale_derived_artifact",
+      "message": "Freshness report found stale derived artifact.",
+      "details": {
+        "kind": "plan_b2_audit",
+        "artifact": "value-plans/2026-11-29/plan-b2-audit.json",
+        "at": "2026-11-29T11:34:59.112Z",
+        "staleReason": "plan_b2_audit_stale_against_canonical",
+        "preservation": null,
+        "olderThanLatestCanonicalMs": -35428844
       }
     },
     {
@@ -2953,6 +2259,19 @@
       }
     },
     {
+      "severity": "info",
+      "source": "freshness-report",
+      "type": "skipped_freshness_input",
+      "message": "Freshness report skipped an optional/missing input.",
+      "details": {
+        "kind": "value_plan_comparison",
+        "artifact": "value-comparison/2026-11-29.json",
+        "at": null,
+        "staleReason": "value_plan_comparison_stale_against_canonical",
+        "skipped": "artifact_missing_or_no_timestamp"
+      }
+    },
+    {
       "severity": "warning",
       "source": "history-coverage",
       "type": "global_history_coverage_unresolved",
@@ -2965,6 +2284,358 @@
         "artifact": "data/history-coverage/2026-11-29/after.json"
       }
     },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "snapshot_stale",
+      "details": {
+        "failure": "snapshot_stale"
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "build-report",
+      "type": "build_warning",
+      "message": "canonical_leagues_missing_from_published:crc.1,hon.1,ind.1,ind.2,par.1,slv.1",
+      "details": {
+        "raw": "canonical_leagues_missing_from_published:crc.1,hon.1,ind.1,ind.2,par.1,slv.1"
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "build-report",
+      "type": "acquisition_skipped_slugs",
+      "message": "Acquisition skipped slugs during fixture acquisition.",
+      "details": {
+        "slugs": [
+          "concacaf.womens.championship",
+          "eng.w.fa",
+          "fifa.wwcq.ply",
+          "nor.1.promotion.relegation",
+          "swe.1.promotion.relegation",
+          "usa.ncaa.m.1",
+          "usa.w.usl.1"
+        ],
+        "raw": "acquisition_skipped_slugs:concacaf.womens.championship,eng.w.fa,fifa.wwcq.ply,nor.1.promotion.relegation,swe.1.promotion.relegation,usa.ncaa.m.1,usa.w.usl.1",
+        "contextOnly": false
+      }
+    }
+  ],
+  "newActionableIssues": [
+    {
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "freshness_not_ok",
+      "message": "Freshness report is not OK.",
+      "details": {
+        "reasons": [
+          "four_plan_artifacts_missing_or_invalid",
+          "plan_a2_stale_against_canonical",
+          "plan_a2_audit_stale_against_canonical",
+          "plan_b_audit_stale_against_canonical",
+          "plan_b2_audit_stale_against_canonical"
+        ]
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "stale_derived_artifact",
+      "message": "Freshness report found stale derived artifact.",
+      "details": {
+        "kind": "plan_a2",
+        "artifact": "value-plans/2026-11-29/plan-a2.json",
+        "at": 1795951831973,
+        "staleReason": "plan_a2_stale_against_canonical",
+        "preservation": null,
+        "olderThanLatestCanonicalMs": -35695983
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "stale_derived_artifact",
+      "message": "Freshness report found stale derived artifact.",
+      "details": {
+        "kind": "plan_a2_audit",
+        "artifact": "value-plans/2026-11-29/plan-a2-audit.json",
+        "at": "2026-11-29T11:30:31.976Z",
+        "staleReason": "plan_a2_audit_stale_against_canonical",
+        "preservation": null,
+        "olderThanLatestCanonicalMs": -35695980
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "stale_derived_artifact",
+      "message": "Freshness report found stale derived artifact.",
+      "details": {
+        "kind": "plan_b_audit",
+        "artifact": "value-plans/2026-11-29/plan-b-audit.json",
+        "at": "2026-11-29T11:19:48.735Z",
+        "staleReason": "plan_b_audit_stale_against_canonical",
+        "preservation": null,
+        "olderThanLatestCanonicalMs": -36339221
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "stale_derived_artifact",
+      "message": "Freshness report found stale derived artifact.",
+      "details": {
+        "kind": "plan_b2_audit",
+        "artifact": "value-plans/2026-11-29/plan-b2-audit.json",
+        "at": "2026-11-29T11:34:59.112Z",
+        "staleReason": "plan_b2_audit_stale_against_canonical",
+        "preservation": null,
+        "olderThanLatestCanonicalMs": -35428844
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "history-coverage",
+      "type": "global_history_coverage_unresolved",
+      "message": "Global historical coverage has unresolved gaps or an unverified provider baseline.",
+      "details": {
+        "dayKey": "2026-11-29",
+        "gaps": 3024,
+        "readErrors": 0,
+        "expectedProviderBaseline": "NOT_VERIFIED",
+        "artifact": "data/history-coverage/2026-11-29/after.json"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "snapshot_stale",
+      "details": {
+        "failure": "snapshot_stale"
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "build-report",
+      "type": "build_warning",
+      "message": "canonical_leagues_missing_from_published:crc.1,hon.1,ind.1,ind.2,par.1,slv.1",
+      "details": {
+        "raw": "canonical_leagues_missing_from_published:crc.1,hon.1,ind.1,ind.2,par.1,slv.1"
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "build-report",
+      "type": "acquisition_skipped_slugs",
+      "message": "Acquisition skipped slugs during fixture acquisition.",
+      "details": {
+        "slugs": [
+          "concacaf.womens.championship",
+          "eng.w.fa",
+          "fifa.wwcq.ply",
+          "nor.1.promotion.relegation",
+          "swe.1.promotion.relegation",
+          "usa.ncaa.m.1",
+          "usa.w.usl.1"
+        ],
+        "raw": "acquisition_skipped_slugs:concacaf.womens.championship,eng.w.fa,fifa.wwcq.ply,nor.1.promotion.relegation,swe.1.promotion.relegation,usa.ncaa.m.1,usa.w.usl.1",
+        "contextOnly": false
+      }
+    }
+  ],
+  "resolvedIssues": [
+    {
+      "severity": "info",
+      "source": "freshness-report",
+      "type": "skipped_freshness_input",
+      "message": "Freshness report skipped an optional/missing input.",
+      "details": {
+        "kind": "expected_matches",
+        "artifact": "expected-matches/2026-11-28.json",
+        "at": null,
+        "staleReason": "snapshot_stale_against_expected_matches",
+        "skipped": "artifact_missing_or_no_timestamp"
+      }
+    },
+    {
+      "severity": "info",
+      "source": "freshness-report",
+      "type": "skipped_freshness_input",
+      "message": "Freshness report skipped an optional/missing input.",
+      "details": {
+        "kind": "plan_b",
+        "artifact": "value-plans/2026-11-28/plan-b.json",
+        "at": null,
+        "staleReason": "plan_b_stale_against_canonical",
+        "preservation": {
+          "reason": "frozen_value_observation_cohort_identity_preserved",
+          "requestedDay": "2026-11-28",
+          "currentAthensDay": "2026-11-29",
+          "fixtureCount": 460,
+          "frozenHash": "34f2ae81340f4498bdb2f2efd857199e4e3d6424337140be6fefff1c5fb67f54",
+          "currentHash": "bde2041a5f391926a77463283b0ae505a28b7182688b985e302f0486f7e18cde",
+          "strictFrozenParity": true,
+          "membershipParity": false,
+          "descriptorDrift": null,
+          "publicationMembershipPreserved": true,
+          "authorizedShrink": true,
+          "removedFixtureIds": [
+            "cid_fracoupedefrance_biesheim_racingbesancon_20261128",
+            "cid_rsa1_amazulu_milford_20261128"
+          ],
+          "deferredCurrentFixtureIds": [],
+          "publishedOutsideFrozenFixtureIds": [],
+          "resolvedFrozenAliasMappings": [],
+          "removalEvidenceSource": "persisted_authoritative_prune_ledger"
+        },
+        "skipped": "artifact_missing_or_no_timestamp"
+      }
+    },
+    {
+      "severity": "info",
+      "source": "freshness-report",
+      "type": "skipped_freshness_input",
+      "message": "Freshness report skipped an optional/missing input.",
+      "details": {
+        "kind": "plan_b2",
+        "artifact": "value-plans/2026-11-28/plan-b2.json",
+        "at": null,
+        "staleReason": "plan_b2_stale_against_canonical",
+        "preservation": {
+          "reason": "frozen_value_observation_cohort_identity_preserved",
+          "requestedDay": "2026-11-28",
+          "currentAthensDay": "2026-11-29",
+          "fixtureCount": 460,
+          "frozenHash": "34f2ae81340f4498bdb2f2efd857199e4e3d6424337140be6fefff1c5fb67f54",
+          "currentHash": "bde2041a5f391926a77463283b0ae505a28b7182688b985e302f0486f7e18cde",
+          "strictFrozenParity": true,
+          "membershipParity": false,
+          "descriptorDrift": null,
+          "publicationMembershipPreserved": true,
+          "authorizedShrink": true,
+          "removedFixtureIds": [
+            "cid_fracoupedefrance_biesheim_racingbesancon_20261128",
+            "cid_rsa1_amazulu_milford_20261128"
+          ],
+          "deferredCurrentFixtureIds": [],
+          "publishedOutsideFrozenFixtureIds": [],
+          "resolvedFrozenAliasMappings": [],
+          "removalEvidenceSource": "persisted_authoritative_prune_ledger"
+        },
+        "skipped": "artifact_missing_or_no_timestamp"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "live-status-completeness",
+      "type": "stale_open_exact_provider_ids",
+      "message": "Exact-provider fixtures remain non-terminal beyond the conservative completeness window.",
+      "details": {
+        "raw": "live_status_stale_open_exact_provider_ids:cid_arg2_gimnasiayesgrimajujuy_tbdaway_20261128,cid_bra2_tbdhome_tbdaway_20261128",
+        "canonicalIds": [
+          "cid_arg2_gimnasiayesgrimajujuy_tbdaway_20261128",
+          "cid_bra2_tbdhome_tbdaway_20261128"
+        ],
+        "count": 2,
+        "staleAfterHours": 4,
+        "exactProviderIdOnly": true,
+        "heuristicFinalPromotion": false,
+        "fixtures": [
+          {
+            "canonicalId": "cid_arg2_gimnasiayesgrimajujuy_tbdaway_20261128",
+            "providerId": "401933196",
+            "source": "espn",
+            "leagueSlug": "arg.2",
+            "providerLeagueSlug": null,
+            "kickoffUtc": "2026-11-28T20:00Z",
+            "ageHours": 12.061,
+            "status": "PRE",
+            "rawStatus": "STATUS_SCHEDULED",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_bra2_tbdhome_tbdaway_20261128",
+            "providerId": "401932611",
+            "source": "espn",
+            "leagueSlug": "bra.2",
+            "providerLeagueSlug": null,
+            "kickoffUtc": "2026-11-28T20:00Z",
+            "ageHours": 12.061,
+            "status": "PRE",
+            "rawStatus": "STATUS_SCHEDULED",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          }
+        ]
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "build-report",
+      "type": "build_warning",
+      "message": "canonical_leagues_missing_from_published:mex.2,per.1",
+      "details": {
+        "raw": "canonical_leagues_missing_from_published:mex.2,per.1"
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "build-report",
+      "type": "acquisition_skipped_slugs",
+      "message": "Acquisition skipped slugs during fixture acquisition.",
+      "details": {
+        "slugs": [
+          "concacaf.womens.championship",
+          "fifa.world.u17",
+          "fifa.wwcq.ply",
+          "swe.1.promotion.relegation",
+          "usa.ncaa.m.1",
+          "usa.ncaa.w.1",
+          "usa.w.usl.1"
+        ],
+        "raw": "acquisition_skipped_slugs:concacaf.womens.championship,fifa.world.u17,fifa.wwcq.ply,swe.1.promotion.relegation,usa.ncaa.m.1,usa.ncaa.w.1,usa.w.usl.1",
+        "contextOnly": false
+      }
+    },
+    {
+      "severity": "error",
+      "source": "active-competition-completeness",
+      "type": "active_competition_coverage_shortfall",
+      "message": "Provider-wide discovery has target-day fixtures missing from canonical coverage for rsa.1.",
+      "details": {
+        "dayKey": "2026-11-28",
+        "slug": "rsa.1",
+        "providerFixtureCount": 3,
+        "canonicalFixtureCount": 2,
+        "shortfall": 1,
+        "inEffectiveScope": true,
+        "selectedForAcquisition": true,
+        "acquisitionError": null,
+        "rawEvents": 3,
+        "accepted": 3,
+        "providerSourceIds": [
+          "8AvTdqJi",
+          "GzryeNm4",
+          "foqiiumT"
+        ],
+        "competitions": [
+          {
+            "providerCompetitionId": "KIooShqB",
+            "providerPath": "/football/south-africa/betway-premiership/",
+            "providerCountry": "South Africa",
+            "providerName": "Betway Premiership"
+          }
+        ],
+        "reason": "canonical_fixture_shortfall"
+      }
+    }
+  ],
+  "persistentIssues": [
     {
       "severity": "warning",
       "source": "value-input",
@@ -3113,43 +2784,6 @@
         "reason": "score_consistent_alias_mirror_conflicts_present",
         "count": 47,
         "informational": true
-      }
-    },
-    {
-      "severity": "error",
-      "source": "build-report",
-      "type": "build_hard_failure",
-      "message": "snapshot_stale",
-      "details": {
-        "failure": "snapshot_stale"
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "build-report",
-      "type": "build_warning",
-      "message": "canonical_leagues_missing_from_published:crc.1,hon.1,ind.1,ind.2,par.1,slv.1",
-      "details": {
-        "raw": "canonical_leagues_missing_from_published:crc.1,hon.1,ind.1,ind.2,par.1,slv.1"
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "build-report",
-      "type": "acquisition_skipped_slugs",
-      "message": "Acquisition skipped slugs during fixture acquisition.",
-      "details": {
-        "slugs": [
-          "concacaf.womens.championship",
-          "eng.w.fa",
-          "fifa.wwcq.ply",
-          "nor.1.promotion.relegation",
-          "swe.1.promotion.relegation",
-          "usa.ncaa.m.1",
-          "usa.w.usl.1"
-        ],
-        "raw": "acquisition_skipped_slugs:concacaf.womens.championship,eng.w.fa,fifa.wwcq.ply,nor.1.promotion.relegation,swe.1.promotion.relegation,usa.ncaa.m.1,usa.w.usl.1",
-        "contextOnly": false
       }
     },
     {
@@ -3875,6 +3509,108 @@
           "par.1",
           "slv.1"
         ]
+      }
+    },
+    {
+      "severity": "info",
+      "source": "value-comparison",
+      "type": "value_plan_comparison_summary",
+      "message": "Four-plan Value comparison artifact is available.",
+      "details": {
+        "complete": true,
+        "requiredPlans": [
+          "A",
+          "A2",
+          "B",
+          "B2"
+        ],
+        "presentPlans": [
+          "A",
+          "A2",
+          "B",
+          "B2"
+        ],
+        "missingPlans": [],
+        "planA": {
+          "count": 2,
+          "summary": {
+            "picks": 2,
+            "uniqueMatches": 1,
+            "settled": 2,
+            "wins": 0,
+            "losses": 2,
+            "voids": 0,
+            "unresolved": 0,
+            "unsupported": 0,
+            "hitRate": 0,
+            "oddsAvailable": 0,
+            "averageOdds": null,
+            "totalStake": null,
+            "totalReturn": null,
+            "profit": null,
+            "roi": null
+          }
+        },
+        "planA2": {
+          "count": 2,
+          "summary": {
+            "picks": 2,
+            "uniqueMatches": 1,
+            "settled": 2,
+            "wins": 0,
+            "losses": 2,
+            "voids": 0,
+            "unresolved": 0,
+            "unsupported": 0,
+            "hitRate": 0,
+            "oddsAvailable": 0,
+            "averageOdds": null,
+            "totalStake": null,
+            "totalReturn": null,
+            "profit": null,
+            "roi": null
+          }
+        },
+        "planB": {
+          "count": 5,
+          "summary": {
+            "picks": 5,
+            "uniqueMatches": 3,
+            "settled": 3,
+            "wins": 0,
+            "losses": 3,
+            "voids": 2,
+            "unresolved": 0,
+            "unsupported": 0,
+            "hitRate": 0,
+            "oddsAvailable": 1,
+            "averageOdds": 1.33,
+            "totalStake": 1,
+            "totalReturn": 0,
+            "profit": -1,
+            "roi": -1
+          }
+        },
+        "planB2": {
+          "count": 5,
+          "summary": {
+            "picks": 5,
+            "uniqueMatches": 3,
+            "settled": 3,
+            "wins": 0,
+            "losses": 3,
+            "voids": 2,
+            "unresolved": 0,
+            "unsupported": 0,
+            "hitRate": 0,
+            "oddsAvailable": 1,
+            "averageOdds": 1.33,
+            "totalStake": 1,
+            "totalReturn": 0,
+            "profit": -1,
+            "roi": -1
+          }
+        }
       }
     }
   ]
