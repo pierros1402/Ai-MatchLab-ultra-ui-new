@@ -10,7 +10,7 @@ jobs:
   inspect:
     if: github.event.pull_request.number == 403 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/publication-checkpoint-recovery-20261205'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -173,4 +173,57 @@ jobs:
             ${{ runner.temp }}/cancelled-evidence/reconstructed-inventory.json
             ${{ runner.temp }}/cancelled-evidence/original-daily-workflow.yml
           if-no-files-found: error
+          retention-days: 14
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Install original source dependencies
+        working-directory: recovered-source
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          (cd engine-v1 && npm ci --no-audit --no-fund)
+      - name: Qualify recovered Details suffix in isolation
+        timeout-minutes: 55
+        working-directory: recovered-source
+        env:
+          DAY_KEY: "2026-12-05"
+          AIML_AB_RESEARCH_ENABLED: "0"
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/cancelled-evidence"
+          test "$(git rev-parse HEAD)" = 9bb79e3485f846fcc8d8bdedffca5998376a3fdb
+          PLAN="data/value-plans/$DAY_KEY/plan-a.json"
+          test -f "$PLAN"
+          sha256sum "$PLAN" > "$OUT/plan-a-before.sha256"
+          node ./engine-v1/jobs/verify-details-value-mirror-day.js --date="$DAY_KEY" > "$OUT/mirror-before.json"
+          node --input-type=module - <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const r=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/cancelled-evidence/mirror-before.json'));
+          assert.equal(r.authority,'frozen_plan_a_observation');
+          assert.ok(/^[a-f0-9]{64}$/.test(r.publicationSignature));
+          assert.ok(r.counts.fixtures>0);
+          assert.ok(!r.violations.some(v=>['production_value_missing','production_value_invalid_json','plan_a_publication_authority_invalid','snapshot_fixtures_invalid','publication_pick_missing_identity','publication_pick_outside_snapshot_fixture_universe'].includes(v.code)));
+          NODE
+          node ./engine-v1/jobs/build-details-day.js "$DAY_KEY" --rebuild | tee "$OUT/step47.log"
+          grep -q 'cli:done' "$OUT/step47.log"
+          sha256sum -c "$OUT/plan-a-before.sha256"
+          node ./engine-v1/jobs/export-deploy-snapshot-day.js "$DAY_KEY" --no-update-latest --replace-details --no-build-missing-details --fail-on-missing-details | tee "$OUT/step48.log"
+          node ./engine-v1/jobs/verify-details-value-mirror-day.js --date="$DAY_KEY" --gate | tee "$OUT/mirror-after.json"
+          sha256sum -c "$OUT/plan-a-before.sha256"
+          echo ISOLATED_STEPS_47_49_PASS
+          echo PRODUCTION_RESUME_AUTHORIZED=false
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: cancelled-daily-suffix-qualification
+          path: |
+            ${{ runner.temp }}/cancelled-evidence/mirror-before.json
+            ${{ runner.temp }}/cancelled-evidence/mirror-after.json
+            ${{ runner.temp }}/cancelled-evidence/step47.log
+            ${{ runner.temp }}/cancelled-evidence/step48.log
+            ${{ runner.temp }}/cancelled-evidence/plan-a-before.sha256
+          if-no-files-found: warn
           retention-days: 14
