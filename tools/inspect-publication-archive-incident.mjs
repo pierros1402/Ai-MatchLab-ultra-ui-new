@@ -23,6 +23,17 @@ for(const run of dailyRuns.workflow_runs){
 }
 fs.writeFileSync(path.join(out,'daily-run-evidence.json'),JSON.stringify(dailyEvidence,null,2)+'\n');
 console.log(JSON.stringify({dailyRuns:dailyEvidence.map(r=>({...r,jobs:r.jobs.map(j=>({...j,steps:j.steps.filter(t=>t.conclusion==='failure'||t.conclusion==='cancelled'||/refresh value artifacts|run daily cycle/i.test(t.name))}))}))}));
+// Pin the original Daily failure and preserve its exact bounded log evidence.
+const failedDaily=dailyEvidence.find(r=>r.id===47437701767&&r.attempt===1&&r.head==='c908b45c1dd596d29ad905f4c0147d2f3cbc4d90');
+if(!failedDaily||failedDaily.conclusion!=='failure')throw Error('original_daily_failure_missing');
+const failedJob=failedDaily.jobs.find(j=>j.id===145410878962);
+if(!failedJob||!failedJob.steps.some(t=>t.number===5&&t.name==='Resolve day key'&&t.conclusion==='failure'))throw Error('original_daily_step_mismatch');
+const dailyLog=execFileSync('gh',['api','--method','GET',`repos/${repo}/actions/jobs/145410878962/logs`],{maxBuffer:32*1024*1024,timeout:60000});
+const lines=dailyLog.toString('utf8').split(/\r?\n/).filter(l=>l.includes('##[error]Scheduled Daily missed admission window')||l.includes('##[error]Process completed with exit code 1.'));
+if(!lines.some(l=>l.includes('Athens time: 00:36')))throw Error('original_daily_admission_reason_missing');
+const failureEvidence={runId:failedDaily.id,attempt:1,sourceCommit:failedDaily.head,jobId:failedJob.id,step:5,logSha256:sha(dailyLog),lines,publicationAuthorized:false};
+fs.writeFileSync(path.join(out,'original-daily-failure.json'),JSON.stringify(failureEvidence,null,2)+'\n');
+console.log(JSON.stringify({originalDailyFailure:failureEvidence}));
 const raw=get(manifestPath);
 if(gitBlob(raw)!=='28940f18df6348668541a09f01436b268ea6c547')throw Error('incident_manifest_blob_mismatch');
 const m=JSON.parse(raw);
