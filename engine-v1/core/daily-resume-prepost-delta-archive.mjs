@@ -177,9 +177,9 @@ function insideOrEqual(parent,child) {
   return relative==="" || (!path.isAbsolute(relative) && relative!==".." &&
     !relative.startsWith(".."+path.sep));
 }
-function verifyMaterializedFiles(staging,expected) {
+function verifyMaterializedFiles(staging,expected,codePrefix="stage20_materialized") {
   check(JSON.stringify(listFiles(staging))===JSON.stringify(expected.files.map(row=>row.path)),
-    "stage20_materialized_file_set_mismatch");
+    codePrefix+"_file_set_mismatch");
   const block=Buffer.allocUnsafe(1024*1024);
   for(const row of expected.files) {
     const file=fileAt(staging,row.path,700);
@@ -189,14 +189,14 @@ function verifyMaterializedFiles(staging,expected) {
       const opened=fs.fstatSync(fd,{bigint:true});
       check(opened.isFile() && opened.dev===first.dev && opened.ino===first.ino &&
         opened.size===BigInt(row.bytes) && opened.mtimeNs===first.mtimeNs &&
-        opened.ctimeNs===first.ctimeNs,"stage20_materialized_bytes_mismatch");
+        opened.ctimeNs===first.ctimeNs,codePrefix+"_bytes_mismatch");
       const hash=crypto.createHash("sha256");
       let total=0;
       for(;;) {
         const n=fs.readSync(fd,block,0,block.length,null);
         if(n===0)break;
         total+=n;
-        check(total<=row.bytes,"stage20_materialized_bytes_mismatch");
+        check(total<=row.bytes,codePrefix+"_bytes_mismatch");
         hash.update(block.subarray(0,n));
       }
       const end=fs.fstatSync(fd,{bigint:true}), named=fs.lstatSync(file,{bigint:true});
@@ -205,28 +205,39 @@ function verifyMaterializedFiles(staging,expected) {
         named.isFile() && !named.isSymbolicLink() && named.dev===opened.dev &&
         named.ino===opened.ino && named.size===opened.size &&
         named.mtimeNs===opened.mtimeNs && named.ctimeNs===opened.ctimeNs,
-        "stage20_materialized_bytes_mismatch");
+        codePrefix+"_bytes_mismatch");
     }finally{fs.closeSync(fd);}
   }
 }
-export function materializePrepostDeltaForQualification(baseRoot,archiveRoot,before,after,stagingParent=os.tmpdir()) {
+export function materializePrepostDeltaForQualification(baseRoot,archiveRoot,before,after,stagingParent=os.tmpdir(),partitionLimits) {
   const base=canonicalDirectory(baseRoot,"stage20_materialization_base_invalid");
   const archive=canonicalDirectory(archiveRoot,"stage20_materialization_archive_invalid");
   const parent=canonicalDirectory(stagingParent,"stage20_materialization_parent_invalid");
   check(!insideOrEqual(base,archive) && !insideOrEqual(archive,base) &&
     !insideOrEqual(base,parent) && !insideOrEqual(archive,parent),
     "stage20_materialization_requires_external_staging");
-  const delta=validateInputs(before,after);
-  const changed=new Set(delta.changes.filter(row=>row.action!=="delete").map(row=>row.path));
-  const filesPath=path.join(archive,"files");
-  const archiveFiles=changed.size||fs.lstatSync(filesPath,{throwIfNoEntry:false})?
-    canonicalDirectory(filesPath,"stage20_materialization_archive_files_invalid"):null;
-  check(!archiveFiles || archiveFiles===filesPath,
-    "stage20_materialization_archive_files_invalid");
-  check(JSON.stringify(fs.readdirSync(archive).sort())===JSON.stringify(archiveFiles?
-    ["files","manifest.json"]:["manifest.json"]),"stage20_materialization_archive_root_file_set");
-  const archiveCheck=verifyPrepostDeltaArchive(archive,before,after);
-  check(archiveCheck.ok,"stage20_materialization_archive_denied:"+archiveCheck.reason);
+  const changedSources=new Map();
+  let archiveCheck;
+  if(partitionLimits!==undefined) {
+    const plan=planPrepostDeltaPartitions(before,after,partitionLimits);
+    archiveCheck=verifyPartitionedPrepostDeltaArchive(archive,before,after,partitionLimits);
+    check(archiveCheck.ok,"stage20_materialization_archive_denied:"+archiveCheck.reason);
+    for(const part of plan.parts)for(const row of part.entries)if(row.op==="WRITE")
+      changedSources.set(row.path,path.join(archive,"parts",part.id,"files"));
+  } else {
+    const delta=validateInputs(before,after);
+    const changed=delta.changes.filter(row=>row.action!=="delete");
+    const filesPath=path.join(archive,"files");
+    const archiveFiles=changed.length||fs.lstatSync(filesPath,{throwIfNoEntry:false})?
+      canonicalDirectory(filesPath,"stage20_materialization_archive_files_invalid"):null;
+    check(!archiveFiles || archiveFiles===filesPath,
+      "stage20_materialization_archive_files_invalid");
+    check(JSON.stringify(fs.readdirSync(archive).sort())===JSON.stringify(archiveFiles?
+      ["files","manifest.json"]:["manifest.json"]),"stage20_materialization_archive_root_file_set");
+    archiveCheck=verifyPrepostDeltaArchive(archive,before,after);
+    check(archiveCheck.ok,"stage20_materialization_archive_denied:"+archiveCheck.reason);
+    for(const row of changed)changedSources.set(row.path,archiveFiles);
+  }
   const initial=inventoryDataTree(base,before.dayKey);
   check(initial.manifestSha256===before.manifestSha256,
     "stage20_materialization_base_inventory_mismatch");
@@ -235,7 +246,7 @@ export function materializePrepostDeltaForQualification(baseRoot,archiveRoot,bef
     // Construct, rather than edit, the post-stage tree. Tombstones are never
     // copied; unchanged paths come from the complete verified base.
     for(const row of after.files) {
-      const source=changed.has(row.path)?fileAt(archiveFiles,row.path):fileAt(base,row.path,700);
+      const source=changedSources.has(row.path)?fileAt(changedSources.get(row.path),row.path):fileAt(base,row.path,700);
       const target=path.join(staging,row.path);
       fs.mkdirSync(path.dirname(target),{recursive:true});
       fs.copyFileSync(source,target,fs.constants.COPYFILE_EXCL);
@@ -262,7 +273,9 @@ export function materializePrepostDeltaForQualification(baseRoot,archiveRoot,bef
 export function planPrepostDeltaPartitions(before,after,limits) {
   check(verifyDataInventory(before).ok && verifyDataInventory(after).ok,
     "stage20_partition_inventory_not_verified");
-  check(limits && Number.isSafeInteger(limits.maxPartitions) &&
+  check(limits && typeof limits==="object" && !Array.isArray(limits) &&
+    Object.keys(limits).length===2 && Object.hasOwn(limits,"maxPartitions") &&
+    Object.hasOwn(limits,"maxEntriesPerPartition") && Number.isSafeInteger(limits.maxPartitions) &&
     limits.maxPartitions>=1 && limits.maxPartitions<=32 &&
     Number.isSafeInteger(limits.maxEntriesPerPartition) &&
     limits.maxEntriesPerPartition>=1 && limits.maxEntriesPerPartition<=10000,
@@ -289,4 +302,102 @@ export function planPrepostDeltaPartitions(before,after,limits) {
       maxAggregateWriteBytes:512*1024*1024},changeCount:entries.length,totalWriteBytes,parts,
     captureAuthorized:false,resumeAuthorized:false,publicationAuthorized:false};
   return {...body,planSha256:digest(Buffer.from(JSON.stringify(body)))};
+}
+
+
+export const PARTITIONED_PREPOST_SCHEMA="ai-matchlab.daily-stage20-partitioned-prepost-archive.v2";
+function partitionedManifest(plan) {
+  const body={schema:PARTITIONED_PREPOST_SCHEMA,plan,
+    completeBaseTreeIncluded:false,quiescenceAttested:false,
+    replayAuthorized:false,resumeAuthorized:false,publicationAuthorized:false};
+  return {...body,evidenceSha256:digest(Buffer.from(JSON.stringify(body)))};
+}
+function exactDirectoryEntries(dir,names,code) {
+  const real=canonicalDirectory(dir,code);
+  check(real===dir && JSON.stringify(fs.readdirSync(real).sort())===
+    JSON.stringify([...names].sort()),code);
+  return real;
+}
+export function verifyPartitionedPrepostDeltaArchive(archiveRoot,before,after,limits) {
+  try {
+    const plan=planPrepostDeltaPartitions(before,after,limits);
+    const manifest=partitionedManifest(plan);
+    const archive=canonicalDirectory(archiveRoot,"stage20_partition_archive_root_invalid");
+    exactDirectoryEntries(archive,["manifest.json","parts"],"stage20_partition_archive_root_set");
+    const manifestPath=path.join(archive,"manifest.json");
+    const expectedBytes=Buffer.from(JSON.stringify(manifest));
+    const stat=fs.lstatSync(manifestPath);
+    check(stat.isFile() && !stat.isSymbolicLink() && stat.size===expectedBytes.length &&
+      fs.readFileSync(manifestPath).equals(expectedBytes),"stage20_partition_manifest_mismatch");
+    const partsRoot=exactDirectoryEntries(path.join(archive,"parts"),
+      plan.parts.map(part=>part.id),"stage20_partition_set_mismatch");
+    for(const part of plan.parts) {
+      const partRoot=exactDirectoryEntries(path.join(partsRoot,part.id),["files"],
+        "stage20_partition_root_set_mismatch");
+      const payloadRoot=canonicalDirectory(path.join(partRoot,"files"),
+        "stage20_partition_payload_root_invalid");
+      check(payloadRoot===path.join(partRoot,"files"),"stage20_partition_payload_root_invalid");
+      const writes=part.entries.filter(row=>row.op==="WRITE");
+      verifyMaterializedFiles(payloadRoot,{files:writes},"stage20_partition_payload");
+      for(const row of writes)if(row.path.startsWith(STAGE20_JOURNAL_PREFIX))
+        check(inspectStage20JournalRecord(row.path,fs.readFileSync(fileAt(payloadRoot,row.path))).ok,
+          "stage20_journal_archive_content_invalid");
+    }
+    return {ok:true,evidenceSha256:manifest.evidenceSha256,planSha256:plan.planSha256,
+      entries:plan.changeCount,parts:plan.parts.length,writeBytes:plan.totalWriteBytes,
+      completeBaseTreeIncluded:false,replayAuthorized:false,resumeAuthorized:false,
+      publicationAuthorized:false};
+  }catch(error){return {ok:false,reason:error.message,replayAuthorized:false,
+    resumeAuthorized:false,publicationAuthorized:false};}
+}
+// Isolated physical partition archive. All-or-nothing publication of the
+// local archive directory; the caller must explicitly bind partition limits.
+// Does not grant production resume, remote persistence or publication.
+export function capturePartitionedPrepostDeltaToIsolatedArchive(root,archiveRoot,before,after,limits,options={}) {
+  check(options && (options.beforeFinalScan===undefined||typeof options.beforeFinalScan==="function"),
+    "stage20_prepost_retest_hook_invalid");
+  const plan=planPrepostDeltaPartitions(before,after,limits);
+  const manifest=partitionedManifest(plan);
+  const base=canonicalDirectory(root,"stage20_partition_source_root_invalid");
+  const head=execFileSync("git",["rev-parse","HEAD"],{cwd:base,encoding:"utf8"}).trim();
+  check(head===before.sourceCommit,"stage20_prepost_head_drift");
+  check(typeof archiveRoot==="string" && path.isAbsolute(archiveRoot),
+    "stage20_partition_destination_invalid");
+  const parent=canonicalDirectory(path.dirname(archiveRoot),"stage20_partition_parent_invalid");
+  const destination=path.join(parent,path.basename(archiveRoot));
+  check(!insideOrEqual(base,parent) && !insideOrEqual(destination,base),
+    "stage20_partition_external_archive_required");
+  check(!fs.lstatSync(destination,{throwIfNoEntry:false}),"stage20_prepost_archive_exists");
+  const temp=fs.mkdtempSync(path.join(parent,".prepost-partition-incomplete-"));
+  try {
+    for(const part of plan.parts) {
+      const payloadRoot=path.join(temp,"parts",part.id,"files");
+      fs.mkdirSync(payloadRoot,{recursive:true});
+      for(const row of part.entries) {
+        if(row.op==="DELETE") {
+          check(!fs.lstatSync(path.join(base,row.path),{throwIfNoEntry:false}),
+            "stage20_prepost_deletion_reappeared");
+          continue;
+        }
+        const source=fileAt(base,row.path);
+        const target=path.join(payloadRoot,row.path);
+        fs.mkdirSync(path.dirname(target),{recursive:true});
+        fs.copyFileSync(source,target,fs.constants.COPYFILE_EXCL);
+      }
+    }
+    fs.writeFileSync(path.join(temp,"manifest.json"),JSON.stringify(manifest),{flag:"wx",mode:0o600});
+    const verification=verifyPartitionedPrepostDeltaArchive(temp,before,after,limits);
+    check(verification.ok,"stage20_partition_internal_verification_failed:"+verification.reason);
+    if(options.beforeFinalScan)options.beforeFinalScan();
+    const reattested=inventoryDataTree(base,after.dayKey);
+    check(reattested.manifestSha256===after.manifestSha256 &&
+      reattested.sourceCommit===after.sourceCommit,"stage20_prepost_final_tree_drift");
+    check(!fs.lstatSync(destination,{throwIfNoEntry:false}),"stage20_prepost_archive_exists");
+    fs.renameSync(temp,destination);
+    return {schema:PARTITIONED_PREPOST_SCHEMA,checkpointSha256:manifest.evidenceSha256,
+      planSha256:plan.planSha256,entries:plan.changeCount,parts:plan.parts.length,
+      writeBytes:plan.totalWriteBytes,postCaptureTreeReattested:true,
+      writerQuiescenceAttested:false,completeBaseTreeIncluded:false,
+      replayAuthorized:false,resumeAuthorized:false,publicationAuthorized:false};
+  }finally{if(fs.existsSync(temp))fs.rmSync(temp,{recursive:true,force:true});}
 }
