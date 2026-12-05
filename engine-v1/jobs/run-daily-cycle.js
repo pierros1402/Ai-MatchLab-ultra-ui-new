@@ -188,10 +188,20 @@ function compactFixtureAcquisitionReadiness(report) {
 }
 
 function runDailyCycleNodeJob(args, label) {
+  const started = globalThis.process.hrtime.bigint();
+  console.log("[daily-cycle] node-job:start", { label });
   const result = spawnSync(globalThis.process.execPath, args, {
     cwd: globalThis.process.cwd(),
     encoding: "utf8",
     windowsHide: true
+  });
+
+  console.log("[daily-cycle] node-job:returned", {
+    label,
+    elapsedMs: Number((globalThis.process.hrtime.bigint() - started) / 1000000n),
+    status: result.status,
+    signal: result.signal ?? null,
+    errorCode: result.error?.code ?? null
   });
 
   if (result.stdout) {
@@ -902,7 +912,14 @@ export async function runDailyCycle(options = {}) {
   }
 
 
+  const globalHistoryCoverageStarted = globalThis.process.hrtime.bigint();
+  console.log("[daily-cycle] global-history-coverage:start", { dayKey });
   const globalHistoryCoverage = await runGlobalHistoryCoverageDay(dayKey, { recover: true });
+  console.log("[daily-cycle] global-history-coverage:returned", {
+    dayKey,
+    elapsedMs: Number((globalThis.process.hrtime.bigint() - globalHistoryCoverageStarted) / 1000000n),
+    ok: globalHistoryCoverage?.ok ?? null
+  });
 
   console.log("[daily-cycle] details-history-index-foundation:start", {
     dayKey
