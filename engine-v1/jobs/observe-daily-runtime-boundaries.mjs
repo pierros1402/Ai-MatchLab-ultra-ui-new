@@ -26,22 +26,42 @@ export function journalEvent({ dayKey, sourceSha256, line, observedAt }) {
     stageId: parsed.stageId, phase: parsed.phase, observedAt,
     resumeAuthorized: false, publicationAuthorized: false };
 }
-export function observeBoundaryChunks(chunks, onLine) {
+// Discard the ENTIRE oversized logical line, including subsequent chunks.
+export function createBoundaryLineReceiver(onLine) {
   const decoder = new StringDecoder("utf8");
-  let tail = "";
-  const receive = (text) => {
-    tail += text;
-    let cut;
-    while ((cut = tail.indexOf("\n")) !== -1) {
-      onLine(tail.slice(0, cut).replace(/\r$/, ""));
-      tail = tail.slice(cut + 1);
+  let tail = "", discarding = false;
+  const receive = text => {
+    let offset = 0;
+    while (offset < text.length) {
+      const cut = text.indexOf("\n", offset);
+      const part = text.slice(offset, cut === -1 ? text.length : cut);
+      if (!discarding) {
+        if (tail.length + part.length > 65536) {
+          tail = "";
+          discarding = true;
+        } else tail += part;
+      }
+      if (cut === -1) break;
+      if (!discarding) onLine(tail.replace(/\r$/, ""));
+      tail = "";
+      discarding = false;
+      offset = cut + 1;
     }
-    // Unbounded or binary logs are not stored. Discard oversized tails.
-    if (tail.length > 65536) tail = "";
   };
-  for (const chunk of chunks) receive(decoder.write(chunk));
-  receive(decoder.end());
-  if (tail) onLine(tail);
+  return {
+    write(chunk) { receive(decoder.write(chunk)); },
+    end() {
+      receive(decoder.end());
+      if (!discarding && tail) onLine(tail);
+      tail = "";
+      discarding = false;
+    }
+  };
+}
+export function observeBoundaryChunks(chunks, onLine) {
+  const receiver = createBoundaryLineReceiver(onLine);
+  for (const chunk of chunks) receiver.write(chunk);
+  receiver.end();
 }
 export async function runObservedDaily({
   dayKey, repositoryRoot, journalPath, scriptPath, childArgs = [],
@@ -62,19 +82,10 @@ export async function runObservedDaily({
     const ev = journalEvent({ dayKey, sourceSha256, line, observedAt: new Date().toISOString() });
     if (ev) { fs.writeSync(fd, JSON.stringify(ev) + "\n"); fs.fsyncSync(fd); }
   };
-  const decoder = new StringDecoder("utf8");
-  let tail = "";
   let observerError = null;
-  const processText = text => {
-    tail += text;
-    let cut;
-    while ((cut = tail.indexOf("\n")) !== -1) {
-      const line = tail.slice(0, cut).replace(/\r$/, "");
-      tail = tail.slice(cut + 1);
-      try { append(line); } catch (e) { observerError = e; }
-    }
-    if (tail.length > 65536) tail = "";
-  };
+  const receiver = createBoundaryLineReceiver(line => {
+    try { append(line); } catch (e) { observerError = e; }
+  });
   try {
     const child = spawn(process.execPath, [scriptPath, dayKey, ...childArgs], {
       cwd: repositoryRoot, env: process.env, stdio: ["inherit", "pipe", "pipe"]
@@ -86,15 +97,14 @@ export async function runObservedDaily({
       child.once("error", reject);
       child.stdout.on("data", buf => {
         stdout.write(buf);
-        processText(decoder.write(buf));
+        receiver.write(buf);
       });
       child.stderr.on("data", buf => stderr.write(buf));
       child.once("close", (code, signal) => resolve({ code, signal }));
     });
     process.off("SIGINT", forwardSignal);
     process.off("SIGTERM", forwardSignal);
-    processText(decoder.end());
-    if (tail) append(tail);
+    receiver.end();
     if (observerError) throw observerError;
     return outcome.signal ? 128 + (outcome.signal === "SIGINT" ? 2 : 15) : outcome.code ?? 1;
   } finally { fs.closeSync(fd); }
