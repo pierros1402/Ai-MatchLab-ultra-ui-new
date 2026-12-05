@@ -611,6 +611,19 @@ jobs:
           include-hidden-files: false
           retention-days: 2
 
+      # Minimal sanitized runtime markers only. This is not a checkpoint
+      # manifest; never use these records for stage skipping or publication.
+      - name: Preserve optional Daily runtime boundary diagnostic
+        if: ${{ always() && env.SKIP_BUILD != 'true' && vars.AIML_DAILY_RUNTIME_BOUNDARY_JOURNAL_ENABLED == '1' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: aiml-daily-boundary-journal-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/aiml-daily-boundary-journal.jsonl
+          if-no-files-found: warn
+          retention-days: 2
+          include-hidden-files: false
+
       # Optional partitioned capture for incident-scale deltas. Evidence only.
       - name: Capture partitioned Stage20 checkpoint evidence
         id: stage20_partitioned_capture
@@ -654,19 +667,6 @@ jobs:
           path: ${{ runner.temp }}/aiml-stage20-partitioned-evidence.tar
           if-no-files-found: error
           retention-days: 7
-
-      # Minimal sanitized runtime markers only. This is not a checkpoint
-      # manifest; never use these records for stage skipping or publication.
-      - name: Preserve optional Daily runtime boundary diagnostic
-        if: ${{ always() && env.SKIP_BUILD != 'true' && vars.AIML_DAILY_RUNTIME_BOUNDARY_JOURNAL_ENABLED == '1' }}
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: aiml-daily-boundary-journal-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/aiml-daily-boundary-journal.jsonl
-          if-no-files-found: warn
-          retention-days: 2
-          include-hidden-files: false
 
       - name: Run team geo enrichment
         if: env.SKIP_BUILD != 'true'
