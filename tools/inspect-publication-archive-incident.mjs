@@ -11,13 +11,15 @@ const gitBlob=b=>createHash('sha1').update('blob '+b.length+'\0').update(b).dige
 const get=p=>execFileSync('gh',['api','--method','GET','-H','Accept: application/vnd.github.raw+json',`repos/${repo}/contents/${p}?ref=${ref}`],{maxBuffer:128*1024*1024,timeout:180000});
 const out=process.argv[2];if(!out)throw Error('output directory required');
 // Read-only Actions metadata: locate Daily runs around the incident, including failed/cancelled attempts.
-const dailyRuns=JSON.parse(execFileSync('gh',['api','--method','GET',`repos/${repo}/actions/workflows/daily-deploy-snapshot.yml/runs`,'-f',`created=${day}T00:00:00Z..${day}T23:59:59Z`,'-f','per_page=100'],{maxBuffer:16*1024*1024,timeout:60000}));
+const dailyRuns=JSON.parse(execFileSync('gh',['api','--method','GET',`repos/${repo}/actions/workflows/daily-deploy-snapshot.yml/runs`,'-f','created=2026-12-04T22:00:00Z..2026-12-05T21:59:59Z','-f','per_page=100'],{maxBuffer:16*1024*1024,timeout:60000}));
 if(!Array.isArray(dailyRuns.workflow_runs)||dailyRuns.total_count>100)throw Error('daily_run_inventory_incomplete');
 const dailyEvidence=[];
+const incidentAt=Date.UTC(2026,11,5,8,27,36);
+
 for(const run of dailyRuns.workflow_runs){
- const response=JSON.parse(execFileSync('gh',['api','--method','GET',`repos/${repo}/actions/runs/${run.id}/jobs`,'-f','per_page=100'],{maxBuffer:16*1024*1024,timeout:60000}));
+ const response=JSON.parse(execFileSync('gh',['api','--method','GET',`repos/${repo}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs`,'-f','per_page=100'],{maxBuffer:16*1024*1024,timeout:60000}));
  if(!Array.isArray(response.jobs)||response.total_count>100)throw Error('daily_job_inventory_incomplete');
- dailyEvidence.push({id:run.id,head:run.head_sha,status:run.status,conclusion:run.conclusion,createdAt:run.created_at,attempt:run.run_attempt,jobs:response.jobs.map(j=>({id:j.id,name:j.name,status:j.status,conclusion:j.conclusion,steps:(j.steps??[]).map(t=>({name:t.name,number:t.number,conclusion:t.conclusion,status:t.status}))}))});
+ dailyEvidence.push({id:run.id,head:run.head_sha,incidentRelation:Date.parse(run.created_at)<=incidentAt?'created_before_checkpoint':'created_after_checkpoint',status:run.status,conclusion:run.conclusion,createdAt:run.created_at,attempt:run.run_attempt,jobs:response.jobs.map(j=>({id:j.id,name:j.name,status:j.status,conclusion:j.conclusion,steps:(j.steps??[]).map(t=>({name:t.name,number:t.number,conclusion:t.conclusion,status:t.status}))}))});
 }
 fs.writeFileSync(path.join(out,'daily-run-evidence.json'),JSON.stringify(dailyEvidence,null,2)+'\n');
 console.log(JSON.stringify({dailyRuns:dailyEvidence.map(r=>({...r,jobs:r.jobs.map(j=>({...j,steps:j.steps.filter(t=>t.conclusion==='failure'||t.conclusion==='cancelled'||/refresh value artifacts|run daily cycle/i.test(t.name))}))}))}));
