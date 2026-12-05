@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import {execFileSync} from "node:child_process";
 import {inventoryDataTree} from "./daily-resume-complete-data-inventory.mjs";
-import {capturePrepostDeltaToIsolatedArchive,verifyPrepostDeltaArchive,materializePrepostDeltaForQualification,planPrepostDeltaPartitions} from "./daily-resume-prepost-delta-archive.mjs";
+import {capturePrepostDeltaToIsolatedArchive,verifyPrepostDeltaArchive,materializePrepostDeltaForQualification,planPrepostDeltaPartitions,capturePartitionedPrepostDeltaToIsolatedArchive,verifyPartitionedPrepostDeltaArchive} from "./daily-resume-prepost-delta-archive.mjs";
 const git=(root,...args)=>execFileSync("git",args,{cwd:root,encoding:"utf8"}).trim();
 function fixture(fn) {
   const home=fs.mkdtempSync(path.join(os.tmpdir(),"aiml-stage20-prepost-"));
@@ -202,4 +202,44 @@ test("forbidden path in a later partition denies the entire checkpoint plan",()=
   fs.writeFileSync(path.join(f.repo,"data/zzz-unapproved/new.json"),"{}");
   const after=inventoryDataTree(f.repo,f.after.dayKey);
   assert.throws(()=>planPrepostDeltaPartitions(f.before,after,{maxPartitions:4,maxEntriesPerPartition:1}),/stage20_prepost_paths_not_admitted/);
+}));
+
+
+test("partitioned archive restores complete file tree after original runner is lost",()=>fixture(f=>{
+  const limits={maxPartitions:3,maxEntriesPerPartition:1};
+  const receipt=capturePartitionedPrepostDeltaToIsolatedArchive(f.repo,f.archive,f.before,f.after,limits);
+  assert.equal(receipt.parts,3);
+  assert.equal(receipt.entries,3);
+  const proof=verifyPartitionedPrepostDeltaArchive(f.archive,f.before,f.after,limits);
+  assert.equal(proof.ok,true,proof.reason);
+  assert.equal(proof.evidenceSha256,receipt.checkpointSha256);
+  fs.rmSync(f.repo,{recursive:true,force:true});
+  const restored=materializePrepostDeltaForQualification(f.base,f.archive,f.before,f.after,f.home,limits);
+  fs.cpSync(path.join(f.base,".git"),path.join(restored.staging,".git"),{recursive:true});
+  assert.deepEqual(inventoryDataTree(restored.staging,f.after.dayKey),f.after);
+  assert.equal(restored.resumeAuthorized,false);
+  assert.equal(restored.publicationAuthorized,false);
+}));
+test("missing partition denies complete archive and materialization",()=>fixture(f=>{
+  const limits={maxPartitions:3,maxEntriesPerPartition:1};
+  capturePartitionedPrepostDeltaToIsolatedArchive(f.repo,f.archive,f.before,f.after,limits);
+  fs.rmSync(path.join(f.archive,"parts","part-0002"),{recursive:true,force:true});
+  assert.equal(verifyPartitionedPrepostDeltaArchive(f.archive,f.before,f.after,limits).ok,false);
+  assert.throws(()=>materializePrepostDeltaForQualification(f.base,f.archive,f.before,f.after,f.home,limits),/stage20_materialization_archive_denied/);
+  assert.deepEqual(materializedFolders(f),[]);
+}));
+test("partitioned archive rejects mismatched trusted limits and extra payload",()=>fixture(f=>{
+  const limits={maxPartitions:3,maxEntriesPerPartition:1};
+  capturePartitionedPrepostDeltaToIsolatedArchive(f.repo,f.archive,f.before,f.after,limits);
+  assert.equal(verifyPartitionedPrepostDeltaArchive(f.archive,f.before,f.after,{maxPartitions:4,maxEntriesPerPartition:1}).ok,false);
+  fs.writeFileSync(path.join(f.archive,"parts","part-0001","files","extra.json"),"{}");
+  assert.equal(verifyPartitionedPrepostDeltaArchive(f.archive,f.before,f.after,limits).ok,false);
+}));
+test("partitioned capture rejects final tree drift and cleans incomplete archive",()=>fixture(f=>{
+  const limits={maxPartitions:3,maxEntriesPerPartition:1};
+  assert.throws(()=>capturePartitionedPrepostDeltaToIsolatedArchive(f.repo,f.archive,f.before,f.after,limits,{
+    beforeFinalScan:()=>fs.writeFileSync(path.join(f.repo,"data/value/stable.json"),"drift")
+  }),/stage20_prepost_final_tree_drift/);
+  assert.equal(fs.existsSync(f.archive),false);
+  assert.equal(fs.readdirSync(f.home).some(n=>n.startsWith(".prepost-partition-incomplete-")),false);
 }));
