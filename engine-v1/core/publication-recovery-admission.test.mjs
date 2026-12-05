@@ -24,3 +24,38 @@ test('locked execution ignores dispatch cooldown but not budget',()=>{
   assert.equal(decide({...base,runs:[recent],ignoreCooldown:true}),'dispatch');
   assert.equal(decide({...base,runs:[recent,attempt('2026-11-29T05:50:00Z')],ignoreCooldown:true}),'retry_budget_exhausted');
 });
+
+import {spawnSync} from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+test('shell inventory pagination is complete and fail closed', {skip:process.platform==='win32'},()=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'recovery-pagination-'));
+  try {
+    const mock=path.join(dir,'curl');
+    fs.writeFileSync(mock, `#!/usr/bin/env node
+const fs=require('node:fs');
+const a=process.argv.slice(2);
+const page=Number(a.find(x=>x.startsWith('page=')).slice(5));
+const mode=process.env.MOCK_MODE;
+if(mode==='failed'&&page===2)process.exit(22);
+const total=mode==='cap'?1000:mode==='empty'?0:mode==='drift'&&page===2?206:205;
+const rows=Array.from({length:Math.max(0,Math.min(100,total-(page-1)*100))},(_,i)=>({id:(page-1)*100+i+1}));
+if(mode==='duplicate'&&page===2)rows[0].id=1;
+if(mode==='short'&&page===2)rows.pop();
+fs.writeFileSync(a[a.indexOf('-o')+1],JSON.stringify({total_count:total,workflow_runs:rows}));
+`,{mode:0o755});
+    for(const mode of ['complete','empty','duplicate','drift','short','failed','cap']){
+      const output=path.join(dir,mode+'.json');
+      const run=spawnSync('bash',['-c','source tools/publication-recovery-admission.sh; recovery_inventory "$1" https://example.invalid/runs','test',output],{env:{...process.env,PATH:dir+path.delimiter+process.env.PATH,GITHUB_TOKEN:'test-only',MOCK_MODE:mode},encoding:'utf8'});
+      if(mode==='complete'||mode==='empty'){
+        assert.equal(run.status,0,run.stderr);
+        assert.equal(completeInventory(JSON.parse(fs.readFileSync(output,'utf8'))).length,mode==='complete'?205:0);
+      }else{
+        assert.notEqual(run.status,0,mode);
+        assert.equal(fs.existsSync(output),false,mode);
+      }
+    }
+  }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
