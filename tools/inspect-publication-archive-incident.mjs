@@ -20,7 +20,8 @@ const byPath=new Map();for(const f of files){if(byPath.has(f.path))throw Error('
 const expected=[...['a','a2','b','b2'].map(id=>`data/value-plans/${day}/plan-${id}.json`),`data/value-comparison/${day}.json`,`data/value-unified/${day}/public-plan.json`];
 const records=files.filter(f=>new RegExp('^data/value-unified/'+day+'/observations/[a-f0-9]{64}\\.json$').test(f.path)).map(f=>f.path);
 if(records.length>20)throw Error('incident_record_scope_exceeded');
-const selected=[...expected,...records],results=[];
+const diagnosticPaths=[`data/deploy-snapshots/${day}/manifest.json`,`data/deploy-snapshots/${day}/fixtures.json`,`data/deploy-snapshots/${day}/value.json`,`data/value/${day}.json`,`data/value-data-readiness/${day}.json`,`data/coverage-readiness/${day}.json`];
+const selected=[...new Set([...expected,...records,...diagnosticPaths])],results=[];
 for(const p of selected){
  const f=byPath.get(p);
  if(!f){results.push({path:p,status:'ABSENT_FROM_MANIFEST',missingBaseline:missingBaselineFiles.includes(p)});continue;}
@@ -33,6 +34,11 @@ for(const p of selected){
  });
  const bytes=Buffer.concat(chunks);if(bytes.length!==f.bytes||sha(bytes)!==f.sha256)throw Error('incident_file_mismatch:'+p);
  let body;try{body=JSON.parse(bytes)}catch{body=null;}
+ if(diagnosticPaths.includes(p)){
+  if(!body||typeof body!=='object')throw Error('invalid_diagnostic_json:'+p);
+  const summary={path:p,keys:Object.keys(body),date:body.date??body.dayKey??null,ok:body.ok??null,reason:body.reason??null,counts:body.counts??null,fixtureCount:Array.isArray(body.fixtures)?body.fixtures.length:null,pickCount:Array.isArray(body.picks)?body.picks.length:null,publicationUniverse:body.publicationUniverse??null,valueGate:body.valueGate??null};
+  console.log(JSON.stringify({diagnostic:summary}));
+ }
  results.push({path:p,status:'VERIFIED_BYTES',sha256:f.sha256,bytes:f.bytes,jsonValid:body!==null,date:body?.date??null,count:body?.count??null,ok:body?.ok??null,analysisComplete:body?.analysisComplete??null});
 }
 // Discover the actual archived day-input surface without downloading unrelated history.
