@@ -21,6 +21,7 @@ export const valueDataRegressionTests=[
   'engine-v1/core/verified-history-recovery-boundary.test.js',
   'tools/run-prospective-value-step.test.mjs',
   'engine-v1/core/publication-checkpoint-validator.test.mjs',
+  'tools/verify-prospective-publication-outputs.test.mjs',
   'engine-v1/core/build-match-intelligence-context.test.js'
   ,'engine-v1/core/value-context-modifiers-context.test.js'
 ];
