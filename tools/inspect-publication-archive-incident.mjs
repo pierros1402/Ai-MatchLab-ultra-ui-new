@@ -28,8 +28,8 @@ const failedDaily=dailyEvidence.find(r=>r.id===47437701767&&r.attempt===1&&r.hea
 if(!failedDaily||failedDaily.conclusion!=='failure')throw Error('original_daily_failure_missing');
 const failedJob=failedDaily.jobs.find(j=>j.id===145410878962);
 if(!failedJob||!failedJob.steps.some(t=>t.number===5&&t.name==='Resolve day key'&&t.conclusion==='failure'))throw Error('original_daily_step_mismatch');
-const dailyLog=execFileSync('gh',['api','--method','GET',`repos/${repo}/actions/jobs/145410878962/logs`],{maxBuffer:32*1024*1024,timeout:60000});
-const lines=dailyLog.toString('utf8').split(/\r?\n/).filter(l=>l.includes('##[error]Scheduled Daily missed admission window')||l.includes('##[error]Process completed with exit code 1.'));
+const dailyLog=execFileSync('gh',['api','--allow-escape-sequences','--method','GET',`repos/${repo}/actions/jobs/145410878962/logs`],{maxBuffer:32*1024*1024,timeout:60000});
+const lines=dailyLog.toString('utf8').replace(/[\x00-\x09\x0b-\x0c\x0e-\x1f\x7f-\x9f]/g,'').split(/\r?\n/).filter(l=>l.includes('##[error]Scheduled Daily missed admission window')||l.includes('##[error]Process completed with exit code 1.'));
 if(!lines.some(l=>l.includes('Athens time: 00:36')))throw Error('original_daily_admission_reason_missing');
 const failureEvidence={runId:failedDaily.id,attempt:1,sourceCommit:failedDaily.head,jobId:failedJob.id,step:5,logSha256:sha(dailyLog),lines,publicationAuthorized:false};
 fs.writeFileSync(path.join(out,'original-daily-failure.json'),JSON.stringify(failureEvidence,null,2)+'\n');
