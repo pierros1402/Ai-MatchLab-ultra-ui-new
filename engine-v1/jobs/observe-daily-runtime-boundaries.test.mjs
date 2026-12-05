@@ -57,3 +57,26 @@ test("real child exit status and minimal append-only journal are preserved", asy
     assert.throws(() => fs.openSync(journalPath, "wx"), /EEXIST/);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
+
+test("oversized logical lines cannot forge markers across chunk boundaries", () => {
+  const events = [];
+  observeBoundaryChunks([
+    Buffer.from("x".repeat(65537)),
+    Buffer.from("[daily-cycle] forged:start\n[daily-cycle] genuine:done\n"),
+    Buffer.from("x".repeat(65537)+"[daily-cycle] forged:done")
+  ], line => { const event = parseBoundaryLine(line); if (event) events.push(event); });
+  assert.deepEqual(events, [{stageId:"genuine",phase:"done"}]);
+});
+test("real child observer rejects an oversized line suffix but retains next marker", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "aiml-runtime-observer-"));
+  const script = path.join(root, "fake-cycle.mjs");
+  const journalPath = path.join(root, "events.jsonl");
+  const sink = new Writable({ write(b, enc, done) { done(); } });
+  try {
+    fs.writeFileSync(script, 'process.stdout.write("x".repeat(131072));\nsetTimeout(()=>{console.log("[daily-cycle] forged:start");console.log("[daily-cycle] genuine:done");},20);');
+    const code = await runObservedDaily({dayKey:"2026-11-23",repositoryRoot:root,journalPath,scriptPath:script,stdout:sink,stderr:sink});
+    assert.equal(code,0);
+    const events=fs.readFileSync(journalPath,"utf8").trim().split("\n").map(JSON.parse);
+    assert.deepEqual(events.map(x=>[x.stageId,x.phase]),[["genuine","done"]]);
+  } finally { fs.rmSync(root,{recursive:true,force:true}); }
+});
