@@ -1,6 +1,7 @@
 // Isolated pre/post full-data delta archive, including ignored paths. Never
 // promoted, replayed or published without separate complete base-tree contract.
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import {execFileSync} from "node:child_process";
@@ -13,9 +14,9 @@ export const PREPOST_DELTA_SCHEMA="ai-matchlab.daily-stage20-prepost-delta-archi
 const digest=buf=>crypto.createHash("sha256").update(buf).digest("hex");
 const SHA256=/^[a-f0-9]{64}$/;
 function check(ok,code){if(!ok)throw Error(code);}
-function fileAt(root,rel) {
+function fileAt(root,rel,maxLength=511) {
   check(typeof rel==="string" && rel.startsWith("data/") &&
-    rel.length<512 && !rel.includes("\\") && !rel.includes("\0") &&
+    rel.length<=maxLength && !rel.includes("\\") && !rel.includes("\0") &&
     rel.split("/").every(x=>x && x!=="." && x!==".."),
     "stage20_prepost_unsafe_path");
   let p=path.resolve(root);
@@ -42,6 +43,7 @@ function listFiles(root) {
   return files.sort();
 }
 function manifestBody(before,after,changes) {
+  const afterBytes=new Map(after.files.map(row=>[row.path,row.bytes]));
   return {
     schema:PREPOST_DELTA_SCHEMA,dayKey:before.dayKey,
     stageId:"daily-cycle",sourceCommit:before.sourceCommit,
@@ -51,7 +53,7 @@ function manifestBody(before,after,changes) {
       path:change.path,op:change.action==="delete"?"DELETE":"WRITE",
       ...(change.action!=="delete"?{
         sha256:change.afterSha256,
-        bytes:after.files.find(r=>r.path===change.path).bytes
+        bytes:afterBytes.get(change.path)
       }:{})
     })),
     completeBaseTreeIncluded:false,quiescenceAttested:false,
@@ -154,4 +156,98 @@ export function capturePrepostDeltaToIsolatedArchive(root,archiveRoot,before,aft
       completeBaseTreeIncluded:false,replayAuthorized:false,
       resumeAuthorized:false,publicationAuthorized:false};
   }finally{if(fs.existsSync(tmp))fs.rmSync(tmp,{recursive:true,force:true});}
+}
+
+
+// Qualification-only materialization of the exact post-stage FILE tree from
+// an independently supplied complete pre-stage checkout and verified delta.
+// A partial/missing base, wrong source, or changed bytes cannot become a
+// successful restore. Empty directories, runtime state and writer custody
+// are outside the file-inventory contract. Never execute or publish here.
+function canonicalDirectory(value,code) {
+  check(typeof value==="string" && path.isAbsolute(value),code);
+  const stat=fs.lstatSync(value);
+  check(stat.isDirectory() && !stat.isSymbolicLink(),code);
+  return fs.realpathSync(value);
+}
+function insideOrEqual(parent,child) {
+  const relative=path.relative(parent,child);
+  return relative==="" || (!path.isAbsolute(relative) && relative!==".." &&
+    !relative.startsWith(".."+path.sep));
+}
+function verifyMaterializedFiles(staging,expected) {
+  check(JSON.stringify(listFiles(staging))===JSON.stringify(expected.files.map(row=>row.path)),
+    "stage20_materialized_file_set_mismatch");
+  const block=Buffer.allocUnsafe(1024*1024);
+  for(const row of expected.files) {
+    const file=fileAt(staging,row.path,700);
+    const first=fs.lstatSync(file,{bigint:true});
+    const fd=fs.openSync(file,fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0));
+    try {
+      const opened=fs.fstatSync(fd,{bigint:true});
+      check(opened.isFile() && opened.dev===first.dev && opened.ino===first.ino &&
+        opened.size===BigInt(row.bytes) && opened.mtimeNs===first.mtimeNs &&
+        opened.ctimeNs===first.ctimeNs,"stage20_materialized_bytes_mismatch");
+      const hash=crypto.createHash("sha256");
+      let total=0;
+      for(;;) {
+        const n=fs.readSync(fd,block,0,block.length,null);
+        if(n===0)break;
+        total+=n;
+        check(total<=row.bytes,"stage20_materialized_bytes_mismatch");
+        hash.update(block.subarray(0,n));
+      }
+      const end=fs.fstatSync(fd,{bigint:true}), named=fs.lstatSync(file,{bigint:true});
+      check(total===row.bytes && hash.digest("hex")===row.sha256 &&
+        end.size===opened.size && end.mtimeNs===opened.mtimeNs && end.ctimeNs===opened.ctimeNs &&
+        named.isFile() && !named.isSymbolicLink() && named.dev===opened.dev &&
+        named.ino===opened.ino && named.size===opened.size &&
+        named.mtimeNs===opened.mtimeNs && named.ctimeNs===opened.ctimeNs,
+        "stage20_materialized_bytes_mismatch");
+    }finally{fs.closeSync(fd);}
+  }
+}
+export function materializePrepostDeltaForQualification(baseRoot,archiveRoot,before,after,stagingParent=os.tmpdir()) {
+  const base=canonicalDirectory(baseRoot,"stage20_materialization_base_invalid");
+  const archive=canonicalDirectory(archiveRoot,"stage20_materialization_archive_invalid");
+  const parent=canonicalDirectory(stagingParent,"stage20_materialization_parent_invalid");
+  check(!insideOrEqual(base,archive) && !insideOrEqual(archive,base) &&
+    !insideOrEqual(base,parent) && !insideOrEqual(archive,parent),
+    "stage20_materialization_requires_external_staging");
+  const delta=validateInputs(before,after);
+  const changed=new Set(delta.changes.filter(row=>row.action!=="delete").map(row=>row.path));
+  const filesPath=path.join(archive,"files");
+  const archiveFiles=changed.size||fs.lstatSync(filesPath,{throwIfNoEntry:false})?
+    canonicalDirectory(filesPath,"stage20_materialization_archive_files_invalid"):null;
+  check(!archiveFiles || archiveFiles===filesPath,
+    "stage20_materialization_archive_files_invalid");
+  check(JSON.stringify(fs.readdirSync(archive).sort())===JSON.stringify(archiveFiles?
+    ["files","manifest.json"]:["manifest.json"]),"stage20_materialization_archive_root_file_set");
+  const archiveCheck=verifyPrepostDeltaArchive(archive,before,after);
+  check(archiveCheck.ok,"stage20_materialization_archive_denied:"+archiveCheck.reason);
+  const initial=inventoryDataTree(base,before.dayKey);
+  check(initial.manifestSha256===before.manifestSha256,
+    "stage20_materialization_base_inventory_mismatch");
+  const staging=fs.mkdtempSync(path.join(parent,"aiml-stage20-materialized-"));
+  try {
+    // Construct, rather than edit, the post-stage tree. Tombstones are never
+    // copied; unchanged paths come from the complete verified base.
+    for(const row of after.files) {
+      const source=changed.has(row.path)?fileAt(archiveFiles,row.path):fileAt(base,row.path,700);
+      const target=path.join(staging,row.path);
+      fs.mkdirSync(path.dirname(target),{recursive:true});
+      fs.copyFileSync(source,target,fs.constants.COPYFILE_EXCL);
+    }
+    verifyMaterializedFiles(staging,after);
+    const finalBase=inventoryDataTree(base,before.dayKey);
+    check(finalBase.manifestSha256===before.manifestSha256,
+      "stage20_materialization_base_changed");
+    return {schema:"ai-matchlab.daily-stage20-isolated-materialization.v1",staging,
+      dayKey:before.dayKey,sourceCommit:before.sourceCommit,
+      beforeInventorySha256:before.manifestSha256,afterInventorySha256:after.manifestSha256,
+      checkpointSha256:archiveCheck.evidenceSha256,files:after.fileCount,bytes:after.totalBytes,
+      exactPostFileTreeVerified:true,completeBaseFileTreeVerified:true,
+      writerQuiescenceAttested:false,completeRunnerStateVerified:false,
+      resumeAuthorized:false,publicationAuthorized:false};
+  }catch(error){fs.rmSync(staging,{recursive:true,force:true});throw error;}
 }
