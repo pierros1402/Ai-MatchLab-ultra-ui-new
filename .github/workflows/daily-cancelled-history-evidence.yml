@@ -10,9 +10,14 @@ jobs:
   inspect:
     if: github.event.pull_request.number == 403 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/publication-checkpoint-recovery-20261205'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
-      - name: Inspect immutable cancelled-run evidence without extracting payload
+      - uses: actions/checkout@v4
+        with:
+          ref: 9bb79e3485f846fcc8d8bdedffca5998376a3fdb
+          persist-credentials: false
+          path: recovered-source
+      - name: Inspect immutable cancelled-run evidence and reconstruct isolated candidate
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -26,7 +31,7 @@ jobs:
           gh api "repos/$REPO/actions/artifacts/15945296265/zip" > history.zip
           echo 'd5aa0a077d592082906f6bc90d374f722883ba0af386283d56f2e9b3ba5272fa  history.zip' | sha256sum -c -
           python3 - <<'PY'
-          import json, zipfile, pathlib, hashlib
+          import json, zipfile, pathlib, hashlib, os, subprocess, stat, shutil
           run=json.load(open('run.json'))
           meta=json.load(open('artifact.json'))
           jobs=json.load(open('jobs.json'))
@@ -96,6 +101,53 @@ jobs:
               report['capturedAt']=manifest['capturedAt']
               report['absentPathCount']=len(manifest['absentPaths'])
               print('HISTORY_PAYLOAD_EXACT_VERIFICATION_PASS')
+              # Restore on the captured source commit, not today's main.
+              root=pathlib.Path(os.environ['GITHUB_WORKSPACE'])/'recovered-source'
+              assert subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip()==manifest['sourceCommit']
+              assert not subprocess.check_output(['git','status','--porcelain'],cwd=root,text=True).strip()
+              absent=manifest['absentPaths']
+              assert isinstance(absent,list) and len(absent)==10
+              def safe_path(p):
+                  assert isinstance(p,str) and p.startswith('data/') and '\\' not in p
+                  parts=p.split('/')
+                  assert all(x not in ('','.','..') for x in parts)
+                  target=root.joinpath(*parts)
+                  for parent in [target,*target.parents]:
+                      if parent==root: break
+                      assert not parent.is_symlink(),p
+                  assert target.resolve().is_relative_to(root.resolve()),p
+                  return target
+              assert all(isinstance(p,str) for p in absent)
+              assert len(set(absent))==len(absent) and not set(absent)&set(expected)
+              for p in [*expected,*absent]: safe_path(p)
+              for p,row in expected.items():
+                  target=safe_path(p)
+                  assert not target.exists() or target.is_file(),p
+                  target.parent.mkdir(parents=True,exist_ok=True)
+                  with z.open(p) as src,target.open('wb') as dst:
+                      shutil.copyfileobj(src,dst,1024*1024)
+              for p in absent:
+                  target=safe_path(p)
+                  assert not target.exists() or target.is_file(),p
+                  target.unlink(missing_ok=True)
+              for p,row in expected.items():
+                  target=safe_path(p)
+                  with target.open('rb') as stream:
+                      assert hashlib.file_digest(stream,'sha256').hexdigest()==row['sha256'],p
+                  assert target.stat().st_size==row['bytes'],p
+              assert all(not safe_path(p).exists() for p in absent)
+              # Record full reconstructed candidate inventory, including baseline-only files.
+              inventory=[]
+              for target in sorted((root/'data').rglob('*')):
+                  assert not target.is_symlink(),str(target)
+                  if not target.is_file(): continue
+                  with target.open('rb') as stream:
+                      digest=hashlib.file_digest(stream,'sha256').hexdigest()
+                  inventory.append({'path':target.relative_to(root).as_posix(),'bytes':target.stat().st_size,'sha256':digest})
+              inventory_bytes=json.dumps(inventory,sort_keys=True,separators=(',',':')).encode()
+              pathlib.Path('reconstructed-inventory.json').write_bytes(inventory_bytes)
+              report['reconstruction']={'sourceCommit':manifest['sourceCommit'],'overlayFiles':len(expected),'absentPaths':absent,'candidateFiles':len(inventory),'candidateInventorySha256':hashlib.sha256(inventory_bytes).hexdigest(),'exactOverlayVerified':True,'fullOriginalRunnerTreeProven':False}
+              print('ISOLATED_HISTORY_OVERLAY_RECONSTRUCTION_PASS')
           pathlib.Path('report.json').write_text(json.dumps(report,indent=2))
           print(json.dumps({k:v for k,v in report.items() if k!='jobs'}))
           PY
@@ -103,6 +155,8 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: cancelled-daily-history-inspection
-          path: ${{ runner.temp }}/cancelled-evidence/report.json
+          path: |
+            ${{ runner.temp }}/cancelled-evidence/report.json
+            ${{ runner.temp }}/cancelled-evidence/reconstructed-inventory.json
           if-no-files-found: error
           retention-days: 14
