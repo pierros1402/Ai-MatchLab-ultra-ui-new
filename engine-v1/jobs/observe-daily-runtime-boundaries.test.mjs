@@ -80,3 +80,37 @@ test("real child observer rejects an oversized line suffix but retains next mark
     assert.deepEqual(events.map(x=>[x.stageId,x.phase]),[["genuine","done"]]);
   } finally { fs.rmSync(root,{recursive:true,force:true}); }
 });
+
+test("observer forwards each termination signal and removes its listeners", {skip: process.platform === "win32", timeout: 15000}, async () => {
+  for (const [signal, expected] of [["SIGINT", 42], ["SIGTERM", 43]]) {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "aiml-observer-signal-"));
+    const script = path.join(root, "fake-cycle.mjs");
+    const journalPath = path.join(root, "events.jsonl");
+    const before = ["SIGINT", "SIGTERM"].map(s => process.listeners(s));
+    let sent = false;
+    const sink = new Writable({ write(b, enc, done) {
+      if (!sent && b.toString().includes("READY")) {
+        sent = true;
+        // Invoke only the newly installed observer handler, not other test-runner listeners.
+        const index = signal === "SIGINT" ? 0 : 1;
+        const added = process.listeners(signal).filter(fn => !before[index].includes(fn));
+        assert.equal(added.length, 1);
+        added[0]();
+      }
+      done();
+    } });
+    try {
+      fs.writeFileSync(script, [
+        'process.on("SIGINT", () => process.exit(42));',
+        'process.on("SIGTERM", () => process.exit(43));',
+        'setTimeout(() => process.exit(99), 3000);',
+        'console.log("READY");'
+      ].join("\n"));
+      const code = await runObservedDaily({dayKey:"2026-11-23",repositoryRoot:root,journalPath,scriptPath:script,stdout:sink,stderr:sink});
+      assert.equal(sent, true);
+      assert.equal(code, expected);
+      assert.deepEqual(process.listeners("SIGINT"), before[0]);
+      assert.deepEqual(process.listeners("SIGTERM"), before[1]);
+    } finally { fs.rmSync(root,{recursive:true,force:true}); }
+  }
+});
