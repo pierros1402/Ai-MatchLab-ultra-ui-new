@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import {execFileSync} from "node:child_process";
 import {inventoryDataTree} from "./daily-resume-complete-data-inventory.mjs";
-import {capturePrepostDeltaToIsolatedArchive,verifyPrepostDeltaArchive} from "./daily-resume-prepost-delta-archive.mjs";
+import {capturePrepostDeltaToIsolatedArchive,verifyPrepostDeltaArchive,materializePrepostDeltaForQualification} from "./daily-resume-prepost-delta-archive.mjs";
 const git=(root,...args)=>execFileSync("git",args,{cwd:root,encoding:"utf8"}).trim();
 function fixture(fn) {
   const home=fs.mkdtempSync(path.join(os.tmpdir(),"aiml-stage20-prepost-"));
@@ -22,11 +22,12 @@ function fixture(fn) {
     git(repo,"add",".gitignore","data/value/original.json");
     git(repo,"commit","-qm","initial");
     const before=inventoryDataTree(repo,"2026-11-23");
+    const base=path.join(home,"base");fs.cpSync(repo,base,{recursive:true});
     fs.unlinkSync(path.join(repo,"data/value/original.json"));
     fs.writeFileSync(path.join(repo,"data/value/ignored.json"),"{\"ignored\":2}\n");
     fs.writeFileSync(path.join(repo,"data/value/new.json"),"{\"created\":true}\n");
     const after=inventoryDataTree(repo,"2026-11-23");
-    fn({home,repo,before,after,archive:path.join(home,"archive")});
+    fn({home,repo,base,before,after,archive:path.join(home,"archive")});
   }finally{fs.rmSync(home,{recursive:true,force:true});}
 }
 test("isolated archive stores tracked/ignored post-stage writes and exact tombstone",()=>fixture(f=>{
@@ -106,4 +107,77 @@ test("commit source drift during final archive check denies completion",()=>fixt
     }
   ),/stage20_prepost_final_tree_drift/);
   assert.equal(fs.existsSync(f.archive),false);
+}));
+
+const materializedFolders=f=>fs.readdirSync(f.home).filter(n=>n.startsWith("aiml-stage20-materialized-"));
+test("completed stage delta reconstructs exact post-file tree after original runner is lost",()=>fixture(f=>{
+  const captured=capturePrepostDeltaToIsolatedArchive(f.repo,f.archive,f.before,f.after);
+  fs.rmSync(f.repo,{recursive:true,force:true});
+  const restored=materializePrepostDeltaForQualification(f.base,f.archive,f.before,f.after,f.home);
+  assert.equal(restored.checkpointSha256,captured.checkpointSha256);
+  assert.equal(restored.exactPostFileTreeVerified,true);
+  assert.equal(restored.completeBaseFileTreeVerified,true);
+  assert.equal(restored.completeRunnerStateVerified,false);
+  assert.equal(restored.resumeAuthorized,false);
+  assert.equal(restored.publicationAuthorized,false);
+  assert.equal(fs.existsSync(path.join(restored.staging,"data/value/original.json")),false);
+  assert.equal(fs.readFileSync(path.join(restored.staging,"data/value/ignored.json"),"utf8"),"{\"ignored\":2}\n");
+  assert.equal(fs.readFileSync(path.join(restored.staging,"data/value/new.json"),"utf8"),"{\"created\":true}\n");
+  assert.equal(fs.readFileSync(path.join(restored.staging,"data/value/stable.json"),"utf8"),"{\"unchanged\":true}\n");
+  // Independent inventory of reconstructed file bytes, using the fixture's
+  // source Git metadata solely for the test's source-bound comparison.
+  fs.cpSync(path.join(f.base,".git"),path.join(restored.staging,".git"),{recursive:true});
+  assert.deepEqual(inventoryDataTree(restored.staging,f.after.dayKey),f.after);
+  assert.deepEqual(inventoryDataTree(f.base,f.before.dayKey),f.before);
+  assert.equal(verifyPrepostDeltaArchive(f.archive,f.before,f.after).ok,true);
+}));
+test("materialization rejects base missing ignored pre-stage data",()=>fixture(f=>{
+  capturePrepostDeltaToIsolatedArchive(f.repo,f.archive,f.before,f.after);
+  fs.unlinkSync(path.join(f.base,"data/value/ignored.json"));
+  assert.throws(()=>materializePrepostDeltaForQualification(f.base,f.archive,f.before,f.after,f.home),
+    /stage20_materialization_base_inventory_mismatch/);
+  assert.deepEqual(materializedFolders(f),[]);
+}));
+test("materialization rejects wrong source commit even with identical data files",()=>fixture(f=>{
+  capturePrepostDeltaToIsolatedArchive(f.repo,f.archive,f.before,f.after);
+  git(f.base,"commit","--allow-empty","-qm","different source");
+  assert.throws(()=>materializePrepostDeltaForQualification(f.base,f.archive,f.before,f.after,f.home),
+    /stage20_materialization_base_inventory_mismatch/);
+  assert.deepEqual(materializedFolders(f),[]);
+}));
+test("materialization rejects corrupt delta before creating staging",()=>fixture(f=>{
+  capturePrepostDeltaToIsolatedArchive(f.repo,f.archive,f.before,f.after);
+  fs.writeFileSync(path.join(f.archive,"files/data/value/new.json"),"corrupt");
+  assert.throws(()=>materializePrepostDeltaForQualification(f.base,f.archive,f.before,f.after,f.home),
+    /stage20_materialization_archive_denied/);
+  assert.deepEqual(materializedFolders(f),[]);
+}));
+test("materialization forbids staging inside the source or archive",()=>fixture(f=>{
+  capturePrepostDeltaToIsolatedArchive(f.repo,f.archive,f.before,f.after);
+  for(const parent of [f.base,f.archive])assert.throws(
+    ()=>materializePrepostDeltaForQualification(f.base,f.archive,f.before,f.after,parent),
+    /stage20_materialization_requires_external_staging/);
+}));
+test("materialization rejects changed copied bytes and removes incomplete staging",t=>fixture(f=>{
+  capturePrepostDeltaToIsolatedArchive(f.repo,f.archive,f.before,f.after);
+  const original=fs.copyFileSync;
+  t.mock.method(fs,"copyFileSync",function(source,target,...args){
+    original.call(this,source,target,...args);
+    if(target.endsWith(path.join("data","value","stable.json")))fs.writeFileSync(target,"corrupt");
+  });
+  assert.throws(()=>materializePrepostDeltaForQualification(f.base,f.archive,f.before,f.after,f.home),
+    /stage20_materialized_bytes_mismatch/);
+  assert.deepEqual(materializedFolders(f),[]);
+  assert.deepEqual(inventoryDataTree(f.base,f.before.dayKey),f.before);
+}));
+test("materialization detects base drift on a tombstoned path during reconstruction",t=>fixture(f=>{
+  capturePrepostDeltaToIsolatedArchive(f.repo,f.archive,f.before,f.after);
+  const original=fs.copyFileSync;
+  t.mock.method(fs,"copyFileSync",function(source,target,...args){
+    original.call(this,source,target,...args);
+    if(target.endsWith(path.join("data","value","stable.json")))fs.writeFileSync(path.join(f.base,"data/value/original.json"),"drift");
+  });
+  assert.throws(()=>materializePrepostDeltaForQualification(f.base,f.archive,f.before,f.after,f.home),
+    /stage20_materialization_base_changed/);
+  assert.deepEqual(materializedFolders(f),[]);
 }));
