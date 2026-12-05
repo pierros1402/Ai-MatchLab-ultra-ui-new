@@ -90,20 +90,25 @@ export async function runObservedDaily({
     const child = spawn(process.execPath, [scriptPath, dayKey, ...childArgs], {
       cwd: repositoryRoot, env: process.env, stdio: ["inherit", "pipe", "pipe"]
     });
-    const forwardSignal = signal => child.kill(signal);
-    process.on("SIGINT", forwardSignal);
-    process.on("SIGTERM", forwardSignal);
-    const outcome = await new Promise((resolve, reject) => {
-      child.once("error", reject);
-      child.stdout.on("data", buf => {
-        stdout.write(buf);
-        receiver.write(buf);
+    const forwardInt = () => child.kill("SIGINT");
+    const forwardTerm = () => child.kill("SIGTERM");
+    process.on("SIGINT", forwardInt);
+    process.on("SIGTERM", forwardTerm);
+    let outcome;
+    try {
+      outcome = await new Promise((resolve, reject) => {
+        child.once("error", reject);
+        child.stdout.on("data", buf => {
+          stdout.write(buf);
+          receiver.write(buf);
+        });
+        child.stderr.on("data", buf => stderr.write(buf));
+        child.once("close", (code, signal) => resolve({ code, signal }));
       });
-      child.stderr.on("data", buf => stderr.write(buf));
-      child.once("close", (code, signal) => resolve({ code, signal }));
-    });
-    process.off("SIGINT", forwardSignal);
-    process.off("SIGTERM", forwardSignal);
+    } finally {
+      process.off("SIGINT", forwardInt);
+      process.off("SIGTERM", forwardTerm);
+    }
     receiver.end();
     if (observerError) throw observerError;
     return outcome.signal ? 128 + (outcome.signal === "SIGINT" ? 2 : 15) : outcome.code ?? 1;
