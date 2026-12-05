@@ -1216,10 +1216,6 @@ export async function buildValueDay(date, { rebuild = false, env, opponentAdjust
   };
 
   const computedSnapshot = computeOnly ? buildValueSnapshotPayload(date, result) : null;
-  if (!computeOnly) {
-    __valueDayCache.set(cacheKey, result);
-    writeValueSnapshot(date, result, outputPath);
-  }
 
   // Production value-audit (rejection ledger) — observability only, derived from
   // the counters gathered above; does not affect `result`/picks in any way.
@@ -1389,6 +1385,10 @@ export async function buildValueDay(date, { rebuild = false, env, opponentAdjust
     checkpointHistoryIfRequired(date, "value-audit-write-failed");
     throw e;
   }
+
+  // Only expose a completed candidate after accounting and audit succeed.
+  writeValueSnapshot(date, result, outputPath);
+  __valueDayCache.set(cacheKey, result);
 
   checkpointHistoryIfRequired(date, opponentAdjusted ? "plan-a2-value-built" : "plan-a-value-built");
   return result;
