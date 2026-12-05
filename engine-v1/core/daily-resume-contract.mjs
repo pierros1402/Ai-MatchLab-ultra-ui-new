@@ -49,8 +49,8 @@ export function validateGraph(stages) {
     // v1 verifies a flat current workspace. Shared mutable outputs require
     // a separately qualified versioned boundary, not independent reuse.
     for (const output of stage.outputs) {
-      check(!stage.inputs.includes(output), "resume_in_place_output_requires_versioned_boundary");
-      check(!outputOwners.has(output), "resume_shared_output_requires_versioned_boundary");
+      check(!stage.inputs.includes(output), "stage20_inplace_output_forbidden");
+      check(!outputOwners.has(output), "stage20_output_owned_by_multiple_stages");
       outputOwners.set(output, stage.id);
     }
     known.add(stage.id);
