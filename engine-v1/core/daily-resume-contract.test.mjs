@@ -86,11 +86,11 @@ test("dependency digest mismatch invalidates suffix", () => withFixture(f => {
 
 test("flat resume graph rejects in-place and shared mutable outputs", () => {
   assert.throws(() => validateGraph([{id:"axis",dependsOn:[],inputs:["state.json"],outputs:["state.json"]}]),
-    /resume_in_place_output_requires_versioned_boundary/);
+    /stage20_inplace_output_forbidden/);
   assert.throws(() => validateGraph([
     {id:"axis",dependsOn:[],inputs:["standings.json"],outputs:["state.json"]},
     {id:"ledger",dependsOn:["axis"],inputs:["history.json"],outputs:["state.json"]}
-  ]), /resume_shared_output_requires_versioned_boundary/);
+  ]), /stage20_output_owned_by_multiple_stages/);
 });
 test("version-separated state outputs retain a valid ordered checkpoint graph", () => {
   const stages = [
