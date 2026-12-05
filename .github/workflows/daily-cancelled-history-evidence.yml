@@ -148,6 +148,19 @@ jobs:
               pathlib.Path('reconstructed-inventory.json').write_bytes(inventory_bytes)
               report['reconstruction']={'sourceCommit':manifest['sourceCommit'],'overlayFiles':len(expected),'absentPaths':absent,'candidateFiles':len(inventory),'candidateInventorySha256':hashlib.sha256(inventory_bytes).hexdigest(),'exactOverlayVerified':True,'fullOriginalRunnerTreeProven':False}
               print('ISOLATED_HISTORY_OVERLAY_RECONSTRUCTION_PASS')
+              # Inspect the original workflow at its exact run SHA, not the PR version.
+              baseline=manifest['baselineCommit']
+              workflow=run.get('path','')
+              assert isinstance(workflow,str) and workflow.startswith('.github/workflows/') and workflow.endswith(('.yml','.yaml')) and '..' not in workflow.split('/')
+              source=subprocess.check_output(['gh','api','-H','Accept: application/vnd.github.raw+json',f'repos/{os.environ["REPO"]}/contents/{workflow}?ref={baseline}'])
+              pathlib.Path('original-daily-workflow.yml').write_bytes(source)
+              # Capture bounded evidence for each existing output family; do not infer a grant.
+              from collections import Counter
+              families=Counter('/'.join(p['path'].split('/')[:2]) for p in inventory)
+              overlay_families=Counter('/'.join(p.split('/')[:2]) for p in expected)
+              report['boundaryEvidence']={'originalWorkflowPath':workflow,'originalWorkflowSha256':hashlib.sha256(source).hexdigest(),'familyCounts':dict(sorted(families.items())),'overlayFamilyCounts':dict(sorted(overlay_families.items())),'step47Cancelled':any(s['number']==47 and s['conclusion']=='cancelled' for j in jobs['jobs'] for s in j['steps']),'step46Success':any(s['number']==46 and s['conclusion']=='success' for j in jobs['jobs'] for s in j['steps']),'suffixExecutionAuthorized':False}
+              assert report['boundaryEvidence']['step47Cancelled'] and report['boundaryEvidence']['step46Success']
+              print('RECOVERY_BOUNDARY_EVIDENCE_CAPTURED')
           pathlib.Path('report.json').write_text(json.dumps(report,indent=2))
           print(json.dumps({k:v for k,v in report.items() if k!='jobs'}))
           PY
@@ -158,5 +171,6 @@ jobs:
           path: |
             ${{ runner.temp }}/cancelled-evidence/report.json
             ${{ runner.temp }}/cancelled-evidence/reconstructed-inventory.json
+            ${{ runner.temp }}/cancelled-evidence/original-daily-workflow.yml
           if-no-files-found: error
           retention-days: 14
