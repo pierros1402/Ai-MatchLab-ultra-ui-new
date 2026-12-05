@@ -4,7 +4,7 @@ import { invocationContract } from './daily-resume-runtime-invocations.mjs';
 const freeze = x => Object.freeze(x);
 export const sourcePins=freeze({
  'engine-v1/jobs/build-details-day.js':'4993fc69ff859be97c7160962033fc41d92af456',
- 'engine-v1/core/build-value-day.js':'e127f22a3985d0861c5f68357928474800aeb7ee',
+ 'engine-v1/core/build-value-day.js':'18fe80a7dce157dc14826883e2e92d45e005e710',
  'engine-v1/value/daily-plan-a-checkpoint.js':'15f3c1a549b77daf6c858d55fee14ae17d60cb3c',
  'engine-v1/value/plan-a-observation.js':'4cfc5acb44da0bc29809a6d0e2ee156efddfaef9',
  'engine-v1/jobs/export-deploy-snapshot-day.js':'111f2d2201872ad729fc8f23efacc4be0a786b96',
