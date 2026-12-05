@@ -65,10 +65,12 @@ function validateInputs(before,after) {
     "stage20_prepost_inventory_not_verified");
   const delta=compareDataInventories(before,after);
   const paths=delta.changes.map(x=>x.path);
-  const admission=evaluateStage20CapturePaths({dayKey:before.dayKey,paths});
-  check(admission.ok,"stage20_prepost_paths_not_admitted");
+  // Count rejection must precede the path-policy gate, which independently
+  // rejects oversized inventories. Otherwise count errors are misreported.
   check(delta.changes.length<=10000 && delta.changes.length>0,
     "stage20_prepost_delta_count_invalid");
+  const admission=evaluateStage20CapturePaths({dayKey:before.dayKey,paths});
+  check(admission.ok,"stage20_prepost_paths_not_admitted");
   const byteMap=new Map(after.files.map(r=>[r.path,r.bytes]));
   const count=delta.changes.reduce((total,item)=>total+(byteMap.get(item.path)||0),0);
   check(count<=512*1024*1024,"stage20_prepost_delta_too_large");
@@ -250,4 +252,41 @@ export function materializePrepostDeltaForQualification(baseRoot,archiveRoot,bef
       writerQuiescenceAttested:false,completeRunnerStateVerified:false,
       resumeAuthorized:false,publicationAuthorized:false};
   }catch(error){fs.rmSync(staging,{recursive:true,force:true});throw error;}
+}
+
+
+// Deterministic bounded partition planning for qualification. Each partition
+// independently satisfies the existing path policy; the complete union must
+// match the observed delta. The existing aggregate byte ceiling is unchanged.
+// No archive creation, transport, resume or publication is authorized here.
+export function planPrepostDeltaPartitions(before,after,limits) {
+  check(verifyDataInventory(before).ok && verifyDataInventory(after).ok,
+    "stage20_partition_inventory_not_verified");
+  check(limits && Number.isSafeInteger(limits.maxPartitions) &&
+    limits.maxPartitions>=1 && limits.maxPartitions<=32 &&
+    Number.isSafeInteger(limits.maxEntriesPerPartition) &&
+    limits.maxEntriesPerPartition>=1 && limits.maxEntriesPerPartition<=10000,
+    "stage20_partition_limits_invalid");
+  const delta=compareDataInventories(before,after);
+  check(delta.changes.length>0,"stage20_prepost_delta_count_invalid");
+  const entries=manifestBody(before,after,delta.changes).entries;
+  const totalWriteBytes=entries.reduce((sum,row)=>sum+(row.op==="WRITE"?row.bytes:0),0);
+  check(totalWriteBytes<=512*1024*1024,"stage20_prepost_delta_too_large");
+  const parts=[];
+  for(let offset=0;offset<entries.length;offset+=limits.maxEntriesPerPartition) {
+    check(parts.length<limits.maxPartitions,"stage20_partition_count_limit");
+    const rows=entries.slice(offset,offset+limits.maxEntriesPerPartition);
+    const admission=evaluateStage20CapturePaths({dayKey:before.dayKey,paths:rows.map(row=>row.path)});
+    check(admission.ok,"stage20_prepost_paths_not_admitted");
+    const writeBytes=rows.reduce((sum,row)=>sum+(row.op==="WRITE"?row.bytes:0),0);
+    parts.push({id:"part-"+String(parts.length+1).padStart(4,"0"),entries:rows,
+      writeBytes,entriesSha256:digest(Buffer.from(JSON.stringify(rows)))});
+  }
+  const body={schema:"ai-matchlab.daily-stage20-partition-plan.v1",dayKey:before.dayKey,
+    sourceCommit:before.sourceCommit,beforeInventorySha256:before.manifestSha256,
+    afterInventorySha256:after.manifestSha256,
+    limits:{maxPartitions:limits.maxPartitions,maxEntriesPerPartition:limits.maxEntriesPerPartition,
+      maxAggregateWriteBytes:512*1024*1024},changeCount:entries.length,totalWriteBytes,parts,
+    captureAuthorized:false,resumeAuthorized:false,publicationAuthorized:false};
+  return {...body,planSha256:digest(Buffer.from(JSON.stringify(body)))};
 }
