@@ -272,3 +272,51 @@ test("observed incident scale of 13476 changed paths needs two bounded partition
   assert.equal(plan.totalWriteBytes,26940);
   assert.equal(plan.resumeAuthorized,false);
 }));
+
+
+import {captureCompleteBaseForQualification,verifyCompleteBaseForQualification} from "./daily-resume-prepost-delta-archive.mjs";
+test("complete base survives deletion of source including ignored and untracked files",()=>fixture(f=>{
+  const dst=path.join(f.home,"base-transport");
+  const receipt=captureCompleteBaseForQualification(f.base,dst,f.before);
+  fs.rmSync(f.base,{recursive:true,force:true});
+  const restored=verifyCompleteBaseForQualification(dst,receipt.inventorySha256);
+  assert.deepEqual(restored.inventory,f.before);
+  assert.equal(restored.completeBaseFileTreeVerified,true);
+  assert.equal(restored.resumeAuthorized,false);
+  assert.equal(fs.readFileSync(path.join(restored.payload,"data/value/ignored.json"),"utf8"),"{\"ignored\":1}\n");
+  assert.equal(fs.readFileSync(path.join(restored.payload,"data/value/stable.json"),"utf8"),"{\"unchanged\":true}\n");
+}));
+test("complete base requires independently matching digest",()=>fixture(f=>{
+  const dst=path.join(f.home,"base-transport");
+  captureCompleteBaseForQualification(f.base,dst,f.before);
+  assert.throws(()=>verifyCompleteBaseForQualification(dst,"0".repeat(64)),/stage20_base_inventory_pin_mismatch/);
+}));
+test("complete base rejects missing and extra files",()=>fixture(f=>{
+  const dst=path.join(f.home,"base-transport");
+  captureCompleteBaseForQualification(f.base,dst,f.before);
+  const payload=path.join(dst,"payload/data/value");
+  fs.writeFileSync(path.join(payload,"extra.json"),"{}");
+  assert.throws(()=>verifyCompleteBaseForQualification(dst,f.before.manifestSha256),/stage20_base_payload_file_set_mismatch/);
+  fs.unlinkSync(path.join(payload,"extra.json"));
+  fs.unlinkSync(path.join(payload,"ignored.json"));
+  assert.throws(()=>verifyCompleteBaseForQualification(dst,f.before.manifestSha256),/stage20_base_payload_file_set_mismatch/);
+}));
+test("complete base rejects altered bytes",()=>fixture(f=>{
+  const dst=path.join(f.home,"base-transport");
+  captureCompleteBaseForQualification(f.base,dst,f.before);
+  fs.writeFileSync(path.join(dst,"payload/data/value/ignored.json"),"corrupt");
+  assert.throws(()=>verifyCompleteBaseForQualification(dst,f.before.manifestSha256),/stage20_base_payload_bytes_mismatch/);
+}));
+test("complete base rejects source drift and leaves no partial archive",()=>fixture(f=>{
+  const dst=path.join(f.home,"base-transport");
+  fs.writeFileSync(path.join(f.base,"data/value/stable.json"),"drift");
+  assert.throws(()=>captureCompleteBaseForQualification(f.base,dst,f.before),/stage20_base_source_mismatch/);
+  assert.equal(fs.existsSync(dst),false);
+  assert.equal(fs.readdirSync(f.home).some(x=>x.startsWith(".stage20-base-incomplete-")),false);
+}));
+test("complete base refuses destination inside source and existing destination",()=>fixture(f=>{
+  assert.throws(()=>captureCompleteBaseForQualification(f.base,path.join(f.base,"capture"),f.before),/stage20_base_external_destination_required/);
+  const dst=path.join(f.home,"base-transport");
+  captureCompleteBaseForQualification(f.base,dst,f.before);
+  assert.throws(()=>captureCompleteBaseForQualification(f.base,dst,f.before),/stage20_base_destination_exists/);
+}));
