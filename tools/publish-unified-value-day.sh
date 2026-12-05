@@ -10,6 +10,24 @@ if ! git diff --cached --quiet; then
   echo "Refusing unrelated staged changes" >&2
   exit 2
 fi
+# Legacy comparison and Daily release still require independent plan artifacts.
+# Fail before expensive capture rather than produce a stranded observation.
+node --input-type=module - "$DAY_KEY" <<'NODE'
+import fs from 'node:fs';
+import {resolveDataPath} from './engine-v1/storage/data-root.js';
+import {readPlanAObservationDay} from './engine-v1/value/plan-a-observation.js';
+const day=process.argv[2];
+const missing=[];
+const a=readPlanAObservationDay(day);
+if(!a.ok)missing.push({plan:'A',reason:a.reason});
+for(const plan of ['a2','b','b2']){
+  try{
+    const body=JSON.parse(fs.readFileSync(resolveDataPath('value-plans',day,'plan-'+plan+'.json'),'utf8'));
+    if(!body || body.ok===false || body.date!==day || !Array.isArray(body.picks) || body.count!==body.picks.length)throw Error('invalid_plan_payload');
+  }catch(error){missing.push({plan:plan.toUpperCase(),reason:error.code||error.message});}
+}
+if(missing.length){console.error(JSON.stringify({ok:false,day,reason:'publication_prerequisite_plans_missing_or_invalid',missing}));process.exitCode=1;}
+NODE
 node engine-v1/jobs/build-unified-production-day.js "$DAY_KEY"
 node engine-v1/jobs/build-value-plan-comparison-day.js --date="$DAY_KEY" --write
 FINALIZATION_REPORT="$RUNNER_TEMP/prospective-release-finalization.json"
