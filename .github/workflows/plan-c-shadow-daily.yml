@@ -15,14 +15,53 @@ on:
 
 permissions:
   contents: write
-
-concurrency:
-  group: ai-matchlab-data-writer
-  queue: max
-  cancel-in-progress: false
+  actions: read
 
 jobs:
+  admission:
+    runs-on: ubuntu-latest
+    outputs:
+      allow_writer: ${{ steps.daily-priority.outputs.allow_writer }}
+    steps:
+      - name: Protect Daily and data preparation writer priority
+        id: daily-priority
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ACTIVE_COUNT=0
+          for WORKFLOW in daily-deploy-snapshot.yml daily-autonomous.yml value-data-alarm.yml value-data-recovery.yml intraday-deploy-snapshot-refresh.yml; do
+            API_URL="https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/$WORKFLOW/runs?branch=main&per_page=20"
+            RESPONSE_FILE="$RUNNER_TEMP/$WORKFLOW.priority.json"
+            if ! curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" -o "$RESPONSE_FILE" "$API_URL"; then
+              echo "Writer priority lookup failed; skipping lower-priority writer."
+              echo "allow_writer=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            COUNT="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1], encoding="utf-8")); runs=d.get("workflow_runs") if isinstance(d,dict) else None; valid=isinstance(runs,list) and all(isinstance(r,dict) and isinstance(r.get("status"),str) and r["status"].strip() for r in runs); print(sum(r["status"].lower() != "completed" for r in runs)) if valid else sys.exit(1)' "$RESPONSE_FILE" 2>/dev/null || true)"
+            if ! [[ "$COUNT" =~ ^[0-9]+$ ]]; then
+              echo "allow_writer=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            ACTIVE_COUNT=$((ACTIVE_COUNT + COUNT))
+          done
+
+          if [ "$ACTIVE_COUNT" -gt 0 ]; then
+            echo "Daily publication or data preparation is queued/in progress; lower-priority writer will not enter the shared queue."
+            echo "allow_writer=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "No active Daily publication or data preparation; lower-priority writer may enter the shared queue."
+            echo "allow_writer=true" >> "$GITHUB_OUTPUT"
+          fi
+
   publish-plan-c-shadow:
+    needs: admission
+    if: needs.admission.outputs.allow_writer == 'true'
+    concurrency:
+      group: ai-matchlab-data-writer
+      queue: max
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -32,8 +71,11 @@ jobs:
           # A queued scheduled run may carry an older event SHA. Read the
           # current writer branch only after the concurrency slot is acquired.
           ref: ${{ github.ref_name }}
-          fetch-depth: 0
+          fetch-depth: 1
           filter: blob:none
+
+      - name: Load complete history of the selected branch only
+        run: node tools/fetch-selected-history.mjs
 
       - name: Setup Node
         uses: actions/setup-node@v7
