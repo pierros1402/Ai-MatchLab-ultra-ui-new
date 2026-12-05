@@ -2237,3 +2237,34 @@ Recover only absent/invalid current-day discovery; preserve existing valid evide
 
 ### Append-only Change Log
 2026-11-30: Added bounded Intraday discovery recovery and checkpoint inventory/materialization corrections with negative tests. Full production autonomy, real interrupted Daily parity and public closure remain unproven.
+
+
+## Deferred infrastructure security workstream — HTTPS / TLS (2026-12-05)
+
+**Status:** PLANNED / DEFERRED — not implemented, not a closed gate.
+**Scheduling:** after current production stabilization, with target completion by 2027-02-15, subject to revalidation of the applicable browser-policy deadline. Escalate earlier if evidence identifies an imminent incompatibility. No existing gate is reordered or waived.
+
+### Current Checkpoint / Gate Status Matrix
+
+| ID | Required scope | Status |
+|---|---|---|
+| TLS-01 | Inventory public frontend/backend and any custom domains; inspect actual certificate chains and trust paths with SNI. | OPEN |
+| TLS-02 | Verify applicable Chrome 2027 certificate policy from primary Chromium/Google sources, including exact dates, trust scope, CA key types and exceptions; test actual browser compatibility. | OPEN |
+| TLS-03 | Verify Render managed certificate issuance, renewal, expiry and provider migration readiness; document ownership and escalation. | OPEN |
+| TLS-04 | Inventory external data-source TLS dependencies and verify each relevant runtime/client trust policy separately. | OPEN |
+| TLS-05 | Add bounded read-only certificate/endpoint monitoring to System Health with explicit freshness and unknown states. | OPEN |
+| TLS-06 | Add actionable expiry, renewal failure, chain change and compatibility alerts; prevent false-green status and alert duplication. | OPEN |
+| TLS-07 | Assess future post-quantum TLS readiness separately; no speculative migration requirement. | OPEN |
+| TLS-08 | Complete positive/negative tests, public endpoint/browser verification, evidence ledger and independent closure audit. | OPEN |
+
+### Evidence Ledger / closure requirements
+
+Capture timestamped endpoint inventory, certificate chain fingerprints, issuer/key algorithms, validity dates, actual trust paths, browser/runtime versions, provider documentation, alert tests and regression results. Distinguish observed facts from provider assurances; unavailable evidence remains UNKNOWN, not PASS. Verify the official policy and effective date before defining compliance criteria. Reference: https://render.com/docs/tls and official Google/Chromium policy documentation to be pinned during TLS-02.
+
+### Decision Log
+
+Documentation-only planning addition. No certificate, DNS, trust-store, runtime, prediction, Value, historical data or publication changes are authorized by this entry. No disabling TLS verification, insecure fallback, automatic certificate replacement or broad repair authority. Provider-managed issues route to bounded escalation; any later mutation requires separate scoped authorization and verification.
+
+### Append-only Change Log
+
+2026-12-05: Registered TLS-01 through TLS-08 as deferred infrastructure security obligations. Actual endpoint compliance remains unverified. Existing production stabilization and autonomy gates remain unchanged.
