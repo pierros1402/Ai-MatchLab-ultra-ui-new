@@ -17,3 +17,10 @@ Stabilize existing production orchestration, preserve all model policies, histor
 
 ## Next exact work
 Identify actual Intraday workflow path and all callers of unified producer, audit stage timings and durable artifacts; distinguish persisted vs runner-local results. Implement and test fail-closed checkpoint validation before wiring recovery. Do not blindly increase timeout or rerun Daily. Update this note after each verified tranche. Main untouched by this branch; no production dispatch, merge or deploy. Existing Library handoff latest exact file not located; this repository note is a new continuation, not a replacement of historical notes.
+
+## §387 — 2026-12-05, 10:32 Athens checkpoint
+- Fresh GitHub jobs query: run 47494521196/job 145595259335 step 13 completed FAILURE, step 14 artifact upload SUCCESS, step 15 evidence preservation in progress. Do not dispatch competing work or cancel.
+- Job logs returned 10,655,845 characters, ending mid identity-link JSON at 07:46:05 UTC; failure tail absent. Exact failure cause unconfirmed.
+- Inspected branch source blobs: tools/publish-unified-value-day.sh 618ae5b4459f62c5fabbab588301893ef09a4fcd; engine-v1/core/publication-recovery-admission.mjs f2f7c366dd2fc85cf60e81023ce5fe0a70cf3b8b.
+- Publication shell has sequential unified build, comparison build, finalization, guarded staging, commit/push, conditional snapshot sync, comparison sync. No explicit durable checkpoint/resume boundary in this shell. A successful build alone does not grant publication authority. Existing admission explicitly only grants full Daily.
+- Next: inspect uploaded evidence and complete failure tail, then enumerate exact stage inputs/outputs and their durability before implementing checkpoint validator. Preserve current safeguards and prospective day constraints. No functional code changes, merge, dispatch or deploy in this tranche.
