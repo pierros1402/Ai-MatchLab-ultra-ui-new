@@ -65,7 +65,7 @@ export function observeBoundaryChunks(chunks, onLine) {
 }
 export async function runObservedDaily({
   dayKey, repositoryRoot, journalPath, scriptPath, childArgs = [],
-  stdout = process.stdout, stderr = process.stderr
+  stdout = process.stdout, stderr = process.stderr, liveBoundaries = false
 }) {
   ensure(DAY.test(dayKey), "daily_journal_day_invalid");
   ensure(typeof journalPath === "string" && path.isAbsolute(journalPath),
@@ -80,7 +80,13 @@ export async function runObservedDaily({
   const fd = fs.openSync(journalPath, "wx", 0o600);
   const append = line => {
     const ev = journalEvent({ dayKey, sourceSha256, line, observedAt: new Date().toISOString() });
-    if (ev) { fs.writeSync(fd, JSON.stringify(ev) + "\n"); fs.fsyncSync(fd); }
+    if (ev) {
+      const record = JSON.stringify(ev);
+      fs.writeSync(fd, record + "\n");
+      fs.fsyncSync(fd);
+      // Diagnostic evidence only: no heartbeat, completion inference or authority.
+      if (liveBoundaries) stderr.write("[daily-boundary-observer] " + record + "\n");
+    }
   };
   let observerError = null;
   const receiver = createBoundaryLineReceiver(line => {
@@ -124,7 +130,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
   const journalPath = path.join(temp, "aiml-daily-boundary-journal.jsonl");
   runObservedDaily({
     dayKey, repositoryRoot: root, journalPath,
-    scriptPath: path.join(root, "engine-v1/jobs/run-daily-cycle.js")
+    scriptPath: path.join(root, "engine-v1/jobs/run-daily-cycle.js"),
+    liveBoundaries: true
   }).then(code => { process.exitCode = code; }).catch(err => {
     console.error("[daily-boundary-observer] failed:", err.message);
     process.exitCode = 1;
