@@ -29,10 +29,7 @@ for(const plan of ['a2','b','b2']){
 if(missing.length){console.error(JSON.stringify({ok:false,day,reason:'publication_prerequisite_plans_missing_or_invalid',missing}));process.exitCode=1;}
 NODE
 node engine-v1/jobs/build-unified-production-day.js "$DAY_KEY"
-node engine-v1/jobs/build-value-plan-comparison-day.js --date="$DAY_KEY" --write
-# Comparison refreshes the Unified projection, so verify their coupled outputs
-# before the existing finalization and staging gates.
-node tools/verify-prospective-publication-outputs.mjs "$DAY_KEY"
+node tools/run-publication-comparison-stage.mjs "$DAY_KEY"
 FINALIZATION_REPORT="$RUNNER_TEMP/prospective-release-finalization.json"
 node tools/finalize-prospective-release.mjs "$DAY_KEY" "$FINALIZATION_REPORT"
 SNAPSHOT_SYNC_REQUIRED="$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).snapshotSyncRequired === true ? "true" : "false"' "$FINALIZATION_REPORT")"
