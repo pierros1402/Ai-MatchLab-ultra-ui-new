@@ -45,6 +45,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           artifact-ids: ${{ needs.capture.outputs.artifact_id }}
+          merge-multiple: true
           path: ${{ runner.temp }}/stage20-qualification/bundle/
       - name: Verify transport and reconstruct on independent runner
         env:
