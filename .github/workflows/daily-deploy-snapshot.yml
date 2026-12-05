@@ -611,6 +611,50 @@ jobs:
           include-hidden-files: false
           retention-days: 2
 
+      # Optional partitioned capture for incident-scale deltas. Evidence only.
+      - name: Capture partitioned Stage20 checkpoint evidence
+        id: stage20_partitioned_capture
+        if: env.SKIP_BUILD != 'true' && vars.AIML_DAILY_STAGE20_PARTITIONED_CAPTURE_ENABLED == '1' && steps.daily_cycle.outcome == 'success' && steps.shadow_stage20_pre.outcome == 'success' && steps.shadow_stage20_post.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import { isDeepStrictEqual } from 'node:util';
+          import { compareDataInventories } from './engine-v1/core/daily-resume-complete-data-inventory.mjs';
+          import { capturePartitionedPrepostDeltaToIsolatedArchive, verifyPartitionedPrepostDeltaArchive } from './engine-v1/core/daily-resume-prepost-delta-archive.mjs';
+          const temp=fs.realpathSync(process.env.RUNNER_TEMP);
+          const root=fs.realpathSync(process.cwd());
+          assert.ok(temp!==root && !temp.startsWith(root+path.sep));
+          const read=n=>JSON.parse(fs.readFileSync(path.join(temp,n),'utf8'));
+          for(const n of ['aiml-stage20-failure-post.json','aiml-stage20-failure-delta.json','aiml-stage20-failure-summary.json']) assert.ok(!fs.existsSync(path.join(temp,n)));
+          const before=read('aiml-stage20-pre.json'),after=read('aiml-stage20-post.json');
+          assert.equal(before.dayKey,process.env.DAY_KEY);
+          assert.equal(after.dayKey,process.env.DAY_KEY);
+          const delta=compareDataInventories(before,after);
+          assert.ok(isDeepStrictEqual(delta,read('aiml-stage20-delta.json')));
+          const limits={maxPartitions:32,maxEntriesPerPartition:10000};
+          const target=path.join(temp,'aiml-stage20-partitioned-evidence');
+          const receipt=capturePartitionedPrepostDeltaToIsolatedArchive(root,target,before,after,limits);
+          const checked=verifyPartitionedPrepostDeltaArchive(target,before,after,limits);
+          assert.ok(checked.ok && checked.evidenceSha256===receipt.checkpointSha256);
+          console.log(JSON.stringify({entries:receipt.entries,parts:receipt.parts,writeBytes:receipt.writeBytes,checkpointSha256:receipt.checkpointSha256,resumeAuthorized:false,publicationAuthorized:false}));
+          NODE
+          tar -C "$RUNNER_TEMP" -cf "$RUNNER_TEMP/aiml-stage20-partitioned-evidence.tar" aiml-stage20-partitioned-evidence
+          sha256sum "$RUNNER_TEMP/aiml-stage20-partitioned-evidence.tar"
+      - name: Preserve partitioned Stage20 evidence
+        if: env.SKIP_BUILD != 'true' && steps.stage20_partitioned_capture.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: aiml-stage20-partitioned-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/aiml-stage20-partitioned-evidence.tar
+          if-no-files-found: error
+          retention-days: 7
+
       # Minimal sanitized runtime markers only. This is not a checkpoint
       # manifest; never use these records for stage skipping or publication.
       - name: Preserve optional Daily runtime boundary diagnostic
