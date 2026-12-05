@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import {execFileSync} from "node:child_process";
 import {inventoryDataTree} from "./daily-resume-complete-data-inventory.mjs";
-import {capturePrepostDeltaToIsolatedArchive,verifyPrepostDeltaArchive,materializePrepostDeltaForQualification} from "./daily-resume-prepost-delta-archive.mjs";
+import {capturePrepostDeltaToIsolatedArchive,verifyPrepostDeltaArchive,materializePrepostDeltaForQualification,planPrepostDeltaPartitions} from "./daily-resume-prepost-delta-archive.mjs";
 const git=(root,...args)=>execFileSync("git",args,{cwd:root,encoding:"utf8"}).trim();
 function fixture(fn) {
   const home=fs.mkdtempSync(path.join(os.tmpdir(),"aiml-stage20-prepost-"));
@@ -180,4 +180,26 @@ test("materialization detects base drift on a tombstoned path during reconstruct
   assert.throws(()=>materializePrepostDeltaForQualification(f.base,f.archive,f.before,f.after,f.home),
     /stage20_materialization_base_changed/);
   assert.deepEqual(materializedFolders(f),[]);
+}));
+
+
+test("partition planning binds the complete delta and preserves existing byte ceiling",()=>fixture(f=>{
+  const plan=planPrepostDeltaPartitions(f.before,f.after,{maxPartitions:3,maxEntriesPerPartition:1});
+  assert.equal(plan.changeCount,3);
+  assert.equal(plan.parts.length,3);
+  assert.deepEqual(plan.parts.map(p=>p.entries.length),[1,1,1]);
+  assert.equal(plan.totalWriteBytes,Buffer.byteLength("{\"ignored\":2}\n")+Buffer.byteLength("{\"created\":true}\n"));
+  assert.equal(plan.limits.maxAggregateWriteBytes,512*1024*1024);
+  assert.equal(plan.captureAuthorized,false);
+  assert.equal(plan.resumeAuthorized,false);
+  assert.deepEqual(planPrepostDeltaPartitions(f.before,f.after,{maxPartitions:3,maxEntriesPerPartition:1}),plan);
+  assert.throws(()=>planPrepostDeltaPartitions(f.before,f.after,{maxPartitions:2,maxEntriesPerPartition:1}),/stage20_partition_count_limit/);
+  assert.throws(()=>planPrepostDeltaPartitions(f.before,f.after,{maxPartitions:33,maxEntriesPerPartition:1}),/stage20_partition_limits_invalid/);
+  assert.throws(()=>planPrepostDeltaPartitions(f.before,f.after,{maxPartitions:2,maxEntriesPerPartition:10001}),/stage20_partition_limits_invalid/);
+}));
+test("forbidden path in a later partition denies the entire checkpoint plan",()=>fixture(f=>{
+  fs.mkdirSync(path.join(f.repo,"data/zzz-unapproved"),{recursive:true});
+  fs.writeFileSync(path.join(f.repo,"data/zzz-unapproved/new.json"),"{}");
+  const after=inventoryDataTree(f.repo,f.after.dayKey);
+  assert.throws(()=>planPrepostDeltaPartitions(f.before,after,{maxPartitions:4,maxEntriesPerPartition:1}),/stage20_prepost_paths_not_admitted/);
 }));
