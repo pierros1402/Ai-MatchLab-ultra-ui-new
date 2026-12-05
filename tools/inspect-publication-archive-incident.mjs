@@ -10,6 +10,17 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
 const gitBlob=b=>createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
 const get=p=>execFileSync('gh',['api','--method','GET','-H','Accept: application/vnd.github.raw+json',`repos/${repo}/contents/${p}?ref=${ref}`],{maxBuffer:128*1024*1024,timeout:180000});
 const out=process.argv[2];if(!out)throw Error('output directory required');
+// Read-only Actions metadata: locate Daily runs around the incident, including failed/cancelled attempts.
+const dailyRuns=JSON.parse(execFileSync('gh',['api','--method','GET',`repos/${repo}/actions/workflows/daily-deploy-snapshot.yml/runs`,'-f',`created=${day}T00:00:00Z..${day}T23:59:59Z`,'-f','per_page=100'],{maxBuffer:16*1024*1024,timeout:60000}));
+if(!Array.isArray(dailyRuns.workflow_runs)||dailyRuns.total_count>100)throw Error('daily_run_inventory_incomplete');
+const dailyEvidence=[];
+for(const run of dailyRuns.workflow_runs){
+ const response=JSON.parse(execFileSync('gh',['api','--method','GET',`repos/${repo}/actions/runs/${run.id}/jobs`,'-f','per_page=100'],{maxBuffer:16*1024*1024,timeout:60000}));
+ if(!Array.isArray(response.jobs)||response.total_count>100)throw Error('daily_job_inventory_incomplete');
+ dailyEvidence.push({id:run.id,head:run.head_sha,status:run.status,conclusion:run.conclusion,createdAt:run.created_at,attempt:run.run_attempt,jobs:response.jobs.map(j=>({id:j.id,name:j.name,status:j.status,conclusion:j.conclusion,steps:(j.steps??[]).map(t=>({name:t.name,number:t.number,conclusion:t.conclusion,status:t.status}))}))});
+}
+fs.writeFileSync(path.join(out,'daily-run-evidence.json'),JSON.stringify(dailyEvidence,null,2)+'\n');
+console.log(JSON.stringify({dailyRuns:dailyEvidence.map(r=>({...r,jobs:r.jobs.map(j=>({...j,steps:j.steps.filter(t=>t.conclusion==='failure'||t.conclusion==='cancelled'||/refresh value artifacts|run daily cycle/i.test(t.name))}))}))}));
 const raw=get(manifestPath);
 if(gitBlob(raw)!=='28940f18df6348668541a09f01436b268ea6c547')throw Error('incident_manifest_blob_mismatch');
 const m=JSON.parse(raw);
@@ -36,13 +47,17 @@ for(const p of selected){
  let body;try{body=JSON.parse(bytes)}catch{body=null;}
  if(diagnosticPaths.includes(p)){
   if(!body||typeof body!=='object')throw Error('invalid_diagnostic_json:'+p);
-  const summary={path:p,keys:Object.keys(body),date:body.date??body.dayKey??null,ok:body.ok??null,reason:body.reason??null,counts:body.counts??null,fixtureCount:Array.isArray(body.fixtures)?body.fixtures.length:null,pickCount:Array.isArray(body.picks)?body.picks.length:null,publicationUniverse:body.publicationUniverse??null,valueGate:body.valueGate??null};
+  const summary={path:p,keys:Object.keys(body),date:body.date??body.dayKey??null,ok:body.ok??null,reason:body.reason??null,counts:body.counts??null,fixtureCount:Array.isArray(body.fixtures)?body.fixtures.length:null,pickCount:Array.isArray(body.picks)?body.picks.length:null,publicationUniverse:body.publicationUniverse??null,valueGate:body.valueGate??null,source:body.source??null,status:body.status??null,complete:body.complete??null,allLeagueDataCertified:body.allLeagueDataCertified??null,summary:body.summary??null};
   console.log(JSON.stringify({diagnostic:summary}));
  }
  results.push({path:p,status:'VERIFIED_BYTES',sha256:f.sha256,bytes:f.bytes,jsonValid:body!==null,date:body?.date??null,count:body?.count??null,ok:body?.ok??null,analysisComplete:body?.analysisComplete??null});
 }
 // Discover the actual archived day-input surface without downloading unrelated history.
 const dayPaths=files.filter(f=>f.path.split('/').some(part=>part===day||part===day+'.json'));
+ // A day filename elsewhere is not evidence that the required producer output exists.
+ const misplacedValue=dayPaths.filter(f=>f.path.startsWith('data/value/')).map(f=>({path:f.path,bytes:f.bytes,sha256:f.sha256}));
+ console.log(JSON.stringify({standaloneValueFamilyEntries:misplacedValue}));
+
 const families={};
 for(const f of dayPaths){
  const parts=f.path.split('/'),family=parts.slice(0,2).join('/');
