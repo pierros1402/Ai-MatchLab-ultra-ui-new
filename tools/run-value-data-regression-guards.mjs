@@ -24,6 +24,7 @@ export const valueDataRegressionTests=[
   'engine-v1/core/publication-archive-qualification.test.mjs',
   'tools/verify-prospective-publication-outputs.test.mjs',
   'tools/run-publication-comparison-stage.test.mjs',
+  'tools/capture-publication-archive.test.mjs',
   'engine-v1/core/build-match-intelligence-context.test.js'
   ,'engine-v1/core/value-context-modifiers-context.test.js'
 ];
