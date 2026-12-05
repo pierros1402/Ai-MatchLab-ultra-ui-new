@@ -38,6 +38,7 @@ function inventory(root, names, allowEmpty = false) {
 export function validateGraph(stages) {
   check(Array.isArray(stages) && stages.length > 0, "resume_stage_list_invalid");
   const known = new Set();
+  const outputOwners = new Map();
   for (const stage of stages) {
     check(STAGE.test(stage.id) && !known.has(stage.id), "resume_stage_id_invalid");
     check(Array.isArray(stage.dependsOn) && new Set(stage.dependsOn).size === stage.dependsOn.length &&
@@ -45,6 +46,13 @@ export function validateGraph(stages) {
     check(Array.isArray(stage.inputs) && Array.isArray(stage.outputs), "resume_stage_paths_invalid");
     for (const f of [...stage.inputs, ...stage.outputs]) relativeSafe(f);
     check(stage.outputs.length > 0 && new Set(stage.outputs).size === stage.outputs.length, "resume_outputs_invalid");
+    // v1 verifies a flat current workspace. Shared mutable outputs require
+    // a separately qualified versioned boundary, not independent reuse.
+    for (const output of stage.outputs) {
+      check(!stage.inputs.includes(output), "resume_in_place_output_requires_versioned_boundary");
+      check(!outputOwners.has(output), "resume_shared_output_requires_versioned_boundary");
+      outputOwners.set(output, stage.id);
+    }
     known.add(stage.id);
   }
   return stages;
