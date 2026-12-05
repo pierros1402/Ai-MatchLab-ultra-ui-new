@@ -426,6 +426,30 @@ export function validateP0CP4DailyP0V48ProducerEvidence({sourceRecords} = {}) {
     P0C_P4_DAILY_P0_V48_BINDING_SCHEMA, "PASS_P0C_P4_DAILY_P0_V48_CANDIDATE_PRODUCER_BINDINGS");
 }
 
+// V49 candidate: Value write ordering only; V48 remains immutable.
+export const P0C_P4_DAILY_P0_V49_BINDING_SCHEMA =
+  "ai-matchlab.p0c-p4-daily-p0-v49-producer-binding.v1";
+const DAILY_P0_V49_SOURCE_BINDINGS = Object.freeze({
+  ...DAILY_P0_V48_SOURCE_BINDINGS,
+  valueBuilder: Object.freeze({
+    ...DAILY_P0_V48_SOURCE_BINDINGS.valueBuilder,
+    sha256: "ff2abb402e60d8a6fa034e039aefaef74dd26851f24dddbf5a7e16acb6ea941a"
+  })
+});
+export function getP0CP4DailyP0V49ProducerBinding() {
+  return Object.freeze({
+    ...getP0CP4DailyP0V48ProducerBinding(),
+    schema: P0C_P4_DAILY_P0_V49_BINDING_SCHEMA,
+    sourceBindings: clone(DAILY_P0_V49_SOURCE_BINDINGS),
+    repositoryApplicationAuthorized: false,
+    productionAuthorized: false
+  });
+}
+export function validateP0CP4DailyP0V49ProducerEvidence({sourceRecords} = {}) {
+  return validateExactProducerEvidence(sourceRecords, DAILY_P0_V49_SOURCE_BINDINGS,
+    P0C_P4_DAILY_P0_V49_BINDING_SCHEMA, "PASS_P0C_P4_DAILY_P0_V49_CANDIDATE_PRODUCER_BINDINGS");
+}
+
 const FAMILY_DESCRIPTORS = Object.freeze([
   Object.freeze({
     family: "DEPLOY_SNAPSHOT_DETAILS",
