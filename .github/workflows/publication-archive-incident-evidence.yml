@@ -1,0 +1,37 @@
+name: Publication archive incident evidence (read only)
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/publication-archive-incident-evidence.yml'
+      - 'tools/inspect-publication-archive-incident.mjs'
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.event.pull_request.number == 403 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/publication-checkpoint-recovery-20261205'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Fetch immutable manifest and selected payloads only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/incident"
+          node tools/inspect-publication-archive-incident.mjs "$RUNNER_TEMP/incident"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: publication-archive-incident-evidence
+          path: ${{ runner.temp }}/incident
+          if-no-files-found: warn
+          retention-days: 14
