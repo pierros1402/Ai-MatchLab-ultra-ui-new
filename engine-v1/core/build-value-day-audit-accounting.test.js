@@ -65,3 +65,13 @@ test(
     );
   }
 );
+
+test("Value snapshot and cache writes follow accounting and audit", () => {
+  const body = source.slice(source.indexOf("export async function buildValueDay("));
+  const gate = body.indexOf("throw accountingError;");
+  const audit = body.indexOf("writeValueAudit(date, audit, auditPath);");
+  const snapshot = body.indexOf("writeValueSnapshot(date, result, outputPath);");
+  const cache = body.indexOf("__valueDayCache.set(cacheKey, result);");
+  assert.ok(gate >= 0 && gate < audit && audit < snapshot && snapshot < cache);
+  assert.equal(body.match(/writeValueSnapshot\(date, result, outputPath\);/gu)?.length, 1);
+});
