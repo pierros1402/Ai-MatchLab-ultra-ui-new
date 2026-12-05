@@ -41,4 +41,4 @@ jobs:
           printf 'ENGINE_TEST_FILES=%s\n' "${#tests[@]}"
           node --test --test-concurrency=1 "${tests[@]}"
       - name: Run coupled prospective publication boundary tests
-        run: node --test tools/verify-prospective-publication-outputs.test.mjs tools/run-publication-comparison-stage.test.mjs
+        run: node --test tools/verify-prospective-publication-outputs.test.mjs tools/run-publication-comparison-stage.test.mjs tools/capture-publication-archive.test.mjs
