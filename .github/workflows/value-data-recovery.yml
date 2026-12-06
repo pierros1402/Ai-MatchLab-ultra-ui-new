@@ -165,11 +165,20 @@ jobs:
           fi
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
           echo "PUBLISHED_REF=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+      - name: Bind committed snapshot for publication-only replay
+        if: steps.replay.outputs.republish == 'true'
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = workflow_run
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          test -f "data/deploy-snapshots/$DAY_KEY/manifest.json"
+          echo "PUBLISHED_REF=$GITHUB_SHA" >> "$GITHUB_ENV"
       - name: Publish and verify the repaired historical snapshot
-        if: steps.replay.outputs.apply == 'true'
+        if: steps.replay.outputs.apply == 'true' || steps.replay.outputs.republish == 'true'
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
-        run: bash tools/sync-public-snapshot.sh "$DAY_KEY" "$PUBLISHED_REF"
+        run: bash tools/retry-bounded-value-publication.sh "$DAY_KEY" "$PUBLISHED_REF"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
