@@ -19,9 +19,9 @@ function sandbox(t){
  const plan={schema:'ai-matchlab.value-data-recovery.v1',dayKey:day,apply:false,status:'DRY_RUN',plan:{status:'REPAIRABLE',fixtureIds:[id]},assessmentCandidates:[id]};
  const planFile=path.join(dir,'bounded-recovery-admitted-plan.json');
  fs.writeFileSync(planFile,JSON.stringify(plan));
- const run=()=>spawnSync(process.execPath,[script],{cwd,env:{...process.env,DAY_KEY:day,RUNNER_TEMP:dir},encoding:'utf8'});
+ const run=(event='pull_request')=>spawnSync(process.execPath,[script],{cwd,env:{...process.env,GITHUB_EVENT_NAME:event,DAY_KEY:day,RUNNER_TEMP:dir},encoding:'utf8'});
  const receipt=()=>JSON.parse(fs.readFileSync(path.join(dir,'bounded-recovery-write-set.json'),'utf8'));
- return {git,write,run,receipt,plan,planFile,cwd};
+ return {git,write,run,receipt,plan,planFile,cwd,dir};
 }
 test('real Git staging exactly separates publication and ignored custody',t=>{
  const s=sandbox(t);s.write(root+'manifest.json');s.write(root+'details/'+id+'.json');s.write('data/details/'+day+'/'+id+'.json');s.write('data/odds-memory/'+id+'.json');
@@ -46,4 +46,49 @@ for(const [name,mutate] of [
 test('blocked plan is rejected before staging',t=>{
  const s=sandbox(t);s.plan.plan.status='BLOCKED';fs.writeFileSync(s.planFile,JSON.stringify(s.plan));s.write(root+'manifest.json');
  assert.notEqual(s.run().status,0);assert.equal(s.git(['diff','--cached','--name-only']),'');
+});
+
+const ledgerPath='data/bounded-value-recovery-attempts/'+day+'.json';
+function automaticFixture(s){
+ const admission={eligible:true,dayKey:day,runId:123,runAttempt:2,sourceSha:'a'.repeat(40)};
+ const entry={runId:123,runAttempt:2,sourceSha:admission.sourceSha,state:'REPAIR_COMMITTED'};
+ fs.writeFileSync(path.join(s.dir,'bounded-recovery-trigger.json'),JSON.stringify(admission));
+ return {schema:'ai-matchlab.bounded-recovery-attempt.v1',dayKey:day,attempts:[entry]};
+}
+test('automatic staging includes exact attempt ledger and repair in one Git tree',t=>{
+ const s=sandbox(t);const ledger=automaticFixture(s);
+ s.write(ledgerPath,JSON.stringify(ledger));s.write(root+'manifest.json');
+ const result=s.run('workflow_run');assert.equal(result.status,0,result.stderr);
+ assert.deepEqual(s.receipt().publish,[ledgerPath,root+'manifest.json'].sort());
+ s.git(['commit','-qm','atomic repair']);
+ assert.deepEqual(JSON.parse(s.git(['show','HEAD:'+ledgerPath])),ledger);
+ assert.equal(s.git(['show','HEAD:'+root+'manifest.json']),'new');
+});
+for(const [name,mutate] of [
+ ['missing ledger',()=>{}],
+ ['altered source',(s,l)=>{l.attempts[0].sourceSha='b'.repeat(40);s.write(ledgerPath,JSON.stringify(l));}],
+ ['extra attempt',(s,l)=>{l.attempts.push({...l.attempts[0],runId:456});s.write(ledgerPath,JSON.stringify(l));}],
+ ['wrong day',(s,l)=>{l.dayKey='2026-12-05';s.write(ledgerPath,JSON.stringify(l));}]
+])test('automatic staging rejects '+name,t=>{
+ const s=sandbox(t);const ledger=automaticFixture(s);mutate(s,ledger);s.write(root+'manifest.json');
+ assert.notEqual(s.run('workflow_run').status,0);assert.equal(s.git(['diff','--cached','--name-only']),'');
+});
+test('manual recovery cannot write automatic ledger',t=>{
+ const s=sandbox(t);s.write(ledgerPath,JSON.stringify(automaticFixture(s)));
+ assert.notEqual(s.run().status,0);assert.equal(s.git(['diff','--cached','--name-only']),'');
+});
+test('automatic append preserves existing committed attempts exactly',t=>{
+ const s=sandbox(t);const ledger=automaticFixture(s);
+ const prior={...ledger.attempts[0],runId:122};
+ s.write(ledgerPath,JSON.stringify({...ledger,attempts:[prior]}));s.git(['add',ledgerPath]);s.git(['commit','-qm','prior receipt']);
+ s.write(ledgerPath,JSON.stringify({...ledger,attempts:[prior,...ledger.attempts]}));
+ const result=s.run('workflow_run');assert.equal(result.status,0,result.stderr);
+ assert.deepEqual(s.receipt().publish,[ledgerPath]);
+});
+test('automatic staging rejects rewriting prior attempts',t=>{
+ const s=sandbox(t);const ledger=automaticFixture(s);
+ const prior={...ledger.attempts[0],runId:122};
+ s.write(ledgerPath,JSON.stringify({...ledger,attempts:[prior]}));s.git(['add',ledgerPath]);s.git(['commit','-qm','prior receipt']);
+ s.write(ledgerPath,JSON.stringify(ledger));
+ assert.notEqual(s.run('workflow_run').status,0);assert.equal(s.git(['diff','--cached','--name-only']),'');
 });
