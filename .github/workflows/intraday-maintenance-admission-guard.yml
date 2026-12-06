@@ -5,6 +5,10 @@ on:
       - '.github/workflows/intraday-deploy-snapshot-refresh.yml'
       - '.github/workflows/intraday-maintenance-admission-guard.yml'
       - 'tools/intraday-priority-admission.test.js'
+      - 'engine-v1/jobs/verify-unified-readiness-publication.js'
+      - 'engine-v1/jobs/verify-unified-readiness-publication.test.js'
+      - 'engine-v1/jobs/build-value-plan-comparison-day.js'
+      - 'engine-v1/storage/data-root.js'
   workflow_dispatch:
 
 permissions:
@@ -22,9 +26,14 @@ jobs:
           sparse-checkout: |
             .github/workflows/intraday-deploy-snapshot-refresh.yml
             tools/intraday-priority-admission.test.js
+            engine-v1/jobs/verify-unified-readiness-publication.js
+            engine-v1/jobs/verify-unified-readiness-publication.test.js
+            engine-v1/storage/data-root.js
+            package.json
+            engine-v1/package.json
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-      - name: Run isolated admission regression
-        run: node --test tools/intraday-priority-admission.test.js
+      - name: Run isolated admission and readiness regressions
+        run: node --test tools/intraday-priority-admission.test.js engine-v1/jobs/verify-unified-readiness-publication.test.js

@@ -19,12 +19,12 @@ on:
     # cancelling writer prevents a newer tick from killing an active publish.
     - cron: "*/5 * * * *"
 permissions:
-  contents: write
-  issues: write
+  contents: read
   actions: read
 
 jobs:
   admission:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       allow_writer: ${{ steps.daily-priority.outputs.allow_writer }}
@@ -63,7 +63,11 @@ jobs:
 
   refresh-and-commit-snapshot:
     needs: admission
-    if: needs.admission.outputs.allow_writer == 'true'
+    if: github.ref == 'refs/heads/main' && needs.admission.outputs.allow_writer == 'true'
+    permissions:
+      contents: write
+      issues: write
+      actions: read
     concurrency:
       group: ai-matchlab-data-writer
       queue: max
@@ -1138,6 +1142,17 @@ jobs:
 
       # Recheck derived freshness after the FINAL unified comparison writer.
       # Report-only: the frozen Value recovery contract remains separately gated.
+      - name: Require and persist Unified readiness evidence before final publication
+        if: env.SKIP_BUILD != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$DAY_KEY" > "2026-10-17" ]]; then
+            node engine-v1/jobs/reconcile-unified-readiness-day.js "$DAY_KEY"
+            node engine-v1/jobs/verify-unified-readiness-publication.js "$DAY_KEY"
+            git add -- "data/value-data-readiness/$DAY_KEY.json" "data/value/_coverage-reports/$DAY_KEY.json" "data/value-unified/$DAY_KEY/public-plan.json" "data/value-comparison/$DAY_KEY.json"
+          fi
+
       - name: Verify freshness after final unified publication
         if: env.SKIP_BUILD != 'true'
         shell: bash

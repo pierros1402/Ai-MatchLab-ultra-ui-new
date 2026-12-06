@@ -44,3 +44,17 @@ test('malformed API payloads fail closed', () => {
 test('valid empty list means no higher-priority writers', () => {
   assert.deepEqual(count({ workflow_runs: [] }), { code: 0, output: '0' });
 });
+
+// Production authority must remain scoped to the admitted main-branch writer.
+test('non-main runs cannot acquire production writer authority', () => {
+  const admission = source.match(/^  admission:\n([\s\S]*?)(?=^  refresh-and-commit-snapshot:)/m);
+  assert.ok(admission);
+  assert.match(admission[1], /^    if: github\.ref == 'refs\/heads\/main'$/m);
+  const writer = source.match(/^  refresh-and-commit-snapshot:\n([\s\S]*?)(?=^    steps:)/m);
+  assert.ok(writer);
+  assert.match(writer[1], /^    if: github\.ref == 'refs\/heads\/main' && needs\.admission\.outputs\.allow_writer == 'true'$/m);
+  assert.match(writer[1], /^    permissions:\n      contents: write\n      issues: write\n      actions: read$/m);
+  const permissions = source.match(/^permissions:\n([\s\S]*?)(?=^jobs:)/m);
+  assert.ok(permissions);
+  assert.equal(permissions[1].trim(), 'contents: read\n  actions: read');
+});

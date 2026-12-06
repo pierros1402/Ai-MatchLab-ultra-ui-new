@@ -1,0 +1,80 @@
+name: Unified readiness production-input qualification
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/unified-readiness-production-qualification.yml'
+      - 'engine-v1/jobs/reconcile-unified-readiness-day.js'
+      - 'engine-v1/jobs/verify-unified-readiness-publication.js'
+      - '.github/workflows/intraday-deploy-snapshot-refresh.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      HISTORY_PRESERVATION_REQUIRED: '0'
+      AIML_AB_RESEARCH_ENABLED: '0'
+      DAY_KEY: '2026-12-06'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: '2bb9d016dcc7a7d8dd9ecff26dfa441a7a42ba2b'
+          fetch-depth: 1
+          filter: blob:none
+          persist-credentials: false
+          path: qualification-input
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Bind exact candidate and production data
+        run: |
+          set -euo pipefail
+          test "$(git -C qualification-input rev-parse HEAD)" = '2bb9d016dcc7a7d8dd9ecff26dfa441a7a42ba2b'
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          git fetch --no-tags --no-write-fetch-head --update-shallow --depth=1 ./qualification-input 2bb9d016dcc7a7d8dd9ecff26dfa441a7a42ba2b
+          git restore --source=2bb9d016dcc7a7d8dd9ecff26dfa441a7a42ba2b --staged --worktree -- data
+          TREE="$(git write-tree)"
+          test "$(git rev-parse "$TREE:data")" = "$(git rev-parse 2bb9d016dcc7a7d8dd9ecff26dfa441a7a42ba2b:data)"
+          git diff --cached --exit-code HEAD -- . ':(exclude)data'
+          echo "QUALIFICATION_INPUT_TREE=$TREE"
+      - name: Install dependencies
+        run: |
+          npm ci --no-audit --no-fund --ignore-scripts
+          npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Exercise actual readiness reconciliation in disposable checkout
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {reconcileUnifiedReadiness} from './engine-v1/jobs/reconcile-unified-readiness-day.js';
+          import {verifyUnifiedReadinessPublication} from './engine-v1/jobs/verify-unified-readiness-publication.js';
+          const day=process.env.DAY_KEY;
+          const p='data/value-unified/'+day+'/public-plan.json';
+          const read=()=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const before=read();
+          const keys=p=>p.picks.map(x=>[x.canonicalMatchId,x.market,x.pick,x.publicationRecord]).sort();
+          assert.equal(before.count,7);
+          const result=await reconcileUnifiedReadiness(day);
+          assert.equal(result.ok,true);
+          assert.equal(result.publicationApproved,false);
+          assert.deepEqual(keys(read()),keys(before));
+          assert.equal(read().count,before.count);
+          assert.equal(verifyUnifiedReadinessPublication(day).ok,true);
+          const protectedPaths=['data/canonical-fixtures','data/value-unified/'+day+'/observations','data/value-plans/'+day,'data/value/'+day+'.json'];
+          execFileSync('git',['diff','--exit-code','--',...protectedPaths],{stdio:'inherit'});
+          const allowed=new Set(['data/value/_coverage-reports/'+day+'.json','data/value-data-readiness/'+day+'.json','data/value-comparison/'+day+'.json',p]);
+          const changed=execFileSync('git',['diff','--name-only'],{encoding:'utf8'}).trim().split('\n').filter(Boolean);
+          assert(changed.every(x=>allowed.has(x)),JSON.stringify(changed));
+          console.log(JSON.stringify({status:'READINESS_PRODUCTION_INPUT_PASS',source:'2bb9d016dcc7a7d8dd9ecff26dfa441a7a42ba2b',before:before.dataReadiness,after:read().dataReadiness,preservedPicks:before.count,productionWrites:0,publicationApproved:false,result}));
+          JS
