@@ -4,18 +4,31 @@ name: Unified candidate operational validation (read only)
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/unified-candidate-operational-validation.yml'
+      - '.github/workflows/intraday-deploy-snapshot-refresh.yml'
+      - 'engine-v1/jobs/run-intraday-snapshot-refresh.js'
+      - 'engine-v1/jobs/*isolated*'
+      - 'engine-v1/jobs/*unified*'
+      - 'engine-v1/jobs/reconcile-exact-provider-kickoffs-day.js'
+      - 'engine-v1/core/*isolat*'
+      - 'engine-v1/core/*retrospective*'
+      - 'engine-v1/core/*unified*'
+      - 'engine-v1/core/*exact-provider*'
+      - 'engine-v1/core/autonomous-repair-publication-*'
 permissions:
   contents: read
   actions: read
 
 jobs:
   operational:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/global-provider-observation-conflicts-v85' && github.event.pull_request.number == 396 && github.event.pull_request.base.ref == 'main'
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
       CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
       AIML_ISOLATED_SETTLEMENT_PREVIEW: '1'
+      HISTORY_PRESERVATION_REQUIRED: '0'
       # Immutable base of this PR event, not a mutable branch lookup during replay.
       PRODUCTION_INPUT_SHA: ${{ github.event.pull_request.base.sha }}
     defaults:
@@ -87,7 +100,7 @@ jobs:
           C="$CANDIDATE_SHA"
           M="$PRODUCTION_INPUT_SHA"
           B="$(gh api "/repos/$GITHUB_REPOSITORY/compare/$M...$C" --jq .merge_base_commit.sha)"
-          test "$B" = "72929408715823c011a72bcc73e52eddc6cad8ee"
+          [[ "$B" =~ ^[0-9a-f]{40}$ ]]
           BT="$(gh api "/repos/$GITHUB_REPOSITORY/git/commits/$B" --jq .tree.sha)"
           [[ "$BT" =~ ^[0-9a-f]{40}$ ]]
           gh api "/repos/$GITHUB_REPOSITORY/git/trees/$BT" > "$RUNNER_TEMP/release-base-tree.json"
@@ -108,9 +121,10 @@ jobs:
           git diff --cached --exit-code "$CANDIDATE_SHA" -- . ':(exclude)data'
           git diff --exit-code "$M" "$TREE" -- data
           git diff --name-only "$M" "$TREE" > "$RUNNER_TEMP/release-merged-paths"
-          test "$(wc -l < "$RUNNER_TEMP/release-merged-paths")" -eq 68
+          CANDIDATE_PATHS="$(wc -l < "$RUNNER_TEMP/release-merged-paths")"
+          test "$CANDIDATE_PATHS" -gt 0
           test -z "$(grep '^data/' "$RUNNER_TEMP/release-merged-paths" || true)"
-          printf '%s\n' "CANDIDATE=$C" "MAIN=$M" "MERGE_BASE=$B" "MERGED_TREE=$TREE" "MAIN_DATA_TREE=$PROD_DATA" "MERGED_DATA_TREE=$(git rev-parse "$TREE:data")" "CANDIDATE_PATHS=68" "NONDATA_EXACT=PASS" "DATA_TREE_IDENTICAL=PASS" "EXACT_RELEASE_TREE_PASS" | tee "$OUT/exact-release-tree.txt"
+          printf '%s\n' "CANDIDATE=$C" "MAIN=$M" "MERGE_BASE=$B" "MERGED_TREE=$TREE" "MAIN_DATA_TREE=$PROD_DATA" "MERGED_DATA_TREE=$(git rev-parse "$TREE:data")" "CANDIDATE_PATHS=$CANDIDATE_PATHS" "NONDATA_EXACT=PASS" "DATA_TREE_IDENTICAL=PASS" "EXACT_RELEASE_TREE_PASS" | tee "$OUT/exact-release-tree.txt"
           # All tracked data are exactly one production tree; all non-data paths
           # are exactly the candidate tree. No mix of independently timed inputs.
           git -c user.name="AI MatchLab Validation" -c user.email=validation@invalid -c core.hooksPath=/dev/null commit --allow-empty --no-gpg-sign -m "Private operational validation input"
