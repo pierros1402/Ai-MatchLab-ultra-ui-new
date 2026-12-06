@@ -19,12 +19,12 @@ on:
     # cancelling writer prevents a newer tick from killing an active publish.
     - cron: "*/5 * * * *"
 permissions:
-  contents: write
-  issues: write
+  contents: read
   actions: read
 
 jobs:
   admission:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       allow_writer: ${{ steps.daily-priority.outputs.allow_writer }}
@@ -63,7 +63,11 @@ jobs:
 
   refresh-and-commit-snapshot:
     needs: admission
-    if: needs.admission.outputs.allow_writer == 'true'
+    if: github.ref == 'refs/heads/main' && needs.admission.outputs.allow_writer == 'true'
+    permissions:
+      contents: write
+      issues: write
+      actions: read
     concurrency:
       group: ai-matchlab-data-writer
       queue: max
