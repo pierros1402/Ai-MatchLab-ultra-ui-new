@@ -61,9 +61,46 @@ jobs:
             echo "allow_writer=true" >> "$GITHUB_OUTPUT"
           fi
 
-  refresh-and-commit-snapshot:
+  readonly-regression-preflight:
     needs: admission
     if: github.ref == 'refs/heads/main' && needs.admission.outputs.allow_writer == 'true'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      verified_sha: ${{ steps.bind.outputs.verified_sha }}
+    env:
+      HISTORY_PRESERVATION_REQUIRED: "0"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Load complete selected history for regression evidence
+        run: node tools/fetch-selected-history.mjs
+      - run: npm ci --no-audit --no-fund
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund
+      - name: Verify Value acquisition regression guards outside writer lock
+        run: node tools/run-value-data-regression-guards.mjs
+      - name: Bind successful regression to exact checkout
+        id: bind
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git diff --cached --exit-code
+          echo "verified_sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+
+  refresh-and-commit-snapshot:
+    needs: [admission, readonly-regression-preflight]
+    if: github.ref == 'refs/heads/main' && needs.admission.outputs.allow_writer == 'true' && needs.readonly-regression-preflight.outputs.verified_sha == github.sha
     permissions:
       contents: write
       issues: write
@@ -82,6 +119,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
+          ref: ${{ github.sha }}
           fetch-depth: 1
           filter: blob:none
       - name: Setup Node
@@ -183,12 +221,16 @@ jobs:
         working-directory: engine-v1
         run: npm ci --no-audit --no-fund
 
-      - name: Verify Value acquisition regression guards
+      - name: Bind admitted writer to successful read-only regression
         id: value-data-regression-guards
         if: env.SKIP_BUILD != 'true'
+        shell: bash
         env:
-          HISTORY_PRESERVATION_REQUIRED: "0"
-        run: node tools/run-value-data-regression-guards.mjs
+          VERIFIED_SHA: ${{ needs.readonly-regression-preflight.outputs.verified_sha }}
+        run: |
+          set -euo pipefail
+          test "$VERIFIED_SHA" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$VERIFIED_SHA"
 
       # Truth is checkpointed BEFORE any Value/snapshot gate. A later Value
       # failure must never discard provider-verified LIVE/FT changes collected
