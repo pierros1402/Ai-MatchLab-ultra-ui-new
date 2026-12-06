@@ -31,12 +31,13 @@ test("post cannot run without verified success of pre",()=>{
   assert.throws(()=>auditStage20ObserverWiring(broken),/stage20_observer_post_binding_invalid/);
 });
 test("observer errors must not block normal Daily publication",()=>{
-  const broken=source.replace(
-    "id: shadow_stage20_post\n        if:",
-    "id: shadow_stage20_post\n        # no error isolation\n        if:"
-  ).replace(
-    "steps.shadow_stage20_pre.outcome == 'success'\n        continue-on-error: true",
-    "steps.shadow_stage20_pre.outcome == 'success'");
+  const start=source.indexOf("      - name: "+post);
+  const end=source.indexOf("\n      - name:",start+1);
+  assert.ok(start>=0 && end>start);
+  const original=source.slice(start,end);
+  const mutated=original.replace(/^        continue-on-error: true$/m,"");
+  assert.notEqual(mutated,original);
+  const broken=source.slice(0,start)+mutated+source.slice(end);
   assert.throws(()=>auditStage20ObserverWiring(broken),/stage20_observer_fail_closed_guard_missing/);
 });
 test("Daily cycle remains mandatory and cannot be hidden by observer",()=>{
