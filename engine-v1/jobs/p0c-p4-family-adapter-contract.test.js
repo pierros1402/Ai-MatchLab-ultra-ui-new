@@ -404,7 +404,7 @@ test("pins current producers against V50 without rewriting V49", () => {
   assert.equal(current.repositoryApplicationAuthorized,false);
   assert.equal(current.productionAuthorized,false);
   assert.deepEqual(Object.keys(current.sourceBindings),Object.keys(previous.sourceBindings));
-  assert.deepEqual(Object.keys(current.sourceBindings).filter(k=>current.sourceBindings[k].sha256!==previous.sourceBindings[k].sha256),["valueBuilder"]);
+  assert.deepEqual(Object.keys(current.sourceBindings).filter(k=>current.sourceBindings[k].sha256!==previous.sourceBindings[k].sha256),["valueComparisonBuilder"]);
   const rows=Object.values(current.sourceBindings).map(row=>({path:row.path,sha256:sourceBindingSha256(row.path,row.sha256)}));
   assert.equal(validateP0CP4DailyP0V50ProducerEvidence({sourceRecords:rows}).requiredSourceCount,23);
   const prior=Object.values(previous.sourceBindings).map(({path,sha256})=>({path,sha256}));

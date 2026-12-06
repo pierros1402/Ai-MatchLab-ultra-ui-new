@@ -455,8 +455,8 @@ export const P0C_P4_DAILY_P0_V50_BINDING_SCHEMA =
   "ai-matchlab.p0c-p4-daily-p0-v50-producer-binding.v1";
 const DAILY_P0_V50_SOURCE_BINDINGS = Object.freeze({
   ...DAILY_P0_V49_SOURCE_BINDINGS,
-  valueBuilder: Object.freeze({
-    ...DAILY_P0_V49_SOURCE_BINDINGS.valueBuilder,
+  valueComparisonBuilder: Object.freeze({
+    ...DAILY_P0_V49_SOURCE_BINDINGS.valueComparisonBuilder,
     sha256: "5c3d6c3305917107e360640151162f17ac8533740c215d4dd3beaa478a43874e"
   })
 });
