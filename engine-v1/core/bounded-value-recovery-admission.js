@@ -27,6 +27,12 @@ export function classifyIntradayRecovery({run, jobs, repository, today} = {}) {
   const find=name=>writer.steps.filter(s=>s?.name===name);
   const gates=['Resolve day key','Bind admitted writer to successful read-only regression','Commit independent LIVE/FT snapshot checkpoint'];
   if(gates.some(name=>{const s=find(name);return s.length!==1||s[0].conclusion!=='success';})) return deny('TRUTH_CHECKPOINT_NOT_ESTABLISHED');
+  if(writer.run_id!==run.id || writer.run_attempt!==run.run_attempt) return deny('WRITER_ATTEMPT_MISMATCH');
+  const resolved=find('Resolve day key')[0];
+  const resolvedAt=Date.parse(resolved.completed_at||'');
+  if(!Number.isFinite(resolvedAt)) return deny('DAY_RESOLUTION_TIME_MISSING');
+  const resolvedDay=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Athens',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(resolvedAt));
+  if(resolvedDay!==today) return deny('RESOLVED_DAY_EXPIRED');
   const repair=find('Repair derived details after verified history preparation');
   if(repair.length!==1||!['failure','skipped'].includes(repair[0].conclusion)) return deny('RECOVERY_NOT_REQUIRED_OR_UNKNOWN');
   return {eligible:true,reason:'INTRADAY_RECOVERY_INTERRUPTED',dayKey:today,runId:run.id,runAttempt:run.run_attempt,sourceSha:run.head_sha};
