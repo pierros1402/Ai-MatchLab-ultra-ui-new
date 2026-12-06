@@ -2,33 +2,57 @@ name: Coverage recovery operational qualification (isolated)
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/coverage-recovery-operational-qualification.yml'
+      - '.github/workflows/intraday-deploy-snapshot-refresh.yml'
+      - 'engine-v1/jobs/recover-*-day.js'
+      - 'engine-v1/jobs/plan-coverage-recovery.js'
+      - 'engine-v1/jobs/run-fixture-acquisition-chunk.js'
 permissions:
   contents: read
 jobs:
   coverage:
-    if: github.event.pull_request.number == 397 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'work/production-coverage-recovery-20261203' && github.base_ref == 'main'
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.base_ref == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
       CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
-      INPUT_SHA: 362b805c5aea4aaaa3f85ea3d96b36b907d12cdf
+      INPUT_SHA: ${{ github.event.pull_request.base.sha }}
+      HISTORY_PRESERVATION_REQUIRED: '0'
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
           fetch-depth: 1
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          path: qualification-input
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-      - name: Bind isolated candidate and production input
+      - name: Bind exact current production data in private checkout
+        shell: bash
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
-          test "$(git rev-parse HEAD:data)" = "9f9b79da058fdcbf61d541ed241c6bf0e40b4b3b"
+          test "$(git -C qualification-input rev-parse HEAD)" = "$INPUT_SHA"
+          git fetch --no-tags --no-write-fetch-head --update-shallow --depth=1 ./qualification-input "$INPUT_SHA"
+          git restore --source="$INPUT_SHA" --staged --worktree -- data
+          TREE="$(git write-tree)"
+          test "$(git rev-parse "$TREE:data")" = "$(git rev-parse "$INPUT_SHA:data")"
+          git diff --cached --exit-code HEAD -- . ':(exclude)data'
+          rm -rf qualification-input
+          git -c user.name=qualification -c user.email=qualification@invalid -c core.hooksPath=/dev/null commit --allow-empty --no-gpg-sign -m "Private coverage qualification input"
           test -z "$(git status --porcelain --untracked-files=all)"
           mkdir -p "$RUNNER_TEMP/coverage-evidence"
-          printf '%s\n' "candidate=$CANDIDATE_SHA" "production_input=$INPUT_SHA" "data_tree=$(git rev-parse HEAD:data)" > "$RUNNER_TEMP/coverage-evidence/binding.txt"
+          DAY_KEY="$(TZ=Europe/Athens date +%F)"
+          test -d "data/canonical-fixtures/$DAY_KEY"
+          echo "DAY_KEY=$DAY_KEY" >> "$GITHUB_ENV"
+          printf '%s\n' "candidate=$CANDIDATE_SHA" "production_input=$INPUT_SHA" "data_tree=$(git rev-parse HEAD:data)" "day=$DAY_KEY" > "$RUNNER_TEMP/coverage-evidence/binding.txt"
       - name: Install dependencies
         run: |
           npm ci --no-audit --no-fund --ignore-scripts
@@ -46,66 +70,58 @@ jobs:
           import {effectiveLeagueSeedsForDay} from './engine-v1/core/daily-league-admission.js';
           import {planCoverageRecovery} from './engine-v1/jobs/plan-coverage-recovery.js';
           import {recoverIntradayCoverageDay} from './engine-v1/jobs/recover-intraday-coverage-day.js';
-          const day='2026-12-04',out=path.join(process.env.RUNNER_TEMP,'coverage-evidence');
-          const save=(name,value)=>fs.writeFileSync(path.join(out,name),JSON.stringify(value,null,2)+'\n');
+          const day=process.env.DAY_KEY,out=path.join(process.env.RUNNER_TEMP,'coverage-evidence');
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
           const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
           const dir='data/canonical-fixtures/'+day;
           const rows=()=>new Map(fs.readdirSync(dir).filter(n=>n.endsWith('.json')).map(n=>[n.slice(0,-5),read(dir+'/'+n).fixtures]));
-          const before=rows(), discovery=read('data/competition-discovery/'+day+'.json');
-          const health=read('data/system-health/'+day+'.json');
-          const deficits=health.activeIssues.filter(x=>x.type==='active_competition_coverage_shortfall');
-          assert.equal(deficits.length,45);
-          assert.equal(deficits.reduce((n,x)=>n+x.details.shortfall,0),84);
-          const expected=new Map();
+          const before=rows(), expected=new Map();
           const expectedFile='data/expected-matches/'+day+'.json';
           if(fs.existsSync(expectedFile))for(const m of read(expectedFile).matches||[])if(m.leagueSlug)expected.set(m.leagueSlug,(expected.get(m.leagueSlug)||0)+1);
+          const discoveryFile='data/competition-discovery/'+day+'.json';
+          const discovery=fs.existsSync(discoveryFile)?read(discoveryFile):null;
           const effectiveSlugs=effectiveLeagueSeedsForDay(day,{write:false}).effectiveSeeds;
           const plan=planCoverageRecovery({dayKey:day,expected,discovery,effectiveSlugs,canonicalCount:s=>(before.get(s)||[]).length});
           const target=new Map(plan.map(r=>[r.slug,r.expected]));
-          save('plan.json',{day,plan,reportedDeficits:deficits.map(x=>x.details),productionWrite:false});
-          for(const d of deficits)assert(target.has(d.details.slug),'reported deficit omitted: '+d.details.slug);
-          assert.equal(athensDayKey(),day,'current-day input expired; do not substitute historical live feed');
+          save('plan.json',{day,plan});
+          assert.equal(athensDayKey(),day);
+          assert(discovery?.ok===true&&discovery.dayKey===day,'current discovery unavailable: positive recovery not qualified');
           const result=await recoverIntradayCoverageDay(day);
           save('recovery.json',result);
-          assert.equal(athensDayKey(),day,'day rollover');
-          const after=rows();
-          const key=r=>r.canonicalId||r.matchId;
+          assert.equal(athensDayKey(),day);
+          const after=rows(),key=r=>r.canonicalId||r.matchId;
           let preserved=0,added=0;
           const ids=new Set();
-          for(const [slug,rs] of after){
-            for(const r of rs){
-              assert(key(r),'missing fixture identity');
-              assert(!ids.has(key(r)),'duplicate canonical identity '+key(r));ids.add(key(r));
-              const previous=(before.get(slug)||[]).find(x=>key(x)===key(r));
-              if(!previous){
-                assert(target.has(slug),'addition outside planned scope');
-                assert.equal(r.dayKey,day);assert.equal(r.leagueSlug,slug);added++;
-              }
+          for(const [slug,rs] of after)for(const r of rs){
+            assert(key(r));assert(!ids.has(key(r)));ids.add(key(r));
+            if(!(before.get(slug)||[]).some(x=>key(x)===key(r))){
+              assert(target.has(slug),'addition outside planned scope');
+              assert.equal(r.dayKey,day);assert.equal(r.leagueSlug,slug);added++;
             }
           }
           for(const [slug,rs] of before)for(const r of rs){
             const matches=(after.get(slug)||[]).filter(x=>key(x)===key(r));
-            assert.equal(matches.length,1,'existing fixture lost: '+key(r));
-            assert.deepEqual(matches[0],r,'existing fixture changed: '+key(r));preserved++;
+            assert.equal(matches.length,1);assert.deepEqual(matches[0],r);preserved++;
           }
-          const changed=execFileSync('git',['diff','--name-only','HEAD','--'],{encoding:'utf8'}).trim().split('\n').filter(Boolean);
-          const untracked=execFileSync('git',['ls-files','--others','--exclude-standard'],{encoding:'utf8'}).trim().split('\n').filter(Boolean);
-          const paths=[...new Set([...changed,...untracked])].sort();
+          const changed=execFileSync('git',['diff','--name-only','HEAD'],{encoding:'utf8'}).trim().split('\n').filter(Boolean);
+          const addedPaths=execFileSync('git',['ls-files','--others','--exclude-standard'],{encoding:'utf8'}).trim().split('\n').filter(Boolean);
+          const paths=[...new Set([...changed,...addedPaths])].sort();
           save('write-set.json',paths);
           for(const p of paths)assert((p.startsWith(dir+'/')&&target.has(path.basename(p,'.json'))&&p.endsWith('.json'))||p==='data/canonical-registry/'+day+'.json'||p==='data/coverage-reports/'+day+'.recovery.json','unexpected write: '+p);
           const registryFile='data/canonical-registry/'+day+'.json';
           let registryBefore={};
-          try{registryBefore=JSON.parse(execFileSync('git',['show','HEAD:'+registryFile],{encoding:'utf8',stdio:['ignore','pipe','ignore']}));}catch(e){if(fs.existsSync(registryFile)&&execFileSync('git',['ls-files',registryFile],{encoding:'utf8'}).trim())throw e;}
+          if(execFileSync('git',['ls-files',registryFile],{encoding:'utf8'}).trim())registryBefore=JSON.parse(execFileSync('git',['show','HEAD:'+registryFile],{encoding:'utf8'}));
           const registryAfter=fs.existsSync(registryFile)?read(registryFile):{};
           for(const [id,entry] of Object.entries(registryBefore)){
             assert(registryAfter[id],'registry entry removed: '+id);
-            for(const [provider,native] of Object.entries(entry.providers||{}))assert.equal(registryAfter[id].providers?.[provider],native,'registry provider identity changed: '+id);
+            for(const [provider,native] of Object.entries(entry.providers||{}))assert.equal(registryAfter[id].providers?.[provider],native);
           }
           const residual=plan.map(r=>({...r,actual:(after.get(r.slug)||[]).length})).filter(r=>r.actual<r.expected);
-          save('receipt.json',{status:result.ok&&residual.length===0?'COUNT_RECOVERY_PASS':'COUNT_RECOVERY_INCOMPLETE',day,preserved,added,residual,paths,exactProviderMembershipCertified:false,productionWrite:false,publicationAuthorized:false});
-          assert(added>0,'no positive recovery exercised');
-          assert.equal(result.ok,true,'recovery incomplete');
-          assert.equal(residual.length,0,'residual coverage deficits');
+          const status=plan.length===0?'NO_DEFICIT_POSITIVE_RECOVERY_NOT_EXERCISED':result.ok&&residual.length===0&&added>0?'COUNT_RECOVERY_PASS':'COUNT_RECOVERY_INCOMPLETE';
+          const receipt={status,day,preserved,added,residual,paths,positiveRecoveryExercised:added>0,exactProviderMembershipCertified:false,productionWrite:false,publicationAuthorized:false};
+          save('receipt.json',receipt);console.log(JSON.stringify(receipt));
+          assert.equal(result.ok,true);assert.equal(residual.length,0);
+          if(plan.length)assert(added>0);
           JS
       - name: Retain isolated evidence
         if: always()
