@@ -28,3 +28,19 @@ test('invalid day and tampered inventory fail closed',()=>{
  assert.throws(()=>assessStage20BaseTransport(i,'2026-12-06'),/base_inventory_binding_invalid/);
  assert.throws(()=>assessStage20BaseTransport({...i,totalBytes:99},i.dayKey),/base_inventory_binding_invalid/);
 });
+
+test('Daily assessment upload is aggregate-only and default OFF',async()=>{
+ const fs=await import('node:fs');
+ const workflow=fs.readFileSync(new URL('../../.github/workflows/daily-deploy-snapshot.yml',import.meta.url),'utf8');
+ const start=workflow.indexOf('      - name: Assess complete Stage20 base transport (default OFF)');
+ const end=workflow.indexOf('      - name: Run daily cycle',start);
+ assert.ok(start>=0&&end>start);
+ const block=workflow.slice(start,end);
+ const split=block.indexOf('      - name: Preserve sanitized Stage20 base assessment');
+ assert.ok(split>0);
+ const assess=block.slice(0,split),upload=block.slice(split);
+ for(const c of ["vars.AIML_DAILY_STAGE20_PARTITIONED_CAPTURE_ENABLED == '1'","steps.shadow_stage20_pre.outcome == 'success'","continue-on-error: true"])assert.ok(assess.includes(c));
+ assert.ok(upload.includes("steps.stage20_base_assessment.outcome == 'success'"));
+ assert.deepEqual(upload.split('\n').filter(l=>/^\s*path:/.test(l)).map(l=>l.trim()),['path: ${{ runner.temp }}/aiml-stage20-base-assessment.json']);
+ assert.doesNotMatch(upload,/aiml-stage20-(?:pre|post)\.json|git push|resumeFrom/);
+});
