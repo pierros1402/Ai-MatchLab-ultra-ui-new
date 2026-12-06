@@ -62,3 +62,22 @@ jobs:
           assert.ok(baseline);
           console.log(JSON.stringify({status:'ORIGINAL_BASELINE_VERIFIED',recordSignature:baseline.record.recordSignature,plans:Object.fromEntries(Object.entries(baseline.record.plans).map(([k,v])=>[k,v.picks.length])),publicationApproved:false,productionWrites:0}));
           NODE
+
+      - name: Exercise recovery in disposable checkout without publishing
+        env:
+          HISTORY_PRESERVATION_REQUIRED: '0'
+        run: |
+          set -euo pipefail
+          node --check engine-v1/jobs/recover-preserved-unified-record-20261206.js
+          node engine-v1/jobs/recover-preserved-unified-record-20261206.js "$RUNNER_TEMP/original-value-recovery"
+          node engine-v1/jobs/recover-preserved-unified-record-20261206.js "$RUNNER_TEMP/original-value-recovery" --apply
+          node engine-v1/jobs/build-value-plan-comparison-day.js --date=2026-12-06 --write
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const report=JSON.parse(fs.readFileSync('data/value-comparison/2026-12-06.json'));
+          assert.equal(report.ok,true);
+          assert.equal(report.unifiedPlan.count,7);
+          assert.equal(report.unifiedPlan.analysisComplete,false);
+          console.log('RECOVERY_COMPARISON_VERIFIED=true');
+          NODE
