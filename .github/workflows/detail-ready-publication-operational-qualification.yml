@@ -2,16 +2,24 @@ name: Detail-ready publication operational qualification (isolated)
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/detail-ready-publication-operational-qualification.yml'
+      - '.github/workflows/intraday-deploy-snapshot-refresh.yml'
+      - 'engine-v1/jobs/run-intraday-snapshot-refresh.js'
+      - 'engine-v1/jobs/export-deploy-snapshot-day.js'
+      - 'engine-v1/jobs/build-details-day.js'
+      - 'engine-v1/jobs/run-snapshot-invariant-check.js'
 permissions:
   contents: read
 jobs:
   qualification:
-    if: github.event.pull_request.number == 398 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'work/intraday-detail-ready-expansion-20261204' && github.base_ref == 'main'
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.base_ref == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
       CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
-      INPUT_SHA: c760ec5a086734bd9df8e0a114d7cc912631b28a
+      INPUT_SHA: ${{ github.event.pull_request.base.sha }}
+      HISTORY_PRESERVATION_REQUIRED: '0'
       VALUE_DATA_RECOVERY_APPLY: "false"
     steps:
       - uses: actions/checkout@v7
@@ -19,17 +27,34 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
           fetch-depth: 1
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          path: qualification-input
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-      - name: Bind exact candidate and production input
+      - name: Bind exact current production data in private checkout
+        shell: bash
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
-          test "$(git rev-parse HEAD:data)" = "483b1f78bc3cb586c0d26de8694d9a92f5d92d52"
+          test "$(git -C qualification-input rev-parse HEAD)" = "$INPUT_SHA"
+          git fetch --no-tags --no-write-fetch-head --update-shallow --depth=1 ./qualification-input "$INPUT_SHA"
+          git restore --source="$INPUT_SHA" --staged --worktree -- data
+          TREE="$(git write-tree)"
+          test "$(git rev-parse "$TREE:data")" = "$(git rev-parse "$INPUT_SHA:data")"
+          git diff --cached --exit-code HEAD -- . ':(exclude)data'
+          rm -rf qualification-input
+          git -c user.name=qualification -c user.email=qualification@invalid -c core.hooksPath=/dev/null commit --allow-empty --no-gpg-sign -m "Private detail-ready qualification input"
           test -z "$(git status --porcelain --untracked-files=all)"
           mkdir -p "$RUNNER_TEMP/publication-evidence"
-          printf '%s\n' "candidate=$CANDIDATE_SHA" "production_input=$INPUT_SHA" "data_tree=$(git rev-parse HEAD:data)" > "$RUNNER_TEMP/publication-evidence/binding.txt"
+          DAY_KEY="$(TZ=Europe/Athens date +%F)"
+          test -d "data/canonical-fixtures/$DAY_KEY"
+          echo "DAY_KEY=$DAY_KEY" >> "$GITHUB_ENV"
+          printf '%s\n' "candidate=$CANDIDATE_SHA" "production_input=$INPUT_SHA" "data_tree=$(git rev-parse HEAD:data)" "day=$DAY_KEY" > "$RUNNER_TEMP/publication-evidence/binding.txt"
       - name: Install dependencies
         run: |
           npm ci --no-audit --no-fund --ignore-scripts
@@ -47,7 +72,7 @@ jobs:
           import {athensDayKey} from './engine-v1/core/daykey.js';
           import {runIntradaySnapshotRefresh} from './engine-v1/jobs/run-intraday-snapshot-refresh.js';
           import {gateSnapshotInvariants} from './engine-v1/jobs/run-snapshot-invariant-check.js';
-          const day='2026-12-04',root='data/deploy-snapshots/'+day,out=path.join(process.env.RUNNER_TEMP,'publication-evidence');
+          const day=process.env.DAY_KEY,root='data/deploy-snapshots/'+day,out=path.join(process.env.RUNNER_TEMP,'publication-evidence');
           const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
           const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
           const hash=p=>createHash('sha256').update(fs.readFileSync(p)).digest('hex');
@@ -55,17 +80,19 @@ jobs:
           const id=r=>String(r.canonicalId||r.matchId||'');
           const ids=rs=>{const a=rs.map(id);assert(a.every(Boolean));assert.equal(new Set(a).size,a.length);return a.sort();};
           const before=read(root+'/manifest.json');
-          assert.equal(before.counts.fixtures,38);
-          assert.equal(before.canonicalFixtureCount,122);
-          assert.equal(before.publicationUniverse.deferredFixtureCount,84);
+          assert.equal(before.date,day);
+          assert.equal(before.ok,true);
+          assert(Array.isArray(before.publicationUniverse?.deferredFixtureIds));
+          assert.equal(before.publicationUniverse.deferredFixtureCount,before.publicationUniverse.deferredFixtureIds.length);
           const oldIds=ids(rows(root+'/fixtures.json'));
           const required=[...new Set([...oldIds,...before.publicationUniverse.deferredFixtureIds])].sort();
-          assert.equal(required.length,122);
+          assert.equal(oldIds.length,before.counts.fixtures);
+          assert.equal(required.length,oldIds.length+before.publicationUniverse.deferredFixtureCount);
           const protectedPaths=execFileSync('git',['ls-files','data/value','data/value-plans','data/value-unified','data/value-autonomous-research',root+'/value.json',root+'/value-audit.json'],{encoding:'utf8'}).trim().split('\n').filter(Boolean);
           const frozen=new Map(protectedPaths.map(p=>[p,hash(p)]));
           save('baseline.json',{before:before.publicationUniverse,required,frozenPathCount:frozen.size});
           assert.equal(athensDayKey(),day,'historical replay cannot use current live observations');
-          const report=await runIntradaySnapshotRefresh(day,{chunks:0,chunkSize:12,daysBack:1,daysForward:14,rebuildDetails:false});
+          const report=await runIntradaySnapshotRefresh(day,{chunks:0,chunkSize:12,daysBack:1,daysForward:14,rebuildDetails:false,deferValueRecovery:true});
           save('runner.json',{ok:report.ok,publicationUniverse:report.publicationUniverse});
           const after=read(root+'/manifest.json'),published=ids(rows(root+'/fixtures.json'));
           const detailIds=fs.readdirSync(root+'/details').filter(n=>n.endsWith('.json')).map(n=>n.slice(0,-5)).sort();
@@ -78,7 +105,8 @@ jobs:
           for(const p of [...changed,...added])assert(!/^data\/(value|value-plans|value-unified|value-autonomous-research)\//.test(p),'unexpected Value write '+p);
           assert.equal(athensDayKey(),day,'day rollover');
           assert.equal(report.ok,true);
-          assert.equal(after.publicationUniverse.mode,'full_current_universe');
+          const expansionExercised=before.publicationUniverse.deferredFixtureCount>0;
+          if(expansionExercised)assert.equal(after.publicationUniverse.mode,'full_current_universe');
           assert.equal(after.publicationUniverse.deferredFixtureCount,0);
           assert.equal(after.counts.fixtures,after.publicationUniverse.currentFixtureCount);
           assert.equal(after.counts.details,after.counts.fixtures);
@@ -87,8 +115,10 @@ jobs:
           assert.deepEqual(detailIds,published);
           for(const fixtureId of required)assert(published.includes(fixtureId),'baseline fixture absent: '+fixtureId);
           assert.equal(gate.ok,true);
-          save('receipt.json',{status:'PASS_DETAIL_READY_EXPANSION',day,baseline:38,required:122,published:published.length,details:detailIds.length,frozenPaths:frozen.size,productionWrites:0,publicationAuthorized:false});
-          console.log('PASS_DETAIL_READY_EXPANSION',JSON.stringify({published:published.length,details:detailIds.length,frozenPaths:frozen.size}));
+          const status=expansionExercised?'PASS_DETAIL_READY_EXPANSION':'NO_DEFERRED_FIXTURES_POSITIVE_EXPANSION_NOT_EXERCISED';
+          const receipt={status,day,baseline:oldIds.length,required:required.length,published:published.length,details:detailIds.length,frozenPaths:frozen.size,expansionExercised,productionWrites:0,publicationAuthorized:false};
+          save('receipt.json',receipt);
+          console.log(JSON.stringify(receipt));
           JS
       - name: Retain isolated evidence
         if: always()
