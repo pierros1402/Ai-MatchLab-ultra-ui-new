@@ -31,3 +31,19 @@ export function recoveryAdmission({runs, writers, now, dayStart, targetDay, limi
   if(!ignoreCooldown && attempts.some(r=>now-Date.parse(r.created_at)<20*60*1000)) return 'cooldown';
   return 'dispatch';
 }
+
+// Controllers share the watchdog lock; queued siblings cannot acquire it
+// until the current controller exits. Unknown workflows remain potential writers.
+export function selectRecoveryWriters(runs, ownId) {
+  if (!Array.isArray(runs) || !/^\\d+$/.test(String(ownId))) throw Error('publication_recovery_writer_inventory_invalid');
+  const controllers=new Set(['.github/workflows/publication-watchdog.yml','.github/workflows/current-day-publication-guard.yml']);
+  return [...new Map(runs.filter(r=>{
+    if (!r || !Number.isSafeInteger(r.id)) throw Error('publication_recovery_writer_identity_invalid');
+    if (String(r.id)===String(ownId)) return false;
+    if (r.event==='pull_request') return false;
+    // Exclude only queued siblings on the same serialization lane, not an
+    // unexpectedly concurrent running controller or a different workflow.
+    if (controllers.has(r.path) && ['queued','requested','waiting','pending'].includes(r.status)) return false;
+    return true;
+  }).map(r=>[r.id,r])).values()];
+}
