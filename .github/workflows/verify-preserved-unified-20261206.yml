@@ -128,8 +128,8 @@ jobs:
         run: |
           set -euo pipefail
           DAY_KEY=2026-12-06
-          git add "data/value/$DAY_KEY.json" "data/value-plans/$DAY_KEY/" "data/value-unified/$DAY_KEY/" "data/value-comparison/$DAY_KEY.json" "data/deploy-snapshots/$DAY_KEY/" data/deploy-snapshots/latest.json "data/coverage-readiness/$DAY_KEY.json" "data/build-reports/$DAY_KEY.json" "data/foundation-integrity/$DAY_KEY.json" data/foundation-integrity/latest.json "data/system-health/$DAY_KEY.json" data/system-health/latest.json
-          node engine-v1/jobs/guard-staged-data-boundary.js --label=december6-value-recovery --dayKey="$DAY_KEY" --allow="^data/(value/$DAY_KEY[.]json|value-plans/$DAY_KEY/|value-unified/$DAY_KEY/|value-comparison/$DAY_KEY[.]json|deploy-snapshots/$DAY_KEY/|deploy-snapshots/latest[.]json|coverage-readiness/$DAY_KEY[.]json|build-reports/$DAY_KEY[.]json|foundation-integrity/($DAY_KEY|latest)[.]json|system-health/($DAY_KEY|latest)[.]json)"
+          git add "data/value/_audit/$DAY_KEY.json" "data/value/$DAY_KEY.json" "data/value-plans/$DAY_KEY/" "data/value-unified/$DAY_KEY/" "data/value-comparison/$DAY_KEY.json" "data/deploy-snapshots/$DAY_KEY/" data/deploy-snapshots/latest.json "data/coverage-readiness/$DAY_KEY.json" "data/build-reports/$DAY_KEY.json" "data/foundation-integrity/$DAY_KEY.json" data/foundation-integrity/latest.json "data/system-health/$DAY_KEY.json" data/system-health/latest.json
+          node engine-v1/jobs/guard-staged-data-boundary.js --label=december6-value-recovery --dayKey="$DAY_KEY" --allow="^data/(value/(_audit/)?$DAY_KEY[.]json|value-plans/$DAY_KEY/|value-unified/$DAY_KEY/|value-comparison/$DAY_KEY[.]json|deploy-snapshots/$DAY_KEY/|deploy-snapshots/latest[.]json|coverage-readiness/$DAY_KEY[.]json|build-reports/$DAY_KEY[.]json|foundation-integrity/($DAY_KEY|latest)[.]json|system-health/($DAY_KEY|latest)[.]json)"
           git diff --cached --stat
           if ! git diff --cached --quiet; then
             git config user.name 'github-actions[bot]'
