@@ -1,0 +1,81 @@
+name: Intraday read-only preflight operational qualification
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/intraday-deploy-snapshot-refresh.yml'
+      - '.github/workflows/intraday-readonly-preflight-qualification.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.number == 407 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == 'main'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      verified_sha: ${{ steps.bind.outputs.verified_sha }}
+    env:
+      HISTORY_PRESERVATION_REQUIRED: "0"
+      CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+      CANDIDATE_REF: refs/heads/${{ github.head_ref }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Load complete selected history for regression evidence
+        shell: bash
+        env:
+          READ_ONLY_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Checkout does not persist credentials; scope read-only authentication
+          # to this process and its Git children, including lazy blob retrieval.
+          AUTH="$(printf 'x-access-token:%s' "$READ_ONLY_TOKEN" | base64 -w0)"
+          echo "::add-mask::$AUTH"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.${GITHUB_SERVER_URL}/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH"
+          GITHUB_REF="$CANDIDATE_REF" node tools/fetch-selected-history.mjs
+      - run: npm ci --no-audit --no-fund
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund
+      - name: Verify Value acquisition regression guards outside writer lock
+        run: node tools/run-value-data-regression-guards.mjs
+      - name: Bind successful regression to exact checkout
+        id: bind
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          git diff --exit-code
+          git diff --cached --exit-code
+          echo "verified_sha=$CANDIDATE_SHA" >> "$GITHUB_OUTPUT"
+
+
+      - name: Verify the production preflight and qualification steps correspond
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          const production=fs.readFileSync('.github/workflows/intraday-deploy-snapshot-refresh.yml','utf8');
+          const qualification=fs.readFileSync('.github/workflows/intraday-readonly-preflight-qualification.yml','utf8');
+          const block=production.match(/^  readonly-regression-preflight:\n([\s\S]*?)(?=^  refresh-and-commit-snapshot:)/m)[1];
+          const productionSteps=block.slice(block.indexOf('    steps:\n')).trimEnd();
+          const start=qualification.indexOf('    steps:\n');
+          const end=qualification.indexOf('      - name: Verify the production preflight and qualification steps correspond');
+          const candidateSteps=qualification.slice(start,end).trimEnd()
+            .replaceAll('${{ github.event.pull_request.head.sha }}','${{ github.sha }}')
+            .replaceAll('$CANDIDATE_SHA','$GITHUB_SHA')
+            .replace('GITHUB_REF="$CANDIDATE_REF" node tools/fetch-selected-history.mjs','node tools/fetch-selected-history.mjs');
+          assert.equal(candidateSteps,productionSteps);
+          assert.equal(process.env.HISTORY_PRESERVATION_REQUIRED,'0');
+          console.log(JSON.stringify({status:'READONLY_PREFLIGHT_OPERATIONAL_PASS',source:process.env.CANDIDATE_SHA,productionWrite:false,publication:false}));
+          JS
