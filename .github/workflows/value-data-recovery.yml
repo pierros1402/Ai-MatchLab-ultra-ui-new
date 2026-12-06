@@ -92,6 +92,9 @@ jobs:
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      publication_ref: ${{ steps.publication.outputs.ref }}
+      publication_day: ${{ steps.publication.outputs.day }}
     env:
       HISTORY_PRESERVATION_REQUIRED: "1"
       DAY_KEY: ${{ needs.diagnose.outputs.day }}
@@ -174,11 +177,6 @@ jobs:
           test -z "$(git status --porcelain --untracked-files=all)"
           test -f "data/deploy-snapshots/$DAY_KEY/manifest.json"
           echo "PUBLISHED_REF=$GITHUB_SHA" >> "$GITHUB_ENV"
-      - name: Publish and verify the repaired historical snapshot
-        if: steps.replay.outputs.apply == 'true' || steps.replay.outputs.republish == 'true'
-        env:
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
-        run: bash tools/retry-bounded-value-publication.sh "$DAY_KEY" "$PUBLISHED_REF"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -191,3 +189,39 @@ jobs:
       - name: Preserve applied repair evidence even when later verification failed
         if: ${{ always() && steps.admitted.outcome == 'success' && env.DAY_KEY != '' }}
         uses: ./.github/actions/preserve-history
+      - name: Release verified publication binding after history custody
+        id: publication
+        if: steps.replay.outputs.apply == 'true' || steps.replay.outputs.republish == 'true'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PUBLISHED_REF"
+          echo "ref=$PUBLISHED_REF" >> "$GITHUB_OUTPUT"
+          echo "day=$DAY_KEY" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: recover
+    if: github.ref == 'refs/heads/main' && needs.recover.outputs.publication_ref != '' && needs.recover.outputs.publication_day != ''
+    permissions:
+      contents: read
+    concurrency:
+      group: ai-matchlab-data-writer
+      queue: max
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DAY_KEY: ${{ needs.recover.outputs.publication_day }}
+      PUBLISHED_REF: ${{ needs.recover.outputs.publication_ref }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.recover.outputs.publication_ref }}
+          persist-credentials: true
+          fetch-depth: 1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Publish and verify the repaired historical snapshot
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: bash tools/retry-bounded-value-publication.sh "$DAY_KEY" "$PUBLISHED_REF"
