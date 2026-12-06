@@ -21,9 +21,11 @@ assert.equal(projection.count,7);assert.equal(projection.analysisComplete,false)
 const destination=resolveDataPath('value-unified',day,'observations',id+'.json');
 const valueFile=resolveDataPath('value',day+'.json');
 const valueBytes=Buffer.from(JSON.stringify(record.plans.A,null,2)+'\n');
-for(const [file,raw] of [[destination,bytes],[valueFile,valueBytes]])if(fs.existsSync(file))assert.ok(fs.readFileSync(file).equals(raw),'existing artifact conflict: '+file);
+const plans=['B','A2','B2'].map(key=>[resolveDataPath('value-plans',day,'plan-'+key.toLowerCase()+'.json'),Buffer.from(JSON.stringify(record.plans[key],null,2)+'\n')]);
+const artifacts=[[destination,bytes],[valueFile,valueBytes],...plans];
+for(const [file,raw] of artifacts)if(fs.existsSync(file))assert.ok(fs.readFileSync(file).equals(raw),'existing artifact conflict: '+file);
 if(!process.argv.includes('--apply')){console.log(JSON.stringify({status:'VERIFIED',recordSignature:id,count:projection.count,analysisComplete:false,productionWrites:0}));process.exit(0);}
-for(const [file,raw] of [[destination,bytes],[valueFile,valueBytes]]){fs.mkdirSync(path.dirname(file),{recursive:true});if(!fs.existsSync(file))fs.writeFileSync(file,raw,{flag:'wx'});}
+for(const [file,raw] of artifacts){fs.mkdirSync(path.dirname(file),{recursive:true});if(!fs.existsSync(file))fs.writeFileSync(file,raw,{flag:'wx'});}
 const frozen=ensurePlanAObservationDay(day,record.plans.A,{sourcePath:relative,provenance:{kind:'signed_record_recovery',recordSignature:id,originalObservedAt:record.observation.generatedAt}});
 assert.equal(frozen.ok,true);assert.equal(frozen.conflict,false);
 console.log(JSON.stringify({status:'RECOVERED_LOCAL',recordSignature:id,count:projection.count,analysisComplete:false,publicationApproved:false}));
