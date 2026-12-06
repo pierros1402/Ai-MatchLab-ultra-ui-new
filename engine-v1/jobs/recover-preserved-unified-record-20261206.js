@@ -22,7 +22,16 @@ const destination=resolveDataPath('value-unified',day,'observations',id+'.json')
 const valueFile=resolveDataPath('value',day+'.json');
 const valueBytes=Buffer.from(JSON.stringify(record.plans.A,null,2)+'\n');
 const plans=['B','A2','B2'].map(key=>[resolveDataPath('value-plans',day,'plan-'+key.toLowerCase()+'.json'),Buffer.from(JSON.stringify(record.plans[key],null,2)+'\n')]);
-const artifacts=[[destination,bytes],[valueFile,valueBytes],...plans];
+const audits=['A','A2','B','B2'].map(key=>{
+ const name=key.toLowerCase()+'-audit.json';
+ const matches=record.observation.inputFiles.filter(f=>f.path.endsWith('/'+name));
+ assert.equal(matches.length,1,'signed audit missing or ambiguous: '+key);
+ const f=matches[0],raw=Buffer.from(f.rawUtf8,'utf8');
+ assert.equal(raw.length,f.bytes);assert.equal(crypto.createHash('sha256').update(raw).digest('hex'),f.sha256);
+ const audit=JSON.parse(raw);assert.equal(audit.date,day);
+ return [key==='A'?resolveDataPath('value','_audit',day+'.json'):resolveDataPath('value-plans',day,'plan-'+name),raw];
+});
+const artifacts=[[destination,bytes],[valueFile,valueBytes],...plans,...audits];
 for(const [file,raw] of artifacts)if(fs.existsSync(file))assert.ok(fs.readFileSync(file).equals(raw),'existing artifact conflict: '+file);
 if(!process.argv.includes('--apply')){console.log(JSON.stringify({status:'VERIFIED',recordSignature:id,count:projection.count,analysisComplete:false,productionWrites:0}));process.exit(0);}
 for(const [file,raw] of artifacts){fs.mkdirSync(path.dirname(file),{recursive:true});if(!fs.existsSync(file))fs.writeFileSync(file,raw,{flag:'wx'});}
