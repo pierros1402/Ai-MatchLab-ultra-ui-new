@@ -1,0 +1,64 @@
+name: Verify preserved December 6 Unified baseline
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/verify-preserved-unified-20261206.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify-original:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          filter: blob:none
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: Retrieve exact original recovery artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 47605549718 --repo "$GITHUB_REPOSITORY" --name history-recovery-47605549718-1 --dir "$RUNNER_TEMP/original-value-recovery"
+      - name: Verify preserved observation bytes and new comparison baseline
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import crypto from 'node:crypto';
+          import assert from 'node:assert/strict';
+          import {readUnifiedComparisonBaseline} from './engine-v1/jobs/build-value-plan-comparison-day.js';
+          import {validateProductionRecord} from './engine-v1/value/unified-production-journal.js';
+          const day='2026-12-06', root=path.join(process.env.RUNNER_TEMP,'original-value-recovery');
+          const manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.json'),'utf8'));
+          assert.equal(manifest.schema,'ai-matchlab.history-recovery-bundle.v1');
+          assert.equal(String(manifest.runId),'47605549718');
+          assert.equal(String(manifest.attempt),'1');
+          assert.equal(manifest.dayKey,day);
+          assert.equal(manifest.publicationApproved,false);
+          const prefix='data/value-unified/'+day+'/observations/';
+          const rows=manifest.files.filter(f=>f.path.startsWith(prefix));
+          assert.ok(rows.length>0,'original observations missing');
+          assert.equal(new Set(rows.map(f=>f.path)).size,rows.length);
+          for(const row of rows){
+            const name=row.path.slice(prefix.length);
+            assert.match(name,/^[a-f0-9]{64}\.json$/);
+            const bytes=fs.readFileSync(path.join(root,row.path));
+            assert.equal(bytes.length,row.bytes);
+            assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),row.sha256);
+            const record=validateProductionRecord(JSON.parse(bytes),day);
+            assert.equal(name,record.recordSignature+'.json');
+            console.log(JSON.stringify({recordSignature:record.recordSignature,generatedAt:record.observation.generatedAt,unifiedCount:record.observation.picks.length,readinessComplete:record.readiness.complete,sha256:row.sha256}));
+          }
+          const baseline=readUnifiedComparisonBaseline(day,path.join(root,prefix));
+          assert.ok(baseline);
+          console.log(JSON.stringify({status:'ORIGINAL_BASELINE_VERIFIED',recordSignature:baseline.record.recordSignature,plans:Object.fromEntries(Object.entries(baseline.record.plans).map(([k,v])=>[k,v.picks.length])),publicationApproved:false,productionWrites:0}));
+          NODE
