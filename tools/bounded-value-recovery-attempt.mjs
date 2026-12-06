@@ -12,7 +12,7 @@ const previous=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):null
 const decision=classifyRecoveryReplay(previous,admission);
 console.log(JSON.stringify(decision));
 if(action==='check'){
-  fs.appendFileSync(process.env.GITHUB_OUTPUT,'apply='+decision.apply+'\n');
+  fs.appendFileSync(process.env.GITHUB_OUTPUT,'apply='+decision.apply+'\nrepublish='+(!decision.apply)+'\n');
 }else{
   if(!decision.apply)throw Error('RECOVERY_ALREADY_COMMITTED');
   const result=JSON.parse(fs.readFileSync(path.join('data','deploy-snapshots',admission.dayKey,'value-data-recovery.json'),'utf8'));
