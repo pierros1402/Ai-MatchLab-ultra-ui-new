@@ -77,13 +77,24 @@ jobs:
         with:
           ref: ${{ github.sha }}
           fetch-depth: 1
-          filter: blob:none
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
       - name: Load complete selected history for regression evidence
-        run: node tools/fetch-selected-history.mjs
+        shell: bash
+        env:
+          READ_ONLY_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Checkout does not persist credentials; scope read-only authentication
+          # to this process and its Git children, including lazy blob retrieval.
+          AUTH="$(printf 'x-access-token:%s' "$READ_ONLY_TOKEN" | base64 -w0)"
+          echo "::add-mask::$AUTH"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.${GITHUB_SERVER_URL}/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH"
+          node tools/fetch-selected-history.mjs
       - run: npm ci --no-audit --no-fund
       - run: npm ci --prefix engine-v1 --no-audit --no-fund
       - name: Verify Value acquisition regression guards outside writer lock
