@@ -1,0 +1,72 @@
+name: P0 Stage20 cross-runner checkpoint qualification
+on:
+  pull_request:
+    paths:
+      - 'engine-v1/core/daily-resume-*.mjs'
+      - 'tools/qualify-stage20-cross-runner.mjs'
+      - '.github/workflows/stage20-cross-runner-qualification.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      pin: ${{ steps.capture.outputs.pin }}
+      transport_sha: ${{ steps.pack.outputs.sha }}
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - id: capture
+        run: node tools/qualify-stage20-cross-runner.mjs capture "$RUNNER_TEMP/stage20-qualification"
+      - id: pack
+        name: Preserve empty deletion-only partition directories
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/stage20-qualification"
+          tar -cf checkpoint.tar bundle
+          echo "sha=$(sha256sum checkpoint.tar | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+      - id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage20-synthetic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/stage20-qualification/checkpoint.tar
+          if-no-files-found: error
+          retention-days: 7
+  restore:
+    needs: capture
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.capture.outputs.artifact_id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/stage20-qualification/
+      - name: Verify archive digest and preserve directory structure
+        env:
+          TRANSPORT_SHA: ${{ needs.capture.outputs.transport_sha }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/stage20-qualification"
+          [[ "$TRANSPORT_SHA" =~ ^[0-9a-f]{64}$ ]]
+          printf '%s  checkpoint.tar\n' "$TRANSPORT_SHA" | sha256sum -c -
+          test ! -e bundle
+          tar --extract --file=checkpoint.tar --no-same-owner --no-same-permissions
+          test -d bundle/delta/parts
+      - name: Verify transport and reconstruct on independent runner
+        env:
+          CHECKPOINT_PIN: ${{ needs.capture.outputs.pin }}
+        run: node tools/qualify-stage20-cross-runner.mjs restore "$RUNNER_TEMP/stage20-qualification"

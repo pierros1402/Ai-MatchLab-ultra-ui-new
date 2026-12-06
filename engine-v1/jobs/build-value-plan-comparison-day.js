@@ -1531,7 +1531,9 @@ if (isCli) {
     const result = buildValuePlanComparisonDay(args.date, args);
     console.log(JSON.stringify({
       ok: result.ok,
-      date: result.date,
+      date: result.date || result.dayKey || args.date,
+      reason: result.ok ? null : (result.reason || "comparison_failed"),
+      observationReason: result.ok ? null : (result.observation?.reason || null),
       outputPath: result.inputs?.outputPath || null,
       planA: result.plans?.A?.summary || null,
       planB: result.plans?.B?.summary || null,

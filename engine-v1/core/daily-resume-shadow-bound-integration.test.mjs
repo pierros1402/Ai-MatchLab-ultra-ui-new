@@ -51,3 +51,23 @@ test('actual CLI succeeds only on exact observed filesystem delta',()=>{
   assert.equal(run().status,1);
  }finally{fs.rmSync(tmp,{recursive:true,force:true});}
 });
+
+
+test('partitioned evidence capture requires independent opt-in and successful cycle and observers',()=>{
+ const s=step('stage20_partitioned_capture');
+ const guard=s.split('\n').find(l=>l.trim().startsWith('if:'));
+ for(const clause of ["env.SKIP_BUILD != 'true'","vars.AIML_DAILY_STAGE20_PARTITIONED_CAPTURE_ENABLED == '1'","steps.daily_cycle.outcome == 'success'","steps.shadow_stage20_pre.outcome == 'success'","steps.shadow_stage20_post.outcome == 'success'"])assert.ok(guard.includes(clause),clause);
+ assert.ok(!guard.includes('||'));
+ assert.match(s,/continue-on-error: true/);
+ assert.match(s,/capturePartitionedPrepostDeltaToIsolatedArchive/);
+ assert.match(s,/verifyPartitionedPrepostDeltaArchive/);
+ assert.match(s,/resumeAuthorized:false,publicationAuthorized:false/);
+ const start=workflow.indexOf('      - name: Preserve partitioned Stage20 evidence');
+ const end=workflow.indexOf('      - name:',start+1);
+ assert.ok(start>=0&&end>start);
+ const upload=workflow.slice(start,end);
+ assert.match(upload,/steps\.stage20_partitioned_capture\.outcome == 'success'/);
+ assert.match(upload,/path: .*aiml-stage20-partitioned-evidence\.tar/);
+ assert.doesNotMatch(upload,/aiml-stage20-(?:pre|post|capture)\b/);
+ assert.match(upload,/retention-days: 7/);
+});

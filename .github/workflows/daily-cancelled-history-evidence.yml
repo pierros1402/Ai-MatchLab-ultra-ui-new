@@ -1,0 +1,607 @@
+name: Cancelled Daily history artifact inspection (read only)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/daily-cancelled-history-evidence.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    if: github.event.pull_request.number == 403 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/publication-checkpoint-recovery-20261205'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 9bb79e3485f846fcc8d8bdedffca5998376a3fdb
+          persist-credentials: false
+          path: recovered-source
+      - name: Inspect immutable cancelled-run evidence and reconstruct isolated candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/cancelled-evidence"
+          cd "$RUNNER_TEMP/cancelled-evidence"
+          gh api "repos/$REPO/actions/runs/47521839860" > run.json
+          gh api "repos/$REPO/actions/runs/47521839860/attempts/1/jobs?per_page=100" > jobs.json
+          gh api "repos/$REPO/actions/artifacts/15945296265" > artifact.json
+          gh api "repos/$REPO/actions/artifacts/15945296265/zip" > history.zip
+          echo 'd5aa0a077d592082906f6bc90d374f722883ba0af386283d56f2e9b3ba5272fa  history.zip' | sha256sum -c -
+          python3 - <<'PY'
+          import json, zipfile, pathlib, hashlib, os, subprocess, stat, shutil
+          run=json.load(open('run.json'))
+          meta=json.load(open('artifact.json'))
+          jobs=json.load(open('jobs.json'))
+          assert run['id']==47521839860 and run['head_sha']=='b30b36b3a3dfdd1129528b99769549252e7e657d'
+          assert meta['id']==15945296265 and meta['workflow_run']['id']==run['id']
+          assert jobs['total_count']==len(jobs['jobs'])
+          report={'run':{k:run.get(k) for k in ('id','event','status','conclusion','run_attempt','head_sha','created_at','run_started_at','updated_at')},
+                  'jobs':[{k:j.get(k) for k in ('id','name','status','conclusion','started_at','completed_at','steps')} for j in jobs['jobs']],
+                  'artifactId':meta['id'],'archiveSha256':meta['digest'],'publicationAuthorized':False,'resumeAuthorized':False}
+          with zipfile.ZipFile('history.zip') as z:
+              entries=z.infolist()
+              assert len(entries)<=300000
+              names=[x.filename for x in entries]
+              assert len(set(names))==len(names)
+              assert all(not n.startswith('/') and '\\' not in n and '..' not in pathlib.PurePosixPath(n).parts for n in names)
+              report['entryCount']=len(entries)
+              report['uncompressedBytes']=sum(x.file_size for x in entries)
+              report['topLevel']=sorted(set(n.split('/')[0] for n in names))[:100]
+              report['manifestCandidates']=[]
+              for x in entries:
+                  if pathlib.PurePosixPath(x.filename).name in ('manifest.json','inventory.json','checkpoint.json') and x.file_size<=64*1024*1024:
+                      if len(report['manifestCandidates'])>=20: break
+                      raw=z.read(x)
+                      try: doc=json.loads(raw)
+                      except (ValueError,UnicodeError): continue
+                      if not isinstance(doc,dict): continue
+                      report['manifestCandidates'].append({'path':x.filename,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'keys':sorted(doc.keys()),'schema':doc.get('schema'),'stage':doc.get('stage'),'dayKey':doc.get('dayKey'),'sourceCommit':doc.get('sourceCommit'),'fileCount':len(doc['files']) if isinstance(doc.get('files'),list) else None})
+              raw=z.read('manifest.json')
+              assert hashlib.sha256(raw).hexdigest()=='db6a88f39d0e8122486ec1707642fd8dcdca104c6d982efa0ba16735864d29bb'
+              manifest=json.loads(raw)
+              assert manifest['schema']=='ai-matchlab.history-recovery-bundle.v1'
+              assert str(manifest['runId'])==str(run['id']) and str(manifest['attempt'])=='1'
+              assert manifest['dayKey']=='2026-12-05'
+              assert manifest['sourceCommit']=='9bb79e3485f846fcc8d8bdedffca5998376a3fdb'
+              assert manifest['publicationApproved'] is False
+              rows=manifest['files']
+              assert isinstance(rows,list) and len(rows)==21412
+              print('MANIFEST_ROW_KEYS='+json.dumps(sorted(rows[0].keys())))
+              expected={}
+              for row in rows:
+                  p=row['path']
+                  assert isinstance(p,str) and p.startswith('data/') and p not in expected
+                  assert isinstance(row['bytes'],int) and not isinstance(row['bytes'],bool) and row['bytes']>=0
+                  assert isinstance(row['sha256'],str) and len(row['sha256'])==64 and all(c in '0123456789abcdef' for c in row['sha256'])
+                  expected[p]=row
+              assert set(names)==set(expected)|{'manifest.json'}
+              total=0
+              for p,row in expected.items():
+                  info=z.getinfo(p)
+                  assert not info.is_dir() and (info.external_attr >> 16 & 0o170000) in (0,0o100000), p
+                  assert info.file_size==row['bytes'],p
+                  h=hashlib.sha256()
+                  count=0
+                  with z.open(info) as stream:
+                      while chunk:=stream.read(1024*1024):
+                          h.update(chunk)
+                          count+=len(chunk)
+                  assert count==row['bytes'] and h.hexdigest()==row['sha256'],p
+                  total+=count
+              report['verifiedPayloadCount']=len(expected)
+              report['verifiedPayloadBytes']=total
+              report['allPayloadsVerified']=True
+              report['manifestSha256']=hashlib.sha256(raw).hexdigest()
+              report['scope']=manifest['scope']
+              report['purpose']=manifest['purpose']
+              report['baselineCommit']=manifest['baselineCommit']
+              report['capturedAt']=manifest['capturedAt']
+              report['absentPathCount']=len(manifest['absentPaths'])
+              print('HISTORY_PAYLOAD_EXACT_VERIFICATION_PASS')
+              # Restore on the captured source commit, not today's main.
+              root=pathlib.Path(os.environ['GITHUB_WORKSPACE'])/'recovered-source'
+              assert subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip()==manifest['sourceCommit']
+              assert not subprocess.check_output(['git','status','--porcelain'],cwd=root,text=True).strip()
+              absent=manifest['absentPaths']
+              assert isinstance(absent,list) and len(absent)==10
+              def safe_path(p):
+                  assert isinstance(p,str) and p.startswith('data/') and '\\' not in p
+                  parts=p.split('/')
+                  assert all(x not in ('','.','..') for x in parts)
+                  target=root.joinpath(*parts)
+                  for parent in [target,*target.parents]:
+                      if parent==root: break
+                      assert not parent.is_symlink(),p
+                  assert target.resolve().is_relative_to(root.resolve()),p
+                  return target
+              assert all(isinstance(p,str) for p in absent)
+              assert len(set(absent))==len(absent) and not set(absent)&set(expected)
+              for p in [*expected,*absent]: safe_path(p)
+              for p,row in expected.items():
+                  target=safe_path(p)
+                  assert not target.exists() or target.is_file(),p
+                  target.parent.mkdir(parents=True,exist_ok=True)
+                  with z.open(p) as src,target.open('wb') as dst:
+                      shutil.copyfileobj(src,dst,1024*1024)
+              for p in absent:
+                  target=safe_path(p)
+                  assert not target.exists() or target.is_file(),p
+                  target.unlink(missing_ok=True)
+              for p,row in expected.items():
+                  target=safe_path(p)
+                  with target.open('rb') as stream:
+                      assert hashlib.file_digest(stream,'sha256').hexdigest()==row['sha256'],p
+                  assert target.stat().st_size==row['bytes'],p
+              assert all(not safe_path(p).exists() for p in absent)
+              # Record full reconstructed candidate inventory, including baseline-only files.
+              inventory=[]
+              for target in sorted((root/'data').rglob('*')):
+                  assert not target.is_symlink(),str(target)
+                  if not target.is_file(): continue
+                  with target.open('rb') as stream:
+                      digest=hashlib.file_digest(stream,'sha256').hexdigest()
+                  inventory.append({'path':target.relative_to(root).as_posix(),'bytes':target.stat().st_size,'sha256':digest})
+              inventory_bytes=json.dumps(inventory,sort_keys=True,separators=(',',':')).encode()
+              pathlib.Path('reconstructed-inventory.json').write_bytes(inventory_bytes)
+              report['reconstruction']={'sourceCommit':manifest['sourceCommit'],'overlayFiles':len(expected),'absentPaths':absent,'candidateFiles':len(inventory),'candidateInventorySha256':hashlib.sha256(inventory_bytes).hexdigest(),'exactOverlayVerified':True,'fullOriginalRunnerTreeProven':False}
+              print('ISOLATED_HISTORY_OVERLAY_RECONSTRUCTION_PASS')
+              # Inspect the original workflow at its exact run SHA, not the PR version.
+              baseline=manifest['baselineCommit']
+              workflow=run.get('path','')
+              assert isinstance(workflow,str) and workflow.startswith('.github/workflows/') and workflow.endswith(('.yml','.yaml')) and '..' not in workflow.split('/')
+              source=subprocess.check_output(['gh','api','-H','Accept: application/vnd.github.raw+json',f'repos/{os.environ["REPO"]}/contents/{workflow}?ref={baseline}'])
+              pathlib.Path('original-daily-workflow.yml').write_bytes(source)
+              # Capture bounded evidence for each existing output family; do not infer a grant.
+              from collections import Counter
+              families=Counter('/'.join(p['path'].split('/')[:2]) for p in inventory)
+              overlay_families=Counter('/'.join(p.split('/')[:2]) for p in expected)
+              report['boundaryEvidence']={'originalWorkflowPath':workflow,'originalWorkflowSha256':hashlib.sha256(source).hexdigest(),'familyCounts':dict(sorted(families.items())),'overlayFamilyCounts':dict(sorted(overlay_families.items())),'step47Cancelled':any(s['number']==47 and s['conclusion']=='cancelled' for j in jobs['jobs'] for s in j['steps']),'step46Success':any(s['number']==46 and s['conclusion']=='success' for j in jobs['jobs'] for s in j['steps']),'suffixExecutionAuthorized':False}
+              assert report['boundaryEvidence']['step47Cancelled'] and report['boundaryEvidence']['step46Success']
+              print('RECOVERY_BOUNDARY_EVIDENCE_CAPTURED')
+          pathlib.Path('report.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps({k:v for k,v in report.items() if k!='jobs'}))
+          PY
+          rm history.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cancelled-daily-history-inspection
+          path: |
+            ${{ runner.temp }}/cancelled-evidence/report.json
+            ${{ runner.temp }}/cancelled-evidence/reconstructed-inventory.json
+            ${{ runner.temp }}/cancelled-evidence/original-daily-workflow.yml
+          if-no-files-found: error
+          retention-days: 14
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Install original source dependencies
+        working-directory: recovered-source
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          (cd engine-v1 && npm ci --no-audit --no-fund)
+      - name: Qualify recovered Details suffix in isolation
+        timeout-minutes: 55
+        working-directory: recovered-source
+        env:
+          DAY_KEY: "2026-12-05"
+          AIML_AB_RESEARCH_ENABLED: "0"
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/cancelled-evidence"
+          test "$(git rev-parse HEAD)" = 9bb79e3485f846fcc8d8bdedffca5998376a3fdb
+          PLAN="data/value-plans/$DAY_KEY/plan-a.json"
+          test -f "$PLAN"
+          sha256sum "$PLAN" > "$OUT/plan-a-before.sha256"
+          node ./engine-v1/jobs/verify-details-value-mirror-day.js --date="$DAY_KEY" > "$OUT/mirror-before.json"
+          node --input-type=module - <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const r=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/cancelled-evidence/mirror-before.json'));
+          assert.equal(r.authority,'frozen_plan_a_observation');
+          assert.ok(/^[a-f0-9]{64}$/.test(r.publicationSignature));
+          assert.ok(r.counts.fixtures>0);
+          assert.ok(!r.violations.some(v=>['production_value_missing','production_value_invalid_json','plan_a_publication_authority_invalid','snapshot_fixtures_invalid','publication_pick_missing_identity','publication_pick_outside_snapshot_fixture_universe'].includes(v.code)));
+          NODE
+          # Recovery time differs from capture time. Refresh provider truth before rebuilding any consumer.
+          node ./engine-v1/jobs/run-live-status-refresh-day.js "$DAY_KEY" | tee "$OUT/recovery-live-refresh.log"
+          sha256sum -c "$OUT/plan-a-before.sha256"
+          node ./engine-v1/jobs/build-details-day.js "$DAY_KEY" --rebuild | tee "$OUT/step47.log"
+          grep -q 'cli:done' "$OUT/step47.log"
+          sha256sum -c "$OUT/plan-a-before.sha256"
+          node ./engine-v1/jobs/export-deploy-snapshot-day.js "$DAY_KEY" --no-update-latest --replace-details --no-build-missing-details --fail-on-missing-details | tee "$OUT/step48.log"
+          node ./engine-v1/jobs/verify-details-value-mirror-day.js --date="$DAY_KEY" --gate | tee "$OUT/mirror-after.json"
+          sha256sum -c "$OUT/plan-a-before.sha256"
+          echo ISOLATED_STEPS_47_49_PASS
+          echo PRODUCTION_RESUME_AUTHORIZED=false
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: cancelled-daily-suffix-qualification
+          path: |
+            ${{ runner.temp }}/cancelled-evidence/mirror-before.json
+            ${{ runner.temp }}/cancelled-evidence/mirror-after.json
+            ${{ runner.temp }}/cancelled-evidence/recovery-live-refresh.log
+            ${{ runner.temp }}/cancelled-evidence/step47.log
+            ${{ runner.temp }}/cancelled-evidence/step48.log
+            ${{ runner.temp }}/cancelled-evidence/plan-a-before.sha256
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Pin protected publication inputs
+        working-directory: recovered-source
+        run: sha256sum data/value-plans/2026-12-05/plan-a.json data/deploy-snapshots/latest.json > "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Enforce Value Plans B/B2 assessment input (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -euo pipefail
+          node - <<'NODE'
+          const fs = require("fs");
+          const day = process.env.DAY_KEY;
+          
+          const plans = [
+            {
+              label: "B",
+              planId: "plan-b",
+              outputMode: "plan-b-observation",
+              planFile: `data/value-plans/${day}/plan-b.json`,
+              auditFile: `data/value-plans/${day}/plan-b-audit.json`
+            },
+            {
+              label: "B2",
+              planId: "plan-b2",
+              outputMode: "plan-b2-observation",
+              planFile: `data/value-plans/${day}/plan-b2.json`,
+              auditFile: `data/value-plans/${day}/plan-b2-audit.json`
+            }
+          ];
+          
+          for (const spec of plans) {
+            if (!fs.existsSync(spec.planFile)) {
+              throw new Error(`Plan ${spec.label} observation missing: ${spec.planFile}`);
+            }
+          
+            if (!fs.existsSync(spec.auditFile)) {
+              throw new Error(`Plan ${spec.label} assessment audit missing: ${spec.auditFile}`);
+            }
+          
+            const plan = JSON.parse(fs.readFileSync(spec.planFile, "utf8"));
+            const audit = JSON.parse(fs.readFileSync(spec.auditFile, "utf8"));
+          
+            const membership = audit?.membership || {};
+            const auditSource = audit?.sourceContract || {};
+            const planSource = plan?.sourceContract || {};
+            const auditRecovery = audit?.recoveryContract || {};
+            const planRecovery = plan?.recoveryContract || {};
+          
+            const canonicalFixtures = Number(
+              membership.canonicalFixtures ??
+              membership.fixtureUniverse?.count ??
+              membership.evaluatedFixtureCount ??
+              0
+            );
+          
+            const assessmentRows = Number(membership.assessmentRows ?? 0);
+            const joinedMatches = Number(membership.joinedMatches ?? 0);
+          
+            const auditUniverse =
+              membership.fixtureUniverse ??
+              auditSource.fixtureUniverse ??
+              {};
+          
+            const planUniverse = planSource.fixtureUniverse ?? {};
+          
+            const explicitZeroPickRecovery =
+              plan?.ok === true &&
+              audit?.ok === true &&
+              plan?.date === day &&
+              audit?.date === day &&
+              plan?.planId === spec.planId &&
+              audit?.planId === spec.planId &&
+              plan?.outputMode === spec.outputMode &&
+              audit?.outputMode === spec.outputMode &&
+              plan?.source === "historical_missing_observation_recovery_sentinel" &&
+              audit?.source === "historical_missing_observation_recovery_sentinel" &&
+              Number(plan?.count) === 0 &&
+              Array.isArray(plan?.picks) &&
+              plan.picks.length === 0 &&
+              planSource.recoveryObservation === true &&
+              auditSource.recoveryObservation === true &&
+              planSource.retrospectiveModelOutputUsed === false &&
+              auditSource.retrospectiveModelOutputUsed === false &&
+              planRecovery.authenticPayloadRecovered === false &&
+              auditRecovery.authenticPayloadRecovered === false &&
+              planRecovery.retrospectivePredictionGeneration === false &&
+              auditRecovery.retrospectivePredictionGeneration === false &&
+              planRecovery.inventedHistoricalPicks === false &&
+              auditRecovery.inventedHistoricalPicks === false &&
+              Number(membership.outputPicks ?? 0) === 0 &&
+              Number(membership.outputValidPicks ?? 0) === 0 &&
+              Number(membership.outputOrphanPicks ?? 0) === 0 &&
+              Number(membership.outputAmbiguousPicks ?? 0) === 0 &&
+              canonicalFixtures > 0 &&
+              Number(planUniverse.count ?? -1) === canonicalFixtures &&
+              Number(auditUniverse.count ?? -1) === canonicalFixtures &&
+              typeof planUniverse.hash === "string" &&
+              planUniverse.hash.length > 0 &&
+              planUniverse.hash === auditUniverse.hash;
+          
+            console.log(JSON.stringify({
+              plan: spec.label,
+              canonicalFixtures,
+              assessmentRows,
+              joinedMatches,
+              explicitZeroPickRecovery
+            }));
+          
+            if (explicitZeroPickRecovery) {
+              if (assessmentRows !== 0 || joinedMatches !== 0) {
+                throw new Error(
+                  `Plan ${spec.label} recovery sentinel must not claim assessment/join rows`
+                );
+              }
+          
+              console.log(
+                `Plan ${spec.label}: accepted explicit zero-pick recovery sentinel; retrospective model output remains forbidden.`
+              );
+              continue;
+            }
+          
+            if (canonicalFixtures > 0 && assessmentRows <= 0) {
+              throw new Error(
+                `Plan ${spec.label} has ${canonicalFixtures} fixtures but zero aiAssessment rows`
+              );
+            }
+          
+            if (assessmentRows > 0 && joinedMatches <= 0) {
+              throw new Error(
+                `Plan ${spec.label} has aiAssessment rows but zero canonical identity joins`
+              );
+            }
+          }
+          NODE
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Build cumulative value comparison (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node ./engine-v1/jobs/build-value-comparison-cumulative.js --write
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Refresh snapshot invariant report (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node ./engine-v1/jobs/run-snapshot-invariant-check.js "$DAY_KEY"
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Snapshot fixture coverage floor (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node ./engine-v1/jobs/verify-deploy-snapshot-fixture-coverage-floor-file.js --date="$DAY_KEY" --min-fixtures=20 --min-leagues=5 --use-manifest-min-targets --output "data/football-truth/_diagnostics/deploy-snapshot-fixture-coverage-floor/${DAY_KEY}.deploy-snapshot-fixture-coverage-floor.json"
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Snapshot verification (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node - <<'NODE'
+          const fs = require("fs");
+          
+          const day = process.env.DAY_KEY;
+          const manifestFile = `data/deploy-snapshots/${day}/manifest.json`;
+          const valueFile = `data/deploy-snapshots/${day}/value.json`;
+          const detailsDir = `data/deploy-snapshots/${day}/details`;
+          
+          if (!fs.existsSync(manifestFile)) {
+            throw new Error(`missing manifest: ${manifestFile}`);
+          }
+          
+          const manifest = JSON.parse(fs.readFileSync(manifestFile, "utf8"));
+          const value = fs.existsSync(valueFile) ? JSON.parse(fs.readFileSync(valueFile, "utf8")) : null;
+          const details = fs.existsSync(detailsDir) ? fs.readdirSync(detailsDir).filter(f => f.endsWith(".json")) : [];
+          
+          console.log(JSON.stringify({
+            date: manifest.date,
+            hash: manifest.hash,
+            counts: manifest.counts,
+            coverage: manifest.coverage,
+            valueCount: value ? value.count : 0,
+            valuePicks: value && Array.isArray(value.picks) ? value.picks.length : 0,
+            detailsFiles: details.length,
+            warnings: [
+              !value ? "value.json missing έΑΦ low-fixture day (WC/tournament week?)" : null,
+              !details.length ? "zero detail files έΑΦ low-fixture day (WC/tournament week?)" : null
+            ].filter(Boolean)
+          }, null, 2));
+          
+          if (manifest.date !== day) {
+            throw new Error(`manifest date mismatch: expected ${day}, got ${manifest.date}`);
+          }
+          
+          if (!details.length) {
+            console.warn("WARNING: snapshot has zero detail files έΑΦ continuing (low-fixture day)");
+          }
+          NODE
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Artifact freshness gate (self-heal, pre-publish) (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -euo pipefail
+          if ! node ./engine-v1/jobs/verify-artifact-freshness-day.js --date="$DAY_KEY" --gate; then
+            echo "Snapshot stale against upstream inputs; rebuilding details, re-exporting, and refreshing Value artifacts."
+            node ./engine-v1/jobs/build-details-day.js "$DAY_KEY" --rebuild
+            node ./engine-v1/jobs/export-deploy-snapshot-day.js "$DAY_KEY" --no-update-latest --replace-details --no-build-missing-details --fail-on-missing-details
+            node ./engine-v1/jobs/refresh-value-artifacts-day.js --date="$DAY_KEY" --no-update-latest
+            node ./engine-v1/jobs/verify-details-value-mirror-day.js --date="$DAY_KEY" --gate
+            node ./engine-v1/jobs/build-value-comparison-cumulative.js --write
+            node ./engine-v1/jobs/run-snapshot-invariant-check.js "$DAY_KEY" || true
+          fi
+          node ./engine-v1/jobs/verify-artifact-freshness-day.js --date="$DAY_KEY" --gate
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Details foundation semantic preflight (self-heal, pre-publish) (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -euo pipefail
+          node ./engine-v1/jobs/build-foundation-integrity-report.js --date="$DAY_KEY"
+          
+          if node -e 'const fs=require("fs"); const p="data/foundation-integrity/"+process.env.DAY_KEY+".json"; const r=JSON.parse(fs.readFileSync(p,"utf8")); process.exit(r.publicationReady===true?0:1)'; then
+            echo "Details foundation already publication-ready."
+          else
+            if ! node -e 'const fs=require("fs"); const p="data/foundation-integrity/"+process.env.DAY_KEY+".json"; const r=JSON.parse(fs.readFileSync(p,"utf8")); process.exit(r.modelReady===true?0:1)'; then
+              echo "Model foundation is not ready; refusing late foundation mutation."
+              node ./engine-v1/jobs/build-foundation-integrity-report.js --date="$DAY_KEY" --gate
+            fi
+          
+            echo "Model foundation is ready but Details semantic binding failed; rebuilding Details and downstream artifacts."
+            node ./engine-v1/jobs/build-details-day.js "$DAY_KEY" --rebuild
+            node ./engine-v1/jobs/export-deploy-snapshot-day.js "$DAY_KEY" --no-update-latest --replace-details --no-build-missing-details --fail-on-missing-details
+            node ./engine-v1/jobs/refresh-value-artifacts-day.js --date="$DAY_KEY" --no-update-latest
+            node ./engine-v1/jobs/verify-details-value-mirror-day.js --date="$DAY_KEY" --gate
+            node ./engine-v1/jobs/build-value-comparison-cumulative.js --write
+            node ./engine-v1/jobs/run-snapshot-invariant-check.js "$DAY_KEY" || true
+            node ./engine-v1/jobs/verify-artifact-freshness-day.js --date="$DAY_KEY" --gate
+            node ./engine-v1/jobs/build-foundation-integrity-report.js --date="$DAY_KEY" --gate
+          fi
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Invariant gate (pre-publish) (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node ./engine-v1/jobs/run-snapshot-invariant-check.js "$DAY_KEY" --gate
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Value artifact gate (pre-publish) (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node engine-v1/jobs/check-value-artifact-gate.js --date="${DAY_KEY}"
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Foundation integrity gate (pre-publish) (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node ./engine-v1/jobs/build-foundation-integrity-report.js --date="$DAY_KEY" --gate
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Refresh final Value coverage provenance (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node ./engine-v1/jobs/build-value-coverage-report-day.js "$DAY_KEY"
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Build day report (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node ./engine-v1/jobs/build-day-report.js --date="$DAY_KEY"
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Build system health alert artifact (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node ./engine-v1/jobs/build-system-health-alerts-day.js --date="$DAY_KEY"
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Build Day Truth Ledger control artifact (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node ./engine-v1/jobs/build-day-truth-ledger-day.js --date="$DAY_KEY" --write
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Complete daily prepublish contract gate (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node ./engine-v1/jobs/verify-daily-publish-contract.js --date="$DAY_KEY" --prepublish --gate | tee "$RUNNER_TEMP/cancelled-evidence/prepublish-result.json"
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Verify canonical FT parity before latest promotion (isolated)
+        working-directory: recovered-source
+        env:
+          DAY_KEY: '2026-12-05'
+          AIML_AB_RESEARCH_ENABLED: '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -euo pipefail
+          node ./engine-v1/jobs/check-publication-ft.mjs --day="$DAY_KEY" --root="$(pwd)" \
+            | tee "$RUNNER_TEMP/daily-publication-ft-parity.json"
+          sha256sum -c "$RUNNER_TEMP/cancelled-evidence/protected-before.sha256"
+      - name: Record isolated prepublication qualification
+        run: |
+          echo ISOLATED_PREPUBLICATION_GATES_PASS
+          echo PRODUCTION_RESUME_AUTHORIZED=false
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: recovery-prepublication-diagnostics
+          path: |
+            ${{ runner.temp }}/cancelled-evidence/prepublish-result.json
+            recovered-source/data/build-reports/2026-12-05.json
+            recovered-source/data/system-health/2026-12-05.json
+            recovered-source/data/day-truth-ledger/2026-12-05.json
+          if-no-files-found: warn
+          retention-days: 14

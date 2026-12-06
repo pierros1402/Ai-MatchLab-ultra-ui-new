@@ -83,3 +83,19 @@ test("dependency digest mismatch invalidates suffix", () => withFixture(f => {
   f.checkpoints.calculate.dependencies.acquire = "0".repeat(64);
   assert.equal(planResume(f.stages, f.binding, f.checkpoints).resumeFrom, "calculate");
 }));
+
+test("flat resume graph rejects in-place and shared mutable outputs", () => {
+  assert.throws(() => validateGraph([{id:"axis",dependsOn:[],inputs:["state.json"],outputs:["state.json"]}]),
+    /stage20_inplace_output_forbidden/);
+  assert.throws(() => validateGraph([
+    {id:"axis",dependsOn:[],inputs:["standings.json"],outputs:["state.json"]},
+    {id:"ledger",dependsOn:["axis"],inputs:["history.json"],outputs:["state.json"]}
+  ]), /stage20_output_owned_by_multiple_stages/);
+});
+test("version-separated state outputs retain a valid ordered checkpoint graph", () => {
+  const stages = [
+    {id:"axis",dependsOn:[],inputs:["state-before.json","standings.json"],outputs:["state-axis.json"]},
+    {id:"ledger",dependsOn:["axis"],inputs:["state-axis.json","history.json"],outputs:["state-ledger.json"]}
+  ];
+  assert.equal(validateGraph(stages),stages);
+});

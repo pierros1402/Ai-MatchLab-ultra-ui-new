@@ -1102,6 +1102,9 @@ export async function refreshValueArtifactsDay(dayKey = athensDayKey(), options 
 
   const planA =
     planABuild.planA;
+  if (planA?.ok !== true) {
+    return { ok: false, date, reason: "plan_a_candidate_build_failed", planA };
+  }
   const snapshotValue = updateSnapshotValueArtifacts(date, planA);
   const planAObservation = observationPeriod
     ? ensurePlanAObservationDay(date, snapshotValue.valueOut, {
@@ -1112,6 +1115,9 @@ export async function refreshValueArtifactsDay(dayKey = athensDayKey(), options 
         }
       })
     : null;
+  if (observationPeriod && planAObservation?.ok !== true) {
+    return { ok: false, date, reason: "plan_a_observation_freeze_failed", planAObservation };
+  }
   const manifestUpdate = updateManifestValueMetadata(
     date,
     snapshotValue.valueOut,
@@ -1126,6 +1132,9 @@ export async function refreshValueArtifactsDay(dayKey = athensDayKey(), options 
         outputMode: "plan-b-observation"
       });
 
+  if (options.skipPlanB !== true && planB?.ok !== true) {
+    return { ok: false, date, reason: "plan_b_observation_build_failed", planB };
+  }
   const adjustedPlans = await buildValueA2B2Day(date, {
     allowCurrentDayBootstrap: true
   });
@@ -1211,7 +1220,8 @@ export async function refreshValueArtifactsDay(dayKey = athensDayKey(), options 
     ok: freshness.ok !== false
       && invariant?.ok !== false
       && manifestUpdate?.ok !== false
-      && planAObservation?.ok !== false
+      && (!observationPeriod || planAObservation?.ok === true)
+      && (options.skipPlanB === true || planB?.ok === true)
       && adjustedPlans?.ok === true
       && planA2?.ok === true
       && planB2?.ok === true

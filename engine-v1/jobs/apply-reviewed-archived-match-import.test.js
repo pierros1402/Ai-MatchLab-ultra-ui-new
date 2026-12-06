@@ -50,6 +50,11 @@ test('the existing workflow retains the common queue and blocks downstream publi
  assert.match(source,/name: Verify Value input and publication regression guards\s+id: regression-guards/);
  const recoverySteps=source.split(/\r?\n      - /).filter(step=>/name: (Repair verified derived inputs|Publish the prospective unified plan)/.test(step));
  assert.equal(recoverySteps.length,2);
- for(const step of recoverySteps)assert.match(step,/if:.*always\(\).*steps\.regression-guards\.outcome == 'success'/);
+ for(const step of recoverySteps)assert.match(step,/if:.*steps\.regression-guards\.outcome == 'success'/);
+ assert.match(recoverySteps[0],/id: verified-input-repair/);
+ assert.match(recoverySteps[0],/if:.*always\(\)/);
+ assert.match(recoverySteps[1],/if:.*!cancelled\(\)/);
+ assert.match(recoverySteps[1],/if:.*steps\.verified-input-repair\.outcome == 'success'/);
+ assert.match(recoverySteps[1],/if:.*steps\.archived-import\.outcome != 'failure'/);
  assert.match(source,/if: inputs\.apply && inputs\.archivedImportManifest != ''/);
 });
