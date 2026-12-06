@@ -1148,6 +1148,10 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$DAY_KEY" > "2026-10-17" ]]; then
+            if [[ ! -s "data/value/_coverage-reports/$DAY_KEY.json" ]]; then
+              node engine-v1/jobs/build-value-coverage-report-day.js "$DAY_KEY"
+              node engine-v1/jobs/build-value-plan-comparison-day.js --date="$DAY_KEY" --write
+            fi
             node engine-v1/jobs/verify-unified-readiness-publication.js "$DAY_KEY"
             git add -- "data/value-data-readiness/$DAY_KEY.json" "data/value/_coverage-reports/$DAY_KEY.json" "data/value-unified/$DAY_KEY/public-plan.json" "data/value-comparison/$DAY_KEY.json"
           fi
