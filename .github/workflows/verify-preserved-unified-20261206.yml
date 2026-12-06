@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/verify-preserved-unified-20261206.yml'
+      - 'engine-v1/jobs/recover-preserved-unified-record-20261206.js'
   workflow_dispatch:
 permissions:
   contents: read
@@ -81,3 +82,27 @@ jobs:
           assert.equal(report.unifiedPlan.analysisComplete,false);
           console.log('RECOVERY_COMPARISON_VERIFIED=true');
           NODE
+
+      - name: Rebuild snapshot and verify normal publication gates
+        env:
+          HISTORY_PRESERVATION_REQUIRED: '0'
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {exportDeploySnapshotDay} from './engine-v1/jobs/export-deploy-snapshot-day.js';
+          import {validateStagedRelease} from './engine-v1/jobs/sync-deploy-snapshot-from-github.js';
+          const day='2026-12-06', root='data/deploy-snapshots/'+day;
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const before=read(root+'/manifest.json'), fixtures=read(root+'/fixtures.json').fixtures;
+          const ids=fixtures.map(r=>r.canonicalId||r.matchId);
+          assert.equal(ids.length,266);assert.equal(new Set(ids).size,ids.length);
+          await exportDeploySnapshotDay(day,{preserveDetails:true,preserveValue:false,updateLatest:true,publicationMode:'intraday_status_only',fixtureIdAllowlist:ids,authoritativelyRemovedFixtureIds:before.publicationUniverse.authoritativelyRemovedFixtureIds,legacyPrunedFixtureIds:before.publicationUniverse.legacyPrunedFixtureIds,buildMissingDetails:false,failOnMissingDetails:true});
+          const after=read(root+'/manifest.json');
+          assert.equal(after.valueGate.ok,true);
+          assert.deepEqual(read(root+'/fixtures.json').fixtures.map(r=>r.canonicalId||r.matchId).sort(),ids.sort());
+          await validateStagedRelease(root,after);
+          console.log('RECOVERED_SNAPSHOT_VALIDATED=true');
+          NODE
+          node engine-v1/jobs/check-value-artifact-gate.js --date=2026-12-06
