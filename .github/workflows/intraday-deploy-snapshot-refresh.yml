@@ -84,9 +84,6 @@ jobs:
         with:
           fetch-depth: 1
           filter: blob:none
-      - name: Load complete history of the selected branch only
-        run: node tools/fetch-selected-history.mjs
-
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
@@ -172,6 +169,10 @@ jobs:
             done
           done
           echo "POST_SLOT_PRIORITY=PASS; no listed higher-priority active runs"
+
+      - name: Load complete history of the selected branch only
+        if: env.SKIP_BUILD != 'true'
+        run: node tools/fetch-selected-history.mjs
 
       - name: Install root dependencies
         if: env.SKIP_BUILD != 'true'
