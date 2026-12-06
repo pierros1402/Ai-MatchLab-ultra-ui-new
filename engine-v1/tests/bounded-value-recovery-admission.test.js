@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const source=fs.readFileSync(new URL('../../.github/workflows/value-data-recovery.yml',import.meta.url),'utf8');
-const [diagnose,recover]=source.split('\n  recover:\n');
+const [diagnose,tail]=source.split('\n  recover:\n');
+const [recover,publication]=tail.split('\n  publish:\n');
 test('diagnosis is main-only read-only and outside shared writer lock',()=>{
   assert.match(diagnose,/^permissions:\n  contents: read$/m);
   assert.match(diagnose,/if: github\.ref == 'refs\/heads\/main'/);
@@ -18,7 +19,7 @@ test('writer requires exact diagnosis and main-only authority',()=>{
   assert.match(recover,/cancel-in-progress: false/);
 });
 test('stale source rejected before repair and no blind rebase',()=>{
-  const markers=['Reject stale source before repair','Verify Value recovery regression guards','Revalidate admitted source and diagnose under writer lock','Apply bounded repair and verify foundation','Commit only repaired artifacts and evidence','Publish and verify the repaired historical snapshot'];
+  const markers=['Reject stale source before repair','Verify Value recovery regression guards','Revalidate admitted source and diagnose under writer lock','Apply bounded repair and verify foundation','Commit only repaired artifacts and evidence','Preserve applied repair evidence even when later verification failed','Release verified publication binding after history custody'];
   const offsets=markers.map(m=>recover.indexOf(m));
   assert(offsets.every((p,i)=>p>=0&&(!i||p>offsets[i-1])));
   assert.equal((recover.match(/git ls-remote origin refs\/heads\/main/g)||[]).length,3);
@@ -52,8 +53,19 @@ test('publication replay is isolated from repair, staging and commit',()=>{
   assert.match(bind,/test "\$GITHUB_EVENT_NAME" = workflow_run/);
   assert.match(bind,/test "\$\(git rev-parse HEAD\)" = "\$GITHUB_SHA"/);
   assert.doesNotMatch(bind,/--apply|git add|git commit|git push/);
-  const publish=step('Publish and verify the repaired historical snapshot');
-  assert.match(publish,/if: steps\.replay\.outputs\.apply == 'true' \|\| steps\.replay\.outputs\.republish == 'true'/);
-  assert.match(publish,/bash tools\/retry-bounded-value-publication\.sh "\$DAY_KEY" "\$PUBLISHED_REF"/);
-  assert.doesNotMatch(publish,/--apply|git add|git commit|git push/);
+  const release=step('Release verified publication binding after history custody');
+  assert.match(release,/if: steps\.replay\.outputs\.apply == 'true' \|\| steps\.replay\.outputs\.republish == 'true'/);
+  assert.match(release,/test "\$\(git rev-parse HEAD\)" = "\$PUBLISHED_REF"/);
+  assert.match(release,/echo "ref=\$PUBLISHED_REF" >> "\$GITHUB_OUTPUT"/);
+  assert.match(release,/echo "day=\$DAY_KEY" >> "\$GITHUB_OUTPUT"/);
+  assert.doesNotMatch(recover,/retry-bounded-value-publication\.sh|CRON_SECRET/);
+  assert.match(publication,/needs: recover/);
+  assert.match(publication,/if: github\.ref == 'refs\/heads\/main' && needs\.recover\.outputs\.publication_ref != '' && needs\.recover\.outputs\.publication_day != ''/);
+  assert.match(publication,/permissions:\n      contents: read/);
+  assert.match(publication,/group: ai-matchlab-data-writer/);
+  assert.match(publication,/ref: \$\{\{ needs\.recover\.outputs\.publication_ref \}\}/);
+  assert.match(publication,/DAY_KEY: \$\{\{ needs\.recover\.outputs\.publication_day \}\}/);
+  assert.match(publication,/PUBLISHED_REF: \$\{\{ needs\.recover\.outputs\.publication_ref \}\}/);
+  assert.match(publication,/bash tools\/retry-bounded-value-publication\.sh "\$DAY_KEY" "\$PUBLISHED_REF"/);
+  assert.doesNotMatch(publication,/contents: write|--apply|git add|git commit|git push|stage-bounded-value-recovery|preserve-history/);
 });
