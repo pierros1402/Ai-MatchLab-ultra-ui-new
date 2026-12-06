@@ -72,7 +72,22 @@ jobs:
           const start=qualification.indexOf('    steps:\n');
           const end=qualification.indexOf('      - name: Verify the production preflight and qualification steps correspond');
           const candidateSteps=qualification.slice(start,end).trimEnd()
-            .replaceAll('${{ github.event.pull_request.head.sha }}','${{ github.sha }}')
+            // Build expression delimiters at runtime; Actions expands literal expressions even inside shell heredocs.
+            .replaceAll('
+            .replaceAll('$CANDIDATE_SHA','$GITHUB_SHA')
+            .replace('GITHUB_REF="$CANDIDATE_REF" node tools/fetch-selected-history.mjs','node tools/fetch-selected-history.mjs');
+          assert.equal(candidateSteps,productionSteps);
+          assert.equal(process.env.HISTORY_PRESERVATION_REQUIRED,'0');
+          console.log(JSON.stringify({status:'READONLY_PREFLIGHT_OPERATIONAL_PASS',source:process.env.CANDIDATE_SHA,productionWrite:false,publication:false}));
+          JS
++'{{ github.event.pull_request.head.sha }}','
+            .replaceAll('$CANDIDATE_SHA','$GITHUB_SHA')
+            .replace('GITHUB_REF="$CANDIDATE_REF" node tools/fetch-selected-history.mjs','node tools/fetch-selected-history.mjs');
+          assert.equal(candidateSteps,productionSteps);
+          assert.equal(process.env.HISTORY_PRESERVATION_REQUIRED,'0');
+          console.log(JSON.stringify({status:'READONLY_PREFLIGHT_OPERATIONAL_PASS',source:process.env.CANDIDATE_SHA,productionWrite:false,publication:false}));
+          JS
++'{{ github.sha }}')
             .replaceAll('$CANDIDATE_SHA','$GITHUB_SHA')
             .replace('GITHUB_REF="$CANDIDATE_REF" node tools/fetch-selected-history.mjs','node tools/fetch-selected-history.mjs');
           assert.equal(candidateSteps,productionSteps);
