@@ -97,7 +97,8 @@ jobs:
           set -euo pipefail
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
           test -z "$(git status --porcelain --untracked-files=all)"
-          node engine-v1/jobs/recover-value-data-day.js "$DAY_KEY"
+          node engine-v1/jobs/recover-value-data-day.js "$DAY_KEY" > "$RUNNER_TEMP/bounded-recovery-admitted-plan.json"
+          node -e 'const p=require(process.env.RUNNER_TEMP+"/bounded-recovery-admitted-plan.json");if(p.status!=="DRY_RUN"||!["HEALTHY","REPAIRABLE"].includes(p.plan?.status))process.exit(2)'
           test -z "$(git status --porcelain --untracked-files=all)"
       - name: Apply bounded repair and verify foundation
         env:
@@ -106,7 +107,8 @@ jobs:
           set -euo pipefail
           node engine-v1/jobs/recover-value-data-day.js "$DAY_KEY" --apply
           node engine-v1/jobs/preserve-history-checkpoint.js --stage=bounded-repair-produced
-          node engine-v1/jobs/build-foundation-integrity-report.js --date="$DAY_KEY" --no-latest
+          node engine-v1/jobs/run-snapshot-invariant-check.js "$DAY_KEY" --gate
+          node engine-v1/jobs/build-foundation-integrity-report.js --date="$DAY_KEY" --no-latest --gate
           node engine-v1/jobs/build-day-report.js --date="$DAY_KEY"
       - name: Commit only repaired artifacts and evidence
         env:
@@ -115,8 +117,8 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "data/deploy-snapshots/${DAY_KEY}/" "data/foundation-integrity/${DAY_KEY}.json" "data/build-reports/${DAY_KEY}.json"
-          node engine-v1/jobs/guard-staged-data-boundary.js --label=value-data-recovery --dayKey="$DAY_KEY" --allow="^(data/deploy-snapshots/${DAY_KEY}/|data/foundation-integrity/${DAY_KEY}\.json$|data/build-reports/${DAY_KEY}\.json$)"
+          node tools/stage-bounded-value-recovery.mjs
+          node engine-v1/jobs/guard-staged-data-boundary.js --label=value-data-recovery --dayKey="$DAY_KEY" --allow="^(data/deploy-snapshots/${DAY_KEY}/|data/foundation-integrity/${DAY_KEY}\.json$|data/build-reports/${DAY_KEY}\.json$|data/odds-memory/cid_[A-Za-z0-9_]+\.json$)"
           if ! git diff --cached --quiet; then
             git commit -m "Recover verified Value data artifacts for ${DAY_KEY} without rescoring predictions"
             git push origin HEAD:main
@@ -128,6 +130,14 @@ jobs:
           DAY_KEY: ${{ inputs.dayKey }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: bash tools/sync-public-snapshot.sh "$DAY_KEY" "$PUBLISHED_REF"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bounded-recovery-write-evidence
+          path: |
+            ${{ runner.temp }}/bounded-recovery-admitted-plan.json
+            ${{ runner.temp }}/bounded-recovery-write-set.json
+          if-no-files-found: ignore
       - name: Preserve applied repair evidence even when later verification failed
         if: ${{ always() && steps.admitted.outcome == 'success' && env.DAY_KEY != '' }}
         uses: ./.github/actions/preserve-history
