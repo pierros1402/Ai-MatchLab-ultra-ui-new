@@ -1,9 +1,5 @@
 name: Bounded Value data recovery
 
-env:
-  HISTORY_PRESERVATION_REQUIRED: "1"
-  DAY_KEY: ${{ inputs.dayKey }}
-
 on:
   workflow_dispatch:
     inputs:
@@ -16,35 +12,94 @@ on:
         default: false
 
 permissions:
-  contents: write
-
-concurrency:
-  group: ${{ inputs.apply && 'ai-matchlab-data-writer' || format('value-recovery-diagnose-{0}', github.run_id) }}
-  queue: max
-  cancel-in-progress: false
+  contents: read
 
 jobs:
-  recover:
+  diagnose:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      HISTORY_PRESERVATION_REQUIRED: "0"
+      DAY_KEY: ${{ inputs.dayKey }}
+    outputs:
+      source: ${{ steps.bind.outputs.source }}
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
-          filter: blob:none
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
       - run: npm ci --no-audit --no-fund
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund
       - name: Validate exact day and diagnose
-        env:
-          DAY_KEY: ${{ inputs.dayKey }}
         run: |
           set -euo pipefail
-          node -e 'if(!/^\d{4}-\d{2}-\d{2}$/.test(process.env.DAY_KEY)) process.exit(2)'
+          node -e 'const d=process.env.DAY_KEY;if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!Number.isFinite(Date.parse(d))||new Date(d).toISOString().slice(0,10)!==d)process.exit(2)'
           node engine-v1/jobs/recover-value-data-day.js "$DAY_KEY" | tee "$RUNNER_TEMP/value-recovery-plan.json"
+      - name: Bind read-only diagnosis
+        id: bind
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          echo "source=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: value-recovery-plan-${{ inputs.dayKey }}
+          path: ${{ runner.temp }}/value-recovery-plan.json
+
+  recover:
+    needs: diagnose
+    if: github.ref == 'refs/heads/main' && inputs.apply && needs.diagnose.outputs.source == github.sha
+    permissions:
+      contents: write
+    concurrency:
+      group: ai-matchlab-data-writer
+      queue: max
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HISTORY_PRESERVATION_REQUIRED: "1"
+      DAY_KEY: ${{ inputs.dayKey }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+      - name: Reject stale source before repair
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=all)"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - run: npm ci --no-audit --no-fund
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund
+      - name: Verify Value recovery regression guards
+        env:
+          HISTORY_PRESERVATION_REQUIRED: "0"
+        run: node tools/run-value-data-regression-guards.mjs
+      - name: Revalidate admitted source and diagnose under writer lock
+        id: admitted
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          node engine-v1/jobs/recover-value-data-day.js "$DAY_KEY"
+          test -z "$(git status --porcelain --untracked-files=all)"
       - name: Apply bounded repair and verify foundation
-        if: inputs.apply
         env:
           DAY_KEY: ${{ inputs.dayKey }}
         run: |
@@ -54,7 +109,6 @@ jobs:
           node engine-v1/jobs/build-foundation-integrity-report.js --date="$DAY_KEY" --no-latest
           node engine-v1/jobs/build-day-report.js --date="$DAY_KEY"
       - name: Commit only repaired artifacts and evidence
-        if: inputs.apply
         env:
           DAY_KEY: ${{ inputs.dayKey }}
         run: |
@@ -65,21 +119,15 @@ jobs:
           node engine-v1/jobs/guard-staged-data-boundary.js --label=value-data-recovery --dayKey="$DAY_KEY" --allow="^(data/deploy-snapshots/${DAY_KEY}/|data/foundation-integrity/${DAY_KEY}\.json$|data/build-reports/${DAY_KEY}\.json$)"
           if ! git diff --cached --quiet; then
             git commit -m "Recover verified Value data artifacts for ${DAY_KEY} without rescoring predictions"
-            bash tools/git-push-rebase-retry.sh
+            git push origin HEAD:main
           fi
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
           echo "PUBLISHED_REF=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
       - name: Publish and verify the repaired historical snapshot
-        if: inputs.apply
         env:
           DAY_KEY: ${{ inputs.dayKey }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: bash tools/sync-public-snapshot.sh "$DAY_KEY" "$PUBLISHED_REF"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: value-recovery-plan-${{ inputs.dayKey }}
-          path: ${{ runner.temp }}/value-recovery-plan.json
-
       - name: Preserve applied repair evidence even when later verification failed
-        if: ${{ always() && inputs.apply && env.DAY_KEY != '' }}
+        if: ${{ always() && steps.admitted.outcome == 'success' && env.DAY_KEY != '' }}
         uses: ./.github/actions/preserve-history
