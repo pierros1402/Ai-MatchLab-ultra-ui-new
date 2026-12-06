@@ -1,0 +1,15 @@
+import fs from 'node:fs';
+import {classifyIntradayRecovery} from '../engine-v1/core/bounded-value-recovery-admission.js';
+import {athensDayKey} from '../engine-v1/core/daykey.js';
+const event=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,'utf8'));
+const run=event.workflow_run;
+const repo=process.env.GITHUB_REPOSITORY;
+if(!run||!Number.isSafeInteger(run.id)||run.id<=0||!Number.isSafeInteger(run.run_attempt)||run.run_attempt<=0)throw Error('INVALID_UPSTREAM_RUN');
+const url=new URL(`/repos/${repo}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=100`,process.env.GITHUB_API_URL);
+const response=await fetch(url,{headers:{Authorization:`Bearer ${process.env.GH_TOKEN}`,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},redirect:'error',signal:AbortSignal.timeout(30000)});
+if(!response.ok)throw Error('UPSTREAM_JOBS_HTTP_'+response.status);
+const data=await response.json();
+if(!Array.isArray(data.jobs)||data.total_count!==data.jobs.length||response.headers.get('link')?.includes('rel="next"'))throw Error('UPSTREAM_JOB_INVENTORY_INCOMPLETE');
+const result=classifyIntradayRecovery({run,jobs:data.jobs,repository:repo,today:athensDayKey()});
+console.log(JSON.stringify(result));
+fs.appendFileSync(process.env.GITHUB_OUTPUT,`eligible=${result.eligible}\nday=${result.dayKey||''}\n`);
