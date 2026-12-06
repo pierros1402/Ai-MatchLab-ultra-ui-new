@@ -59,15 +59,11 @@ recovery_decision() {
     --data-urlencode "branch=main" --data-urlencode "created=>=$since" || return 1
   node --input-type=module -e '
     import fs from "node:fs";
-    import {completeInventory,recoveryAdmission} from "./engine-v1/core/publication-recovery-admission.mjs";
+    import {completeInventory,recoveryAdmission,selectRecoveryWriters} from "./engine-v1/core/publication-recovery-admission.mjs";
     const [dir,target,start,own]=process.argv.slice(1);
     const read=name=>completeInventory(JSON.parse(fs.readFileSync(dir+"/"+name+".json","utf8")));
     const runs=read("daily");
-    // All active non-PR main workflows are treated as potential writers.
-    // Exclude only the current watchdog and other runs of its serialized workflow.
-    const writers=[...new Map(["queued","in_progress","requested","waiting","pending"].flatMap(read)
-      .filter(r=>r.event!=="pull_request" && r.path!==".github/workflows/publication-watchdog.yml" && String(r.id)!==own)
-      .map(r=>[r.id,r])).values()];
+    const writers=selectRecoveryWriters(["queued","in_progress","requested","waiting","pending"].flatMap(read),own);
     process.stdout.write(recoveryAdmission({runs,writers,now:Date.now(),dayStart:Number(start)*1000,targetDay:target}));
   ' "$dir" "$target" "$start_epoch" "$GITHUB_RUN_ID"
 }
