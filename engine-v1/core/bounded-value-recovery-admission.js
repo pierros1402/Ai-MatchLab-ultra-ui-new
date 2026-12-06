@@ -37,3 +37,28 @@ export function classifyIntradayRecovery({run, jobs, repository, today} = {}) {
   if(repair.length!==1||!['failure','skipped'].includes(repair[0].conclusion)) return deny('RECOVERY_NOT_REQUIRED_OR_UNKNOWN');
   return {eligible:true,reason:'INTRADAY_RECOVERY_INTERRUPTED',dayKey:today,runId:run.id,runAttempt:run.run_attempt,sourceSha:run.head_sha};
 }
+
+ // A completed repair receipt prevents repeat application of the same upstream
+ // attempt. It does not certify publication or upstream data completeness.
+export function classifyRecoveryReplay(receipt, admission) {
+  if(admission?.eligible!==true||!Number.isSafeInteger(admission.runId)||admission.runId<=0||
+     !Number.isSafeInteger(admission.runAttempt)||admission.runAttempt<=0||
+     !/^[a-f0-9]{40}$/.test(admission.sourceSha||'')||
+     !/^\d{4}-\d{2}-\d{2}$/.test(admission.dayKey||''))throw Error('INVALID_RECOVERY_ADMISSION');
+  if(receipt===null)return {apply:true,reason:'NO_PREVIOUS_RECOVERY_RECEIPT'};
+  if(!receipt||receipt.schema!=='ai-matchlab.bounded-recovery-attempt.v1'||
+     receipt.dayKey!==admission.dayKey||!Array.isArray(receipt.attempts))throw Error('INVALID_RECOVERY_ATTEMPT_LEDGER');
+  const keys=new Set();
+  for(const entry of receipt.attempts){
+    if(!entry||!Number.isSafeInteger(entry.runId)||entry.runId<=0||
+       !Number.isSafeInteger(entry.runAttempt)||entry.runAttempt<=0||
+       !/^[a-f0-9]{40}$/.test(entry.sourceSha||'')||
+       entry.state!=='REPAIR_COMMITTED')throw Error('INVALID_RECOVERY_ATTEMPT_ENTRY');
+    const key=entry.runId+':'+entry.runAttempt;
+    if(keys.has(key))throw Error('DUPLICATE_RECOVERY_ATTEMPT_ENTRY');
+    keys.add(key);
+    if(entry.runId===admission.runId&&entry.runAttempt===admission.runAttempt&&entry.sourceSha!==admission.sourceSha)throw Error('RECOVERY_ATTEMPT_SOURCE_CONFLICT');
+  }
+  if(keys.has(admission.runId+':'+admission.runAttempt))return {apply:false,reason:'RECOVERY_ATTEMPT_ALREADY_COMMITTED'};
+  return {apply:true,reason:'NEW_RECOVERY_ATTEMPT'};
+}
