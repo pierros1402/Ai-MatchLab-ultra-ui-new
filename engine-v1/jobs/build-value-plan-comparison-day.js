@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import {buildUnifiedPublicPlan,isUnifiedPublicDay,unavailableUnifiedPlan} from '../value/unified-public-plan.js';
 import {buildValueDataReadinessDay} from './build-value-data-readiness-day.js';
 import {refreshUnifiedProductionProjection} from './build-unified-production-day.js';
-import {validateProductionProjection} from '../value/unified-production-journal.js';
+import {validateProductionRecord,validateProductionProjection} from '../value/unified-production-journal.js';
 import {signature} from '../value/unified-shadow.js';
 
 import {
@@ -1146,6 +1146,24 @@ function parseArgs(argv) {
   return out;
 }
 
+// Read a coherent first-capture baseline, not a mixture of legacy and journal plans.
+export function readUnifiedComparisonBaseline(dayKey, directory = dataPath("value-unified", dayKey, "observations")) {
+  if (!fs.existsSync(directory)) return null;
+  const files = fs.readdirSync(directory).filter(name => name.endsWith(".json"));
+  if (!files.length) return null;
+  const records = files.map(name => {
+    const record = validateProductionRecord(JSON.parse(fs.readFileSync(path.join(directory, name), "utf8")), dayKey);
+    if (name !== record.recordSignature + ".json" || !Number.isFinite(Date.parse(record.observation.generatedAt)) || Date.parse(record.observation.generatedAt) > Date.now()) throw Error("unified_comparison_record_identity_invalid");
+    for (const key of ["A", "A2", "B", "B2"]) {
+      const plan = record.plans?.[key];
+      const copies = record.observation.inputFiles.filter(file => file.path?.endsWith("/" + key.toLowerCase() + ".json"));
+      if (!plan || plan.ok === false || !Array.isArray(plan.picks) || copies.length !== 1 || signature(JSON.parse(copies[0].rawUtf8)) !== signature(plan)) throw Error("unified_comparison_plan_invalid:" + key);
+    }
+    return {record, file: path.join(directory, name)};
+  });
+  return records.sort((a,b) => a.record.observation.generatedAt.localeCompare(b.record.observation.generatedAt) || a.record.recordSignature.localeCompare(b.record.recordSignature))[0];
+}
+
 export function buildValuePlanComparisonDay(dayKey, options = {}) {
   if (!/^\d{4}-\d{2}-\d{2}$/u.test(clean(dayKey))) {
     return { ok: false, reason: "invalid_day_key", dayKey };
@@ -1174,9 +1192,9 @@ export function buildValuePlanComparisonDay(dayKey, options = {}) {
       ? immutablePlanAPath
       : snapshotPlanAPath)
   );
-  const planBPath = path.resolve(options.planB || dataPath("value-plans", dayKey, "plan-b.json"));
-  const planA2Path = path.resolve(options.planA2 || dataPath("value-plans", dayKey, "plan-a2.json"));
-  const planB2Path = path.resolve(options.planB2 || dataPath("value-plans", dayKey, "plan-b2.json"));
+  let planBPath = path.resolve(options.planB || dataPath("value-plans", dayKey, "plan-b.json"));
+  let planA2Path = path.resolve(options.planA2 || dataPath("value-plans", dayKey, "plan-a2.json"));
+  let planB2Path = path.resolve(options.planB2 || dataPath("value-plans", dayKey, "plan-b2.json"));
   const outputPath = path.resolve(options.output || dataPath("value-comparison", `${dayKey}.json`));
   const planAUnavailableReason =
     clean(
@@ -1187,8 +1205,17 @@ export function buildValuePlanComparisonDay(dayKey, options = {}) {
     observationPeriod &&
     Boolean(planAUnavailableReason);
 
+  let baseline = null;
+  if (isUnifiedPublicDay(dayKey) && !options.planA && !options.planB && !options.planA2 && !options.planB2 && !planAUnavailableRequested &&
+      [planAPath, planBPath, planA2Path, planB2Path].every(file => !fs.existsSync(file))) {
+    try { baseline = readUnifiedComparisonBaseline(dayKey); }
+    catch (error) { return {ok:false, date:dayKey, reason: "unified_comparison_baseline_invalid:" + error.message}; }
+  }
   let planAPayload = null;
-  if (observationPeriod) {
+  if (baseline) {
+    planAPath = planBPath = planA2Path = planB2Path = baseline.file;
+    planAPayload = overlayProductionEvidenceDocumentReadView(baseline.record.plans.A);
+  } else if (observationPeriod) {
     const observation = readPlanAObservationDay(dayKey);
     if (
       !observation.ok &&
@@ -1213,9 +1240,9 @@ export function buildValuePlanComparisonDay(dayKey, options = {}) {
     planAPayload = readJsonSafe(planAPath, null);
   }
 
-  const planBPayload = readJsonSafe(planBPath, null);
-  const planA2Payload = readJsonSafe(planA2Path, null);
-  const planB2Payload = readJsonSafe(planB2Path, null);
+  const planBPayload = baseline ? overlayProductionEvidenceDocumentReadView(baseline.record.plans.B) : readJsonSafe(planBPath, null);
+  const planA2Payload = baseline ? overlayProductionEvidenceDocumentReadView(baseline.record.plans.A2) : readJsonSafe(planA2Path, null);
+  const planB2Payload = baseline ? overlayProductionEvidenceDocumentReadView(baseline.record.plans.B2) : readJsonSafe(planB2Path, null);
 
   if (
     !planAPayload &&
@@ -1442,12 +1469,13 @@ export function buildValuePlanComparisonDay(dayKey, options = {}) {
     date: dayKey,
     generatedAt: new Date().toISOString(),
     sourceContract: {
-      planA: observationPeriod
+      ...(baseline ? {comparisonBaseline:"first_signed_unified_production_record", recordSignature:baseline.record.recordSignature} : {}),
+      planA: baseline ? "signed_unified_production_record" : observationPeriod
         ? "immutable_plan_a_observation_artifact"
         : "production_ui_value_snapshot_artifact",
       planAObservationStartDate: PLAN_A_OBSERVATION_START_DAY,
       planAImmutable: observationPeriod,
-      planB: "strict_value_policy_v2.3_observation_artifact",
+      planB: baseline ? "signed_unified_production_record" : "strict_value_policy_v2.3_observation_artifact",
       planBCanonicalFixtureMembershipRequired: true,
       planBOddsMayCreateFixtures: false,
       finalTruth: "verified_final_results_or_canonical_non_played_state",
