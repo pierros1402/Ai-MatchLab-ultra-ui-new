@@ -12,4 +12,5 @@ const data=await response.json();
 if(!Array.isArray(data.jobs)||data.total_count!==data.jobs.length||response.headers.get('link')?.includes('rel="next"'))throw Error('UPSTREAM_JOB_INVENTORY_INCOMPLETE');
 const result=classifyIntradayRecovery({run,jobs:data.jobs,repository:repo,today:athensDayKey()});
 console.log(JSON.stringify(result));
+fs.writeFileSync(process.env.RUNNER_TEMP+'/bounded-recovery-trigger.json',JSON.stringify(result,null,2)+'\n');
 fs.appendFileSync(process.env.GITHUB_OUTPUT,`eligible=${result.eligible}\nday=${result.dayKey||''}\n`);
