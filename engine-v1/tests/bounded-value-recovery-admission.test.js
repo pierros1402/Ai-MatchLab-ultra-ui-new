@@ -12,7 +12,7 @@ test('diagnosis is main-only read-only and outside shared writer lock',()=>{
 });
 test('writer requires exact diagnosis and main-only authority',()=>{
   assert.match(recover,/needs: diagnose/);
-  assert.match(recover,/if: github\.ref == 'refs\/heads\/main' && inputs\.apply && needs\.diagnose\.outputs\.source == github\.sha/);
+  assert.match(recover,/if: github\.ref == 'refs\/heads\/main' && needs\.diagnose\.outputs\.eligible == 'true' && \(github\.event_name == 'workflow_run' \|\| inputs\.apply\) && needs\.diagnose\.outputs\.source == github\.sha/);
   assert.match(recover,/contents: write/);
   assert.match(recover,/group: ai-matchlab-data-writer/);
   assert.match(recover,/cancel-in-progress: false/);
@@ -25,4 +25,18 @@ test('stale source rejected before repair and no blind rebase',()=>{
   assert.match(recover,/git push origin HEAD:main/);
   assert.doesNotMatch(recover,/git-push-rebase-retry|git push --force/);
   assert.match(recover,/always\(\) && steps\.admitted\.outcome == 'success'/);
+});
+
+test('automatic trigger is restricted to failed completed main Intraday and rechecked under lock',()=>{
+  assert.match(source,/workflow_run:\n    workflows: \['Intraday deploy snapshot refresh'\]\n    types: \[completed\]\n    branches: \[main\]/);
+  assert.match(diagnose,/github\.event\.workflow_run\.conclusion == 'failure'/);
+  assert.match(diagnose,/node tools\/resolve-bounded-value-recovery-trigger\.mjs/);
+  const check=recover.indexOf('node tools/bounded-value-recovery-attempt.mjs check');
+  const apply=recover.indexOf('node engine-v1/jobs/recover-value-data-day.js "$DAY_KEY" --apply');
+  const record=recover.indexOf('node tools/bounded-value-recovery-attempt.mjs record');
+  const stage=recover.indexOf('node tools/stage-bounded-value-recovery.mjs');
+  const commit=recover.indexOf('git commit -m');
+  assert(check>=0&&check<apply&&apply<record&&record<stage&&stage<commit);
+  assert.equal((recover.match(/if: steps\.replay\.outputs\.apply == 'true'/g)||[]).length,4);
+  assert.match(recover,/data\/bounded-value-recovery-attempts\//);
 });
