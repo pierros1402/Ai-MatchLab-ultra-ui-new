@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-06",
-  "generatedAt": "2026-12-06T21:06:16.596Z",
+  "generatedAt": "2026-12-06T22:02:32.456Z",
   "role": "derived_control_plane",
   "ledgerState": "CONFLICT",
-  "truthFingerprint": "1a79f03348422ebc1504bd8e607f19c673c18dbbf2776b7fd2d363043c929627",
+  "truthFingerprint": "027a5224e15717453a378f22323791dca6810ca320326f3f9818f4b344b7f9cb",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -17,26 +17,26 @@
   },
   "summary": {
     "canonicalRows": 266,
-    "playedTerminal": 238,
+    "playedTerminal": 240,
     "nonPlayedTerminal": 4,
-    "scheduled": 16,
-    "live": 6,
+    "scheduled": 11,
+    "live": 9,
     "interrupted": 2,
     "delayed": 0,
     "operationalConflict": 0,
     "operationalUnresolved": 0,
-    "verifiedFinalArtifacts": 243,
-    "acceptedVerifiedFinalArtifacts": 243,
-    "convergedPlayedFinal": 237,
+    "verifiedFinalArtifacts": 249,
+    "acceptedVerifiedFinalArtifacts": 249,
+    "convergedPlayedFinal": 240,
     "convergedNonPlayedTerminal": 4,
     "pendingVerifiedFinal": 0,
-    "openRows": 19,
+    "openRows": 13,
     "unresolvedRows": 0,
-    "conflictRows": 6,
+    "conflictRows": 9,
     "orphanVerifiedFinals": 0,
     "duplicateVerifiedFinalFixtureIds": 0,
-    "historyEligible": 237,
-    "scoredSettlementEligible": 237,
+    "historyEligible": 240,
+    "scoredSettlementEligible": 240,
     "voidSettlementEligible": 4
   },
   "fixtures": [
@@ -1330,18 +1330,18 @@
         "scoreAway": null
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-06",
+        "scoreHome": 5,
+        "scoreAway": 0,
         "scoreParity": null
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "status": "CONFLICT",
+        "reason": "verified_final_conflicts_with_open_canonical_state",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -1379,18 +1379,18 @@
         "scoreAway": null
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-06",
+        "scoreHome": 2,
+        "scoreAway": 1,
         "scoreParity": null
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "status": "CONFLICT",
+        "reason": "verified_final_conflicts_with_open_canonical_state",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -1428,18 +1428,18 @@
         "scoreAway": null
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-06",
+        "scoreHome": 2,
+        "scoreAway": 0,
         "scoreParity": null
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "status": "CONFLICT",
+        "reason": "verified_final_conflicts_with_open_canonical_state",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -1678,16 +1678,16 @@
         "reason": "verified_final_result",
         "verdict": "verified_final_result",
         "dayKey": "2026-12-06",
-        "scoreHome": 1,
+        "scoreHome": 0,
         "scoreAway": 1,
-        "scoreParity": false
+        "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "canonical_verified_final_score_mismatch",
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
         "operationallyClosed": true,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -1810,31 +1810,31 @@
       "homeTeam": "FC Nouadhibou",
       "awayTeam": "Esperance Sportive de Tunis",
       "kickoffUtc": "2026-12-06T19:00Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "SECOND_HALF",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_SECOND_HALF",
-        "scoreHome": 0,
-        "scoreAway": 2
+        "rawStatus": "STATUS_FULL_TIME",
+        "scoreHome": 1,
+        "scoreAway": 3
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-06",
+        "scoreHome": 1,
+        "scoreAway": 3,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_live",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -2055,14 +2055,14 @@
       "homeTeam": "Cobresal",
       "awayTeam": "Colo Colo",
       "kickoffUtc": "2026-12-06T21:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -2076,7 +2076,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -2104,14 +2104,14 @@
       "homeTeam": "O'Higgins",
       "awayTeam": "Coquimbo Unido",
       "kickoffUtc": "2026-12-06T21:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 1,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -2125,7 +2125,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -2153,14 +2153,14 @@
       "homeTeam": "Universidad de Chile",
       "awayTeam": "Unión La Calera",
       "kickoffUtc": "2026-12-06T21:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -2174,7 +2174,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -3626,11 +3626,11 @@
       "baseState": "UNKNOWN",
       "operationalState": "LIVE",
       "canonical": {
-        "status": "FIRST_HALF",
+        "status": "LIVE",
         "statusType": null,
-        "rawStatus": "STATUS_FIRST_HALF",
-        "scoreHome": 1,
-        "scoreAway": 0
+        "rawStatus": "STATUS_IN_PROGRESS",
+        "scoreHome": 4,
+        "scoreAway": 4
       },
       "verifiedFinal": {
         "present": false,
@@ -3871,25 +3871,25 @@
       "baseState": "UNKNOWN",
       "operationalState": "LIVE",
       "canonical": {
-        "status": "FIRST_HALF",
+        "status": "SECOND_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_FIRST_HALF",
-        "scoreHome": 0,
+        "rawStatus": "STATUS_SECOND_HALF",
+        "scoreHome": 1,
         "scoreAway": 0
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-06",
+        "scoreHome": 2,
+        "scoreAway": 0,
+        "scoreParity": false
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_live",
+        "status": "CONFLICT",
+        "reason": "verified_final_conflicts_with_open_canonical_state",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -4018,10 +4018,10 @@
       "baseState": "UNKNOWN",
       "operationalState": "LIVE",
       "canonical": {
-        "status": "FIRST_HALF",
+        "status": "SECOND_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_FIRST_HALF",
-        "scoreHome": 0,
+        "rawStatus": "STATUS_SECOND_HALF",
+        "scoreHome": 1,
         "scoreAway": 0
       },
       "verifiedFinal": {
@@ -5978,10 +5978,10 @@
       "baseState": "UNKNOWN",
       "operationalState": "LIVE",
       "canonical": {
-        "status": "FIRST_HALF",
+        "status": "SECOND_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_FIRST_HALF",
-        "scoreHome": 0,
+        "rawStatus": "STATUS_SECOND_HALF",
+        "scoreHome": 1,
         "scoreAway": 0
       },
       "verifiedFinal": {
@@ -6171,12 +6171,12 @@
       "homeTeam": "Virtus Entella",
       "awayTeam": "Empoli",
       "kickoffUtc": "2026-12-06T18:30Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "SECOND_HALF",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_SECOND_HALF",
+        "rawStatus": "STATUS_FULL_TIME",
         "scoreHome": 1,
         "scoreAway": 1
       },
@@ -6191,11 +6191,11 @@
         "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -7504,18 +7504,18 @@
         "scoreAway": null
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-06",
+        "scoreHome": 0,
+        "scoreAway": 0,
         "scoreParity": null
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "status": "CONFLICT",
+        "reason": "verified_final_conflicts_with_open_canonical_state",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -9846,14 +9846,14 @@
       "homeTeam": "FC Famalicao",
       "awayTeam": "Académico de Viseu",
       "kickoffUtc": "2026-12-06T20:30Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "SECOND_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_SECOND_HALF",
+        "scoreHome": 1,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -9867,7 +9867,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -12933,14 +12933,14 @@
       "homeTeam": "FC Dallas",
       "awayTeam": "St. Louis CITY SC",
       "kickoffUtc": "2026-12-06T20:30Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -12954,7 +12954,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -13079,11 +13079,14 @@
     "orphanVerifiedFinals": [],
     "duplicateVerifiedFinalFixtureIds": [],
     "conflictFixtureIds": [
-      "cid_bul2_rilskisportist_fratria_20261206",
+      "cid_bol1_alwaysready_gvsanjose_20261206",
+      "cid_bol1_bolivar_aurora_20261206",
+      "cid_bol1_guabira_academiadelbalompie_20261206",
+      "cid_esp2_girona_realvalladolid_20261206",
       "cid_ger3_alemanniaaachen_tsvhavelse_20261206",
       "cid_gib1_lionsgibraltar_college1975_20261206",
       "cid_isr1_beitarjerusalem_hbeersheva_20261206",
-      "cid_ita2_virtusentella_empoli_20261206",
+      "cid_mar1_fusrabat_irtanger_20261206",
       "cid_ned1_heerenveen_cambuur_20261206"
     ],
     "pendingVerifiedFinalFixtureIds": []
@@ -13096,25 +13099,25 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-06",
-      "generatedAt": "2026-12-06T21:06:15.695Z",
+      "generatedAt": "2026-12-06T22:02:31.800Z",
       "severity": "warning",
       "issueCounts": {
         "error": 0,
-        "warning": 4,
-        "info": 10
+        "warning": 6,
+        "info": 8
       },
-      "alert": false,
+      "alert": true,
       "alertCounts": {
         "error": 0,
-        "warning": 0,
+        "warning": 2,
         "info": 0
       },
       "activeIssueCount": 14,
-      "actionableIssueCount": 4,
-      "newIssueCount": 0,
-      "newActionableIssueCount": 0,
-      "resolvedIssueCount": 2,
-      "persistentIssueCount": 14,
+      "actionableIssueCount": 6,
+      "newIssueCount": 2,
+      "newActionableIssueCount": 2,
+      "resolvedIssueCount": 3,
+      "persistentIssueCount": 12,
       "activeIssues": [
         {
           "severity": "info",
@@ -13155,7 +13158,7 @@
             "preservation": {
               "reason": "frozen_value_observation_cohort_identity_preserved",
               "requestedDay": "2026-12-06",
-              "currentAthensDay": "2026-12-06",
+              "currentAthensDay": "2026-12-07",
               "fixtureCount": 266,
               "frozenHash": "febdb61cd456c87b52e8164a78e79fb9f0d381ed878820ba25868e9dfd83f0cb",
               "currentHash": "febdb61cd456c87b52e8164a78e79fb9f0d381ed878820ba25868e9dfd83f0cb",
@@ -13186,7 +13189,7 @@
             "preservation": {
               "reason": "frozen_value_observation_cohort_identity_preserved",
               "requestedDay": "2026-12-06",
-              "currentAthensDay": "2026-12-06",
+              "currentAthensDay": "2026-12-07",
               "fixtureCount": 266,
               "frozenHash": "febdb61cd456c87b52e8164a78e79fb9f0d381ed878820ba25868e9dfd83f0cb",
               "currentHash": "febdb61cd456c87b52e8164a78e79fb9f0d381ed878820ba25868e9dfd83f0cb",
@@ -13305,35 +13308,35 @@
           }
         },
         {
-          "severity": "info",
+          "severity": "warning",
           "source": "value-comparison",
           "type": "plan_a_unresolved_settlement",
-          "message": "Plan A picks are still unresolved.",
+          "message": "Plan A picks remain unresolved 1 day after fixture day.",
           "details": {
             "dayKey": "2026-12-06",
-            "todayDayKey": "2026-12-06",
-            "ageDays": 0,
-            "overdue": false,
+            "todayDayKey": "2026-12-07",
+            "ageDays": 1,
+            "overdue": true,
             "settlementSource": "value-comparison",
             "picks": 14,
-            "settled": 10,
-            "unresolved": 3
+            "settled": 11,
+            "unresolved": 2
           }
         },
         {
-          "severity": "info",
+          "severity": "warning",
           "source": "value-comparison",
           "type": "plan_a2_unresolved_settlement",
-          "message": "Plan A2 picks are still unresolved.",
+          "message": "Plan A2 picks remain unresolved 1 day after fixture day.",
           "details": {
             "dayKey": "2026-12-06",
-            "todayDayKey": "2026-12-06",
-            "ageDays": 0,
-            "overdue": false,
+            "todayDayKey": "2026-12-07",
+            "ageDays": 1,
+            "overdue": true,
             "settlementSource": "value-comparison",
             "picks": 14,
-            "settled": 10,
-            "unresolved": 3
+            "settled": 11,
+            "unresolved": 2
           }
         },
         {
@@ -14004,13 +14007,13 @@
               "summary": {
                 "picks": 14,
                 "uniqueMatches": 14,
-                "settled": 10,
-                "wins": 7,
+                "settled": 11,
+                "wins": 8,
                 "losses": 3,
                 "voids": 1,
-                "unresolved": 3,
+                "unresolved": 2,
                 "unsupported": 0,
-                "hitRate": 0.7,
+                "hitRate": 0.7273,
                 "oddsAvailable": 0,
                 "averageOdds": null,
                 "totalStake": null,
@@ -14024,13 +14027,13 @@
               "summary": {
                 "picks": 14,
                 "uniqueMatches": 14,
-                "settled": 10,
-                "wins": 7,
+                "settled": 11,
+                "wins": 8,
                 "losses": 3,
                 "voids": 1,
-                "unresolved": 3,
+                "unresolved": 2,
                 "unsupported": 0,
-                "hitRate": 0.7,
+                "hitRate": 0.7273,
                 "oddsAvailable": 0,
                 "averageOdds": null,
                 "totalStake": null,
@@ -14149,6 +14152,38 @@
         },
         {
           "severity": "warning",
+          "source": "value-comparison",
+          "type": "plan_a_unresolved_settlement",
+          "message": "Plan A picks remain unresolved 1 day after fixture day.",
+          "details": {
+            "dayKey": "2026-12-06",
+            "todayDayKey": "2026-12-07",
+            "ageDays": 1,
+            "overdue": true,
+            "settlementSource": "value-comparison",
+            "picks": 14,
+            "settled": 11,
+            "unresolved": 2
+          }
+        },
+        {
+          "severity": "warning",
+          "source": "value-comparison",
+          "type": "plan_a2_unresolved_settlement",
+          "message": "Plan A2 picks remain unresolved 1 day after fixture day.",
+          "details": {
+            "dayKey": "2026-12-06",
+            "todayDayKey": "2026-12-07",
+            "ageDays": 1,
+            "overdue": true,
+            "settlementSource": "value-comparison",
+            "picks": 14,
+            "settled": 11,
+            "unresolved": 2
+          }
+        },
+        {
+          "severity": "warning",
           "source": "active-competition-completeness",
           "type": "active_competition_scope_unresolved",
           "message": "Provider-wide discovery found target-day competitions whose canonical scope is still unresolved.",
@@ -14791,39 +14826,136 @@
           }
         }
       ],
-      "newIssues": [],
-      "newActionableIssues": [],
+      "newIssues": [
+        {
+          "severity": "warning",
+          "source": "value-comparison",
+          "type": "plan_a_unresolved_settlement",
+          "message": "Plan A picks remain unresolved 1 day after fixture day.",
+          "details": {
+            "dayKey": "2026-12-06",
+            "todayDayKey": "2026-12-07",
+            "ageDays": 1,
+            "overdue": true,
+            "settlementSource": "value-comparison",
+            "picks": 14,
+            "settled": 11,
+            "unresolved": 2
+          }
+        },
+        {
+          "severity": "warning",
+          "source": "value-comparison",
+          "type": "plan_a2_unresolved_settlement",
+          "message": "Plan A2 picks remain unresolved 1 day after fixture day.",
+          "details": {
+            "dayKey": "2026-12-06",
+            "todayDayKey": "2026-12-07",
+            "ageDays": 1,
+            "overdue": true,
+            "settlementSource": "value-comparison",
+            "picks": 14,
+            "settled": 11,
+            "unresolved": 2
+          }
+        }
+      ],
+      "newActionableIssues": [
+        {
+          "severity": "warning",
+          "source": "value-comparison",
+          "type": "plan_a_unresolved_settlement",
+          "message": "Plan A picks remain unresolved 1 day after fixture day.",
+          "details": {
+            "dayKey": "2026-12-06",
+            "todayDayKey": "2026-12-07",
+            "ageDays": 1,
+            "overdue": true,
+            "settlementSource": "value-comparison",
+            "picks": 14,
+            "settled": 11,
+            "unresolved": 2
+          }
+        },
+        {
+          "severity": "warning",
+          "source": "value-comparison",
+          "type": "plan_a2_unresolved_settlement",
+          "message": "Plan A2 picks remain unresolved 1 day after fixture day.",
+          "details": {
+            "dayKey": "2026-12-06",
+            "todayDayKey": "2026-12-07",
+            "ageDays": 1,
+            "overdue": true,
+            "settlementSource": "value-comparison",
+            "picks": 14,
+            "settled": 11,
+            "unresolved": 2
+          }
+        }
+      ],
       "resolvedIssues": [
         {
           "severity": "info",
-          "source": "value-comparison",
-          "type": "plan_b_unresolved_settlement",
-          "message": "Plan B picks are still unresolved.",
+          "source": "manifest",
+          "type": "frozen_value_age_preserved",
+          "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
           "details": {
-            "dayKey": "2026-12-06",
-            "todayDayKey": "2026-12-06",
-            "ageDays": 0,
-            "overdue": false,
-            "settlementSource": "value-comparison",
-            "picks": 1,
-            "settled": 0,
-            "unresolved": 1
+            "fixtures": 266,
+            "valuePicks": 14,
+            "valueSource": "canonical_fixtures",
+            "latestCanonicalUpdatedAt": "2026-12-06T20:18:28.737Z",
+            "valueArtifactAt": "2026-12-06T04:43:12.042Z",
+            "valueFreshAgainstCanonical": false,
+            "mode": "frozen_snapshot",
+            "frozenIdentityBound": true,
+            "frozenReleaseSafe": true,
+            "frozenPickCount": 14,
+            "orphanPickCount": 0,
+            "orphanPickIds": [],
+            "missingMatchIdPickCount": 0,
+            "missingMatchIdPickIndexes": [],
+            "dayBound": true,
+            "canonicalSourceBound": true,
+            "recoveryContractBound": false,
+            "recoveryPublishedUniverseBound": false,
+            "recoveryUniverseEvidenceSource": null,
+            "recoveryUniverseEvidenceCount": null,
+            "recoveryUniverseEvidenceHash": null,
+            "recoveryUniverseEvidencePlans": [],
+            "ok": true
           }
         },
         {
           "severity": "info",
           "source": "value-comparison",
-          "type": "plan_b2_unresolved_settlement",
-          "message": "Plan B2 picks are still unresolved.",
+          "type": "plan_a_unresolved_settlement",
+          "message": "Plan A picks are still unresolved.",
           "details": {
             "dayKey": "2026-12-06",
             "todayDayKey": "2026-12-06",
             "ageDays": 0,
             "overdue": false,
             "settlementSource": "value-comparison",
-            "picks": 1,
-            "settled": 0,
-            "unresolved": 1
+            "picks": 14,
+            "settled": 10,
+            "unresolved": 3
+          }
+        },
+        {
+          "severity": "info",
+          "source": "value-comparison",
+          "type": "plan_a2_unresolved_settlement",
+          "message": "Plan A2 picks are still unresolved.",
+          "details": {
+            "dayKey": "2026-12-06",
+            "todayDayKey": "2026-12-06",
+            "ageDays": 0,
+            "overdue": false,
+            "settlementSource": "value-comparison",
+            "picks": 14,
+            "settled": 10,
+            "unresolved": 3
           }
         }
       ],
@@ -14867,7 +14999,7 @@
             "preservation": {
               "reason": "frozen_value_observation_cohort_identity_preserved",
               "requestedDay": "2026-12-06",
-              "currentAthensDay": "2026-12-06",
+              "currentAthensDay": "2026-12-07",
               "fixtureCount": 266,
               "frozenHash": "febdb61cd456c87b52e8164a78e79fb9f0d381ed878820ba25868e9dfd83f0cb",
               "currentHash": "febdb61cd456c87b52e8164a78e79fb9f0d381ed878820ba25868e9dfd83f0cb",
@@ -14898,7 +15030,7 @@
             "preservation": {
               "reason": "frozen_value_observation_cohort_identity_preserved",
               "requestedDay": "2026-12-06",
-              "currentAthensDay": "2026-12-06",
+              "currentAthensDay": "2026-12-07",
               "fixtureCount": 266,
               "frozenHash": "febdb61cd456c87b52e8164a78e79fb9f0d381ed878820ba25868e9dfd83f0cb",
               "currentHash": "febdb61cd456c87b52e8164a78e79fb9f0d381ed878820ba25868e9dfd83f0cb",
@@ -14988,7 +15120,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 27842,
+            "count": 27844,
             "informational": true
           }
         },
@@ -15014,38 +15146,6 @@
             "reason": "score_consistent_alias_mirror_conflicts_present",
             "count": 47,
             "informational": true
-          }
-        },
-        {
-          "severity": "info",
-          "source": "value-comparison",
-          "type": "plan_a_unresolved_settlement",
-          "message": "Plan A picks are still unresolved.",
-          "details": {
-            "dayKey": "2026-12-06",
-            "todayDayKey": "2026-12-06",
-            "ageDays": 0,
-            "overdue": false,
-            "settlementSource": "value-comparison",
-            "picks": 14,
-            "settled": 9,
-            "unresolved": 4
-          }
-        },
-        {
-          "severity": "info",
-          "source": "value-comparison",
-          "type": "plan_a2_unresolved_settlement",
-          "message": "Plan A2 picks are still unresolved.",
-          "details": {
-            "dayKey": "2026-12-06",
-            "todayDayKey": "2026-12-06",
-            "ageDays": 0,
-            "overdue": false,
-            "settlementSource": "value-comparison",
-            "picks": 14,
-            "settled": 9,
-            "unresolved": 4
           }
         },
         {
@@ -15716,13 +15816,13 @@
               "summary": {
                 "picks": 14,
                 "uniqueMatches": 14,
-                "settled": 9,
-                "wins": 7,
-                "losses": 2,
+                "settled": 11,
+                "wins": 8,
+                "losses": 3,
                 "voids": 1,
-                "unresolved": 4,
+                "unresolved": 2,
                 "unsupported": 0,
-                "hitRate": 0.7778,
+                "hitRate": 0.7273,
                 "oddsAvailable": 0,
                 "averageOdds": null,
                 "totalStake": null,
@@ -15736,13 +15836,13 @@
               "summary": {
                 "picks": 14,
                 "uniqueMatches": 14,
-                "settled": 9,
-                "wins": 7,
-                "losses": 2,
+                "settled": 11,
+                "wins": 8,
+                "losses": 3,
                 "voids": 1,
-                "unresolved": 4,
+                "unresolved": 2,
                 "unsupported": 0,
-                "hitRate": 0.7778,
+                "hitRate": 0.7273,
                 "oddsAvailable": 0,
                 "averageOdds": null,
                 "totalStake": null,
@@ -15797,13 +15897,13 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "1a79f03348422ebc1504bd8e607f19c673c18dbbf2776b7fd2d363043c929627",
+      "truthFingerprint": "027a5224e15717453a378f22323791dca6810ca320326f3f9818f4b344b7f9cb",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
         "sourceExists": true,
         "sourcePath": "data/history/2026-2027.json",
-        "expectedEligibleRows": 237,
+        "expectedEligibleRows": 240,
         "persistedRows": 0,
         "missingEligibleFixtureIds": [
           "cid_alb1_egnatia_laci_20261206",
@@ -15835,8 +15935,10 @@
           "cid_bul1_lokplovdiv_levskisofia_20261206",
           "cid_bul1_spartakvarna_botevplovdiv_20261206",
           "cid_bul2_marek_spartakpleven_20261206",
+          "cid_bul2_rilskisportist_fratria_20261206",
           "cid_cafchampions_colombesportivdudjaetlobo_simba_20261206",
           "cid_cafchampions_horoya_pyramids_20261206",
+          "cid_cafchampions_nouadhibou_esperancesportivetunis_20261206",
           "cid_cafchampions_wiliete_petroluanda_20261206",
           "cid_cafconfed_askokara_alahly_20261206",
           "cid_cafconfed_associacaoblackbulls_usmalger_20261206",
@@ -15911,6 +16013,7 @@
           "cid_ita2_cremonese_catanzaro_20261206",
           "cid_ita2_hellasverona_palermo_20261206",
           "cid_ita2_usavellino_sudtirol_20261206",
+          "cid_ita2_virtusentella_empoli_20261206",
           "cid_jpn1_gambaosaka_yokohamafmarinos_20261206",
           "cid_jpn1_kashiwareysol_avispafukuoka_20261206",
           "cid_jpn1_machidazelvia_fagianookayama_20261206",
@@ -16081,9 +16184,9 @@
         "state": "OBSERVED_WARNING",
         "sourcePath": "data/system-health/2026-12-06.json",
         "severity": "warning",
-        "alert": false,
+        "alert": true,
         "activeIssueCount": 14,
-        "actionableIssueCount": 4
+        "actionableIssueCount": 6
       },
       "authority": {
         "footballTruthMutable": false,
@@ -16102,7 +16205,7 @@
     },
     "verifiedFinal": {
       "source": "data/final-results/2026-12-06",
-      "fileCount": 243,
+      "fileCount": 249,
       "authority": "scored_final_evidence"
     },
     "downstream": {
