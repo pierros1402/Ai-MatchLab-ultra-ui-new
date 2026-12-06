@@ -1142,6 +1142,16 @@ jobs:
 
       # Recheck derived freshness after the FINAL unified comparison writer.
       # Report-only: the frozen Value recovery contract remains separately gated.
+      - name: Require and persist Unified readiness evidence before final publication
+        if: env.SKIP_BUILD != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$DAY_KEY" > "2026-10-17" ]]; then
+            node engine-v1/jobs/verify-unified-readiness-publication.js "$DAY_KEY"
+            git add -- "data/value-data-readiness/$DAY_KEY.json" "data/value/_coverage-reports/$DAY_KEY.json" "data/value-unified/$DAY_KEY/public-plan.json" "data/value-comparison/$DAY_KEY.json"
+          fi
+
       - name: Verify freshness after final unified publication
         if: env.SKIP_BUILD != 'true'
         shell: bash
