@@ -528,6 +528,22 @@ jobs:
           set -euo pipefail
           node engine-v1/jobs/observe-stage20-data-inventory.mjs pre "$DAY_KEY"
 
+      - name: Assess complete Stage20 base transport (default OFF)
+        id: stage20_base_assessment
+        if: env.SKIP_BUILD != 'true' && vars.AIML_DAILY_STAGE20_PARTITIONED_CAPTURE_ENABLED == '1' && steps.shadow_stage20_pre.outcome == 'success'
+        continue-on-error: true
+        run: node engine-v1/jobs/assess-stage20-base-transport.mjs "$DAY_KEY"
+
+      - name: Preserve sanitized Stage20 base assessment
+        if: env.SKIP_BUILD != 'true' && steps.stage20_base_assessment.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: aiml-stage20-base-assessment-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/aiml-stage20-base-assessment.json
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Run daily cycle
         id: daily_cycle
         if: env.SKIP_BUILD != 'true'
