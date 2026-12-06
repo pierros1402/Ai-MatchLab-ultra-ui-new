@@ -5,11 +5,14 @@ on:
     paths:
       - '.github/workflows/intraday-deploy-snapshot-refresh.yml'
       - '.github/workflows/intraday-readonly-preflight-qualification.yml'
+      - 'tools/run-value-data-regression-guards.mjs'
+      - 'tools/fetch-selected-history.mjs'
+      - 'engine-v1/jobs/run-intraday-snapshot-refresh.js'
 permissions:
   contents: read
 jobs:
   qualify:
-    if: github.event.pull_request.number == 407 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == 'main'
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == 'main'
     permissions:
       contents: read
     runs-on: ubuntu-latest
