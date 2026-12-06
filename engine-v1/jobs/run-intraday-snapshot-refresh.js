@@ -561,6 +561,10 @@ export function assertIntradayIsolationAdmission(options = {}) {
   }
 }
 
+export function shouldDeferIntradayValueRecovery(options = {}) {
+  return options.deferValueRecovery === true;
+}
+
 export async function runIntradaySnapshotRefresh(dayKey, options = {}) {
   const safeDayKey = normalizeText(dayKey);
 
@@ -894,7 +898,7 @@ export async function runIntradaySnapshotRefresh(dayKey, options = {}) {
   );
   // The workflow owns the later recovery stage when explicitly requested.
   // Leave the previous recovery evidence untouched until actual recovery runs.
-  if (options.deferValueRecovery === true) {
+  if (shouldDeferIntradayValueRecovery(options)) {
     console.log("[intraday-snapshot-refresh] value-data-recovery:deferred", {
       dayKey: safeDayKey, reason: "independent_workflow_recovery_stage"
     });
