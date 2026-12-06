@@ -1,6 +1,10 @@
 name: Bounded Value data recovery
 
 on:
+  workflow_run:
+    workflows: ['Intraday deploy snapshot refresh']
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       dayKey:
@@ -16,16 +20,19 @@ permissions:
 
 jobs:
   diagnose:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'failure')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
+      actions: read
     env:
       HISTORY_PRESERVATION_REQUIRED: "0"
       DAY_KEY: ${{ inputs.dayKey }}
     outputs:
       source: ${{ steps.bind.outputs.source }}
+      day: ${{ steps.admission.outputs.day }}
+      eligible: ${{ steps.admission.outputs.eligible }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -35,14 +42,32 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
-      - run: npm ci --no-audit --no-fund
-      - run: npm ci --prefix engine-v1 --no-audit --no-fund
+      - name: Resolve recovery admission
+        id: admission
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
+            node tools/resolve-bounded-value-recovery-trigger.mjs
+            DAY_KEY="$(node -p 'require(process.env.RUNNER_TEMP+"/bounded-recovery-trigger.json").dayKey||""')"
+          else
+            echo "eligible=true" >> "$GITHUB_OUTPUT"
+            echo "day=$DAY_KEY" >> "$GITHUB_OUTPUT"
+          fi
+          echo "DAY_KEY=$DAY_KEY" >> "$GITHUB_ENV"
+      - if: steps.admission.outputs.eligible == 'true'
+        run: npm ci --no-audit --no-fund
+      - if: steps.admission.outputs.eligible == 'true'
+        run: npm ci --prefix engine-v1 --no-audit --no-fund
       - name: Validate exact day and diagnose
+        if: steps.admission.outputs.eligible == 'true'
         run: |
           set -euo pipefail
           node -e 'const d=process.env.DAY_KEY;if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!Number.isFinite(Date.parse(d))||new Date(d).toISOString().slice(0,10)!==d)process.exit(2)'
           node engine-v1/jobs/recover-value-data-day.js "$DAY_KEY" | tee "$RUNNER_TEMP/value-recovery-plan.json"
       - name: Bind read-only diagnosis
+        if: steps.admission.outputs.eligible == 'true'
         id: bind
         run: |
           set -euo pipefail
@@ -50,16 +75,17 @@ jobs:
           test -z "$(git status --porcelain --untracked-files=all)"
           echo "source=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.admission.outputs.eligible == 'true'
         with:
-          name: value-recovery-plan-${{ inputs.dayKey }}
+          name: value-recovery-plan-${{ steps.admission.outputs.day }}
           path: ${{ runner.temp }}/value-recovery-plan.json
 
   recover:
     needs: diagnose
-    if: github.ref == 'refs/heads/main' && inputs.apply && needs.diagnose.outputs.source == github.sha
+    if: github.ref == 'refs/heads/main' && needs.diagnose.outputs.eligible == 'true' && (github.event_name == 'workflow_run' || inputs.apply) && needs.diagnose.outputs.source == github.sha
     permissions:
       contents: write
+      actions: read
     concurrency:
       group: ai-matchlab-data-writer
       queue: max
@@ -68,7 +94,7 @@ jobs:
     timeout-minutes: 30
     env:
       HISTORY_PRESERVATION_REQUIRED: "1"
-      DAY_KEY: ${{ inputs.dayKey }}
+      DAY_KEY: ${{ needs.diagnose.outputs.day }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -91,7 +117,20 @@ jobs:
         env:
           HISTORY_PRESERVATION_REQUIRED: "0"
         run: node tools/run-value-data-regression-guards.mjs
+      - name: Revalidate automatic trigger and committed attempt under writer lock
+        id: replay
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
+            node tools/resolve-bounded-value-recovery-trigger.mjs
+            node tools/bounded-value-recovery-attempt.mjs check
+          else
+            echo "apply=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Revalidate admitted source and diagnose under writer lock
+        if: steps.replay.outputs.apply == 'true'
         id: admitted
         run: |
           set -euo pipefail
@@ -101,8 +140,7 @@ jobs:
           node -e 'const p=require(process.env.RUNNER_TEMP+"/bounded-recovery-admitted-plan.json");if(p.status!=="DRY_RUN"||!["HEALTHY","REPAIRABLE"].includes(p.plan?.status))process.exit(2)'
           test -z "$(git status --porcelain --untracked-files=all)"
       - name: Apply bounded repair and verify foundation
-        env:
-          DAY_KEY: ${{ inputs.dayKey }}
+        if: steps.replay.outputs.apply == 'true'
         run: |
           set -euo pipefail
           node engine-v1/jobs/recover-value-data-day.js "$DAY_KEY" --apply
@@ -111,14 +149,16 @@ jobs:
           node engine-v1/jobs/build-foundation-integrity-report.js --date="$DAY_KEY" --no-latest --gate
           node engine-v1/jobs/build-day-report.js --date="$DAY_KEY"
       - name: Commit only repaired artifacts and evidence
-        env:
-          DAY_KEY: ${{ inputs.dayKey }}
+        if: steps.replay.outputs.apply == 'true'
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
+            node tools/bounded-value-recovery-attempt.mjs record
+          fi
           node tools/stage-bounded-value-recovery.mjs
-          node engine-v1/jobs/guard-staged-data-boundary.js --label=value-data-recovery --dayKey="$DAY_KEY" --allow="^(data/deploy-snapshots/${DAY_KEY}/|data/foundation-integrity/${DAY_KEY}\.json$|data/build-reports/${DAY_KEY}\.json$|data/odds-memory/cid_[A-Za-z0-9_]+\.json$)"
+          node engine-v1/jobs/guard-staged-data-boundary.js --label=value-data-recovery --dayKey="$DAY_KEY" --allow="^(data/deploy-snapshots/${DAY_KEY}/|data/foundation-integrity/${DAY_KEY}\.json$|data/build-reports/${DAY_KEY}\.json$|data/odds-memory/cid_[A-Za-z0-9_]+\.json$|data/bounded-value-recovery-attempts/${DAY_KEY}\.json$)"
           if ! git diff --cached --quiet; then
             git commit -m "Recover verified Value data artifacts for ${DAY_KEY} without rescoring predictions"
             git push origin HEAD:main
@@ -126,8 +166,8 @@ jobs:
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
           echo "PUBLISHED_REF=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
       - name: Publish and verify the repaired historical snapshot
+        if: steps.replay.outputs.apply == 'true'
         env:
-          DAY_KEY: ${{ inputs.dayKey }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: bash tools/sync-public-snapshot.sh "$DAY_KEY" "$PUBLISHED_REF"
       - uses: actions/upload-artifact@v4
@@ -137,6 +177,7 @@ jobs:
           path: |
             ${{ runner.temp }}/bounded-recovery-admitted-plan.json
             ${{ runner.temp }}/bounded-recovery-write-set.json
+            ${{ runner.temp }}/bounded-recovery-trigger.json
           if-no-files-found: ignore
       - name: Preserve applied repair evidence even when later verification failed
         if: ${{ always() && steps.admitted.outcome == 'success' && env.DAY_KEY != '' }}
