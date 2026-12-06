@@ -416,6 +416,8 @@ function parseArgs(argv = []) {
       out.daysForward = Number(value.slice("--days-forward=".length));
     } else if (value === "--no-rebuild-details") {
       out.rebuildDetails = false;
+    } else if (value === "--defer-value-recovery") {
+      out.deferValueRecovery = true;
     }
   }
 
@@ -890,25 +892,33 @@ export async function runIntradaySnapshotRefresh(dayKey, options = {}) {
       failOnMissingDetails: true
     }
   );
-  let dataRecovery;
-  try {
-    const { recoverValueDataDay } = await import("./recover-value-data-day.js");
-    dataRecovery = await recoverValueDataDay(safeDayKey, { apply: process.env.VALUE_DATA_RECOVERY_APPLY === "true" });
-    if (dataRecovery.mutation) {
-      snapshot = await exportDeploySnapshotDay(safeDayKey, {
-        preserveDetails: true, preserveValue: true, publicationMode: fullPublication ? "full_current_universe" : "intraday_status_only",
-        fixtureIdAllowlist: fullPublication ? undefined : publicationLock.allowedFixtureIds,
-        authoritativelyRemovedFixtureIds: authoritativeRemovalLedger,
-        legacyPrunedFixtureIds, buildMissingDetails: fullPublication, failOnMissingDetails: true
-      });
+  // The workflow owns the later recovery stage when explicitly requested.
+  // Leave the previous recovery evidence untouched until actual recovery runs.
+  if (options.deferValueRecovery === true) {
+    console.log("[intraday-snapshot-refresh] value-data-recovery:deferred", {
+      dayKey: safeDayKey, reason: "independent_workflow_recovery_stage"
+    });
+  } else {
+    let dataRecovery;
+    try {
+      const { recoverValueDataDay } = await import("./recover-value-data-day.js");
+      dataRecovery = await recoverValueDataDay(safeDayKey, { apply: process.env.VALUE_DATA_RECOVERY_APPLY === "true" });
+      if (dataRecovery.mutation) {
+        snapshot = await exportDeploySnapshotDay(safeDayKey, {
+          preserveDetails: true, preserveValue: true, publicationMode: fullPublication ? "full_current_universe" : "intraday_status_only",
+          fixtureIdAllowlist: fullPublication ? undefined : publicationLock.allowedFixtureIds,
+          authoritativelyRemovedFixtureIds: authoritativeRemovalLedger,
+          legacyPrunedFixtureIds, buildMissingDetails: fullPublication, failOnMissingDetails: true
+        });
+      }
+    } catch (error) {
+      // The repair rolls back its own writes. Preserve the independently harvested
+      // LIVE/FT checkpoint; the downstream foundation gate remains authoritative.
+      dataRecovery = { status: "FAILED", reason: error.message, rolledBack: !dataRecovery, recoveryApplied: Boolean(dataRecovery?.mutation) };
     }
-  } catch (error) {
-    // The repair rolls back its own writes. Preserve the independently harvested
-    // LIVE/FT checkpoint; the downstream foundation gate remains authoritative.
-    dataRecovery = { status: "FAILED", reason: error.message, rolledBack: !dataRecovery, recoveryApplied: Boolean(dataRecovery?.mutation) };
+    fs.writeFileSync(resolveDataPath("deploy-snapshots", safeDayKey, "value-data-recovery.json"), JSON.stringify(dataRecovery, null, 2) + "\n");
+    console.log("[intraday-snapshot-refresh] value-data-recovery:done", { status: dataRecovery.status, mutation: dataRecovery.mutation });
   }
-  fs.writeFileSync(resolveDataPath("deploy-snapshots", safeDayKey, "value-data-recovery.json"), JSON.stringify(dataRecovery, null, 2) + "\n");
-  console.log("[intraday-snapshot-refresh] value-data-recovery:done", { status: dataRecovery.status, mutation: dataRecovery.mutation });
 
   console.log("[intraday-snapshot-refresh] export-snapshot:done", {
     dayKey: safeDayKey,
