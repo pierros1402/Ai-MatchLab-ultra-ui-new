@@ -36,8 +36,13 @@ function checkRecord(cp, stage, binding, deps) {
   invariant(cp?.schema === "ai-matchlab.daily-stage-checkpoint.v1" && cp.stageId === stage.id &&
     cp.dayKey === binding.dayKey && cp.producerCommit === binding.producerCommit &&
     cp.contractSha256 === binding.contractSha256, "resume_archive_binding_mismatch");
-  invariant(Object.keys(cp.dependencies || {}).length === stage.dependsOn.length &&
-    stage.dependsOn.every(id => cp.dependencies[id] === deps[id]), "resume_archive_dependencies_changed");
+  invariant(deps && typeof deps === "object" && !Array.isArray(deps) &&
+    cp.dependencies && typeof cp.dependencies === "object" && !Array.isArray(cp.dependencies) &&
+    Object.keys(deps).length === stage.dependsOn.length &&
+    Object.keys(cp.dependencies).length === stage.dependsOn.length &&
+    stage.dependsOn.every(id => Object.hasOwn(deps, id) && Object.hasOwn(cp.dependencies, id) &&
+      typeof deps[id] === "string" && /^[a-f0-9]{64}$/.test(deps[id]) &&
+      cp.dependencies[id] === deps[id]), "resume_archive_dependencies_changed");
   const { evidenceSha256, ...body } = cp;
   invariant(digest(Buffer.from(JSON.stringify(body), "utf8")) === evidenceSha256,
     "resume_archive_evidence_invalid");

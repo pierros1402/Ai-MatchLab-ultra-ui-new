@@ -261,7 +261,10 @@ if (isCli) {
   const dayKey = process.argv.slice(2).find(v => /^\d{4}-\d{2}-\d{2}$/.test(v));
   if (!dayKey) throw new Error("A valid YYYY-MM-DD day is required.");
   buildValueA2B2Day(dayKey)
-    .then(result => console.log(JSON.stringify(result, null, 2)))
+    .then(result => {
+      console.log(JSON.stringify(result, null, 2));
+      if (result?.ok !== true) process.exitCode = 1;
+    })
     .catch(error => {
       console.error(error);
       process.exitCode = 1;

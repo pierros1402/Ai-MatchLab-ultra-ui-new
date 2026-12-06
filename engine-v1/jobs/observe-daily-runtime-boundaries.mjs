@@ -26,26 +26,46 @@ export function journalEvent({ dayKey, sourceSha256, line, observedAt }) {
     stageId: parsed.stageId, phase: parsed.phase, observedAt,
     resumeAuthorized: false, publicationAuthorized: false };
 }
-export function observeBoundaryChunks(chunks, onLine) {
+// Discard the ENTIRE oversized logical line, including subsequent chunks.
+export function createBoundaryLineReceiver(onLine) {
   const decoder = new StringDecoder("utf8");
-  let tail = "";
-  const receive = (text) => {
-    tail += text;
-    let cut;
-    while ((cut = tail.indexOf("\n")) !== -1) {
-      onLine(tail.slice(0, cut).replace(/\r$/, ""));
-      tail = tail.slice(cut + 1);
+  let tail = "", discarding = false;
+  const receive = text => {
+    let offset = 0;
+    while (offset < text.length) {
+      const cut = text.indexOf("\n", offset);
+      const part = text.slice(offset, cut === -1 ? text.length : cut);
+      if (!discarding) {
+        if (tail.length + part.length > 65536) {
+          tail = "";
+          discarding = true;
+        } else tail += part;
+      }
+      if (cut === -1) break;
+      if (!discarding) onLine(tail.replace(/\r$/, ""));
+      tail = "";
+      discarding = false;
+      offset = cut + 1;
     }
-    // Unbounded or binary logs are not stored. Discard oversized tails.
-    if (tail.length > 65536) tail = "";
   };
-  for (const chunk of chunks) receive(decoder.write(chunk));
-  receive(decoder.end());
-  if (tail) onLine(tail);
+  return {
+    write(chunk) { receive(decoder.write(chunk)); },
+    end() {
+      receive(decoder.end());
+      if (!discarding && tail) onLine(tail);
+      tail = "";
+      discarding = false;
+    }
+  };
+}
+export function observeBoundaryChunks(chunks, onLine) {
+  const receiver = createBoundaryLineReceiver(onLine);
+  for (const chunk of chunks) receiver.write(chunk);
+  receiver.end();
 }
 export async function runObservedDaily({
   dayKey, repositoryRoot, journalPath, scriptPath, childArgs = [],
-  stdout = process.stdout, stderr = process.stderr
+  stdout = process.stdout, stderr = process.stderr, liveBoundaries = false
 }) {
   ensure(DAY.test(dayKey), "daily_journal_day_invalid");
   ensure(typeof journalPath === "string" && path.isAbsolute(journalPath),
@@ -60,41 +80,42 @@ export async function runObservedDaily({
   const fd = fs.openSync(journalPath, "wx", 0o600);
   const append = line => {
     const ev = journalEvent({ dayKey, sourceSha256, line, observedAt: new Date().toISOString() });
-    if (ev) { fs.writeSync(fd, JSON.stringify(ev) + "\n"); fs.fsyncSync(fd); }
-  };
-  const decoder = new StringDecoder("utf8");
-  let tail = "";
-  let observerError = null;
-  const processText = text => {
-    tail += text;
-    let cut;
-    while ((cut = tail.indexOf("\n")) !== -1) {
-      const line = tail.slice(0, cut).replace(/\r$/, "");
-      tail = tail.slice(cut + 1);
-      try { append(line); } catch (e) { observerError = e; }
+    if (ev) {
+      const record = JSON.stringify(ev);
+      fs.writeSync(fd, record + "\n");
+      fs.fsyncSync(fd);
+      // Diagnostic evidence only: no heartbeat, completion inference or authority.
+      if (liveBoundaries) stderr.write("[daily-boundary-observer] " + record + "\n");
     }
-    if (tail.length > 65536) tail = "";
   };
+  let observerError = null;
+  const receiver = createBoundaryLineReceiver(line => {
+    try { append(line); } catch (e) { observerError = e; }
+  });
   try {
     const child = spawn(process.execPath, [scriptPath, dayKey, ...childArgs], {
       cwd: repositoryRoot, env: process.env, stdio: ["inherit", "pipe", "pipe"]
     });
-    const forwardSignal = signal => child.kill(signal);
-    process.on("SIGINT", forwardSignal);
-    process.on("SIGTERM", forwardSignal);
-    const outcome = await new Promise((resolve, reject) => {
-      child.once("error", reject);
-      child.stdout.on("data", buf => {
-        stdout.write(buf);
-        processText(decoder.write(buf));
+    const forwardInt = () => child.kill("SIGINT");
+    const forwardTerm = () => child.kill("SIGTERM");
+    process.on("SIGINT", forwardInt);
+    process.on("SIGTERM", forwardTerm);
+    let outcome;
+    try {
+      outcome = await new Promise((resolve, reject) => {
+        child.once("error", reject);
+        child.stdout.on("data", buf => {
+          stdout.write(buf);
+          receiver.write(buf);
+        });
+        child.stderr.on("data", buf => stderr.write(buf));
+        child.once("close", (code, signal) => resolve({ code, signal }));
       });
-      child.stderr.on("data", buf => stderr.write(buf));
-      child.once("close", (code, signal) => resolve({ code, signal }));
-    });
-    process.off("SIGINT", forwardSignal);
-    process.off("SIGTERM", forwardSignal);
-    processText(decoder.end());
-    if (tail) append(tail);
+    } finally {
+      process.off("SIGINT", forwardInt);
+      process.off("SIGTERM", forwardTerm);
+    }
+    receiver.end();
     if (observerError) throw observerError;
     return outcome.signal ? 128 + (outcome.signal === "SIGINT" ? 2 : 15) : outcome.code ?? 1;
   } finally { fs.closeSync(fd); }
@@ -109,7 +130,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
   const journalPath = path.join(temp, "aiml-daily-boundary-journal.jsonl");
   runObservedDaily({
     dayKey, repositoryRoot: root, journalPath,
-    scriptPath: path.join(root, "engine-v1/jobs/run-daily-cycle.js")
+    scriptPath: path.join(root, "engine-v1/jobs/run-daily-cycle.js"),
+    liveBoundaries: true
   }).then(code => { process.exitCode = code; }).catch(err => {
     console.error("[daily-boundary-observer] failed:", err.message);
     process.exitCode = 1;

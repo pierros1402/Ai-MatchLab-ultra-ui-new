@@ -93,10 +93,11 @@ jobs:
           VALUE_MAX_RESEARCH_LEAGUES: ${{ inputs.maxResearchLeagues || '12' }}
         run: bash tools/persist-value-data-alarm.sh "$DAY_KEY"
       - name: Repair verified derived inputs before prospective publication
+        id: verified-input-repair
         if: ${{ always() && steps.regression-guards.outcome == 'success' && steps.archived-import.outcome != 'failure' && steps.competition-foundations.outcome != 'failure' && (github.event_name == 'schedule' || inputs.apply) && env.DAY_KEY != '' }}
         run: node tools/run-prospective-value-step.mjs repair "$DAY_KEY"
       - name: Publish the prospective unified plan from verified inputs
-        if: ${{ always() && steps.regression-guards.outcome == 'success' && steps.archived-import.outcome != 'failure' && steps.competition-foundations.outcome != 'failure' && (github.event_name == 'schedule' || inputs.apply) && env.DAY_KEY != '' }}
+        if: ${{ !cancelled() && steps.regression-guards.outcome == 'success' && steps.archived-import.outcome != 'failure' && steps.competition-foundations.outcome != 'failure' && steps.verified-input-repair.outcome == 'success' && (github.event_name == 'schedule' || inputs.apply) && env.DAY_KEY != '' }}
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: node tools/run-prospective-value-step.mjs publish "$DAY_KEY"

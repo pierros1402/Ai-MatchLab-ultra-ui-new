@@ -22,6 +22,9 @@ import {
   P0C_P4_V35_CHUNKED_PRODUCER_BINDING_SCHEMA,
   getP0CP4V35ChunkedProducerBinding,
   validateP0CP4V35ChunkedProducerEvidence,
+  P0C_P4_DAILY_P0_V50_BINDING_SCHEMA,
+  getP0CP4DailyP0V50ProducerBinding,
+  validateP0CP4DailyP0V50ProducerEvidence,
   P0C_P4_DAILY_P0_V49_BINDING_SCHEMA,
   getP0CP4DailyP0V49ProducerBinding,
   validateP0CP4DailyP0V49ProducerEvidence,
@@ -372,7 +375,7 @@ test("preserves the historical V48 producer binding", () => {
   assert.throws(()=>validateP0CP4DailyP0V48ProducerEvidence({sourceRecords:[...sourceRecords,sourceRecords[0]]}),/source_record_duplicate/);
 });
 
-test("pins current producers against V49 without rewriting V48", () => {
+test("preserves historical V49 binding without rewriting V48", () => {
   const previous = getP0CP4DailyP0V48ProducerBinding();
   const current = getP0CP4DailyP0V49ProducerBinding();
   assert.equal(current.schema,P0C_P4_DAILY_P0_V49_BINDING_SCHEMA);
@@ -380,7 +383,7 @@ test("pins current producers against V49 without rewriting V48", () => {
   assert.equal(current.productionAuthorized,false);
   assert.deepEqual(Object.keys(current.sourceBindings),Object.keys(previous.sourceBindings));
   assert.deepEqual(Object.keys(current.sourceBindings).filter(k=>current.sourceBindings[k].sha256!==previous.sourceBindings[k].sha256),["valueBuilder"]);
-  const rows=Object.values(current.sourceBindings).map(row=>({path:row.path,sha256:sourceBindingSha256(row.path,row.sha256)}));
+  const rows=Object.values(current.sourceBindings).map(row=>({path:row.path,sha256:row.sha256}));
   assert.equal(validateP0CP4DailyP0V49ProducerEvidence({sourceRecords:rows}).requiredSourceCount,23);
   const prior=Object.values(previous.sourceBindings).map(({path,sha256})=>({path,sha256}));
   assert.equal(validateP0CP4DailyP0V48ProducerEvidence({sourceRecords:prior}).ok,true);
@@ -392,6 +395,28 @@ test("pins current producers against V49 without rewriting V48", () => {
   }
   assert.throws(()=>validateP0CP4DailyP0V49ProducerEvidence({sourceRecords:rows.slice(1)}),/source_missing/);
   assert.throws(()=>validateP0CP4DailyP0V49ProducerEvidence({sourceRecords:[...rows,rows[0]]}),/source_record_duplicate/);
+});
+
+test("pins current producers against V50 without rewriting V49", () => {
+  const previous = getP0CP4DailyP0V49ProducerBinding();
+  const current = getP0CP4DailyP0V50ProducerBinding();
+  assert.equal(current.schema,P0C_P4_DAILY_P0_V50_BINDING_SCHEMA);
+  assert.equal(current.repositoryApplicationAuthorized,false);
+  assert.equal(current.productionAuthorized,false);
+  assert.deepEqual(Object.keys(current.sourceBindings),Object.keys(previous.sourceBindings));
+  assert.deepEqual(Object.keys(current.sourceBindings).filter(k=>current.sourceBindings[k].sha256!==previous.sourceBindings[k].sha256),["valueRefreshPipeline","planA2B2Builder","valueComparisonBuilder","standaloneValuePipeline"]);
+  const rows=Object.values(current.sourceBindings).map(row=>({path:row.path,sha256:sourceBindingSha256(row.path,row.sha256)}));
+  assert.equal(validateP0CP4DailyP0V50ProducerEvidence({sourceRecords:rows}).requiredSourceCount,23);
+  const prior=Object.values(previous.sourceBindings).map(({path,sha256})=>({path,sha256}));
+  assert.equal(validateP0CP4DailyP0V49ProducerEvidence({sourceRecords:prior}).ok,true);
+  assert.throws(()=>validateP0CP4DailyP0V50ProducerEvidence({sourceRecords:prior}),/source_hash_mismatch/);
+  assert.throws(()=>validateP0CP4DailyP0V49ProducerEvidence({sourceRecords:rows}),/source_hash_mismatch/);
+  for(let i=0;i<rows.length;i++){
+    const drifted=rows.map(row=>({...row}));drifted[i].sha256="0".repeat(64);
+    assert.throws(()=>validateP0CP4DailyP0V50ProducerEvidence({sourceRecords:drifted}),/source_hash_mismatch/);
+  }
+  assert.throws(()=>validateP0CP4DailyP0V50ProducerEvidence({sourceRecords:rows.slice(1)}),/source_missing/);
+  assert.throws(()=>validateP0CP4DailyP0V50ProducerEvidence({sourceRecords:[...rows,rows[0]]}),/source_record_duplicate/);
 });
 
 test("unchanged historical producer hash ledger is not a V3.5 ledger", () => {

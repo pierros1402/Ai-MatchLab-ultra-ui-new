@@ -119,7 +119,8 @@ async function main() {
     : Number(result?.planA?.count || 0);
 
   console.log(JSON.stringify({
-    ok: result?.ok !== false,
+    ok: result?.ok === true,
+    reason: result?.reason || null,
     mode: planBMode ? "standalone-value-plan-b-observation" : "standalone-value-plan-a-refresh",
     date: dayKey,
     valuePicks,
@@ -138,6 +139,8 @@ async function main() {
     outputs: result?.outputs || null,
     result
   }, null, 2));
+  // A failed producer must stop its workflow rather than report shell success.
+  if (result?.ok !== true) process.exitCode = 1;
 }
 
 const isCli = process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);

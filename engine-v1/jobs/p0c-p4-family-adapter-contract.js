@@ -450,6 +450,44 @@ export function validateP0CP4DailyP0V49ProducerEvidence({sourceRecords} = {}) {
     P0C_P4_DAILY_P0_V49_BINDING_SCHEMA, "PASS_P0C_P4_DAILY_P0_V49_CANDIDATE_PRODUCER_BINDINGS");
 }
 
+// V50 candidate: publication failure propagation and prerequisite safety.
+// Exact candidate source at 9e65eb3acaaa3bd1a0740f87235dfd7b03a0d3d6.
+// Historical V49 remains immutable. No application or publication authority.
+export const P0C_P4_DAILY_P0_V50_BINDING_SCHEMA =
+  "ai-matchlab.p0c-p4-daily-p0-v50-producer-binding.v1";
+const DAILY_P0_V50_SOURCE_BINDINGS = Object.freeze({
+  ...DAILY_P0_V49_SOURCE_BINDINGS,
+  valueRefreshPipeline: Object.freeze({
+    ...DAILY_P0_V49_SOURCE_BINDINGS.valueRefreshPipeline,
+    sha256: "47cb80b6a0a89fc2dba285b68fe4a97ebaefcadee00a6418566b5a2790d094cd"
+  }),
+  planA2B2Builder: Object.freeze({
+    ...DAILY_P0_V49_SOURCE_BINDINGS.planA2B2Builder,
+    sha256: "7f82d1b9d11fa0c0371306fd9a18f6b83a3705e22882c338adb213e96c06c8a6"
+  }),
+  valueComparisonBuilder: Object.freeze({
+    ...DAILY_P0_V49_SOURCE_BINDINGS.valueComparisonBuilder,
+    sha256: "289ef92516b72d7d4b63ce4af14e38a8fdd540ce5b7b81aa84ce8e9ded5d1fb2"
+  }),
+  standaloneValuePipeline: Object.freeze({
+    ...DAILY_P0_V49_SOURCE_BINDINGS.standaloneValuePipeline,
+    sha256: "15450079e34c2a567193ba863a46d4b5d6a1acbc5f946168fd141530d6d3ec5d"
+  })
+});
+export function getP0CP4DailyP0V50ProducerBinding() {
+  return Object.freeze({
+    ...getP0CP4DailyP0V49ProducerBinding(),
+    schema: P0C_P4_DAILY_P0_V50_BINDING_SCHEMA,
+    sourceBindings: clone(DAILY_P0_V50_SOURCE_BINDINGS),
+    repositoryApplicationAuthorized: false,
+    productionAuthorized: false
+  });
+}
+export function validateP0CP4DailyP0V50ProducerEvidence({sourceRecords} = {}) {
+  return validateExactProducerEvidence(sourceRecords, DAILY_P0_V50_SOURCE_BINDINGS,
+    P0C_P4_DAILY_P0_V50_BINDING_SCHEMA, "PASS_P0C_P4_DAILY_P0_V50_CANDIDATE_PRODUCER_BINDINGS");
+}
+
 const FAMILY_DESCRIPTORS = Object.freeze([
   Object.freeze({
     family: "DEPLOY_SNAPSHOT_DETAILS",
