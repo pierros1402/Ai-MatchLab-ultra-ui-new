@@ -71,3 +71,34 @@ test("early fixture acquisition keeps a bounded slot while urgent failures recur
   assert.equal(next[1].incidents[0].leagueSlug, "early.2");
   assert.equal(dueValueDataResearch(q, now + 60000, 1)[0].incidents[0].leagueSlug, "test.1");
 });
+
+
+test("imminent kickoff outranks an unattempted later urgent league", () => {
+  const close={...fixture,kickoffUtc:"2026-10-01T08:30Z"};
+  const later={...fixture,canonicalId:"cid_later",leagueSlug:"later.1",kickoffUtc:"2026-10-01T12:00Z"};
+  const q=update(null,[close,later]);
+  const first=dueValueDataResearch(q,now,1)[0];
+  recordValueDataResearch(q,first,{status:"failed"},now-30*60000);
+  assert.equal(dueValueDataResearch(q,now,1)[0].key,first.key);
+});
+
+test("early preparation cannot displace an imminent fixture at full capacity",()=>{
+  const rows=[
+    {...fixture,kickoffUtc:"2026-10-01T08:30Z"},
+    {...fixture,canonicalId:"cid_close_two",leagueSlug:"close.2",kickoffUtc:"2026-10-01T09:00Z"},
+    {...fixture,canonicalId:"cid_early_three",leagueSlug:"early.3",kickoffUtc:"2026-10-06T10:00Z"},
+    {...fixture,canonicalId:"cid_old",leagueSlug:"old.1",kickoffUtc:"2026-09-30T10:00Z"}
+  ];
+  const q=update(null,rows);
+  const plan=planValueDataResearch(q,now,2);
+  assert.deepEqual(plan.selected.map(t=>t.incidents[0].canonicalId),["cid_alarm_a_20261001","cid_close_two"]);
+  assert.equal(plan.deferredByCapacity.length,2);
+  assert.equal(Object.keys(q.incidents).length,4);
+});
+
+test("imminent priority never bypasses retry cooldown",()=>{
+  const q=update(null,[{...fixture,kickoffUtc:"2026-10-01T08:30Z"}]);
+  recordValueDataResearch(q,dueValueDataResearch(q,now,1)[0],{status:"failed"},now);
+  assert.equal(dueValueDataResearch(q,now+60000,1).length,0);
+  assert.equal(dueValueDataResearch(q,now+15*60000,1).length,1);
+});
