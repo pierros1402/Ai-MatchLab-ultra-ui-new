@@ -52,7 +52,7 @@ test('non-main runs cannot acquire production writer authority', () => {
   assert.match(admission[1], /^    if: github\.ref == 'refs\/heads\/main'$/m);
   const writer = source.match(/^  refresh-and-commit-snapshot:\n([\s\S]*?)(?=^    steps:)/m);
   assert.ok(writer);
-  assert.match(writer[1], /^    if: github\.ref == 'refs\/heads\/main' && needs\.admission\.outputs\.allow_writer == 'true'$/m);
+  assert.match(writer[1], /^    if: github\.ref == 'refs\/heads\/main' && needs\.admission\.outputs\.allow_writer == 'true' && needs\.readonly-regression-preflight\.outputs\.verified_sha == github\.sha$/m);
   assert.match(writer[1], /^    permissions:\n      contents: write\n      issues: write\n      actions: read$/m);
   const permissions = source.match(/^permissions:\n([\s\S]*?)(?=^jobs:)/m);
   assert.ok(permissions);
@@ -67,4 +67,23 @@ test('post-slot priority rejection precedes expensive history and dependency wor
   assert.ok(priority >= 0 && history > priority && install > history);
   assert.match(source.slice(history, install), /if: env\.SKIP_BUILD != 'true'/);
   assert.match(source.slice(priority, history), /SKIP_BUILD=true/);
+});
+
+test('regression preflight has no writer authority and writer binds exact source', () => {
+  const preflight = source.match(/^  readonly-regression-preflight:\n([\s\S]*?)(?=^  refresh-and-commit-snapshot:)/m);
+  assert.ok(preflight);
+  assert.match(preflight[1], /^    permissions:\n      contents: read$/m);
+  assert.match(preflight[1], /persist-credentials: false/);
+  assert.doesNotMatch(preflight[1], /concurrency:|contents: write|secrets\./);
+  assert.match(preflight[1], /HISTORY_PRESERVATION_REQUIRED: "0"/);
+  assert.match(preflight[1], /node tools\/run-value-data-regression-guards\.mjs/);
+  assert.match(preflight[1], /test "\$\(git rev-parse HEAD\)" = "\$GITHUB_SHA"/);
+  assert.match(preflight[1], /git diff --exit-code/);
+  assert.match(preflight[1], /git diff --cached --exit-code/);
+  const writer = source.slice(source.indexOf('  refresh-and-commit-snapshot:'));
+  assert.match(writer, /needs: \[admission, readonly-regression-preflight\]/);
+  assert.match(writer, /group: ai-matchlab-data-writer/);
+  assert.match(writer, /test "\$VERIFIED_SHA" = "\$GITHUB_SHA"/);
+  assert.match(writer, /test "\$\(git rev-parse HEAD\)" = "\$VERIFIED_SHA"/);
+  assert.doesNotMatch(writer, /node tools\/run-value-data-regression-guards\.mjs/);
 });
