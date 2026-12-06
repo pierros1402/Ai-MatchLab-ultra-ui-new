@@ -87,3 +87,22 @@ test('regression preflight has no writer authority and writer binds exact source
   assert.match(writer, /test "\$\(git rev-parse HEAD\)" = "\$VERIFIED_SHA"/);
   assert.doesNotMatch(writer, /node tools\/run-value-data-regression-guards\.mjs/);
 });
+
+
+test('public LIVE/FT checkpoint precedes independent Value settlement and promotion', () => {
+  const names = [
+    'Persist authoritative intraday truth checkpoint',
+    'Run intraday snapshot refresh',
+    'Commit independent LIVE/FT snapshot checkpoint',
+    'Promote independent LIVE/FT public checkpoint',
+    'Checkpoint current Value settlement independently',
+    'Promote current Value settlement comparison',
+    'Persist upcoming Value data alarms before downstream gates'
+  ];
+  const offsets = names.map(name => {
+    const marker = '      - name: ' + name + '\n';
+    assert.equal(source.split(marker).length, 2, name + ' must occur exactly once');
+    return source.indexOf(marker);
+  });
+  assert.ok(offsets.every((offset, index) => index === 0 || offset > offsets[index - 1]));
+});
