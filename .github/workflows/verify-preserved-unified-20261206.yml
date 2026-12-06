@@ -1,28 +1,19 @@
-name: Recover and publish verified December 6 Value
+name: Verify preserved December 6 Unified baseline (closed recovery)
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/verify-preserved-unified-20261206.yml'
-      - 'engine-v1/jobs/recover-preserved-unified-record-20261206.js'
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
   actions: read
 jobs:
   verify-original:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    concurrency:
-      group: ai-matchlab-data-writer
-      queue: max
-      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
         with:
           filter: blob:none
           fetch-depth: 1
-          persist-credentials: true
+          persist-credentials: false
           ref: main
       - uses: actions/setup-node@v7
         with:
@@ -112,33 +103,3 @@ jobs:
           NODE
           node engine-v1/jobs/check-value-artifact-gate.js --date=2026-12-06
 
-      - name: Complete normal publication diagnostics
-        env:
-          HISTORY_PRESERVATION_REQUIRED: '0'
-        run: |
-          set -euo pipefail
-          node engine-v1/jobs/run-snapshot-invariant-check.js 2026-12-06
-          node engine-v1/jobs/run-snapshot-invariant-check.js 2026-12-06 --gate
-          node engine-v1/jobs/verify-artifact-freshness-day.js --date=2026-12-06 --gate
-          node engine-v1/jobs/build-foundation-integrity-report.js --date=2026-12-06 --gate
-          node engine-v1/jobs/build-day-report.js --date=2026-12-06
-          node engine-v1/jobs/build-system-health-alerts-day.js --date=2026-12-06
-          node engine-v1/jobs/prepare-intraday-runtime-release.js 2026-12-06
-      - name: Commit only bounded verified recovery artifacts
-        run: |
-          set -euo pipefail
-          DAY_KEY=2026-12-06
-          git add "data/value/_audit/$DAY_KEY.json" "data/value/$DAY_KEY.json" "data/value-plans/$DAY_KEY/" "data/value-unified/$DAY_KEY/" "data/value-comparison/$DAY_KEY.json" "data/deploy-snapshots/$DAY_KEY/" data/deploy-snapshots/latest.json "data/coverage-readiness/$DAY_KEY.json" "data/build-reports/$DAY_KEY.json" "data/foundation-integrity/$DAY_KEY.json" data/foundation-integrity/latest.json "data/system-health/$DAY_KEY.json" data/system-health/latest.json
-          node engine-v1/jobs/guard-staged-data-boundary.js --label=december6-value-recovery --dayKey="$DAY_KEY" --allow="^data/(value/(_audit/)?$DAY_KEY[.]json|value-plans/$DAY_KEY/|value-unified/$DAY_KEY/|value-comparison/$DAY_KEY[.]json|deploy-snapshots/$DAY_KEY/|deploy-snapshots/latest[.]json|coverage-readiness/$DAY_KEY[.]json|build-reports/$DAY_KEY[.]json|foundation-integrity/($DAY_KEY|latest)[.]json|system-health/($DAY_KEY|latest)[.]json)"
-          git diff --cached --stat
-          if ! git diff --cached --quiet; then
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git commit -m "Recover verified original Value and publish December 6 snapshot"
-            git push origin HEAD:main
-          fi
-          echo "PUBLISHED_REF=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
-      - name: Synchronize and independently verify pinned public release
-        env:
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
-        run: bash tools/sync-public-snapshot.sh 2026-12-06 "$PUBLISHED_REF"
