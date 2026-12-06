@@ -58,3 +58,13 @@ test('non-main runs cannot acquire production writer authority', () => {
   assert.ok(permissions);
   assert.equal(permissions[1].trim(), 'contents: read\n  actions: read');
 });
+
+
+test('post-slot priority rejection precedes expensive history and dependency work', () => {
+  const priority = source.indexOf('      - name: Recheck higher-priority writers after slot acquisition');
+  const history = source.indexOf('      - name: Load complete history of the selected branch only');
+  const install = source.indexOf('      - name: Install root dependencies');
+  assert.ok(priority >= 0 && history > priority && install > history);
+  assert.match(source.slice(history, install), /if: env\.SKIP_BUILD != 'true'/);
+  assert.match(source.slice(priority, history), /SKIP_BUILD=true/);
+});
