@@ -1510,14 +1510,14 @@ export function buildValuePlanComparisonDay(dayKey, options = {}) {
     readJsonSafe(dataPath('value-plans',dayKey,'unified-u1-r2.json')),payload.plans,
     readJsonSafe(dataPath('value-plans',dayKey,'unified-u1-r2-results.json')));
   if(isUnifiedPublicDay(dayKey)) {
-    payload.dataReadiness=buildValueDataReadinessDay(dayKey,{write:options.write===true});
+    payload.dataReadiness=buildValueDataReadinessDay(dayKey);
     const readinessJson = JSON.stringify(payload.dataReadiness);
     payload.readinessEvidence = { schema: "ai-matchlab.value-readiness-evidence.v1", date: dayKey,
       fixtureUniverseHash: payload.dataReadiness.fixtureUniverse.hash,
       sha256: createHash("sha256").update(readinessJson).digest("hex"), json: readinessJson };
     let productionVerified=false;
     try{
-      const result=refreshUnifiedProductionProjection(dayKey,{readiness:payload.dataReadiness});
+      const result=refreshUnifiedProductionProjection(dayKey);
       if(result.status==='AVAILABLE'){
         payload.unifiedPlan=readVerifiedProductionPlan(dataPath('value-unified',dayKey,'public-plan.json'),dayKey);
         productionVerified=true;
