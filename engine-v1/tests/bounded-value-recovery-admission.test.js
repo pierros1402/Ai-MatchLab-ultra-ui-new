@@ -37,6 +37,23 @@ test('automatic trigger is restricted to failed completed main Intraday and rech
   const stage=recover.indexOf('node tools/stage-bounded-value-recovery.mjs');
   const commit=recover.indexOf('git commit -m');
   assert(check>=0&&check<apply&&apply<record&&record<stage&&stage<commit);
-  assert.equal((recover.match(/if: steps\.replay\.outputs\.apply == 'true'/g)||[]).length,4);
+  assert.equal((recover.match(/^\s+if: steps\.replay\.outputs\.apply == 'true'$/gm)||[]).length,3);
   assert.match(recover,/data\/bounded-value-recovery-attempts\//);
+});
+
+test('publication replay is isolated from repair, staging and commit',()=>{
+  const step=name=>recover.split('      - name: '+name+'\n')[1]?.split('\n      - ')[0]||'';
+  for(const name of ['Revalidate admitted source and diagnose under writer lock','Apply bounded repair and verify foundation','Commit only repaired artifacts and evidence']){
+    assert.match(step(name),/^        if: steps\.replay\.outputs\.apply == 'true'$/m);
+    assert.doesNotMatch(step(name),/republish/);
+  }
+  const bind=step('Bind committed snapshot for publication-only replay');
+  assert.match(bind,/if: steps\.replay\.outputs\.republish == 'true'/);
+  assert.match(bind,/test "\$GITHUB_EVENT_NAME" = workflow_run/);
+  assert.match(bind,/test "\$\(git rev-parse HEAD\)" = "\$GITHUB_SHA"/);
+  assert.doesNotMatch(bind,/--apply|git add|git commit|git push/);
+  const publish=step('Publish and verify the repaired historical snapshot');
+  assert.match(publish,/if: steps\.replay\.outputs\.apply == 'true' \|\| steps\.replay\.outputs\.republish == 'true'/);
+  assert.match(publish,/bash tools\/retry-bounded-value-publication\.sh "\$DAY_KEY" "\$PUBLISHED_REF"/);
+  assert.doesNotMatch(publish,/--apply|git add|git commit|git push/);
 });
