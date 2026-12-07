@@ -99,6 +99,8 @@ jobs:
           assert.equal(execFileSync('git',['status','--porcelain','--untracked-files=all'],{encoding:'utf8'}).trim(),'M data/deploy-snapshots/'+process.env.DAY_KEY+'/details/'+fault.id+'.json');
           NODE
           node engine-v1/jobs/recover-value-data-day.js "$DAY_KEY" --apply | tee "$RUNNER_TEMP/bounded-recovery-evidence/applied.json"
+          # Recompute invariants against the final repaired manifest before the read-only gate.
+          node engine-v1/jobs/run-snapshot-invariant-check.js "$DAY_KEY"
           node engine-v1/jobs/run-snapshot-invariant-check.js "$DAY_KEY" --gate
           node engine-v1/jobs/build-foundation-integrity-report.js --date="$DAY_KEY" --no-latest --gate
           node engine-v1/jobs/build-day-report.js --date="$DAY_KEY"
