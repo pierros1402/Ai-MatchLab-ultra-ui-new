@@ -474,6 +474,35 @@ export function validateP0CP4DailyP0V50ProducerEvidence({sourceRecords} = {}) {
     P0C_P4_DAILY_P0_V50_BINDING_SCHEMA, "PASS_P0C_P4_DAILY_P0_V50_CANDIDATE_PRODUCER_BINDINGS");
 }
 
+// V51 candidate: bounded recovery changes exactly two producer source bindings.
+ // Historical V50 and earlier bindings remain unchanged; this grants no application authority.
+export const P0C_P4_DAILY_P0_V51_BINDING_SCHEMA =
+  "ai-matchlab.p0c-p4-daily-p0-v51-producer-binding.v1";
+const DAILY_P0_V51_SOURCE_BINDINGS = Object.freeze({
+  ...DAILY_P0_V50_SOURCE_BINDINGS,
+  deploySnapshotExporter: Object.freeze({
+    ...DAILY_P0_V50_SOURCE_BINDINGS.deploySnapshotExporter,
+    sha256: "2eb0e2d2e2e905dbbbbbb2d5196d86f360023d0344e754c8d1f9b5f662c1ef9e"
+  }),
+  detailsBuilder: Object.freeze({
+    ...DAILY_P0_V50_SOURCE_BINDINGS.detailsBuilder,
+    sha256: "2a038b4551752e126d4739e7d117b45c532f34c7e93d694704eb9308f405f953"
+  })
+});
+export function getP0CP4DailyP0V51ProducerBinding() {
+  return Object.freeze({
+    ...getP0CP4DailyP0V50ProducerBinding(),
+    schema: P0C_P4_DAILY_P0_V51_BINDING_SCHEMA,
+    sourceBindings: clone(DAILY_P0_V51_SOURCE_BINDINGS),
+    repositoryApplicationAuthorized: false,
+    productionAuthorized: false
+  });
+}
+export function validateP0CP4DailyP0V51ProducerEvidence({sourceRecords} = {}) {
+  return validateExactProducerEvidence(sourceRecords, DAILY_P0_V51_SOURCE_BINDINGS,
+    P0C_P4_DAILY_P0_V51_BINDING_SCHEMA, "PASS_P0C_P4_DAILY_P0_V51_CANDIDATE_PRODUCER_BINDINGS");
+}
+
 const FAMILY_DESCRIPTORS = Object.freeze([
   Object.freeze({
     family: "DEPLOY_SNAPSHOT_DETAILS",
