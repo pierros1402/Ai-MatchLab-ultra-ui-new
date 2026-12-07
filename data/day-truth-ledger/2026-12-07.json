@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-07",
-  "generatedAt": "2026-12-07T09:32:48.204Z",
+  "generatedAt": "2026-12-07T10:50:36.833Z",
   "role": "derived_control_plane",
-  "ledgerState": "OPEN",
-  "truthFingerprint": "56776555b5c19ad41cb139981c375eb98dd68cbb0ca9ff37329c87089327d58b",
+  "ledgerState": "CONFLICT",
+  "truthFingerprint": "97f2c58ab66ee658bd0b12b02fa4176cef82e3a39870ac08f1264336899dc6f7",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -25,14 +25,14 @@
     "delayed": 0,
     "operationalConflict": 0,
     "operationalUnresolved": 0,
-    "verifiedFinalArtifacts": 12,
-    "acceptedVerifiedFinalArtifacts": 12,
+    "verifiedFinalArtifacts": 14,
+    "acceptedVerifiedFinalArtifacts": 14,
     "convergedPlayedFinal": 12,
     "convergedNonPlayedTerminal": 0,
     "pendingVerifiedFinal": 0,
-    "openRows": 74,
+    "openRows": 72,
     "unresolvedRows": 0,
-    "conflictRows": 0,
+    "conflictRows": 2,
     "orphanVerifiedFinals": 0,
     "duplicateVerifiedFinalFixtureIds": 0,
     "historyEligible": 12,
@@ -1771,18 +1771,18 @@
         "scoreAway": null
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-07",
+        "scoreHome": 0,
+        "scoreAway": 2,
         "scoreParity": null
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "status": "CONFLICT",
+        "reason": "verified_final_conflicts_with_open_canonical_state",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -1820,18 +1820,18 @@
         "scoreAway": null
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-07",
+        "scoreHome": 3,
+        "scoreAway": 2,
         "scoreParity": null
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "status": "CONFLICT",
+        "reason": "verified_final_conflicts_with_open_canonical_state",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -4258,7 +4258,10 @@
   "anomalies": {
     "orphanVerifiedFinals": [],
     "duplicateVerifiedFinalFixtureIds": [],
-    "conflictFixtureIds": [],
+    "conflictFixtureIds": [
+      "cid_idn2_persikukudus_sumselunited_20261207",
+      "cid_idn2_ransnusantara_baritoputera_20261207"
+    ],
     "pendingVerifiedFinalFixtureIds": []
   },
   "downstream": {
@@ -4269,7 +4272,7 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-07",
-      "generatedAt": "2026-12-07T09:32:47.530Z",
+      "generatedAt": "2026-12-07T10:50:36.037Z",
       "severity": "warning",
       "issueCounts": {
         "error": 0,
@@ -4439,7 +4442,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 27852,
+            "count": 27856,
             "informational": true
           }
         },
@@ -5557,7 +5560,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 27852,
+            "count": 27856,
             "informational": true
           }
         },
@@ -6044,7 +6047,7 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "56776555b5c19ad41cb139981c375eb98dd68cbb0ca9ff37329c87089327d58b",
+      "truthFingerprint": "97f2c58ab66ee658bd0b12b02fa4176cef82e3a39870ac08f1264336899dc6f7",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
@@ -6124,7 +6127,7 @@
     },
     "verifiedFinal": {
       "source": "data/final-results/2026-12-07",
-      "fileCount": 12,
+      "fileCount": 14,
       "authority": "scored_final_evidence"
     },
     "downstream": {
