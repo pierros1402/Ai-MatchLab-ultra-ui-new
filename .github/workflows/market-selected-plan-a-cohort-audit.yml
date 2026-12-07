@@ -34,7 +34,7 @@ jobs:
       - name: All candidate contract tests
         run: |
           set -euo pipefail
-          for suite in market-selected-plan-a market-selected-plan-a-observation market-selected-plan-a-public-projection market-selected-plan-a-capture-store market-selected-plan-a-git-custody market-selected-plan-a-settlement market-selected-plan-a-truth-store; do
+          for suite in market-selected-plan-a market-selected-plan-a-observation market-selected-plan-a-public-projection market-selected-plan-a-capture-store market-selected-plan-a-git-custody market-selected-plan-a-settlement market-selected-plan-a-truth-store market-selected-plan-a-producer; do
             test -f "engine-v1/value/$suite.test.js"
           done
           node --test engine-v1/value/market-selected-plan-a*.test.js
