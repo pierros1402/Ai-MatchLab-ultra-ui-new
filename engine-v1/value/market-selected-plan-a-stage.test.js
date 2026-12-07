@@ -41,3 +41,20 @@ test('unexpected entries reject before staging',t=>{
  const {git,saved,run}=setup(t);fs.writeFileSync(path.join(path.dirname(saved.file),'other.json'),'{}');
  assert.throws(()=>run(),/entry_invalid/);assert.equal(git('diff','--cached','--name-only'),'');
 });
+
+test('invalid optional activation is a HOLD without index changes',t=>{
+ const {git,run}=setup(t);
+ const result=run({env:{GITHUB_ACTIONS:'true',AIML_MARKET_SELECTED_PLAN_A_ENABLED:'1'}});
+ assert.equal(result.status,'HOLD');assert.equal(result.publicationAuthorized,false);
+ assert.equal(git('diff','--cached','--name-only'),'');
+});
+test('deadline crossed between validation and index transaction rejects',t=>{
+ const {git,run}=setup(t);let n=0;
+ assert.throws(()=>run({clock:()=>++n===1?day+'T09:00:00Z':kickoffUtc}),/deadline_crossed/);
+ assert.equal(git('diff','--cached','--name-only'),'');
+});
+test('worktree mutation between validation and transaction rejects',t=>{
+ const {git,saved,run}=setup(t);let n=0;
+ assert.throws(()=>run({clock:()=>{if(++n===1)fs.appendFileSync(saved.file,' ');return day+'T09:00:00Z';}}));
+ assert.equal(git('diff','--cached','--name-only'),'');
+});
