@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { buildUnifiedProductionDay } from '../jobs/build-unified-production-day.js';
+import { buildUnifiedProductionDay, runUnifiedProductionCli } from '../jobs/build-unified-production-day.js';
 import { captureMarketSelectedPlanAFromProducer } from './market-selected-plan-a-producer.js';
 import { readMarketSelectedPlanACandidate } from './market-selected-plan-a-capture-store.js';
 import { athensDayKey,shiftDay } from '../core/daykey.js';
@@ -42,4 +42,50 @@ test('activation is off by default and malformed dates or competing sinks fail c
  assert.equal(result.marketSelectedPlanACandidate,undefined);assert.equal(fs.existsSync(i.candidateRoot),false);
  const active=bindMarketSelectedPlanACapture({buildCombined:buildUnifiedProductionDay,root,startDay:i.day,clock:()=>i.now});
  await assert.rejects(active(i.day,{onMarketSelectedPlanACandidate:()=>{}}),/sink_conflict/);
+});
+
+test('CLI default off and invalid activation preserve legacy capture and deny publication',async t=>{
+ const i=setup(t),root=path.dirname(i.root);
+ const run=env=>runUnifiedProductionCli(i.day,{env,root,clock:()=>i.now,buildCombined:(d,o)=>buildUnifiedProductionDay(d,{...o,dependencies:i.dependencies})});
+ const legacy=await run({});
+ assert.equal(legacy.marketSelectedPlanACandidate,undefined);
+ assert.equal(fs.existsSync(i.candidateRoot),false);
+ const held=await run({AIML_MARKET_SELECTED_PLAN_A_ENABLED:'1'});
+ assert.equal(held.marketSelectedPlanACandidate.status,'HOLD');
+ assert.equal(held.marketSelectedPlanACandidate.publicationAuthorized,false);
+ assert.equal(held.count,legacy.count);
+ assert.equal(fs.existsSync(i.candidateRoot),false);
+ assert.equal(i.calls(),8);
+});
+test('CLI opt-in captures through ordinary and research configuration HOLD paths',async t=>{
+ const i=setup(t),root=path.dirname(i.root);
+ const env={AIML_MARKET_SELECTED_PLAN_A_ENABLED:'1',AIML_MARKET_SELECTED_PLAN_A_START_DAY:i.day};
+ const run=(env,capture=true)=>runUnifiedProductionCli(i.day,{env,capture,root,clock:()=>i.now,buildCombined:(d,o)=>buildUnifiedProductionDay(d,{...o,dependencies:i.dependencies})});
+ const first=await run(env);
+ assert.equal(first.marketSelectedPlanACandidate.status,'CAPTURED');
+ assert.equal(readMarketSelectedPlanACandidate(first.marketSelectedPlanACandidate.receipt.file,first.marketSelectedPlanACandidate.receipt.sha256).count,3);
+ const second=await run({...env,AIML_AB_RESEARCH_ENABLED:'1'});
+ assert.equal(second.autonomousResearch.status,'HOLD');
+ assert.equal(second.marketSelectedPlanACandidate.status,'CAPTURED');
+ assert.equal(second.marketSelectedPlanACandidate.publicationAuthorized,false);
+ const settled=await run(env,false);
+ assert.equal(settled.marketSelectedPlanACandidate,undefined);
+ assert.equal(i.calls(),8);
+});
+test('CLI research routing passes the bound candidate sink when research is configured but not yet active',async t=>{
+ const i=setup(t),root=path.dirname(i.root);
+ const env={AIML_MARKET_SELECTED_PLAN_A_ENABLED:'1',AIML_MARKET_SELECTED_PLAN_A_START_DAY:i.day,AIML_AB_RESEARCH_ENABLED:'1',AIML_AB_RESEARCH_START_DAY:shiftDay(i.day,1)};
+ const result=await runUnifiedProductionCli(i.day,{env,root,clock:()=>i.now,buildCombined:(d,o)=>buildUnifiedProductionDay(d,{...o,dependencies:i.dependencies})});
+ assert.equal(result.marketSelectedPlanACandidate.status,'CAPTURED');
+ assert.equal(result.marketSelectedPlanACandidate.publicationAuthorized,false);
+ assert.equal(i.calls(),4);
+});
+test('CLI both invalid configurations report independent HOLDs without suppressing legacy',async t=>{
+ const i=setup(t),root=path.dirname(i.root);
+ const result=await runUnifiedProductionCli(i.day,{env:{AIML_AB_RESEARCH_ENABLED:'1',AIML_MARKET_SELECTED_PLAN_A_ENABLED:'1'},root,clock:()=>i.now,buildCombined:(d,o)=>buildUnifiedProductionDay(d,{...o,dependencies:i.dependencies})});
+ assert.equal(result.autonomousResearch.status,'HOLD');
+ assert.equal(result.marketSelectedPlanACandidate.status,'HOLD');
+ assert.equal(result.marketSelectedPlanACandidate.publicationAuthorized,false);
+ assert.equal(fs.existsSync(i.candidateRoot),false);
+ assert.equal(i.calls(),4);
 });
