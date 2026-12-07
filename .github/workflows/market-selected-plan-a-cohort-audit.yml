@@ -7,6 +7,8 @@ on:
       - 'engine-v1/jobs/build-unified-production-day.js'
       - 'engine-v1/jobs/stage-market-selected-plan-a-candidates.mjs'
       - 'engine-v1/jobs/checkpoint-market-selected-plan-a-candidates.mjs'
+      - 'engine-v1/jobs/stage-common-match-plan-b-candidates.mjs'
+      - 'engine-v1/jobs/checkpoint-common-match-plan-b-candidates.mjs'
       - 'engine-v1/value/market-selected-plan-a*'
       - 'engine-v1/value/common-match-plan-b*'
       - '.github/workflows/market-selected-plan-a-cohort-audit.yml'
@@ -43,6 +45,7 @@ jobs:
           done
           test -f engine-v1/value/common-match-plan-b.test.js
           test -f engine-v1/value/common-match-plan-b-capture-store.test.js
+          test -f engine-v1/value/common-match-plan-b-checkpoint-writer.test.js
           node --test engine-v1/value/market-selected-plan-a*.test.js engine-v1/value/common-match-plan-b*.test.js
       - name: First-observed cohort diagnostic
         run: |
