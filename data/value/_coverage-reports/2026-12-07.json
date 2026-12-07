@@ -2,8 +2,8 @@
   "ok": true,
   "dayKey": "2026-12-07",
   "season": "2026-2027",
-  "generatedAt": "2026-12-07T01:15:59.526Z",
-  "startedAt": "2026-12-07T01:12:45.130Z",
+  "generatedAt": "2026-12-07T02:22:16.237Z",
+  "startedAt": "2026-12-07T02:19:06.352Z",
   "source": {
     "inputSource": "canonical_fixtures",
     "canonicalMatches": 86,
@@ -21,17 +21,17 @@
     "totalRows": 86,
     "detailsFound": 86,
     "intelligenceOk": 86,
-    "valueReturned": 66,
-    "valueNull": 20,
+    "valueReturned": 65,
+    "valueNull": 21,
     "valueFailed": 0,
-    "minimumRecentSampleNull": 20
+    "minimumRecentSampleNull": 21
   },
   "breakdown": {
     "nullByReason": {
-      "minimum_recent_sample": 20
+      "minimum_recent_sample": 21
     },
     "nullByClass": {
-      "low_recent_sample_prior_backed": 15,
+      "low_recent_sample_prior_backed": 16,
       "low_recent_sample": 5
     },
     "nullByLeague": {
@@ -45,6 +45,7 @@
       "eng.fa": 1,
       "isr.1": 1,
       "ksa.1": 1,
+      "mex.1": 1,
       "por.1": 1,
       "ukr.1": 1,
       "uru.1": 1,
@@ -76,7 +77,6 @@
       "gre.1": 1,
       "isr.1": 1,
       "isr.2": 1,
-      "mex.1": 1,
       "pol.1": 1,
       "pol.2": 1,
       "por.2": 1,
@@ -881,7 +881,7 @@
       "leagueSlug": "arg.1",
       "homeTeam": "Rosario Central",
       "awayTeam": "Boca Juniors",
-      "status": "PRE",
+      "status": "FIRST_HALF",
       "kickoffUtc": "2026-12-07T01:00Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -965,7 +965,7 @@
       "leagueSlug": "arg.2",
       "homeTeam": "Tristan Suarez",
       "awayTeam": "Colon Santa Fe",
-      "status": "FIRST_HALF",
+      "status": "SECOND_HALF",
       "kickoffUtc": "2026-12-07T00:00Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -1284,7 +1284,7 @@
       "leagueSlug": "chi.2",
       "homeTeam": "Antofagasta",
       "awayTeam": "San Marcos de Arica",
-      "status": "STATUS_SCHEDULED",
+      "status": "FT",
       "kickoffUtc": "2026-12-06T23:30:00.000Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -1326,7 +1326,7 @@
       "leagueSlug": "chi.2",
       "homeTeam": "San Luis",
       "awayTeam": "Recoleta",
-      "status": "STATUS_SCHEDULED",
+      "status": "FT",
       "kickoffUtc": "2026-12-06T23:30:00.000Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -1368,7 +1368,7 @@
       "leagueSlug": "col.1",
       "homeTeam": "Independiente Medellín",
       "awayTeam": "Atlético Nacional",
-      "status": "HALF_TIME",
+      "status": "FT",
       "kickoffUtc": "2026-12-06T23:30Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -1410,7 +1410,7 @@
       "leagueSlug": "col.1",
       "homeTeam": "Once Caldas",
       "awayTeam": "Independiente Santa Fe",
-      "status": "LIVE",
+      "status": "SECOND_HALF",
       "kickoffUtc": "2026-12-06T23:30Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -3439,72 +3439,37 @@
       "detailsFound": true,
       "intelligenceOk": true,
       "intelligenceError": null,
-      "valueReturned": true,
+      "valueReturned": false,
       "valueError": null,
-      "nullReason": null,
-      "nullClass": null,
-      "minimumSample": null,
-      "valuePreview": {
-        "confidence": 0.92,
-        "homeWinScore": 0.581,
-        "drawScore": 0.105,
-        "awayWinScore": 0.314,
-        "over15Score": 0.704,
-        "over25Score": 0.601,
-        "bttsScore": 0.538,
-        "signals": [
-          "home_edge",
-          "priors_applied",
-          "ai_context_medium_importance",
-          "close_strength_gap"
-        ],
-        "marketDiagnostics": {
-          "1X2": {
-            "eligible": false,
-            "pick": "HOME",
-            "score": 0.581,
-            "gap": 0.26699999999999996,
-            "drawScore": 0.105,
-            "reasons": [
-              "best_below_0.68"
-            ]
-          },
-          "Over / Under 1.5": {
-            "eligible": true,
-            "pick": "Over 1.5",
-            "score": 0.704,
-            "reasons": []
-          },
-          "Over / Under 2.5": {
-            "eligible": false,
-            "pick": "Over 2.5",
-            "score": 0.601,
-            "expectedTotalGoals": 2.826,
-            "reasons": [
-              "score_below_0.65",
-              "missing_goal_support"
-            ]
-          },
-          "Over / Under 3.5": {
-            "eligible": false,
-            "pick": "Over 3.5",
-            "score": 0.544,
-            "reasons": [
-              "score_below_0.74",
-              "missing_strong_goal_support"
-            ]
-          },
-          "BTTS": {
-            "eligible": false,
-            "pick": "BTTS YES",
-            "score": 0.538,
-            "reasons": [
-              "score_below_0.68",
-              "missing_btts_support"
-            ]
-          }
-        }
-      }
+      "nullReason": "minimum_recent_sample",
+      "nullClass": "low_recent_sample_prior_backed",
+      "minimumSample": {
+        "minRequiredRecentMatches": 3,
+        "sampleBasis": "current_season_raw",
+        "formMaxAgeDays": 35,
+        "formWindow": 5,
+        "homeTeam": "Guadalajara",
+        "awayTeam": "Monterrey",
+        "leagueSlug": "mex.1",
+        "fixtureDate": "2026-12-07T02:07:00.000Z",
+        "homeResolvedKey": "Guadalajara",
+        "awayResolvedKey": "Monterrey",
+        "homeRawSample": 3,
+        "awayRawSample": 2,
+        "homeBlendedSample": 6,
+        "awayBlendedSample": 5,
+        "homeSideRawSample": 1,
+        "awaySideRawSample": 2,
+        "homeSideBlendedSample": 4,
+        "awaySideBlendedSample": 5,
+        "homePriorSample": 40,
+        "awayPriorSample": 42,
+        "homeRecentSelected": null,
+        "awayRecentSelected": null,
+        "homeSideSelected": null,
+        "awaySideSelected": null
+      },
+      "valuePreview": null
     },
     {
       "matchId": "cid_mkd1_shkendijaharacine_vardar_20261207",
@@ -6015,7 +5980,7 @@
       "leagueSlug": "usa.1",
       "homeTeam": "Vancouver Whitecaps",
       "awayTeam": "San Jose Earthquakes",
-      "status": "HALF_TIME",
+      "status": "FT",
       "kickoffUtc": "2026-12-06T23:30Z",
       "detailsFound": true,
       "intelligenceOk": true,
