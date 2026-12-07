@@ -26,7 +26,7 @@ function setup(t){
 import {checkpointMarketSelectedPlanACandidates} from '../jobs/checkpoint-market-selected-plan-a-candidates.mjs';
 function remoteSetup(t){
  const x=setup(t),remote=sandbox(t);
- execFileSync('git',['init','--bare','-q',remote]);
+ execFileSync('git',['init','--bare','--initial-branch=main','-q',remote]);
  x.git('branch','-M','main');x.git('remote','add','origin',remote);x.git('push','-q','origin','main');
  const env={GITHUB_ACTIONS:'true',GITHUB_REF_NAME:'main',AIML_MARKET_SELECTED_PLAN_A_ENABLED:'1',AIML_MARKET_SELECTED_PLAN_A_START_DAY:day};
  return {...x,remote,runCheckpoint:(opts={})=>checkpointMarketSelectedPlanACandidates({root:x.root,day,env,clock:()=>day+'T09:00:00Z',...opts})};
