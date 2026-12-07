@@ -98,7 +98,10 @@ jobs:
           assert.deepEqual(plan.plan.fixtureIds,[fault.id]);
           assert.equal(execFileSync('git',['status','--porcelain','--untracked-files=all'],{encoding:'utf8'}).trim(),'M data/deploy-snapshots/'+process.env.DAY_KEY+'/details/'+fault.id+'.json');
           NODE
-          node engine-v1/jobs/recover-value-data-day.js "$DAY_KEY" --apply | tee "$RUNNER_TEMP/bounded-recovery-evidence/applied.json"
+          node engine-v1/jobs/recover-value-data-day.js "$DAY_KEY" --apply
+          # The producer persists a structured report separately from diagnostic stdout.
+          cp "data/deploy-snapshots/$DAY_KEY/value-data-recovery.json" "$RUNNER_TEMP/bounded-recovery-evidence/applied.json"
+          node -e 'const p=require(process.env.RUNNER_TEMP+"/bounded-recovery-evidence/applied.json");if(p.schema!=="ai-matchlab.value-data-recovery.v1"||p.dayKey!==process.env.DAY_KEY||p.apply!==true||p.mutation!==true)process.exit(2)'
           # Recompute invariants against the final repaired manifest before the read-only gate.
           node engine-v1/jobs/run-snapshot-invariant-check.js "$DAY_KEY"
           node engine-v1/jobs/run-snapshot-invariant-check.js "$DAY_KEY" --gate
