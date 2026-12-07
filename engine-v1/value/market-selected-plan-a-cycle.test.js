@@ -7,6 +7,7 @@ import { buildUnifiedProductionDay, runUnifiedProductionCli } from '../jobs/buil
 import { captureMarketSelectedPlanAFromProducer } from './market-selected-plan-a-producer.js';
 import { readMarketSelectedPlanACandidate } from './market-selected-plan-a-capture-store.js';
 import { readCommonMatchPlanBCandidate } from './common-match-plan-b-capture-store.js';
+import { readShadowPlanCCandidate } from './shadow-plan-c-capture-store.js';
 import { athensDayKey,shiftDay } from '../core/daykey.js';
 
 function setup(t){
@@ -38,6 +39,12 @@ test('explicit opt-in common producer adapter preserves default and captures sha
  assert.deepEqual(bObservation.sourceCapture,aObservation.sourceCapture);
  assert.equal(bObservation.count,0);assert.equal(bObservation.zeroPicksCertified,false);
  assert.notEqual(b.receipt.file,receipt.file);
+ const c=receipt.shadowPlanC;
+ assert.equal(c.status,'CAPTURED');assert.equal(c.publicationAuthorized,false);
+ const cObservation=readShadowPlanCCandidate(c.receipt.file,c.receipt.sha256);
+ assert.deepEqual(cObservation.sourceCapture,aObservation.sourceCapture);
+ assert.equal(cObservation.count,0);assert.equal(cObservation.zeroPicksCertified,false);
+ assert.equal(new Set([receipt.file,b.receipt.file,c.receipt.file]).size,3);
  const settled=await run(i.day,{capture:false,nowFn:()=>i.now,dependencies:i.dependencies});
  assert.equal(settled.marketSelectedPlanACandidate,undefined);assert.equal(i.calls(),4);
 });
@@ -108,5 +115,18 @@ test('B storage failure reports independent HOLD without suppressing valid A or 
  const receipt=result.marketSelectedPlanACandidate.receipt;
  assert.equal(readMarketSelectedPlanACandidate(receipt.file,receipt.sha256).count,3);
  assert.equal(receipt.commonMatchPlanB.status,'HOLD');assert.equal(receipt.commonMatchPlanB.publicationAuthorized,false);
+ assert.equal(receipt.shadowPlanC.status,'CAPTURED');
  assert.equal(result.count,0);
+});
+
+test('C storage failure preserves valid A and B without repeating model calls',async t=>{
+ const i=setup(t),root=path.dirname(i.root);
+ fs.mkdirSync(i.candidateRoot,{recursive:true});
+ fs.writeFileSync(path.join(i.candidateRoot,'shadow-plan-c-candidates'),'blocked');
+ const run=bindMarketSelectedPlanACapture({buildCombined:buildUnifiedProductionDay,root,startDay:i.day,clock:()=>i.now});
+ const result=await run(i.day,{nowFn:()=>i.now,dependencies:i.dependencies});
+ const receipt=result.marketSelectedPlanACandidate.receipt;
+ assert.equal(i.calls(),4);assert.equal(result.marketSelectedPlanACandidate.status,'CAPTURED');
+ assert.equal(receipt.commonMatchPlanB.status,'CAPTURED');assert.equal(receipt.shadowPlanC.status,'HOLD');
+ assert.equal(receipt.shadowPlanC.publicationAuthorized,false);assert.equal(result.count,0);
 });

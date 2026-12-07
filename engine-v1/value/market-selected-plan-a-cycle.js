@@ -2,6 +2,7 @@ import path from 'node:path';
 import { captureMarketSelectedPlanAFromProducer } from './market-selected-plan-a-producer.js';
 import { readMarketSelectedPlanACandidate } from './market-selected-plan-a-capture-store.js';
 import { persistCommonMatchPlanBFromSharedCandidate } from './common-match-plan-b-capture-store.js';
+import { persistShadowPlanCFromSharedCandidate } from './shadow-plan-c-capture-store.js';
 import { athensDayKey,shiftDay } from '../core/daykey.js';
 
 export function marketSelectedPlanAStartDay(env=process.env){
@@ -31,7 +32,12 @@ export function bindMarketSelectedPlanACapture({buildCombined,root,startDay,cloc
     const b=persistCommonMatchPlanBFromSharedCandidate({root:path.resolve(root,'data'),sourceFile:receipt.file,sourceSha256:receipt.sha256});
     commonMatchPlanB={status:'CAPTURED',publicationAuthorized:false,receipt:b};
    }catch(error){commonMatchPlanB={status:'HOLD',publicationAuthorized:false,reason:String(error?.message||error)};}
-   return {...receipt,commonMatchPlanB};
+   let shadowPlanC;
+   try{
+    const c=persistShadowPlanCFromSharedCandidate({root:path.resolve(root,'data'),sourceFile:receipt.file,sourceSha256:receipt.sha256});
+    shadowPlanC={status:'CAPTURED',publicationAuthorized:false,receipt:c};
+   }catch(error){shadowPlanC={status:'HOLD',publicationAuthorized:false,reason:String(error?.message||error)};}
+   return {...receipt,commonMatchPlanB,shadowPlanC};
   }});
  };
 }
