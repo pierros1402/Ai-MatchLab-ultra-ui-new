@@ -182,16 +182,25 @@ export function refreshUnifiedProductionProjection(day,{readiness=null,nowFn=()=
  plan.projectionSignature=signature(plan);
  write(previousFile,plan);return {status:plan.status,date:day,count:plan.count,analysisComplete:plan.analysisComplete,records:records.length};
 }
-if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- const day=process.argv[2],capture=!process.argv.includes('--settle-only');
- if(process.env.AIML_AB_RESEARCH_ENABLED!=='1')console.log(JSON.stringify(await buildUnifiedProductionDay(day,{capture})));
+export async function runUnifiedProductionCli(day,{capture=true,env=process.env,root=getProjectRoot(),clock=()=>new Date().toISOString(),buildCombined=buildUnifiedProductionDay}={}){
+ const {marketSelectedPlanAStartDay,bindMarketSelectedPlanACapture}=await import('../value/market-selected-plan-a-cycle.js');
+ let combinedBuilder=buildCombined,marketConfigurationError=null;
+ try{
+  const startDay=marketSelectedPlanAStartDay(env);
+  if(startDay!==null)combinedBuilder=bindMarketSelectedPlanACapture({buildCombined,root,startDay,clock});
+ }catch(e){marketConfigurationError=String(e.message||e);}
+ let result;
+ if(env.AIML_AB_RESEARCH_ENABLED!=='1')result=await combinedBuilder(day,{capture,nowFn:clock});
  else{
   const {researchStartDay,runCombinedResearchCycle}=await import('../value/autonomous-cycle.js');
   let startDay=null,configurationError=null;
-  try{startDay=researchStartDay();}catch(e){configurationError=String(e.message||e);}
-  let result;
-  if(configurationError){const combined=await buildUnifiedProductionDay(day,{capture});result={...combined,autonomousResearch:{status:'HOLD',date:day,reason:configurationError}};}
-  else result=await runCombinedResearchCycle(day,{capture,startDay,root:getProjectRoot(),clock:()=>new Date().toISOString(),buildCombined:buildUnifiedProductionDay,loadFinals:loadFinalResults,productionResults,write});
-  console.log(JSON.stringify(result));
+  try{startDay=researchStartDay(env);}catch(e){configurationError=String(e.message||e);}
+  if(configurationError){const combined=await combinedBuilder(day,{capture,nowFn:clock});result={...combined,autonomousResearch:{status:'HOLD',date:day,reason:configurationError}};}
+  else result=await runCombinedResearchCycle(day,{capture,startDay,root,clock,buildCombined:combinedBuilder,loadFinals:loadFinalResults,productionResults,write});
  }
+ return marketConfigurationError?{...result,marketSelectedPlanACandidate:{status:'HOLD',date:day,publicationAuthorized:false,reason:marketConfigurationError}}:result;
+}
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ const day=process.argv[2],capture=!process.argv.includes('--settle-only');
+ console.log(JSON.stringify(await runUnifiedProductionCli(day,{capture})));
 }
