@@ -40,3 +40,24 @@ test('mutated committed observation holds entire journal',t=>{
  fs.writeFileSync(saved.file,'{}');const p=i.project(i.commit(day+'T10:00:00Z'));
  assert.equal(p.status,'HOLD');assert.equal(p.count,0);assert.equal(p.blocked.length,1);assert.equal(p.zeroPicksCertified,false);
 });
+
+test('deleting the only committed capture is a HOLD, not an unavailable or empty day',t=>{
+ const i=setup(t),saved=i.capture(day+'T08:00:00Z','yes');const original=i.commit(day+'T09:00:00Z');
+ assert.equal(i.project(original).count,1);
+ fs.unlinkSync(saved.file);const p=i.project(i.commit(day+'T10:00:00Z'));
+ assert.equal(p.status,'HOLD');assert.equal(p.count,0);assert.equal(p.summary.hitRate,null);
+ assert.equal(p.blocked.length,1);assert.equal(p.blocked[0].reason,'historical_capture_missing_from_tree');assert.equal(p.zeroPicksCertified,false);
+});
+test('deleting one of multiple captures cannot silently improve the daily sample',t=>{
+ const i=setup(t),saved=i.capture(day+'T08:00:00Z','no');i.commit(day+'T09:00:00Z');
+ i.capture(day+'T10:00:00Z','yes');i.commit(day+'T11:00:00Z');
+ fs.unlinkSync(saved.file);const p=i.project(i.commit(day+'T12:00:00Z'));
+ assert.equal(p.status,'HOLD');assert.equal(p.count,0);assert.equal(p.records.length,1);
+ assert.equal(p.blocked[0].reason,'historical_capture_missing_from_tree');assert.equal(p.summary.hitRate,null);
+});
+test('deleted capture restored with identical bytes remains a custody violation',t=>{
+ const i=setup(t),saved=i.capture(day+'T08:00:00Z','yes');const bytes=fs.readFileSync(saved.file);
+ i.commit(day+'T09:00:00Z');fs.unlinkSync(saved.file);i.commit(day+'T10:00:00Z');
+ fs.writeFileSync(saved.file,bytes);const p=i.project(i.commit(day+'T11:00:00Z'));
+ assert.equal(p.status,'HOLD');assert.equal(p.count,0);assert.equal(p.blocked.length,1);
+});
