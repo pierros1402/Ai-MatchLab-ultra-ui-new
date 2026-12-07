@@ -148,6 +148,8 @@ jobs:
           set -euo pipefail
           node engine-v1/jobs/recover-value-data-day.js "$DAY_KEY" --apply
           node engine-v1/jobs/preserve-history-checkpoint.js --stage=bounded-repair-produced
+          # Recompute invariants against the final repaired manifest before the read-only gate.
+          node engine-v1/jobs/run-snapshot-invariant-check.js "$DAY_KEY"
           node engine-v1/jobs/run-snapshot-invariant-check.js "$DAY_KEY" --gate
           node engine-v1/jobs/build-foundation-integrity-report.js --date="$DAY_KEY" --no-latest --gate
           node engine-v1/jobs/build-day-report.js --date="$DAY_KEY"
