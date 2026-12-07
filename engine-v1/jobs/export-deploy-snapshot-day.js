@@ -4,7 +4,8 @@ import path from "path";
 import { resolveDataPath, ensureDir } from "../storage/data-root.js";
 import {
   canonicalFileSha256,
-  computeDeploySnapshotManifestHash
+  computeDeploySnapshotManifestHash,
+  validateDeploySnapshotManifest
 } from "../core/deploy-snapshot-release-contract.js";
 import { fixturesForSnapshotDay, normalizeMatchId } from "../core/day-fixture-universe.js";
 import {
@@ -1187,6 +1188,63 @@ function normalizeFixtureIdAllowlist(values) {
   }
 
   return null;
+}
+
+// Recovery is deliberately narrower than a normal day export: no fixture,
+ // Value, shadow, or non-target Detail writes are permitted.
+export function refreshBoundedRecoveryManifest(dayKey, detailIds) {
+  const root = resolveDataPath("deploy-snapshots", dayKey);
+  const manifestFile = path.join(root, "manifest.json");
+  const manifest = JSON.parse(fs.readFileSync(manifestFile, "utf8"));
+  if (!validateDeploySnapshotManifest(manifest, dayKey).ok || manifest.version !== "deploy-snapshot-v2")
+    throw new Error("recovery_manifest_invalid");
+  const targets = new Set(detailIds);
+  if (!targets.size || targets.size !== detailIds.length || detailIds.some(id => !/^cid_[A-Za-z0-9_]+$/.test(id)))
+    throw new Error("recovery_manifest_targets_invalid");
+  const fixtures = JSON.parse(fs.readFileSync(path.join(root,"fixtures.json"),"utf8")).fixtures;
+  const universe = new Set(fixtures.map(row => row.canonicalId || row.matchId));
+  const names = new Set(manifest.details.map(row => row.file));
+  const disk = fs.readdirSync(path.join(root,"details")).sort();
+  if (universe.size !== fixtures.length || names.size !== universe.size ||
+      disk.length !== names.size || disk.some(name => !names.has(name)) ||
+      [...universe].some(id => !names.has(id+".json")) || [...targets].some(id => !universe.has(id)))
+    throw new Error("recovery_manifest_universe_mismatch");
+  for (const [name, hash] of Object.entries(manifest.fileHashes))
+    if (canonicalFileSha256(path.join(root,name)) !== hash) throw new Error("recovery_immutable_file_drift:"+name);
+  let total = 0;
+  let largest = {file:null,bytes:0,mb:0};
+  manifest.details = manifest.details.map(row => {
+    const file = path.join(root,"details",row.file);
+    const bytes = canonicalDetailBytesOfFile(file);
+    const sha256 = canonicalFileSha256(file);
+    const id = row.file.slice(0,-5);
+    let next = row;
+    if (targets.has(id)) {
+      const summary = summarizeDetail(JSON.parse(fs.readFileSync(file,"utf8")));
+      if (summary.canonicalId !== id) throw new Error("recovery_detail_identity_mismatch:"+id);
+      next = {...row,bytes,sha256,mb:mb(bytes),...summary};
+    } else if (row.bytes !== bytes || row.sha256 !== sha256) {
+      throw new Error("recovery_non_target_detail_drift:"+id);
+    }
+    total += bytes;
+    if (bytes > largest.bytes) largest = {file:row.file,bytes,mb:mb(bytes)};
+    return next;
+  });
+  const rows = manifest.details;
+  manifest.coverage = {...manifest.coverage,
+    detailsWithTravel:rows.filter(x=>x.hasTravel).length,
+    detailsWithPlayerUsage:rows.filter(x=>x.hasPlayerUsage).length,
+    playerUsageUsableSides:rows.reduce((sum,x)=>sum+Number(x.playerUsageUsableSides||0),0),
+    playerUsageTotalSides:rows.length*2,
+    detailsWithTeamNews:rows.filter(x=>x.hasTeamNews).length,
+    detailsWithValue:rows.filter(x=>x.hasValue).length,
+    matchProfileApplied:rows.filter(x=>x.matchProfileApplied).length};
+  manifest.sizes = {...manifest.sizes,detailsTotalMb:mb(total),largestDetail:largest};
+  manifest.generatedAt = new Date().toISOString();
+  manifest.hash = computeDeploySnapshotManifestHash(manifest);
+  if (!validateDeploySnapshotManifest(manifest,dayKey).ok) throw new Error("recovery_manifest_output_invalid");
+  writeJsonStable(manifestFile,manifest);
+  return {ok:true,hash:manifest.hash};
 }
 
 export async function exportDeploySnapshotDay(dayKey, options = {}) {

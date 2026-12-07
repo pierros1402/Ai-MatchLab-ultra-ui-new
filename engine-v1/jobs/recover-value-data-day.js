@@ -68,7 +68,7 @@ export async function recoverValueDataDay(dayKey, { apply = false, maxFixtures =
     if (plan.status === "REPAIRABLE") {
       const build = dependencies.build || (await import("./build-details-day.js")).ensureDetailsForFixtures;
       const targets = fixtures.filter(row => plan.fixtureIds.includes(row.canonicalId || row.matchId));
-      const result = await build(dayKey, targets, { rebuild: true, allRows: fixtures });
+      const result = await build(dayKey, targets, { rebuild: true, allRows: fixtures, boundedRecovery: true });
       if (result?.ok !== true) throw new Error("details_rebuild_failed");
       for (const id of plan.fixtureIds) {
         const file = resolveDataPath("details", dayKey, `${id}.json`);
@@ -79,12 +79,8 @@ export async function recoverValueDataDay(dayKey, { apply = false, maxFixtures =
         fs.copyFileSync(file, path.join(snapshotRoot, "details", `${id}.json`));
       }
       if (audit(dayKey).ok !== true) throw new Error("details_repair_verification_failed");
-      const exportSnapshot = dependencies.exportSnapshot || (await import("./export-deploy-snapshot-day.js")).exportDeploySnapshotDay;
-      const manifest = read(path.join(snapshotRoot, "manifest.json"));
-      const resultExport = await exportSnapshot(dayKey, { preserveDetails: true, preserveValue: true, updateLatest: false,
-        publicationMode: "intraday_status_only", fixtureIdAllowlist: fixtures.map(row => row.canonicalId || row.matchId),
-        authoritativelyRemovedFixtureIds: manifest.publicationUniverse?.authoritativelyRemovedFixtureIds || [],
-        legacyPrunedFixtureIds: manifest.publicationUniverse?.legacyPrunedFixtureIds || [], buildMissingDetails: false, failOnMissingDetails: true });
+      const refreshManifest = dependencies.exportSnapshot || (await import("./export-deploy-snapshot-day.js")).refreshBoundedRecoveryManifest;
+      const resultExport = await refreshManifest(dayKey, plan.fixtureIds);
       if (resultExport?.ok === false || audit(dayKey).ok !== true) throw new Error("snapshot_repair_verification_failed");
     }
     if (missing.length) {

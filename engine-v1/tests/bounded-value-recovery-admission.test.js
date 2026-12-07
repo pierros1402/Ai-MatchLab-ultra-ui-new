@@ -69,3 +69,34 @@ test('publication replay is isolated from repair, staging and commit',()=>{
   assert.match(publication,/bash tools\/retry-bounded-value-publication\.sh "\$DAY_KEY" "\$PUBLISHED_REF"/);
   assert.doesNotMatch(publication,/contents: write|--apply|git add|git commit|git push|stage-bounded-value-recovery|preserve-history/);
 });
+
+test('both production and isolated recovery regenerate invariants before the freshness gate',()=>{
+  const qualification=fs.readFileSync(new URL('../../.github/workflows/bounded-value-recovery-operational-qualification.yml',import.meta.url),'utf8');
+  for(const workflow of [recover,qualification]){
+    const apply=workflow.indexOf('node engine-v1/jobs/recover-value-data-day.js "$DAY_KEY" --apply');
+    const regenerate=workflow.indexOf('node engine-v1/jobs/run-snapshot-invariant-check.js "$DAY_KEY"\n');
+    const gate=workflow.indexOf('node engine-v1/jobs/run-snapshot-invariant-check.js "$DAY_KEY" --gate');
+    const foundation=workflow.indexOf('node engine-v1/jobs/build-foundation-integrity-report.js --date="$DAY_KEY" --no-latest --gate');
+    assert(apply>=0&&apply<regenerate&&regenerate<gate&&gate<foundation);
+  }
+});
+
+test('recovery uses target-only manifest refresh and non-persistent research',()=>{
+  const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8');
+  const producer=read('../jobs/recover-value-data-day.js');
+  const exporter=read('../jobs/export-deploy-snapshot-day.js');
+  const builder=read('../jobs/build-details-day.js');
+  const ai=read('../ai-match-intelligence/build-ai-details-block.js');
+  const research=read('../ai-match-intelligence/fetch-match-research.js');
+  assert.match(producer,/refreshBoundedRecoveryManifest/);
+  assert.match(producer,/refreshManifest\(dayKey, plan\.fixtureIds\)/);
+  assert.match(producer,/boundedRecovery: true/);
+  const bounded=exporter.split('export function refreshBoundedRecoveryManifest')[1].split('export async function exportDeploySnapshotDay')[0];
+  assert.match(bounded,/recovery_non_target_detail_drift/);
+  assert.match(bounded,/recovery_immutable_file_drift/);
+  assert.equal((bounded.match(/writeJsonStable\(/g)||[]).length,1);
+  assert.match(bounded,/writeJsonStable\(manifestFile,manifest\)/);
+  assert.match(builder,/allRows: context, rebuild, boundedRecovery/);
+  assert.match(ai,/persist: !boundedRecovery/);
+  assert.match(research,/if \(persist\) writeResearchCache/);
+});
