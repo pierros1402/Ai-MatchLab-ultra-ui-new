@@ -418,6 +418,7 @@ export async function fetchMatchResearch(
   match,
   {
     useCache = true,
+    persist = true,
     allowRemote = false,
     remoteEnabled: remoteEnabledOverride,
     fallbackEvidence = {},
@@ -468,9 +469,9 @@ export async function fetchMatchResearch(
 
 const normalizedBase = normalizeResearchEnvelope(queueResult);
 const normalized = applyFallbackEvidence(normalizedBase, fallbackEvidence);
-  const canonicalTeamNewsWrite = persistCanonicalTeamNewsFromResearch(match, normalized, {
+  const canonicalTeamNewsWrite = persist ? persistCanonicalTeamNewsFromResearch(match, normalized, {
     contextHints
-  });
+  }) : null;
 
   console.log("[ai-research] fetch:done", match.matchId, {
     remoteStatus: normalized.remoteStatus,
@@ -483,7 +484,7 @@ const normalized = applyFallbackEvidence(normalizedBase, fallbackEvidence);
     canonicalTeamNewsWrite
   });
 
-  writeResearchCache(match.matchId, normalized);
+  if (persist) writeResearchCache(match.matchId, normalized);
 
   return {
     ...normalized,
