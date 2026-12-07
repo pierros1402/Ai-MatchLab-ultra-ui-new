@@ -69,3 +69,14 @@ test('publication replay is isolated from repair, staging and commit',()=>{
   assert.match(publication,/bash tools\/retry-bounded-value-publication\.sh "\$DAY_KEY" "\$PUBLISHED_REF"/);
   assert.doesNotMatch(publication,/contents: write|--apply|git add|git commit|git push|stage-bounded-value-recovery|preserve-history/);
 });
+
+test('both production and isolated recovery regenerate invariants before the freshness gate',()=>{
+  const qualification=fs.readFileSync(new URL('../../.github/workflows/bounded-value-recovery-operational-qualification.yml',import.meta.url),'utf8');
+  for(const workflow of [recover,qualification]){
+    const apply=workflow.indexOf('node engine-v1/jobs/recover-value-data-day.js "$DAY_KEY" --apply');
+    const regenerate=workflow.indexOf('node engine-v1/jobs/run-snapshot-invariant-check.js "$DAY_KEY"\n');
+    const gate=workflow.indexOf('node engine-v1/jobs/run-snapshot-invariant-check.js "$DAY_KEY" --gate');
+    const foundation=workflow.indexOf('node engine-v1/jobs/build-foundation-integrity-report.js --date="$DAY_KEY" --no-latest --gate');
+    assert(apply>=0&&apply<regenerate&&regenerate<gate&&gate<foundation);
+  }
+});
