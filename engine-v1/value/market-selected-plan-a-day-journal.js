@@ -16,6 +16,14 @@ export function projectMarketSelectedPlanADay({repoRoot,head,day}){
  const prefix='data/market-selected-plan-a-candidates/'+day+'/';
  const files=git('ls-tree','-r','--name-only','-z',head,'--',prefix).toString().split('\0').filter(Boolean).sort();
  const records=[],selected=new Map(),conflicts=[],blocked=[];
+ // Inspect all reachable changes, including deleted paths and merge-parent changes.
+ // Disable rename detection so a move cannot hide a removed observation.
+ const historical=[...new Set(git('log','--full-history','-m','--no-renames','--format=','--name-only','-z',head,'--',prefix).toString('utf8').split('\0').filter(Boolean))].sort();
+ const present=new Set(files);
+ for(const repoPath of historical){
+  if(!repoPath.startsWith(prefix)||! /^[a-f0-9]{64}\.json$/.test(repoPath.slice(prefix.length)))throw Error('market_plan_a_journal_history_path_invalid');
+  if(!present.has(repoPath))blocked.push({repoPath,reason:'historical_capture_missing_from_tree'});
+ }
  for(const repoPath of files){
   if(!repoPath.startsWith(prefix)||! /^[a-f0-9]{64}\.json$/.test(repoPath.slice(prefix.length)))throw Error('market_plan_a_journal_path_invalid');
   try{
