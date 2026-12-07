@@ -54,3 +54,17 @@ export function advanceMarketSelectedPlanACheckpoint({root,repoRoot,day,head,exp
   return {status:'ACCEPTED_CANDIDATE',checkpoint,publicationAuthorized:false};
  }finally{fs.rmSync(lock,{recursive:true,force:true});}
 }
+
+/** Read-only replay of externally pinned accepted candidate chain. */
+export function readAcceptedMarketSelectedPlanADay({root,repoRoot,day,expectedSignature}){
+ if(!hash(expectedSignature))throw Error('market_plan_a_checkpoint_anchor_required');
+ const chain=readChain(directory(root,day),day);
+ if(chain.at(-1)?.checkpointSignature!==expectedSignature)throw Error('market_plan_a_checkpoint_anchor_mismatch');
+ let journal=null;
+ for(let i=0;i<chain.length;i++){
+  const r=chain[i],prior=chain[i-1];
+  journal=prior?reconcileMarketSelectedPlanATerminalTruth({repoRoot,day,previousHead:prior.head,head:r.head}).journal:projectMarketSelectedPlanADay({repoRoot,head:r.head,day});
+  if(!journal||journal.status!=='RESEARCH_ONLY'||journal.reportSignature!==r.journalSignature)throw Error('market_plan_a_checkpoint_replay_mismatch');
+ }
+ return {checkpoint:chain.at(-1),journal,publicationAuthorized:false};
+}
