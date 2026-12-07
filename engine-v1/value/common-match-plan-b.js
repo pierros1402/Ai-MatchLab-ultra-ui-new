@@ -43,7 +43,10 @@ function project(capture){
  return {schema,id:'common-match-plan-b',label:'Plan B',date:capture.date,generatedAt:capture.generatedAt,immutable:true,publicationAuthorized:false,analysisComplete:false,zeroPicksCertified:false,commonMatchCount:matches.length,matches,count:picks.length,picks,conflicts,sourceCaptureSignature:capture.observationSignature,sourceCapture:capture};
 }
 export function buildCommonMatchPlanBObservation(input){
- const body=project(buildUnifiedShadow(input));return {...body,observationSignature:signature(body)};
+ return projectCommonMatchPlanBFromCapture(buildUnifiedShadow(input));
+}
+export function projectCommonMatchPlanBFromCapture(capture){
+ const body=project(capture);return {...body,observationSignature:signature(body)};
 }
 export function validateCommonMatchPlanBObservation(observation){
  if(!observation||observation.schema!==schema||observation.publicationAuthorized!==false)throw Error('common_plan_b_observation_scope_invalid');
