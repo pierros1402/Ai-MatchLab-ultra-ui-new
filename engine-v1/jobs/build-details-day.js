@@ -1825,7 +1825,7 @@ export async function buildDetailsForMatch(matchId, { rebuild = false } = {}) {
 
 // Build (or reuse) the detail for a single fixture row. Shared by the whole-day
 // builder and the export backfill so both write identical detail files.
-async function buildOneDetail(match, { dayKey, valuePicksByMatch, allRows, rebuild = false }) {
+async function buildOneDetail(match, { dayKey, valuePicksByMatch, allRows, rebuild = false, boundedRecovery = false }) {
   console.log("[build-details-day] match:start", {
     matchId: match?.matchId,
     homeTeam: match?.homeTeam,
@@ -1841,7 +1841,8 @@ async function buildOneDetail(match, { dayKey, valuePicksByMatch, allRows, rebui
   const aiBlocks = await buildAiDetailsBlock(match, {
     dayKey,
     valuePicks,
-    allFixtures: allRows
+    allFixtures: allRows,
+    boundedRecovery
   });
 
   const basePayload = buildDetailsPayload(match, valuePicks, aiBlocks);
@@ -2062,7 +2063,7 @@ export async function buildDetailsDay(dayKey, { rebuild = false } = {}) {
  * without a detail, so the published snapshot can never miss one. Writes into
  * the same data/details/<day>/ store buildDetailsDay uses.
  */
-export async function ensureDetailsForFixtures(dayKey, fixtureRows = [], { rebuild = false, allRows = null } = {}) {
+export async function ensureDetailsForFixtures(dayKey, fixtureRows = [], { rebuild = false, allRows = null, boundedRecovery = false } = {}) {
   const rows = enrichFixtureRowsFromDisplaySnapshot(
     dayKey,
     Array.isArray(fixtureRows) ? fixtureRows.filter(Boolean) : []
@@ -2085,7 +2086,7 @@ export async function ensureDetailsForFixtures(dayKey, fixtureRows = [], { rebui
   const files = [];
 
   for (const match of rows) {
-    const result = await buildOneDetail(match, { dayKey, valuePicksByMatch, allRows: context, rebuild });
+    const result = await buildOneDetail(match, { dayKey, valuePicksByMatch, allRows: context, rebuild, boundedRecovery });
     if (result.status === "built") built += 1;
     else skipped += 1;
     files.push(result.file);
