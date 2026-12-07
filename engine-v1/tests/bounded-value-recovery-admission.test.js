@@ -80,3 +80,23 @@ test('both production and isolated recovery regenerate invariants before the fre
     assert(apply>=0&&apply<regenerate&&regenerate<gate&&gate<foundation);
   }
 });
+
+test('recovery uses target-only manifest refresh and non-persistent research',()=>{
+  const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8');
+  const producer=read('../jobs/recover-value-data-day.js');
+  const exporter=read('../jobs/export-deploy-snapshot-day.js');
+  const builder=read('../jobs/build-details-day.js');
+  const ai=read('../ai-match-intelligence/build-ai-details-block.js');
+  const research=read('../ai-match-intelligence/fetch-match-research.js');
+  assert.match(producer,/refreshBoundedRecoveryManifest/);
+  assert.match(producer,/refreshManifest\(dayKey, plan\.fixtureIds\)/);
+  assert.match(producer,/boundedRecovery: true/);
+  const bounded=exporter.split('export function refreshBoundedRecoveryManifest')[1].split('export async function exportDeploySnapshotDay')[0];
+  assert.match(bounded,/recovery_non_target_detail_drift/);
+  assert.match(bounded,/recovery_immutable_file_drift/);
+  assert.equal((bounded.match(/writeJsonStable\(/g)||[]).length,1);
+  assert.match(bounded,/writeJsonStable\(manifestFile,manifest\)/);
+  assert.match(builder,/allRows: context, rebuild, boundedRecovery/);
+  assert.match(ai,/persist: !boundedRecovery/);
+  assert.match(research,/if \(persist\) writeResearchCache/);
+});
