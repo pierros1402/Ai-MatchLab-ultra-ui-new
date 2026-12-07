@@ -5,6 +5,8 @@ env:
   # Dormant A/B research lane; activation and release are separate approvals.
   AIML_AB_RESEARCH_ENABLED: "${{ vars.AIML_AB_RESEARCH_ENABLED || '0' }}"
   AIML_AB_RESEARCH_START_DAY: "${{ vars.AIML_AB_RESEARCH_START_DAY }}"
+  AIML_MARKET_SELECTED_PLAN_A_ENABLED: "${{ vars.AIML_MARKET_SELECTED_PLAN_A_ENABLED || '0' }}"
+  AIML_MARKET_SELECTED_PLAN_A_START_DAY: "${{ vars.AIML_MARKET_SELECTED_PLAN_A_START_DAY }}"
   VALUE_VERIFIED_HISTORY_POLICY: "exact-native-future-team-v1"
 
 on:
@@ -1242,6 +1244,8 @@ jobs:
             done <<< "$CANONICAL_STATUS_FILES"
           fi
 
+          node engine-v1/jobs/stage-market-selected-plan-a-candidates.mjs "$DAY_KEY"
+
           if [[ "${AIML_AB_RESEARCH_ENABLED:-0}" == "1" ]]; then
             if ! node engine-v1/jobs/manage-autonomous-research-day.mjs "$DAY_KEY" --stage --include-observations; then
               echo "AUTONOMOUS_RESEARCH_STAGE_HOLD=true"
@@ -1307,9 +1311,9 @@ jobs:
             node engine-v1/jobs/guard-staged-data-boundary.js \
               --label=intraday-deploy-snapshot-refresh \
               --dayKey="${DAY_KEY}" \
-              --allow="^(data/competition-discovery/${DAY_KEY}[.]json$|data/coverage-readiness/${DAY_KEY}[.]json$|data/canonical-fixtures/${DAY_KEY}/[^/]+\.json$|data/deploy-snapshots/latest\.json$|data/deploy-snapshots/${DAY_KEY}/|data/build-reports/${DAY_KEY}\.json$|data/foundation-integrity/${DAY_KEY}\.json$|data/foundation-integrity/latest\.json$|data/system-health/${DAY_KEY}\.json$|data/system-health/latest\.json$|data/day-truth-ledger/${DAY_KEY}\.json$|data/value/${DAY_KEY}\.json$|data/value/_audit/${DAY_KEY}\.json$|data/value-unified/${DAY_KEY}/(observations/[a-f0-9]{64}\.json|public-plan\.json)$|data/value-autonomous-research/${DAY_KEY}/(observations/[a-f0-9]{64}\.json|comparison\.json|release-candidate\.json)$|data/value-data-readiness/${DAY_KEY}\.json$|data/value/_coverage-reports/${DAY_KEY}\.json$|data/value-plans/${DAY_KEY}/|data/final-results/${DAY_KEY}/|data/final-result-conflicts/${DAY_KEY}\.json$|data/value-comparison/(${DAY_KEY}\.json|cumulative\.json)$)"
+              --allow="^(data/competition-discovery/${DAY_KEY}[.]json$|data/coverage-readiness/${DAY_KEY}[.]json$|data/canonical-fixtures/${DAY_KEY}/[^/]+\.json$|data/deploy-snapshots/latest\.json$|data/deploy-snapshots/${DAY_KEY}/|data/build-reports/${DAY_KEY}\.json$|data/foundation-integrity/${DAY_KEY}\.json$|data/foundation-integrity/latest\.json$|data/system-health/${DAY_KEY}\.json$|data/system-health/latest\.json$|data/day-truth-ledger/${DAY_KEY}\.json$|data/value/${DAY_KEY}\.json$|data/value/_audit/${DAY_KEY}\.json$|data/value-unified/${DAY_KEY}/(observations/[a-f0-9]{64}\.json|public-plan\.json)$|data/value-autonomous-research/${DAY_KEY}/(observations/[a-f0-9]{64}\.json|comparison\.json|release-candidate\.json)$|data/market-selected-plan-a-candidates/${DAY_KEY}/[a-f0-9]{64}\.json$|data/value-data-readiness/${DAY_KEY}\.json$|data/value/_coverage-reports/${DAY_KEY}\.json$|data/value-plans/${DAY_KEY}/|data/final-results/${DAY_KEY}/|data/final-result-conflicts/${DAY_KEY}\.json$|data/value-comparison/(${DAY_KEY}\.json|cumulative\.json)$)"
 
-            BAD="$(printf "%s\n" "$STAGED" | grep -Ev '^(data/competition-discovery/|data/coverage-readiness/|data/canonical-fixtures/|data/deploy-snapshots/|data/build-reports/|data/foundation-integrity/|data/system-health/|data/day-truth-ledger/|data/value/|data/value-unified/|data/value-data-readiness/|data/value-plans/|data/final-results/|data/final-result-conflicts/|data/value-comparison/)' || true)"
+            BAD="$(printf "%s\n" "$STAGED" | grep -Ev '^(data/competition-discovery/|data/coverage-readiness/|data/canonical-fixtures/|data/deploy-snapshots/|data/build-reports/|data/foundation-integrity/|data/system-health/|data/day-truth-ledger/|data/value/|data/value-unified/|data/market-selected-plan-a-candidates/|data/value-data-readiness/|data/value-plans/|data/final-results/|data/final-result-conflicts/|data/value-comparison/)' || true)"
             if [ -n "$BAD" ]; then
               echo "ERROR: unexpected staged files:"
               echo "$BAD"

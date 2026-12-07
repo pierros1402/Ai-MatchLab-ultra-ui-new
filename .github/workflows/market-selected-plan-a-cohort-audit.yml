@@ -5,6 +5,7 @@ on:
     paths:
       - 'engine-v1/jobs/audit-market-selected-plan-a-cohort.js'
       - 'engine-v1/jobs/build-unified-production-day.js'
+      - 'engine-v1/jobs/stage-market-selected-plan-a-candidates.mjs'
       - 'engine-v1/value/market-selected-plan-a*'
       - '.github/workflows/market-selected-plan-a-cohort-audit.yml'
 permissions:
@@ -35,7 +36,7 @@ jobs:
       - name: All candidate contract tests
         run: |
           set -euo pipefail
-          for suite in market-selected-plan-a market-selected-plan-a-observation market-selected-plan-a-public-projection market-selected-plan-a-capture-store market-selected-plan-a-git-custody market-selected-plan-a-settlement market-selected-plan-a-truth-store market-selected-plan-a-producer market-selected-plan-a-producer-integration market-selected-plan-a-end-to-end market-selected-plan-a-day-journal market-selected-plan-a-terminal-reconciliation market-selected-plan-a-checkpoint-store market-selected-plan-a-period market-selected-plan-a-history-preservation market-selected-plan-a-cycle; do
+          for suite in market-selected-plan-a market-selected-plan-a-observation market-selected-plan-a-public-projection market-selected-plan-a-capture-store market-selected-plan-a-git-custody market-selected-plan-a-settlement market-selected-plan-a-truth-store market-selected-plan-a-producer market-selected-plan-a-producer-integration market-selected-plan-a-end-to-end market-selected-plan-a-day-journal market-selected-plan-a-terminal-reconciliation market-selected-plan-a-checkpoint-store market-selected-plan-a-period market-selected-plan-a-history-preservation market-selected-plan-a-cycle market-selected-plan-a-stage; do
             test -f "engine-v1/value/$suite.test.js"
           done
           node --test engine-v1/value/market-selected-plan-a*.test.js

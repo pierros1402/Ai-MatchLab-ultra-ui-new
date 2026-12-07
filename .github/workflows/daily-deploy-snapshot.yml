@@ -6,6 +6,8 @@ env:
   # Dormant A/B research lane; activation and release are separate approvals.
   AIML_AB_RESEARCH_ENABLED: "${{ vars.AIML_AB_RESEARCH_ENABLED || '0' }}"
   AIML_AB_RESEARCH_START_DAY: "${{ vars.AIML_AB_RESEARCH_START_DAY }}"
+  AIML_MARKET_SELECTED_PLAN_A_ENABLED: "${{ vars.AIML_MARKET_SELECTED_PLAN_A_ENABLED || '0' }}"
+  AIML_MARKET_SELECTED_PLAN_A_START_DAY: "${{ vars.AIML_MARKET_SELECTED_PLAN_A_START_DAY }}"
 
 on:
   workflow_dispatch:
@@ -1373,6 +1375,8 @@ jobs:
             git add "data/value-data-readiness/${DAY_KEY}.json"
           fi
 
+          node engine-v1/jobs/stage-market-selected-plan-a-candidates.mjs "$DAY_KEY"
+
           if [[ "${AIML_AB_RESEARCH_ENABLED:-0}" == "1" ]]; then
             if ! node engine-v1/jobs/manage-autonomous-research-day.mjs "$DAY_KEY" --stage --include-observations; then
               echo "AUTONOMOUS_RESEARCH_STAGE_HOLD=true"
@@ -1511,10 +1515,10 @@ jobs:
             --label=daily-deploy-snapshot \
             --dayKey="${DAY_KEY}" \
             --extra-days="${RECENT_CSV}" \
-            --allow="^(data/deploy-snapshots/latest\.json$|data/deploy-snapshots/(${DAY_KEY}|${RECENT_ALT})/|data/build-reports/${DAY_KEY}\.json$|data/foundation-integrity/${DAY_KEY}\.json$|data/foundation-integrity/latest\.json$|data/system-health/${DAY_KEY}\.json$|data/system-health/latest\.json$|data/day-truth-ledger/${DAY_KEY}\.json$|data/value/${DAY_KEY}\.json$|data/value/_audit/${DAY_KEY}\.json$|data/value/_coverage-reports/${DAY_KEY}\.json$|data/plan-c-shadow/${DAY_KEY}\.json$|data/plan-c-shadow/_audit/${DAY_KEY}\.json$|data/plan-c-shadow/frozen/i2b-20260825/|data/plan-c-shadow/clubelo-snapshots/|data/plan-c-shadow/clubelo-refresh/_audit/${DAY_KEY}\.json$|data/plan-c-shadow/generation/_audit/${DAY_KEY}\.json$|data/plan-c-shadow/settlement/latest\.json$|data/plan-c-shadow/settlement/_audit/${DAY_KEY}\.json$|data/value-unified/${DAY_KEY}/(observations/[a-f0-9]{64}\.json|public-plan\.json)$|data/value-autonomous-research/${DAY_KEY}/(observations/[a-f0-9]{64}\.json|comparison\.json|release-candidate\.json)$|data/value-data-readiness/${DAY_KEY}\.json$|data/value-plans/(${DAY_KEY}|${RECENT_ALT})/|data/value-comparison/(${DAY_KEY}|${RECENT_ALT})\.json$|data/value-comparison/cumulative\.json$|data/final-results/(${DAY_KEY}|${RECENT_ALT})/|data/final-result-conflicts/(${DAY_KEY}|${RECENT_ALT})\.json$)"
+            --allow="^(data/deploy-snapshots/latest\.json$|data/deploy-snapshots/(${DAY_KEY}|${RECENT_ALT})/|data/build-reports/${DAY_KEY}\.json$|data/foundation-integrity/${DAY_KEY}\.json$|data/foundation-integrity/latest\.json$|data/system-health/${DAY_KEY}\.json$|data/system-health/latest\.json$|data/day-truth-ledger/${DAY_KEY}\.json$|data/value/${DAY_KEY}\.json$|data/value/_audit/${DAY_KEY}\.json$|data/value/_coverage-reports/${DAY_KEY}\.json$|data/plan-c-shadow/${DAY_KEY}\.json$|data/plan-c-shadow/_audit/${DAY_KEY}\.json$|data/plan-c-shadow/frozen/i2b-20260825/|data/plan-c-shadow/clubelo-snapshots/|data/plan-c-shadow/clubelo-refresh/_audit/${DAY_KEY}\.json$|data/plan-c-shadow/generation/_audit/${DAY_KEY}\.json$|data/plan-c-shadow/settlement/latest\.json$|data/plan-c-shadow/settlement/_audit/${DAY_KEY}\.json$|data/value-unified/${DAY_KEY}/(observations/[a-f0-9]{64}\.json|public-plan\.json)$|data/value-autonomous-research/${DAY_KEY}/(observations/[a-f0-9]{64}\.json|comparison\.json|release-candidate\.json)$|data/market-selected-plan-a-candidates/${DAY_KEY}/[a-f0-9]{64}\.json$|data/value-data-readiness/${DAY_KEY}\.json$|data/value-plans/(${DAY_KEY}|${RECENT_ALT})/|data/value-comparison/(${DAY_KEY}|${RECENT_ALT})\.json$|data/value-comparison/cumulative\.json$|data/final-results/(${DAY_KEY}|${RECENT_ALT})/|data/final-result-conflicts/(${DAY_KEY}|${RECENT_ALT})\.json$)"
 
           echo "=== STAGED FILES OUTSIDE ALLOWLIST - SHOULD BE EMPTY ==="
-          DISALLOWED="$(git diff --cached --name-only | grep -Ev '^(data/deploy-snapshots/|data/build-reports/|data/foundation-integrity/|data/system-health/|data/day-truth-ledger/|data/value/|data/value-unified/|data/value-autonomous-research/|data/value-data-readiness/|data/plan-c-shadow/|data/value-plans/|data/value-comparison/|data/final-results/|data/final-result-conflicts/)' || true)"
+          DISALLOWED="$(git diff --cached --name-only | grep -Ev '^(data/deploy-snapshots/|data/build-reports/|data/foundation-integrity/|data/system-health/|data/day-truth-ledger/|data/value/|data/value-unified/|data/value-autonomous-research/|data/market-selected-plan-a-candidates/|data/value-data-readiness/|data/plan-c-shadow/|data/value-plans/|data/value-comparison/|data/final-results/|data/final-result-conflicts/)' || true)"
 
           if [ -n "$DISALLOWED" ]; then
             echo "ERROR: disallowed files staged:"
