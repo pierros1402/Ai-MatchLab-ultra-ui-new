@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-07",
-  "generatedAt": "2026-12-07T10:50:36.833Z",
+  "generatedAt": "2026-12-07T11:59:45.022Z",
   "role": "derived_control_plane",
-  "ledgerState": "CONFLICT",
-  "truthFingerprint": "97f2c58ab66ee658bd0b12b02fa4176cef82e3a39870ac08f1264336899dc6f7",
+  "ledgerState": "OPEN",
+  "truthFingerprint": "96e0993f6319ab880e0cd49a47fd01fc316885f4a3f8a0e9f8b32dc98cb12257",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -17,9 +17,9 @@
   },
   "summary": {
     "canonicalRows": 86,
-    "playedTerminal": 12,
+    "playedTerminal": 14,
     "nonPlayedTerminal": 0,
-    "scheduled": 74,
+    "scheduled": 72,
     "live": 0,
     "interrupted": 0,
     "delayed": 0,
@@ -27,16 +27,16 @@
     "operationalUnresolved": 0,
     "verifiedFinalArtifacts": 14,
     "acceptedVerifiedFinalArtifacts": 14,
-    "convergedPlayedFinal": 12,
+    "convergedPlayedFinal": 14,
     "convergedNonPlayedTerminal": 0,
     "pendingVerifiedFinal": 0,
     "openRows": 72,
     "unresolvedRows": 0,
-    "conflictRows": 2,
+    "conflictRows": 0,
     "orphanVerifiedFinals": 0,
     "duplicateVerifiedFinalFixtureIds": 0,
-    "historyEligible": 12,
-    "scoredSettlementEligible": 12,
+    "historyEligible": 14,
+    "scoredSettlementEligible": 14,
     "voidSettlementEligible": 0
   },
   "fixtures": [
@@ -1761,14 +1761,14 @@
       "homeTeam": "Persiku Kudus",
       "awayTeam": "Sumsel United",
       "kickoffUtc": "2026-12-07T08:30:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 0,
+        "scoreAway": 2
       },
       "verifiedFinal": {
         "present": true,
@@ -1778,14 +1778,14 @@
         "dayKey": "2026-12-07",
         "scoreHome": 0,
         "scoreAway": 2,
-        "scoreParity": null
+        "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -1810,14 +1810,14 @@
       "homeTeam": "RANS Nusantara",
       "awayTeam": "Barito Putera",
       "kickoffUtc": "2026-12-07T08:30:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 3,
+        "scoreAway": 2
       },
       "verifiedFinal": {
         "present": true,
@@ -1827,14 +1827,14 @@
         "dayKey": "2026-12-07",
         "scoreHome": 3,
         "scoreAway": 2,
-        "scoreParity": null
+        "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -4258,10 +4258,7 @@
   "anomalies": {
     "orphanVerifiedFinals": [],
     "duplicateVerifiedFinalFixtureIds": [],
-    "conflictFixtureIds": [
-      "cid_idn2_persikukudus_sumselunited_20261207",
-      "cid_idn2_ransnusantara_baritoputera_20261207"
-    ],
+    "conflictFixtureIds": [],
     "pendingVerifiedFinalFixtureIds": []
   },
   "downstream": {
@@ -4272,7 +4269,7 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-07",
-      "generatedAt": "2026-12-07T10:50:36.037Z",
+      "generatedAt": "2026-12-07T11:59:44.168Z",
       "severity": "warning",
       "issueCounts": {
         "error": 0,
@@ -4442,7 +4439,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 27856,
+            "count": 27862,
             "informational": true
           }
         },
@@ -5560,7 +5557,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 27856,
+            "count": 27862,
             "informational": true
           }
         },
@@ -6047,13 +6044,13 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "97f2c58ab66ee658bd0b12b02fa4176cef82e3a39870ac08f1264336899dc6f7",
+      "truthFingerprint": "96e0993f6319ab880e0cd49a47fd01fc316885f4a3f8a0e9f8b32dc98cb12257",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
         "sourceExists": true,
         "sourcePath": "data/history/2026-2027.json",
-        "expectedEligibleRows": 12,
+        "expectedEligibleRows": 14,
         "persistedRows": 0,
         "missingEligibleFixtureIds": [
           "cid_arg1_riverplate_independiente_20261207",
@@ -6064,6 +6061,8 @@
           "cid_chi2_sanluis_recoleta_20261207",
           "cid_col1_independientemedellin_atleticonacional_20261207",
           "cid_col1_oncecaldas_independientesantafe_20261207",
+          "cid_idn2_persikukudus_sumselunited_20261207",
+          "cid_idn2_ransnusantara_baritoputera_20261207",
           "cid_mex1_guadalajara_monterrey_20261207",
           "cid_uru1_penarol_liverpool_20261207",
           "cid_usa1_vancouverwhitecaps_sanjoseearthquakes_20261207",

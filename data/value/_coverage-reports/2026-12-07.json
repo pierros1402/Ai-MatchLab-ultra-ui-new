@@ -2,8 +2,8 @@
   "ok": true,
   "dayKey": "2026-12-07",
   "season": "2026-2027",
-  "generatedAt": "2026-12-07T10:50:30.505Z",
-  "startedAt": "2026-12-07T10:48:41.203Z",
+  "generatedAt": "2026-12-07T11:59:35.886Z",
+  "startedAt": "2026-12-07T11:56:24.932Z",
   "source": {
     "inputSource": "canonical_fixtures",
     "canonicalMatches": 86,
@@ -21,18 +21,19 @@
     "totalRows": 86,
     "detailsFound": 86,
     "intelligenceOk": 86,
-    "valueReturned": 62,
-    "valueNull": 24,
+    "valueReturned": 60,
+    "valueNull": 26,
     "valueFailed": 0,
-    "minimumRecentSampleNull": 24
+    "minimumRecentSampleNull": 26
   },
   "breakdown": {
     "nullByReason": {
-      "minimum_recent_sample": 24
+      "minimum_recent_sample": 26
     },
     "nullByClass": {
-      "low_recent_sample_prior_backed": 19,
-      "low_recent_sample": 5
+      "low_recent_sample_prior_backed": 21,
+      "low_recent_sample": 4,
+      "missing_team_history_and_prior": 1
     },
     "nullByLeague": {
       "isr.2": 3,
@@ -41,6 +42,7 @@
       "chi.2": 2,
       "col.1": 2,
       "idn.2": 2,
+      "ukr.1": 2,
       "afc.champions": 1,
       "aze.1": 1,
       "bul.1": 1,
@@ -48,8 +50,8 @@
       "isr.1": 1,
       "ksa.1": 1,
       "mex.1": 1,
+      "mkd.1": 1,
       "por.1": 1,
-      "ukr.1": 1,
       "uru.1": 1,
       "usa.1": 1
     },
@@ -65,7 +67,6 @@
       "ita.1": 2,
       "kos.1": 2,
       "ksa.2": 2,
-      "mkd.1": 2,
       "rou.1": 2,
       "srb.1": 2,
       "alb.2": 1,
@@ -78,6 +79,7 @@
       "gre.1": 1,
       "isr.1": 1,
       "isr.2": 1,
+      "mkd.1": 1,
       "pol.1": 1,
       "pol.2": 1,
       "por.2": 1,
@@ -85,7 +87,6 @@
       "srb.2": 1,
       "tur.1": 1,
       "uga.1": 1,
-      "ukr.1": 1,
       "ven.2": 1
     }
   },
@@ -2402,7 +2403,7 @@
       "leagueSlug": "idn.2",
       "homeTeam": "Persiku Kudus",
       "awayTeam": "Sumsel United",
-      "status": "STATUS_SCHEDULED",
+      "status": "FT",
       "kickoffUtc": "2026-12-07T08:30:00.000Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -2444,7 +2445,7 @@
       "leagueSlug": "idn.2",
       "homeTeam": "RANS Nusantara",
       "awayTeam": "Barito Putera",
-      "status": "STATUS_SCHEDULED",
+      "status": "FT",
       "kickoffUtc": "2026-12-07T08:30:00.000Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -3374,69 +3375,37 @@
       "detailsFound": true,
       "intelligenceOk": true,
       "intelligenceError": null,
-      "valueReturned": true,
+      "valueReturned": false,
       "valueError": null,
-      "nullReason": null,
-      "nullClass": null,
-      "minimumSample": null,
-      "valuePreview": {
-        "confidence": 0.872,
-        "homeWinScore": 0.549,
-        "drawScore": 0.124,
-        "awayWinScore": 0.328,
-        "over15Score": 0.702,
-        "over25Score": 0.552,
-        "bttsScore": 0.448,
-        "signals": [
-          "home_edge",
-          "mutual_attack_profile",
-          "priors_applied",
-          "close_strength_gap"
-        ],
-        "marketDiagnostics": {
-          "1X2": {
-            "eligible": false,
-            "pick": "HOME",
-            "score": 0.549,
-            "gap": 0.22100000000000003,
-            "drawScore": 0.124,
-            "reasons": [
-              "best_below_0.68"
-            ]
-          },
-          "Over / Under 1.5": {
-            "eligible": true,
-            "pick": "Over 1.5",
-            "score": 0.702,
-            "reasons": []
-          },
-          "Over / Under 2.5": {
-            "eligible": false,
-            "pick": "Over 2.5",
-            "score": 0.552,
-            "expectedTotalGoals": 2.967,
-            "reasons": [
-              "score_below_0.65"
-            ]
-          },
-          "Over / Under 3.5": {
-            "eligible": false,
-            "pick": "Over 3.5",
-            "score": 0.52,
-            "reasons": [
-              "score_below_0.74"
-            ]
-          },
-          "BTTS": {
-            "eligible": false,
-            "pick": "BTTS YES",
-            "score": 0.448,
-            "reasons": [
-              "score_below_0.68"
-            ]
-          }
-        }
-      }
+      "nullReason": "minimum_recent_sample",
+      "nullClass": "low_recent_sample_prior_backed",
+      "minimumSample": {
+        "minRequiredRecentMatches": 3,
+        "sampleBasis": "current_season_raw",
+        "formMaxAgeDays": 35,
+        "formWindow": 5,
+        "homeTeam": "Shkendija Haracine",
+        "awayTeam": "Vardar",
+        "leagueSlug": "mkd.1",
+        "fixtureDate": "2026-12-07T11:00:00.000Z",
+        "homeResolvedKey": "Shkendija Haracine",
+        "awayResolvedKey": "Vardar",
+        "homeRawSample": 3,
+        "awayRawSample": 2,
+        "homeBlendedSample": 4,
+        "awayBlendedSample": 5,
+        "homeSideRawSample": 2,
+        "awaySideRawSample": 1,
+        "homeSideBlendedSample": 3,
+        "awaySideBlendedSample": 4,
+        "homePriorSample": 1,
+        "awayPriorSample": 100,
+        "homeRecentSelected": null,
+        "awayRecentSelected": null,
+        "homeSideSelected": null,
+        "awaySideSelected": null
+      },
+      "valuePreview": null
     },
     {
       "matchId": "cid_mkd1_tikves_sileks_20261207",
@@ -5715,74 +5684,37 @@
       "detailsFound": true,
       "intelligenceOk": true,
       "intelligenceError": null,
-      "valueReturned": true,
+      "valueReturned": false,
       "valueError": null,
-      "nullReason": null,
-      "nullClass": null,
-      "minimumSample": null,
-      "valuePreview": {
-        "confidence": 0.765,
-        "homeWinScore": 0.298,
-        "drawScore": 0.13,
-        "awayWinScore": 0.572,
-        "over15Score": 0.566,
-        "over25Score": 0.473,
-        "bttsScore": 0.441,
-        "signals": [
-          "away_edge",
-          "priors_applied",
-          "close_strength_gap"
-        ],
-        "marketDiagnostics": {
-          "1X2": {
-            "eligible": false,
-            "pick": "AWAY",
-            "score": 0.572,
-            "gap": 0.27399999999999997,
-            "drawScore": 0.13,
-            "reasons": [
-              "best_below_0.68"
-            ]
-          },
-          "Over / Under 1.5": {
-            "eligible": false,
-            "pick": "Over 1.5",
-            "score": 0.566,
-            "reasons": [
-              "score_below_0.70"
-            ]
-          },
-          "Over / Under 2.5": {
-            "eligible": false,
-            "pick": "Over 2.5",
-            "score": 0.473,
-            "expectedTotalGoals": 2.245,
-            "reasons": [
-              "score_below_0.65",
-              "expected_goals_below_2.75",
-              "missing_goal_support"
-            ]
-          },
-          "Over / Under 3.5": {
-            "eligible": false,
-            "pick": "Over 3.5",
-            "score": 0.423,
-            "reasons": [
-              "score_below_0.74",
-              "missing_strong_goal_support"
-            ]
-          },
-          "BTTS": {
-            "eligible": false,
-            "pick": "BTTS YES",
-            "score": 0.441,
-            "reasons": [
-              "score_below_0.68",
-              "missing_btts_support"
-            ]
-          }
-        }
-      }
+      "nullReason": "minimum_recent_sample",
+      "nullClass": "low_recent_sample_prior_backed",
+      "minimumSample": {
+        "minRequiredRecentMatches": 3,
+        "sampleBasis": "current_season_raw",
+        "formMaxAgeDays": 35,
+        "formWindow": 5,
+        "homeTeam": "Veres-Rivne",
+        "awayTeam": "Livyi Bereg",
+        "leagueSlug": "ukr.1",
+        "fixtureDate": "2026-12-07T11:00:00.000Z",
+        "homeResolvedKey": "Veres-Rivne",
+        "awayResolvedKey": "Livyi Bereg",
+        "homeRawSample": 2,
+        "awayRawSample": 4,
+        "homeBlendedSample": 5,
+        "awayBlendedSample": 4,
+        "homeSideRawSample": 1,
+        "awaySideRawSample": 2,
+        "homeSideBlendedSample": 4,
+        "awaySideBlendedSample": 2,
+        "homePriorSample": 127,
+        "awayPriorSample": null,
+        "homeRecentSelected": null,
+        "awayRecentSelected": null,
+        "homeSideSelected": null,
+        "awaySideSelected": null
+      },
+      "valuePreview": null
     },
     {
       "matchId": "cid_ukr1_zoryaluhansk_kudrivka_20261207",
@@ -5797,7 +5729,7 @@
       "valueReturned": false,
       "valueError": null,
       "nullReason": "minimum_recent_sample",
-      "nullClass": "low_recent_sample",
+      "nullClass": "missing_team_history_and_prior",
       "minimumSample": {
         "minRequiredRecentMatches": 3,
         "sampleBasis": "current_season_raw",
@@ -5809,14 +5741,14 @@
         "fixtureDate": "2026-12-07T11:00:00.000Z",
         "homeResolvedKey": "FK Zorya Luhansk",
         "awayResolvedKey": "Kudrivka",
-        "homeRawSample": 2,
-        "awayRawSample": 4,
-        "homeBlendedSample": 2,
-        "awayBlendedSample": 7,
+        "homeRawSample": 0,
+        "awayRawSample": 2,
+        "homeBlendedSample": 0,
+        "awayBlendedSample": 5,
         "homeSideRawSample": 0,
-        "awaySideRawSample": 2,
+        "awaySideRawSample": 1,
         "homeSideBlendedSample": 0,
-        "awaySideBlendedSample": 5,
+        "awaySideBlendedSample": 4,
         "homePriorSample": null,
         "awayPriorSample": 18,
         "homeRecentSelected": null,
