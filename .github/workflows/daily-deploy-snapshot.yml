@@ -1345,6 +1345,7 @@ jobs:
               node engine-v1/jobs/build-unified-production-day.js "$DAY_KEY" --settle-only
             else
               node engine-v1/jobs/build-unified-production-day.js "$DAY_KEY"
+              node engine-v1/jobs/checkpoint-market-selected-plan-a-candidates.mjs "$DAY_KEY"
             fi
             node engine-v1/jobs/build-value-plan-comparison-day.js --date="$DAY_KEY" --write
             if [[ -d "data/value-unified/$DAY_KEY/" ]]; then
@@ -1374,8 +1375,6 @@ jobs:
           if [ -f "data/value-data-readiness/${DAY_KEY}.json" ]; then
             git add "data/value-data-readiness/${DAY_KEY}.json"
           fi
-
-          node engine-v1/jobs/stage-market-selected-plan-a-candidates.mjs "$DAY_KEY"
 
           if [[ "${AIML_AB_RESEARCH_ENABLED:-0}" == "1" ]]; then
             if ! node engine-v1/jobs/manage-autonomous-research-day.mjs "$DAY_KEY" --stage --include-observations; then
