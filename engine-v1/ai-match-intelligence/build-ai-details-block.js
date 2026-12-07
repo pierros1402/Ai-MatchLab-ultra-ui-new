@@ -125,7 +125,7 @@ function loadValuePicksForMatch(dayKey, matchId) {
 }
 
 
-export async function buildAiDetailsBlock(match, { dayKey, valuePicks } = {}) {
+export async function buildAiDetailsBlock(match, { dayKey, valuePicks, boundedRecovery = false } = {}) {
   console.log("[ai-details] build:start", match.matchId);
 
   const researchPlan = buildResearchPlan(match);
@@ -219,7 +219,9 @@ const enrichedSupport = {
 
 const research = await fetchMatchResearch(match, {
   useCache: false,
-  allowRemote: true,
+  allowRemote: !boundedRecovery,
+  remoteEnabled: boundedRecovery ? false : undefined,
+  persist: !boundedRecovery,
   context: {
     competitionContext,
     refereeContext,
