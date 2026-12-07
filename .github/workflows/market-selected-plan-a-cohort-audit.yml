@@ -1,0 +1,48 @@
+name: Market-selected Plan A cohort audit
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'engine-v1/jobs/audit-market-selected-plan-a-cohort.js'
+      - 'engine-v1/value/market-selected-plan-a*'
+      - '.github/workflows/market-selected-plan-a-cohort-audit.yml'
+permissions:
+  contents: read
+jobs:
+  cohort-diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Restore selected branch ancestry only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          git check-ref-format "refs/heads/$PR_HEAD_REF"
+          git -c "http.extraHeader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" fetch --no-tags --unshallow origin "refs/heads/$PR_HEAD_REF"
+          test "$(git rev-parse --is-shallow-repository)" = false
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+      - name: Candidate routing tests
+        run: node --test engine-v1/value/market-selected-plan-a.test.js
+      - name: First-observed cohort diagnostic
+        run: |
+          set -euo pipefail
+          node engine-v1/jobs/audit-market-selected-plan-a-cohort.js > "$RUNNER_TEMP/market-plan-a-cohort.json"
+          node -e 'const r=require(process.argv[1]); console.log(JSON.stringify({head:r.head,calendarDays:r.calendarDays,qualifiedDays:r.qualifiedDays.length,buckets:r.buckets,rejected:r.rejected,historicalExclusionLedgerApplied:r.historicalExclusionLedgerApplied,publicationAuthorized:r.publicationAuthorized},null,2))' "$RUNNER_TEMP/market-plan-a-cohort.json"
+          git diff --exit-code
+          git diff --cached --exit-code
+      - uses: actions/upload-artifact@v7
+        with:
+          name: market-plan-a-cohort-diagnostic
+          path: ${{ runner.temp }}/market-plan-a-cohort.json
+          if-no-files-found: error
+          retention-days: 7
