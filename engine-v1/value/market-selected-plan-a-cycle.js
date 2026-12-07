@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { captureMarketSelectedPlanAFromProducer } from './market-selected-plan-a-producer.js';
 import { readMarketSelectedPlanACandidate } from './market-selected-plan-a-capture-store.js';
+import { persistCommonMatchPlanBFromSharedCandidate } from './common-match-plan-b-capture-store.js';
 import { athensDayKey,shiftDay } from '../core/daykey.js';
 
 export function marketSelectedPlanAStartDay(env=process.env){
@@ -24,7 +25,13 @@ export function bindMarketSelectedPlanACapture({buildCombined,root,startDay,cloc
    const receipt=captureMarketSelectedPlanAFromProducer({...input,root:path.resolve(root,'data')});
    const saved=readMarketSelectedPlanACandidate(receipt.file,receipt.sha256);
    if(saved.date!==day||saved.observationSignature!==receipt.observationSignature)throw Error('market_plan_a_cycle_receipt_mismatch');
-   return receipt;
+   // B is a separate research receipt. A remains valid even when B is held.
+   let commonMatchPlanB;
+   try{
+    const b=persistCommonMatchPlanBFromSharedCandidate({root:path.resolve(root,'data'),sourceFile:receipt.file,sourceSha256:receipt.sha256});
+    commonMatchPlanB={status:'CAPTURED',publicationAuthorized:false,receipt:b};
+   }catch(error){commonMatchPlanB={status:'HOLD',publicationAuthorized:false,reason:String(error?.message||error)};}
+   return {...receipt,commonMatchPlanB};
   }});
  };
 }
