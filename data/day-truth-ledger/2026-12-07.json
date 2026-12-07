@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-07",
-  "generatedAt": "2026-12-07T03:18:20.451Z",
+  "generatedAt": "2026-12-07T04:42:58.457Z",
   "role": "derived_control_plane",
-  "ledgerState": "CONFLICT",
-  "truthFingerprint": "89b71c1827649c03e218313b9f30b688eed7522dcad57696f3181d008b223239",
+  "ledgerState": "OPEN",
+  "truthFingerprint": "56776555b5c19ad41cb139981c375eb98dd68cbb0ca9ff37329c87089327d58b",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -17,26 +17,26 @@
   },
   "summary": {
     "canonicalRows": 86,
-    "playedTerminal": 10,
+    "playedTerminal": 12,
     "nonPlayedTerminal": 0,
     "scheduled": 74,
-    "live": 2,
+    "live": 0,
     "interrupted": 0,
     "delayed": 0,
     "operationalConflict": 0,
     "operationalUnresolved": 0,
-    "verifiedFinalArtifacts": 11,
-    "acceptedVerifiedFinalArtifacts": 11,
-    "convergedPlayedFinal": 10,
+    "verifiedFinalArtifacts": 12,
+    "acceptedVerifiedFinalArtifacts": 12,
+    "convergedPlayedFinal": 12,
     "convergedNonPlayedTerminal": 0,
     "pendingVerifiedFinal": 0,
-    "openRows": 75,
+    "openRows": 74,
     "unresolvedRows": 0,
-    "conflictRows": 1,
+    "conflictRows": 0,
     "orphanVerifiedFinals": 0,
     "duplicateVerifiedFinalFixtureIds": 0,
-    "historyEligible": 10,
-    "scoredSettlementEligible": 10,
+    "historyEligible": 12,
+    "scoredSettlementEligible": 12,
     "voidSettlementEligible": 0
   },
   "fixtures": [
@@ -585,12 +585,12 @@
       "homeTeam": "Rosario Central",
       "awayTeam": "Boca Juniors",
       "kickoffUtc": "2026-12-07T01:00Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "SECOND_HALF",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_SECOND_HALF",
+        "rawStatus": "STATUS_FULL_TIME",
         "scoreHome": 2,
         "scoreAway": 0
       },
@@ -605,11 +605,11 @@
         "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -2496,31 +2496,31 @@
       "homeTeam": "Guadalajara",
       "awayTeam": "Monterrey",
       "kickoffUtc": "2026-12-07T02:07Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "LIVE",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_IN_PROGRESS",
-        "scoreHome": 0,
+        "rawStatus": "STATUS_FULL_TIME",
+        "scoreHome": 1,
         "scoreAway": 1
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-07",
+        "scoreHome": 1,
+        "scoreAway": 1,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_live",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -4258,9 +4258,7 @@
   "anomalies": {
     "orphanVerifiedFinals": [],
     "duplicateVerifiedFinalFixtureIds": [],
-    "conflictFixtureIds": [
-      "cid_arg1_rosariocentral_bocajuniors_20261207"
-    ],
+    "conflictFixtureIds": [],
     "pendingVerifiedFinalFixtureIds": []
   },
   "downstream": {
@@ -4271,7 +4269,7 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-07",
-      "generatedAt": "2026-12-07T03:18:19.987Z",
+      "generatedAt": "2026-12-07T04:42:57.791Z",
       "severity": "warning",
       "issueCounts": {
         "error": 0,
@@ -5346,7 +5344,7 @@
             "fixtures": 86,
             "valuePicks": 0,
             "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-12-07T01:51:23.248Z",
+            "latestCanonicalUpdatedAt": "2026-12-07T02:56:44.037Z",
             "valueArtifactAt": "2026-12-06T23:12:50.350Z",
             "valueFreshAgainstCanonical": false,
             "mode": "frozen_snapshot",
@@ -5390,7 +5388,7 @@
             "artifact": "deploy-snapshots/2026-12-07/value.json",
             "at": 1796598770350,
             "staleReason": "snapshot_value_stale_against_canonical",
-            "olderThanLatestCanonicalMs": -9512898
+            "olderThanLatestCanonicalMs": -13433687
           }
         },
         {
@@ -5404,7 +5402,7 @@
             "at": "2026-12-06T23:12:50.348Z",
             "staleReason": "snapshot_value_audit_stale_against_canonical",
             "preservation": null,
-            "olderThanLatestCanonicalMs": -9512900
+            "olderThanLatestCanonicalMs": -13433689
           }
         }
       ],
@@ -6046,22 +6044,24 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "89b71c1827649c03e218313b9f30b688eed7522dcad57696f3181d008b223239",
+      "truthFingerprint": "56776555b5c19ad41cb139981c375eb98dd68cbb0ca9ff37329c87089327d58b",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
         "sourceExists": true,
         "sourcePath": "data/history/2026-2027.json",
-        "expectedEligibleRows": 10,
+        "expectedEligibleRows": 12,
         "persistedRows": 0,
         "missingEligibleFixtureIds": [
           "cid_arg1_riverplate_independiente_20261207",
+          "cid_arg1_rosariocentral_bocajuniors_20261207",
           "cid_arg2_atlanta_deportivomadryn_20261207",
           "cid_arg2_tristansuarez_colonsantafe_20261207",
           "cid_chi2_antofagasta_sanmarcosarica_20261207",
           "cid_chi2_sanluis_recoleta_20261207",
           "cid_col1_independientemedellin_atleticonacional_20261207",
           "cid_col1_oncecaldas_independientesantafe_20261207",
+          "cid_mex1_guadalajara_monterrey_20261207",
           "cid_uru1_penarol_liverpool_20261207",
           "cid_usa1_vancouverwhitecaps_sanjoseearthquakes_20261207",
           "cid_ven2_barquisimeto_lara_20261207"
@@ -6124,7 +6124,7 @@
     },
     "verifiedFinal": {
       "source": "data/final-results/2026-12-07",
-      "fileCount": 11,
+      "fileCount": 12,
       "authority": "scored_final_evidence"
     },
     "downstream": {
