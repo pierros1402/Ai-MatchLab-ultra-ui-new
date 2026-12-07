@@ -63,9 +63,41 @@ jobs:
         run: |
           set -euo pipefail
           node --test engine-v1/tests/bounded-value-recovery-*.test.js
+          # Fault injection is confined to this credential-free disposable checkout.
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {auditDetailsFoundationDay} from './engine-v1/jobs/audit-details-foundation-day.js';
+          import {resolveDataPath} from './engine-v1/storage/data-root.js';
+          const day=process.env.DAY_KEY;
+          assert.equal(auditDetailsFoundationDay(day,{includeAllIssues:true}).ok,true);
+          const fixtures=JSON.parse(fs.readFileSync(resolveDataPath('deploy-snapshots',day,'fixtures.json'),'utf8')).fixtures;
+          const row=fixtures[0];
+          const id=row.canonicalId||row.matchId;
+          assert.match(id,/^cid_[A-Za-z0-9_]+$/);
+          const file=resolveDataPath('deploy-snapshots',day,'details',id+'.json');
+          const detail=JSON.parse(fs.readFileSync(file,'utf8'));
+          const originalKickoff=detail.basic.kickoffUtc;
+          detail.basic.kickoffUtc=new Date(Date.parse(originalKickoff)+60000).toISOString();
+          fs.writeFileSync(file,JSON.stringify(detail,null,2)+'\n');
+          const audit=auditDetailsFoundationDay(day,{includeAllIssues:true});
+          assert.equal(audit.ok,false);
+          assert.deepEqual(audit.issues.map(x=>[x.code,x.id]),[['DETAIL_KICKOFF_MISMATCH',id]]);
+          fs.writeFileSync(process.env.RUNNER_TEMP+'/bounded-recovery-evidence/injected-fault.json',JSON.stringify({id,originalKickoff,code:'DETAIL_KICKOFF_MISMATCH'},null,2)+'\n');
+          NODE
           node engine-v1/jobs/recover-value-data-day.js "$DAY_KEY" > "$RUNNER_TEMP/bounded-recovery-admitted-plan.json"
-          node -e 'const p=require(process.env.RUNNER_TEMP+"/bounded-recovery-admitted-plan.json");if(p.status!=="DRY_RUN"||!["HEALTHY","REPAIRABLE"].includes(p.plan?.status))process.exit(2)'
-          test -z "$(git status --porcelain --untracked-files=all)"
+          node -e 'const p=require(process.env.RUNNER_TEMP+"/bounded-recovery-admitted-plan.json");if(p.status!=="DRY_RUN"||p.plan?.status!=="REPAIRABLE")process.exit(2)'
+          # Only the injected Detail may differ before the real repair.
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const fault=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/bounded-recovery-evidence/injected-fault.json','utf8'));
+          const plan=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/bounded-recovery-admitted-plan.json','utf8'));
+          assert.equal(plan.plan.status,'REPAIRABLE');
+          assert.deepEqual(plan.plan.fixtureIds,[fault.id]);
+          assert.equal(execFileSync('git',['status','--porcelain','--untracked-files=all'],{encoding:'utf8'}).trim(),'M data/deploy-snapshots/'+process.env.DAY_KEY+'/details/'+fault.id+'.json');
+          NODE
           node engine-v1/jobs/recover-value-data-day.js "$DAY_KEY" --apply | tee "$RUNNER_TEMP/bounded-recovery-evidence/applied.json"
           node engine-v1/jobs/run-snapshot-invariant-check.js "$DAY_KEY" --gate
           node engine-v1/jobs/build-foundation-integrity-report.js --date="$DAY_KEY" --no-latest --gate
@@ -85,6 +117,11 @@ jobs:
           assert.equal(athensDayKey(),process.env.DAY_KEY);
           assert.equal(result.dayKey,plan.dayKey);
           assert.equal(result.apply,true);
+          assert.equal(result.mutation,true);
+          assert.equal(plan.plan.status,'REPAIRABLE');
+          const fault=read(p+'/bounded-recovery-evidence/injected-fault.json');
+          const repaired=read('data/deploy-snapshots/'+plan.dayKey+'/details/'+fault.id+'.json');
+          assert.equal(Date.parse(repaired.basic.kickoffUtc),Date.parse(fault.originalKickoff));
           assert.equal(result.frozenValuesPreserved,true);
           assert.equal(result.historicalPredictionsRegenerated,false);
           assert.equal(result.latestPromoted,false);
