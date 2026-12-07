@@ -40,19 +40,32 @@ export function checkpointMarketSelectedPlanACandidates({root,day,env=process.en
   // No pull, merge, force, or rebase. A competing remote writer is a HOLD.
   const before=Date.parse(clock());
   if(!Number.isFinite(before)||before<time||evidence.some(e=>e.observation.picks.some(p=>before>=Date.parse(p.kickoffUtc))))return {status:'HOLD',reason:'push_deadline_crossed',publicationAuthorized:false};
+  // Even an acknowledged push is not sufficient: confirm the exact remote tip.
+  // A transport error can occur after acceptance. Never retry or rebase here.
+  let pushAcknowledged=true,remote=null;
   try{git(['push','origin',commit+':refs/heads/main']);}
-  catch{return {status:'HOLD',reason:'candidate_push_rejected_or_unknown',commit,publicationAuthorized:false};}
-  const remote=txt(['ls-remote','--refs','origin','refs/heads/main']).split(/\s+/)[0];
+  catch{pushAcknowledged=false;}
+  try{remote=txt(['ls-remote','--refs','origin','refs/heads/main']).split(/\s+/)[0]||null;}
+  catch{/* No evidence of remote state: the caller must stop the writer. */}
   const after=Date.parse(clock());
-  // Remote success is not a trusted external timestamp. Preserve that distinction.
-  if(remote!==commit)throw Error('market_plan_a_checkpoint_remote_tip_changed');
+  const receipt={commit,previousHead:head,remoteHead:remote,pushAcknowledged,files:evidence.map(({path,sha256})=>({path,sha256})),independentTrustedTimestamp:false,publicationAuthorized:false};
+  if(remote!==commit){
+   // A definite unchanged remote is safe to leave alone; any other tip or
+   // unavailable readback is not safe for a later generic production push.
+   const safe=remote===head&&!pushAcknowledged;
+   return {...receipt,status:'HOLD',reason:safe?'candidate_push_not_accepted':'candidate_remote_state_unresolved',writerMayContinue:safe};
+  }
+  // Recover a lost acknowledgement only from exact remote readback.
+  // No external timestamp authority is inferred from this result.
   git(['update-ref','HEAD',commit,head]);
   // Update only the newly committed candidate entries in the real index.
   git(['reset','-q',commit,'--',...staged.files]);
   const timely=Number.isFinite(after)&&after>=before&&evidence.every(e=>e.observation.picks.every(p=>after<Date.parse(p.kickoffUtc)));
-  return {status:timely?'REMOTE_CANDIDATE_COMMITTED':'HOLD',reason:timely?null:'remote_confirmation_deadline_unproven',commit,files:evidence.map(({path,sha256})=>({path,sha256})),independentTrustedTimestamp:false,publicationAuthorized:false};
+  return {...receipt,status:timely?'REMOTE_CANDIDATE_COMMITTED':'HOLD',reason:timely?null:'remote_confirmation_deadline_unproven',writerMayContinue:true};
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- console.log(JSON.stringify(checkpointMarketSelectedPlanACandidates({root:process.cwd(),day:process.argv[2]})));
+ const result=checkpointMarketSelectedPlanACandidates({root:process.cwd(),day:process.argv[2]});
+ console.log(JSON.stringify(result));
+ if(result.writerMayContinue===false)process.exitCode=2;
 }

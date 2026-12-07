@@ -45,11 +45,30 @@ test('remote race rejects without rebase or local head movement',t=>{
  execFileSync('git',['clone','-q',x.remote,other]);
  const g=(...a)=>execFileSync('git',['-C',other,...a],{encoding:'utf8'}).trim();
  g('config','user.name','Other');g('config','user.email','other@example.invalid');g('config','commit.gpgsign','false');g('commit','--allow-empty','-qm','race');g('push','-q','origin','main');
- const r=x.runCheckpoint();assert.equal(r.status,'HOLD');assert.equal(x.git('rev-parse','HEAD'),head);assert.equal(x.git('diff','--cached','--name-only'),'');
+ const r=x.runCheckpoint();assert.equal(r.status,'HOLD');assert.equal(r.writerMayContinue,false);assert.equal(r.reason,'candidate_remote_state_unresolved');assert.equal(x.git('rev-parse','HEAD'),head);assert.equal(x.git('diff','--cached','--name-only'),'');
 });
 test('checkpoint disabled and late candidates do not push',t=>{
  const x=remoteSetup(t),head=x.git('rev-parse','HEAD');
  assert.equal(x.runCheckpoint({env:{}}).status,'NOT_APPLICABLE');
  assert.equal(x.runCheckpoint({clock:()=>kickoffUtc}).status,'HOLD');
  assert.equal(x.git('rev-parse','HEAD'),head);
+});
+
+test('definite remote rejection at unchanged tip preserves legacy writer eligibility',t=>{
+ const x=remoteSetup(t),head=x.git('rev-parse','HEAD');
+ const hook=path.join(x.remote,'hooks','pre-receive');
+ fs.writeFileSync(hook,'#!/bin/sh\nexit 1\n',{mode:0o755});
+ const r=x.runCheckpoint();
+ assert.equal(r.status,'HOLD');assert.equal(r.pushAcknowledged,false);
+ assert.equal(r.remoteHead,head);assert.equal(r.writerMayContinue,true);
+ assert.equal(r.reason,'candidate_push_not_accepted');
+ assert.equal(x.git('rev-parse','HEAD'),head);
+ assert.equal(x.git('diff','--cached','--name-only'),'');
+});
+test('remote confirmation after deadline never claims timely capture',t=>{
+ const x=remoteSetup(t);let n=0;
+ const r=x.runCheckpoint({clock:()=>++n>=5?kickoffUtc:day+'T09:00:00Z'});
+ assert.equal(r.status,'HOLD');assert.equal(r.reason,'remote_confirmation_deadline_unproven');
+ assert.equal(r.writerMayContinue,true);assert.equal(r.independentTrustedTimestamp,false);
+ assert.equal(x.git('rev-parse','HEAD'),r.commit);
 });
