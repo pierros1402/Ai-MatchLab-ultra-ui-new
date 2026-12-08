@@ -163,13 +163,15 @@
     return fetchComparisonUrl(engineUrl, "engine-release");
   }
 
-  async function fetchThreePlanResearchPreview(date) {
+  async function fetchThreePlanResearchPreview(date,to=date) {
     if(window.AIML_LIVE_CFG?.threePlanResearchPreviewEnabled!==true)return null;
+    const calendarDay=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s+'T00:00:00Z'))&&new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
+    if(!calendarDay(date)||!calendarDay(to)||to<date||Date.parse(to)-Date.parse(date)>3659*86400000)return null;
     try{
-      const response=await rawFetchWithTimeout(BASE.replace(/\/$/,'')+'/three-plan-research-preview?from='+encodeURIComponent(date)+'&to='+encodeURIComponent(date));
+      const response=await rawFetchWithTimeout(BASE.replace(/\/$/,'')+'/three-plan-research-preview?from='+encodeURIComponent(date)+'&to='+encodeURIComponent(to));
       if(!response.ok)return null;
       const p=await response.json();
-      if(p?.schema!=='ai-matchlab.three-plan-research-preview.v1'||p.startDay!==date||p.endDay!==date||p.publicationAuthorized!==false||p.performanceCertified!==false||p.zeroPicksCertified!==false||! /^[a-f0-9]{64}$/.test(p.sourceDatasetSignature||'')||!Array.isArray(p.plans)||p.plans.length!==3||!p.plans.every((x,i)=>x.label===['Plan A','Plan B','Plan C'][i]&&(x.status==='RESEARCH_ONLY'?Array.isArray(x.picks)&&x.summary&&x.byMarket:['HOLD','NOT_AVAILABLE'].includes(x.status)&&x.picks===null&&x.summary===null&&x.byMarket===null)))return null;
+      if(p?.schema!=='ai-matchlab.three-plan-research-preview.v1'||p.startDay!==date||p.endDay!==to||p.publicationAuthorized!==false||p.performanceCertified!==false||p.zeroPicksCertified!==false||! /^[a-f0-9]{64}$/.test(p.sourceDatasetSignature||'')||!Array.isArray(p.plans)||p.plans.length!==3||!p.plans.every((x,i)=>x.label===['Plan A','Plan B','Plan C'][i]&&(x.status==='RESEARCH_ONLY'?Array.isArray(x.picks)&&x.summary&&x.byMarket:['HOLD','NOT_AVAILABLE'].includes(x.status)&&x.picks===null&&x.summary===null&&x.byMarket===null)))return null;
       return p;
     }catch{return null;}
   }
@@ -432,6 +434,24 @@ function normalizePick(p) {
 }
 
   let refreshGeneration = 0;
+  let researchRange = null;
+
+  async function refreshResearchRange(from,to){
+    if(window.AIML_LIVE_CFG?.threePlanResearchPreviewEnabled!==true)return;
+    const generation=++refreshGeneration;
+    researchRange={from,to};
+    const date=String(window.__AIML_SELECTED_DATE||window.__AIML_LAST_VALUE?.date||ymdTodayAthens()).slice(0,10);
+    const p=await fetchThreePlanResearchPreview(from,to);
+    if(generation!==refreshGeneration)return;
+    emitValuePayload({...unavailableComparisonPayload(date,'research-range-unavailable'),mode:'three-plan-research-range',researchRange:{from,to},threePlanResearchPreview:p});
+  }
+  on('value:research-range',payload=>{
+    if(typeof payload?.from==='string'&&typeof payload?.to==='string')refreshResearchRange(payload.from,payload.to);
+  });
+  on('value:research-range-reset',()=>{
+    researchRange=null;
+    refreshOnce(String(window.__AIML_SELECTED_DATE||window.__AIML_LAST_VALUE?.date||ymdTodayAthens()).slice(0,10));
+  });
 
   async function refreshOnce(dateYmd, { preserveOnError = false } = {}) {
     const date = validDay(dateYmd) ? dateYmd : ymdTodayAthens();
@@ -467,7 +487,7 @@ function normalizePick(p) {
   // worker scores or historical day displays.
   const SETTLEMENT_POLL_MS = 90 * 1000;
   function refreshCurrentDaySettlement() {
-    if (document.visibilityState === "hidden") return;
+    if (document.visibilityState === "hidden" || researchRange) return;
     const today = ymdTodayAthens();
     const selected = String(window.__AIML_SELECTED_DATE || window.__AIML_LAST_VALUE?.date || "").slice(0, 10);
     if (selected !== today) return;
@@ -480,6 +500,7 @@ function normalizePick(p) {
   });
 
   on("date:change", payload => {
+    researchRange=null;
     const date = String(payload?.date || "").slice(0, 10);
     if (validDay(date)) refreshOnce(date);
   });

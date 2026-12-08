@@ -24,8 +24,8 @@ export function projectThreePlanResearchPreview(dataset){
  const plans=body.plans.map((p,i)=>{
   if(p.label!==labels[i]||!['RESEARCH_ONLY','HOLD','NOT_AVAILABLE'].includes(p.status))throw Error('abc_preview_plan_invalid');
   if(p.status!=='RESEARCH_ONLY'){
-   if(p.picks!==null||p.summary!==null||p.byMarket!==null)throw Error('abc_preview_unavailable_stats');
-   return {label:p.label,status:p.status,picks:null,summary:null,byMarket:null};
+   if(p.picks!==null||p.summary!==null||p.byMarket!==null||p.daily!==null)throw Error('abc_preview_unavailable_stats');
+   return {label:p.label,status:p.status,picks:null,summary:null,byMarket:null,daily:null};
   }
   if(!Array.isArray(p.picks)||!p.byMarket)throw Error('abc_preview_rows_invalid');
   const seen=new Set();
@@ -39,7 +39,15 @@ export function projectThreePlanResearchPreview(dataset){
    if(!Array.isArray(r.modelScores)||!r.modelScores.length||!r.modelScores.every(v=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=1)||r.modelScoreKind!==(i===0?'SINGLE_SOURCE':'SEPARATE_SOURCE_SCORES')||(i===0&&r.modelScores.length!==1))throw Error('abc_preview_model_scores_invalid');
    return {homeTeam:text(r.homeTeam),awayTeam:text(r.awayTeam),leagueSlug:text(r.leagueSlug),modelScores:[...r.modelScores],modelScoreKind:r.modelScoreKind,date:r.date,canonicalMatchId:r.canonicalMatchId,market:r.market,pick:r.pick,kickoffUtc:r.kickoffUtc,terminalStatus:typeof r.terminalStatus==='string'?r.terminalStatus:null,result:r.result,finalScore:settled?r.finalScore.scoreKey:null};
   });
-  return {label:p.label,status:p.status,picks,summary:checkedSummary(picks,p.summary),byMarket:Object.fromEntries(markets.map(m=>[m,checkedSummary(picks.filter(r=>r.market===m),p.byMarket[m])]))};
+  const days=(Date.parse(body.endDay)-Date.parse(body.startDay))/86400000+1;
+  if(!Number.isInteger(days)||days>3660||!Array.isArray(p.daily)||p.daily.length!==days)throw Error('abc_preview_daily_invalid');
+  const daily=p.daily.map((d,n)=>{
+   const date=new Date(Date.parse(body.startDay)+n*86400000).toISOString().slice(0,10);
+   if(d.date!==date||!d.byMarket)throw Error('abc_preview_daily_invalid');
+   const rows=picks.filter(r=>r.date===date);
+   return {date,summary:checkedSummary(rows,d.summary),byMarket:Object.fromEntries(markets.map(m=>[m,checkedSummary(rows.filter(r=>r.market===m),d.byMarket[m])]))};
+  });
+  return {label:p.label,status:p.status,picks,summary:checkedSummary(picks,p.summary),byMarket:Object.fromEntries(markets.map(m=>[m,checkedSummary(picks.filter(r=>r.market===m),p.byMarket[m])])),daily};
  });
  const complete=plans.every(p=>p.status==='RESEARCH_ONLY');
  if(body.comparisonAvailable!==complete||body.status!==(complete?'RESEARCH_ONLY':plans.every(p=>p.status==='NOT_AVAILABLE')?'NOT_AVAILABLE':'HOLD'))throw Error('abc_preview_status_mismatch');

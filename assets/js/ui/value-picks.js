@@ -891,14 +891,27 @@ function renderPlanBlock(plan, title, information, cohort = null) {
     ].join("");
   }
 
+  function researchRangeControls(from,to){
+    return '<form data-value-research-range class="value-plan-summary"><label>Από <input name="from" type="date" required value="'+esc(from)+'"></label> <label>Έως <input name="to" type="date" required value="'+esc(to)+'"></label> <button type="submit">Προβολή</button> <button type="button" data-value-research-reset>Ημέρα</button></form>';
+  }
+  function wireResearchRangeControls(){
+    const form=bodyEl.querySelector('[data-value-research-range]');
+    if(!form)return;
+    form.addEventListener('submit',e=>{
+      e.preventDefault();
+      const from=form.elements.from.value,to=form.elements.to.value;
+      if(from&&to&&from<=to)window.emit('value:research-range',{from,to});
+    });
+    form.querySelector('[data-value-research-reset]')?.addEventListener('click',()=>window.emit('value:research-range-reset',{}));
+  }
   function renderThreePlanResearchPreview(preview) {
     const markets=['OU25','BTTS','1X2'];
     const names={OU25:'Over / Under 2.5',BTTS:'BTTS','1X2':'1X2'};
     const stats=s=>s ? esc(s.wins+'W-'+s.losses+'L • Hit '+hitRateLabel(s.hitRate)+' • VOID '+s.voids+' • UNRESOLVED '+s.unresolved) : '—';
-    const heading='<div class="value-head"><div class="value-head-title">Value A/B/C</div><div class="value-head-sub">'+esc(preview.startDay)+'</div></div>';
-    const html='<div class="panel-empty" role="status">Ερευνητική προβολή — όχι εγκεκριμένη παραγωγική πρόβλεψη. '+(preview.comparisonAvailable?'':'Η συγκριτική αξιολόγηση δεν είναι διαθέσιμη.')+'</div>'+
+    const heading='<div class="value-head"><div class="value-head-title">Value A/B/C</div><div class="value-head-sub">'+esc(preview.startDay===preview.endDay?preview.startDay:preview.startDay+' – '+preview.endDay)+'</div></div>';
+    const html=(typeof researchRangeControls==='function'?researchRangeControls(preview.startDay,preview.endDay):'')+'<div class="panel-empty" role="status">Ερευνητική προβολή — όχι εγκεκριμένη παραγωγική πρόβλεψη. '+(preview.comparisonAvailable?'':'Η συγκριτική αξιολόγηση δεν είναι διαθέσιμη.')+'</div>'+
       preview.plans.map(p=>{
-        const rows=p.picks===null?'<div class="panel-empty">Μη διαθέσιμα στοιχεία.</div>':p.picks.map(r=>'<div class="value-plan-summary">'+esc(r.homeTeam&&r.awayTeam?r.homeTeam+' – '+r.awayTeam:r.canonicalMatchId)+' • '+esc(r.leagueSlug??'—')+' • '+esc(names[r.market])+' • '+esc(r.pick)+' • '+esc((r.modelScores??[]).map(v=>(v*100).toFixed(1)+'%').join(' / ')||'—')+' • '+esc(r.finalScore??'—')+' • '+esc(r.result)+'</div>').join('')||'<div class="panel-empty">Δεν καταγράφηκαν επιλογές — μη πιστοποιημένο μηδενικό δείγμα.</div>';
+        const rows=p.picks===null?'<div class="panel-empty">Μη διαθέσιμα στοιχεία.</div>':p.picks.map(r=>'<div class="value-plan-summary">'+esc(r.date)+' • '+esc(r.homeTeam&&r.awayTeam?r.homeTeam+' – '+r.awayTeam:r.canonicalMatchId)+' • '+esc(r.leagueSlug??'—')+' • '+esc(names[r.market])+' • '+esc(r.pick)+' • '+esc((r.modelScores??[]).map(v=>(v*100).toFixed(1)+'%').join(' / ')||'—')+' • '+esc(r.finalScore??'—')+' • '+esc(r.result)+'</div>').join('')||'<div class="panel-empty">Δεν καταγράφηκαν επιλογές — μη πιστοποιημένο μηδενικό δείγμα.</div>';
         return '<div class="value-plan-card"><div class="value-plan-title-row"><div class="value-plan-title">'+esc(p.label)+'</div></div><div class="value-plan-rows">'+rows+'</div><div class="value-plan-summary">'+stats(p.summary)+'</div>'+markets.map(m=>'<div class="value-plan-summary">'+esc(names[m])+' • '+stats(p.byMarket?.[m])+'</div>').join('')+'</div>';
       }).join('');
     const config=window.AIML_LIVE_CFG;
@@ -908,6 +921,7 @@ function renderPlanBlock(plan, title, information, cohort = null) {
       return '<a href="'+esc(url)+'" download rel="noopener noreferrer">'+(format==='xlsx'?'Excel':format.toUpperCase())+'</a>';
     }).join(' • ')+'</div>':'';
     if(headWrapEl){headWrapEl.innerHTML=heading;bodyEl.innerHTML=html+downloads;}else bodyEl.innerHTML=heading+html+downloads;
+    if(typeof wireResearchRangeControls==='function')wireResearchRangeControls();
     hideAnalyzingIfHasPicks(1);window.AIML_PANEL?.set(root,'data');
   }
 
@@ -916,8 +930,15 @@ function renderPlanBlock(plan, title, information, cohort = null) {
 
     lastPayload = payload;
     const abc=payload.threePlanResearchPreview;
-    if(window.AIML_LIVE_CFG?.threePlanResearchPreviewEnabled===true&&abc?.schema==='ai-matchlab.three-plan-research-preview.v1'&&abc.startDay===payload.date&&abc.endDay===payload.date&&abc.publicationAuthorized===false&&abc.performanceCertified===false&&abc.zeroPicksCertified===false&&Array.isArray(abc.plans)&&abc.plans.length===3&&abc.plans.every((p,i)=>p.label===['Plan A','Plan B','Plan C'][i]&&(p.status==='RESEARCH_ONLY'?Array.isArray(p.picks)&&p.summary&&p.byMarket:['HOLD','NOT_AVAILABLE'].includes(p.status)&&p.picks===null&&p.summary===null&&p.byMarket===null))){
+    const range=payload.researchRange;
+    const from=range?.from??payload.date,to=range?.to??payload.date;
+    if(window.AIML_LIVE_CFG?.threePlanResearchPreviewEnabled===true&&abc?.schema==='ai-matchlab.three-plan-research-preview.v1'&&abc.startDay===from&&abc.endDay===to&&abc.publicationAuthorized===false&&abc.performanceCertified===false&&abc.zeroPicksCertified===false&&Array.isArray(abc.plans)&&abc.plans.length===3&&abc.plans.every((p,i)=>p.label===['Plan A','Plan B','Plan C'][i]&&(p.status==='RESEARCH_ONLY'?Array.isArray(p.picks)&&p.summary&&p.byMarket:['HOLD','NOT_AVAILABLE'].includes(p.status)&&p.picks===null&&p.summary===null&&p.byMarket===null))){
       renderThreePlanResearchPreview(abc);return;
+    }
+    if(window.AIML_LIVE_CFG?.threePlanResearchPreviewEnabled===true&&range){
+      bodyEl.innerHTML=researchRangeControls(from,to)+'<div class="panel-empty" role="status">Η επιλεγμένη περίοδος δεν είναι διαθέσιμη. Δεν εμφανίζονται στοιχεία άλλης περιόδου.</div>';
+      if(headWrapEl)headWrapEl.innerHTML='<div class="value-head"><div class="value-head-title">Value A/B/C</div><div class="value-head-sub">'+esc(from+' – '+to)+'</div></div>';
+      wireResearchRangeControls();hideAnalyzingIfHasPicks(1);window.AIML_PANEL?.set(root,'data');return;
     }
 
     if(String(payload?.date||'') >= '2026-10-18') {
@@ -934,7 +955,9 @@ function renderPlanBlock(plan, title, information, cohort = null) {
       const researchNotice=previewEnabled?'<div class="panel-empty" role="status">Plan B: ερευνητική λειτουργία · όχι εγκεκριμένη παραγωγική πρόβλεψη.</div>':'';
       const html=coverage+researchNotice+cohortNotice+renderPlanBlock(plan,previewEnabled?'Plan A':'Ενιαίο πλάνο',
         'Συμφωνία A/A2 ή B/B2 με βαθμολογία τουλάχιστον 0,75 σε κάθε παραλλαγή. Κάθε επιλογή εμφανίζεται μία φορά και οι αντίθετες επιλογές αποκλείονται. Οι επιμέρους βαθμολογίες δεν είναι μία ενιαία πιθανότητα επιτυχίας.',cohortValid?cohort.A:null)+(previewEnabled?renderPlanBlock(preview,'Plan B','Αυτόνομο ερευνητικό πλάνο. Μη εγκεκριμένη πολιτική. Η πιθανότητα μοντέλου δεν είναι βαθμολογία Combined A.',cohortValid?cohort.B:null): '');
-      if(headWrapEl){headWrapEl.innerHTML=heading;bodyEl.innerHTML=html;}else bodyEl.innerHTML=heading+html;
+      const controls=window.AIML_LIVE_CFG?.threePlanResearchPreviewEnabled===true?researchRangeControls(payload.date,payload.date):'';
+      if(headWrapEl){headWrapEl.innerHTML=heading;bodyEl.innerHTML=controls+html;}else bodyEl.innerHTML=heading+controls+html;
+      if(controls)wireResearchRangeControls();
       const envelope = payload.comparison?.readinessEvidence || payload.readinessEvidence;
       if (envelope && !planIsUnavailable(plan)) {
         import("../live/value-readiness-evidence.js").then(({ verifyReadinessEvidence }) =>
@@ -1246,6 +1269,7 @@ if (!filtered.length) {
         mode: payload?.mode || "",
         comparison: payload?.comparison || null,
         dataReadiness: payload?.dataReadiness ?? payload?.comparison?.dataReadiness ?? null,
+        researchRange: payload?.researchRange || null,
         threePlanResearchPreview: payload?.threePlanResearchPreview || null,
         unifiedPlan: payload?.unifiedPlan || null
       };

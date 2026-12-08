@@ -317,3 +317,20 @@ test('two signed days with unequal samples preserve pooled and daily per-market 
  assert.deepEqual(json,d);
  assert.equal(i.git('status','--porcelain'),'');
 });
+
+test('range preview validates all daily market statistics and binds browser request to exact interval',async t=>{
+ const i=integrated(t,true),d=buildThreePlanResearchDataset(i.options),p=projectThreePlanResearchPreview(d);
+ assert.deepEqual(p.plans.map(x=>x.daily),d.plans.map(x=>x.daily));
+ const {datasetSignature,...body}=structuredClone(d);body.plans[0].daily[0].byMarket.BTTS.wins=99;
+ assert.throws(()=>projectThreePlanResearchPreview({...body,datasetSignature:signature(body)}),/statistics_mismatch/);
+ const source=fs.readFileSync(new URL('../../assets/js/live/value-adapter.js',import.meta.url),'utf8');
+ const start=source.indexOf('  async function fetchThreePlanResearchPreview('),end=source.indexOf('  function comparisonRows(',start);
+ const calls=[],window={AIML_LIVE_CFG:{threePlanResearchPreviewEnabled:true}};
+ const get=vm.runInNewContext(source.slice(start,end)+'\nfetchThreePlanResearchPreview',{window,BASE:'https://example.invalid',rawFetchWithTimeout:async url=>{calls.push(url);return {ok:true,json:async()=>p};}});
+ assert.equal(await get('2026-12-07','2026-12-08'),p);
+ assert.equal(calls[0],'https://example.invalid/three-plan-research-preview?from=2026-12-07&to=2026-12-08');
+ assert.equal(await get('2026-12-08','2026-12-07'),null);
+ assert.equal(await get('2026-02-30','2026-12-08'),null);
+ assert.equal(await get('2026-12-07','2026-12-09'),null);
+ assert.equal(calls.length,2);
+});
