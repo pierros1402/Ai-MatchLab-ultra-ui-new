@@ -9,6 +9,7 @@ env:
   AIML_MARKET_SELECTED_PLAN_A_ENABLED: "${{ vars.AIML_MARKET_SELECTED_PLAN_A_ENABLED || '0' }}"
   AIML_MARKET_SELECTED_PLAN_A_START_DAY: "${{ vars.AIML_MARKET_SELECTED_PLAN_A_START_DAY }}"
   AIML_COMMON_MATCH_PLAN_B_CHECKPOINT_ENABLED: "${{ vars.AIML_COMMON_MATCH_PLAN_B_CHECKPOINT_ENABLED || '0' }}"
+  AIML_SHADOW_PLAN_C_CHECKPOINT_ENABLED: "${{ vars.AIML_SHADOW_PLAN_C_CHECKPOINT_ENABLED || '0' }}"
 
 on:
   workflow_dispatch:
@@ -1349,6 +1350,8 @@ jobs:
               node engine-v1/jobs/checkpoint-market-selected-plan-a-candidates.mjs "$DAY_KEY"
               # B requires the committed A capture; no fallback to generic staging.
               node engine-v1/jobs/checkpoint-common-match-plan-b-candidates.mjs "$DAY_KEY"
+              # C independently checkpoints the same committed A source.
+              node engine-v1/jobs/checkpoint-shadow-plan-c-candidates.mjs "$DAY_KEY"
             fi
             node engine-v1/jobs/build-value-plan-comparison-day.js --date="$DAY_KEY" --write
             if [[ -d "data/value-unified/$DAY_KEY/" ]]; then
