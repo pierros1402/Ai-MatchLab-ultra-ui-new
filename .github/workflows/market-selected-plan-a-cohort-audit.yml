@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'engine-v1/jobs/audit-market-selected-plan-a-cohort.js'
+      - 'engine-v1/jobs/build-three-plan-research-catalog.mjs'
       - 'engine-v1/jobs/build-unified-production-day.js'
       - 'engine-v1/jobs/stage-market-selected-plan-a-candidates.mjs'
       - 'engine-v1/jobs/checkpoint-market-selected-plan-a-candidates.mjs'
@@ -48,6 +49,11 @@ jobs:
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
       - name: Install locked export dependencies
         run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: Catalog operator default-off and syntax
+        run: |
+          set -euo pipefail
+          node --check engine-v1/jobs/build-three-plan-research-catalog.mjs
+          node engine-v1/jobs/build-three-plan-research-catalog.mjs | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{const r=JSON.parse(s);if(r.status!=="DISABLED"||r.publicationAuthorized!==false)process.exitCode=1;})'
       - name: All candidate contract tests
         run: |
           set -euo pipefail

@@ -445,3 +445,24 @@ test('offline producer replays signed days before materializing an immutable cat
  assert.throws(()=>materializeThreePlanResearchCatalogCandidate(options),/EEXIST/);
  assert.equal(digest(fs.readFileSync(saved.catalog.file)),saved.catalog.sha256);
 });
+
+import {runThreePlanResearchCatalog} from '../jobs/build-three-plan-research-catalog.mjs';
+test('operator CLI defaults off, checks without writes and requires separate materialization authority',t=>{
+ const i=integrated(t),base=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'abc-cli-output-')));
+ t.after(()=>fs.rmSync(base,{recursive:true,force:true}));
+ const args=['check',i.options.startDay,i.options.endDay],loadConfig=()=>i.options;
+ const env={AIML_THREE_PLAN_CATALOG_OUTPUT_BASE:base};
+ assert.equal(runThreePlanResearchCatalog({args,env,loadConfig:()=>{throw Error('must not read');}}).status,'DISABLED');
+ env.AIML_THREE_PLAN_CATALOG_PRODUCER_ENABLED='1';
+ const check=runThreePlanResearchCatalog({args,env,loadConfig});
+ assert.equal(check.status,'RESEARCH_CANDIDATE');assert.deepEqual(fs.readdirSync(base),[]);
+ assert.throws(()=>runThreePlanResearchCatalog({args:['materialize',...args.slice(1)],env,loadConfig}),/write_not_authorized/);
+ assert.throws(()=>runThreePlanResearchCatalog({args,env:{...env,AIML_THREE_PLAN_CATALOG_OUTPUT_BASE:i.options.repoRoot},loadConfig}),/output_overlap/);
+ assert.throws(()=>runThreePlanResearchCatalog({args:['check','../../escape',args[2]],env,loadConfig}),/range_invalid/);
+ env.AIML_THREE_PLAN_CATALOG_MATERIALIZE_ENABLED='1';
+ const saved=runThreePlanResearchCatalog({args:['materialize',...args.slice(1)],env,loadConfig});
+ assert.equal(saved.status,'RESEARCH_CANDIDATE_MATERIALIZED');
+ assert.deepEqual(saved.catalog,check.catalog);
+ assert.equal(i.git('status','--porcelain'),'');
+ assert.throws(()=>runThreePlanResearchCatalog({args:['materialize',...args.slice(1)],env,loadConfig}),/EEXIST/);
+});
