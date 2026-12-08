@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {digest} from './unified-shadow.js';
+import {digest,signature} from './unified-shadow.js';
 import {buildThreePlanReceiptInventory,verifyThreePlanReceiptInventory} from './three-plan-research-report-receipt-inventory.js';
 import {collectThreePlanExternalReceipts} from './three-plan-research-report-receipt-client.js';
 import {verifyThreePlanResearchTrustAdmission} from './three-plan-research-report-trust.js';
@@ -35,7 +35,35 @@ export async function collectOrReuseThreePlanReceipts({scope,config,env=process.
   return {...verified,trust,file,sha256:digest(bytes),storageStatus:'REUSED',publicationAuthorized:false};
  };
  try{return read();}catch(e){if(e.code!=='ENOENT')throw e;}
- const verified=await collectThreePlanExternalReceipts({scope,config,env,transport});
+ // Reuse only independently verified receipts for exact original commit/path/bytes.
+ // Per-candidate cache names never depend on the moving day head.
+ const key=q=>signature({request:q,authorityKeySha256:trust.authorityKeySha256});
+ const candidateFile=q=>path.join(root,'candidate-'+key(q)+'.json');
+ const readCandidate=q=>{
+  const p=candidateFile(q);let st;
+  try{st=fs.lstatSync(p);}catch(e){if(e.code==='ENOENT')return null;throw e;}
+  if(!st.isFile()||st.isSymbolicLink()||st.size>65536)throw Error('abc_receipt_candidate_file');
+  const bytes=fs.readFileSync(p);
+  if(bytes.length>65536)throw Error('abc_receipt_candidate_file');
+  const receipt=JSON.parse(bytes.toString('utf8'));
+  if(receipt.repoPath!==q.repoPath||receipt.commit!==q.commit||receipt.sha256!==q.sha256)throw Error('abc_receipt_candidate_binding');
+  return receipt;
+ };
+ const priorReceipts=inventory.requests.map(readCandidate).filter(Boolean);
+ const verified=await collectThreePlanExternalReceipts({scope,config,env,transport,priorReceipts});
+ const receipts=Object.values(verified.groups).flat();
+ for(const q of inventory.requests){
+  const receipt=receipts.find(r=>r.repoPath===q.repoPath);
+  if(!receipt)throw Error('abc_receipt_candidate_missing');
+  const p=candidateFile(q),bytes=Buffer.from(JSON.stringify(receipt)+'\\n');
+  const tmp=path.join(root,'.candidate-'+randomUUID()+'.tmp'),fd=fs.openSync(tmp,'wx',0o600);
+  try{
+   try{fs.writeFileSync(fd,bytes);fs.fsyncSync(fd);}finally{fs.closeSync(fd);}
+   try{fs.linkSync(tmp,p);}catch(e){if(e.code!=='EEXIST')throw e;}
+   const actual=readCandidate(q);
+   if(signature(actual)!==signature(receipt))throw Error('abc_receipt_candidate_conflict');
+  }finally{fs.unlinkSync(tmp);}
+ }
  if(verified.status!=='RECEIPTS_VERIFIED'||verified.inventorySignature!==inventory.inventorySignature)throw Error('abc_receipt_store_collection');
  const bytes=Buffer.from(JSON.stringify({schema:'ai-matchlab.three-plan-receipt-store.v1',authorityKeySha256:trust.authorityKeySha256,inventorySignature:inventory.inventorySignature,receipts:Object.values(verified.groups).flat()},null,2)+'\n');
  if(bytes.length>8*1024*1024)throw Error('abc_receipt_store_size');

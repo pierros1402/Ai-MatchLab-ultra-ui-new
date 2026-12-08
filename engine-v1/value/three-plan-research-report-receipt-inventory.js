@@ -32,15 +32,16 @@ export function buildThreePlanReceiptInventory({repoRoot,head,day,expectedReposi
 }
 /** Rebuild exact inventory and accept only complete, externally signed receipts.
  * Returns receipts grouped by plan, not checkpoint anchors or release authority. */
-export function verifyThreePlanReceiptInventory({repoRoot,head,day,expectedRepository,authority,receipts}){
+export function verifyThreePlanReceiptInventory({repoRoot,head,day,expectedRepository,authority,receipts,partial=false}){
  const inventory=buildThreePlanReceiptInventory({repoRoot,head,day,expectedRepository});
- if(!Array.isArray(receipts)||receipts.length!==inventory.requests.length||new Set(receipts.map(r=>r?.repoPath)).size!==receipts.length)throw Error('abc_receipt_inventory_coverage');
+ if(!Array.isArray(receipts)||(partial?receipts.length>inventory.requests.length:receipts.length!==inventory.requests.length)||new Set(receipts.map(r=>r?.repoPath)).size!==receipts.length)throw Error('abc_receipt_inventory_coverage');
+ if(receipts.some(r=>!inventory.requests.some(q=>q.repoPath===r?.repoPath)))throw Error('abc_receipt_inventory_scope');
  const byPath=new Map(receipts.map(r=>[r.repoPath,r])),groups={A:[],B:[],C:[]};
  for(const request of inventory.requests){
   const i=kinds.findIndex(k=>request.schema==='ai-matchlab.'+k+'-time-evidence.v1'),receipt=byPath.get(request.repoPath);
-  if(!receipt)throw Error('abc_receipt_inventory_missing');
+  if(!receipt){if(partial)continue;throw Error('abc_receipt_inventory_missing');}
   verify[i]({repoRoot,head,repoPath:request.repoPath,expectedSha256:request.sha256,receipt,authority,expectedRepository});
   groups[['A','B','C'][i]].push(receipt);
  }
- return {status:'RECEIPTS_VERIFIED',inventorySignature:inventory.inventorySignature,groups,independentTrustedTimestamp:false,publicationAuthorized:false};
+ return {status:partial?'PARTIAL_RECEIPTS_VERIFIED':'RECEIPTS_VERIFIED',inventorySignature:inventory.inventorySignature,groups,independentTrustedTimestamp:false,publicationAuthorized:false};
 }

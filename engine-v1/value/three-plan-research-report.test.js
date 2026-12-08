@@ -627,10 +627,34 @@ test('receipt store reuses verified immutable evidence without network and rejec
  assert.equal(first.storageStatus,'CREATED');assert.equal(calls,1);
  const second=await collectOrReuseThreePlanReceipts(opts);
  assert.equal(second.storageStatus,'REUSED');assert.equal(second.sha256,first.sha256);assert.equal(calls,1);
- assert.equal(fs.readdirSync(root).length,2);
+ assert.equal(fs.readdirSync(root).length,5);
  await assert.rejects(collectOrReuseThreePlanReceipts({...opts,env:{...env,AIML_THREE_PLAN_RECEIPT_STORE_ROOT:o.repoRoot}}),/store_overlap/);
  fs.writeFileSync(first.file,'{}');
  await assert.rejects(collectOrReuseThreePlanReceipts(opts),/store_binding/);
  assert.equal(calls,1);assert.equal(fs.readFileSync(first.file,'utf8'),'{}');
  assert.equal(i.git('status','--porcelain'),'');
+});
+
+test('receipt store reuses candidate receipts across a changed history head without contacting issuer',async t=>{
+ const i=integrated(t),o=i.options,scope={repoRoot:o.repoRoot,head:i.git('rev-parse','HEAD'),day:o.startDay,expectedRepository:o.expectedRepository};
+ const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'abc-receipt-reuse-')));
+ t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const file=path.join(root,'trust.json');
+ const bytes=Buffer.from(JSON.stringify({schema:'ai-matchlab.three-plan-trust-admission.v1',repository:o.expectedRepository,authorityId:o.authority.authorityId,keyId:o.authority.keyId,publicKeySha256:o.authority.expectedKeySha256,purpose:'RESEARCH_RECEIPT_VERIFICATION',custodyEvidenceSha256:'a'.repeat(64)}));
+ fs.writeFileSync(file,bytes);
+ const env={AIML_THREE_PLAN_RECEIPT_COLLECTION_ENABLED:'1',AIML_THREE_PLAN_RECEIPT_STORE_ENABLED:'1',AIML_THREE_PLAN_RECEIPT_STORE_ROOT:root,AIML_THREE_PLAN_RECEIPT_ISSUER_URL:'https://issuer.example.invalid/receipts',AIML_THREE_PLAN_TRUST_ADMISSION_FILE:file,AIML_THREE_PLAN_TRUST_ADMISSION_SHA256:digest(bytes)};
+ const receipts=Object.values(o.anchorsByPlan).flatMap(a=>a.flatMap(x=>x.receipts));
+ const inventory=buildThreePlanReceiptInventory(scope);
+ const transport=async()=>new Response(JSON.stringify({schema:'ai-matchlab.three-plan-receipt-response.v1',inventorySignature:inventory.inventorySignature,receipts}),{headers:{'Content-Type':'application/json'}});
+ const first=await collectOrReuseThreePlanReceipts({scope,config:o,env,transport});
+ assert.equal(first.storageStatus,'CREATED');
+ i.git('commit','--allow-empty','-m','advance unrelated history');
+ const next={...scope,head:i.git('rev-parse','HEAD')};
+ const second=await collectOrReuseThreePlanReceipts({scope:next,config:o,env,transport:()=>{throw Error('must not contact issuer');}});
+ assert.equal(second.storageStatus,'CREATED');assert.notEqual(first.inventorySignature,second.inventorySignature);assert.deepEqual(first.groups,second.groups);
+ const partial=await collectThreePlanExternalReceipts({scope:next,config:o,env,priorReceipts:receipts.slice(0,2),transport:async(url,opt)=>{
+  const body=JSON.parse(opt.body);assert.deepEqual(body.requestedPaths,[receipts[2].repoPath]);
+  return new Response(JSON.stringify({schema:'ai-matchlab.three-plan-receipt-response.v1',inventorySignature:body.inventorySignature,receipts:[receipts[2]]}),{headers:{'Content-Type':'application/json'}});
+ }});
+ assert.deepEqual(partial.groups,first.groups);
 });
