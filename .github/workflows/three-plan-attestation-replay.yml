@@ -1,0 +1,48 @@
+name: Three-plan attestation evidence replay
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/three-plan-attestation-replay.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Retrieve exact original evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/abc-replay"
+          gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts/16198569628/zip" > "$RUNNER_TEMP/abc-replay.zip"
+          echo "58db923f48bfd2f261c0e9f62ecf3ab7aef798ce7fc0ba93d67aa27233658bc9  $RUNNER_TEMP/abc-replay.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/abc-replay.zip" -d "$RUNNER_TEMP/abc-replay"
+          cd "$RUNNER_TEMP/abc-replay"
+          sha256sum -c SHA256SUMS
+      - name: Independently replay signed original evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/abc-replay"
+          SOURCE_SHA="$(node -e 'const p=require("./probe.json");if(!/^[a-f0-9]{40}$/.test(p.commit)||p.repository!==process.env.GITHUB_REPOSITORY||p.runId!=="48130085154"||p.publicationAuthorized!==false)process.exit(1);console.log(p.commit)')"
+          gh attestation verify probe.json --bundle bundle.json --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/three-plan-attestation-probe.yml" --source-digest "$SOURCE_SHA" --deny-self-hosted-runners --format json > replay-verification.json
+          node -e 'const fs=require("node:fs");const b=JSON.parse(fs.readFileSync("bundle.json","utf8"));const v=JSON.parse(fs.readFileSync("replay-verification.json","utf8"));if(!Array.isArray(v)||!v.length)throw Error("verification result missing");const material=b.verificationMaterial||b.bundle?.verificationMaterial||{};console.log(JSON.stringify({bundleMediaType:b.mediaType||b.bundle?.mediaType||null,rfc3161TimestampCount:material.timestampVerificationData?.rfc3161Timestamps?.length||0,transparencyLogEntryCount:material.tlogEntries?.length||0,verifiedResultCount:v.length,publicationAuthorized:false}));'
+          cp probe.json tampered.json
+          printf ' ' >> tampered.json
+          if gh attestation verify tampered.json --bundle bundle.json --repo "$GITHUB_REPOSITORY" --source-digest "$SOURCE_SHA" --deny-self-hosted-runners; then
+            echo "ERROR: tampered bytes accepted"
+            exit 1
+          fi
+      - name: Preserve replay evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: three-plan-attestation-replay-evidence
+          path: ${{ runner.temp }}/abc-replay/replay-verification.json
+          if-no-files-found: error
+          retention-days: 30
