@@ -39,8 +39,10 @@ export function buildThreePlanResearchCatalogCandidate({config,from,to,outputRoo
  * existing evidence or update live environment pins. */
 export function materializeThreePlanResearchCatalogCandidate(options){
  const candidate=buildThreePlanResearchCatalogCandidate(options);
+ return writeThreePlanResearchCatalogCandidate(candidate,options.outputRoot);
+}
+function writeThreePlanResearchCatalogCandidate(candidate,root){
  if(candidate.status!=='RESEARCH_CANDIDATE')return candidate;
- const root=options.outputRoot;
  const parent=path.dirname(root);
  if(fs.realpathSync(parent)!==parent||!fs.statSync(parent).isDirectory())throw Error('abc_catalog_producer_parent_invalid');
  fs.mkdirSync(root,{mode:0o700});
@@ -56,4 +58,33 @@ export function materializeThreePlanResearchCatalogCandidate(options){
   fs.rmdirSync(root);
   throw error;
  }
+}
+
+/** Repeated scheduled runs use content-addressed generations, never overwrite
+ * a prior catalog, and return UNCHANGED only after byte-exact readback. */
+export function materializeThreePlanResearchCatalogGeneration({config,from,to,base}){
+ // Use a virtual path for the first pass; bind generation identity to actual
+ // daily content hashes, not to the catalog's own absolute file paths.
+ const probe=buildThreePlanResearchCatalogCandidate({config,from,to,outputRoot:path.join(base,'probe')});
+ if(probe.status!=='RESEARCH_CANDIDATE')return probe;
+ const generation=digest(Buffer.from(JSON.stringify(probe.days.map(d=>({date:d.entry.from,sha256:d.entry.sha256})))));
+ const root=path.join(base,'research-'+from+'_'+to+'-'+generation);
+ const days=probe.days.map(d=>({...d,entry:{...d.entry,file:path.join(root,path.basename(d.entry.file))}}));
+ const bytes=Buffer.from(JSON.stringify({schema:'ai-matchlab.three-plan-research-catalog.v1',entries:days.map(d=>d.entry)},null,2)+'\n');
+ const candidate={...probe,days,catalog:{file:path.join(root,'catalog-'+digest(bytes)+'.json'),sha256:digest(bytes),bytes}};
+ const verifyExisting=()=>{
+  if(!fs.lstatSync(root).isDirectory()||fs.realpathSync(root)!==root)throw Error('abc_catalog_generation_root_invalid');
+  const items=[...days.map(d=>({file:d.entry.file,sha256:d.entry.sha256,bytes:d.bytes})),candidate.catalog];
+  const expected=items.map(x=>path.basename(x.file)).sort();
+  if(JSON.stringify(fs.readdirSync(root).sort())!==JSON.stringify(expected))throw Error('abc_catalog_generation_inventory_mismatch');
+  for(const x of items){
+   const st=fs.lstatSync(x.file);
+   if(!st.isFile()||st.isSymbolicLink()||st.size!==x.bytes.length||digest(fs.readFileSync(x.file))!==x.sha256)throw Error('abc_catalog_generation_readback_mismatch');
+  }
+  return {status:'UNCHANGED',generation,days:days.map(d=>d.entry),catalog:{file:candidate.catalog.file,sha256:candidate.catalog.sha256},publicationAuthorized:false};
+ };
+ // Exclusive directory creation is the writer admission. Concurrent partial
+ // generations fail closed; do not remove or take over another writer's work.
+ if(fs.existsSync(root))return verifyExisting();
+ return {...writeThreePlanResearchCatalogCandidate(candidate,root),generation};
 }

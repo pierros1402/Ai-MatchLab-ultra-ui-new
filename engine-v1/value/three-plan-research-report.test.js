@@ -484,3 +484,26 @@ test('operator trust pin is separate from signed receipt configuration and canno
  const pinned=pin(body);fs.appendFileSync(file,' ');
  assert.throws(()=>verifyThreePlanResearchTrustAdmission(i.options,pinned),/pin_mismatch/);
 });
+
+import {materializeThreePlanResearchCatalogGeneration} from './three-plan-research-report-catalog-producer.js';
+test('scheduled generations are idempotent and reject corrupt prior evidence without replacement',t=>{
+ const i=integrated(t,true),base=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'abc-scheduled-')));
+ t.after(()=>fs.rmSync(base,{recursive:true,force:true}));
+ const options={config:i.options,from:i.options.startDay,to:i.options.endDay,base};
+ const first=materializeThreePlanResearchCatalogGeneration(options);
+ assert.equal(first.status,'RESEARCH_CANDIDATE_MATERIALIZED');
+ const second=materializeThreePlanResearchCatalogGeneration(options);
+ assert.equal(second.status,'UNCHANGED');assert.equal(second.generation,first.generation);assert.deepEqual(second.catalog,first.catalog);
+ assert.equal(fs.readdirSync(base).length,1);
+ const held=materializeThreePlanResearchCatalogGeneration({...options,config:{...i.options,anchorsByPlan:{...i.options.anchorsByPlan,C:[]}}});
+ assert.equal(held.status,'HOLD');assert.equal(fs.readdirSync(base).length,1);
+ fs.appendFileSync(first.days[0].file,' ');
+ const corrupt=fs.readFileSync(first.days[0].file);
+ assert.throws(()=>materializeThreePlanResearchCatalogGeneration(options),/generation_readback_mismatch/);
+ assert.deepEqual(fs.readFileSync(first.days[0].file),corrupt);
+ assert.equal(i.git('status','--porcelain'),'');
+});
+test('scheduled CLI needs its own opt-in before reading configuration',()=>{
+ const env={AIML_THREE_PLAN_CATALOG_PRODUCER_ENABLED:'1',AIML_THREE_PLAN_CATALOG_MATERIALIZE_ENABLED:'1'};
+ assert.equal(runThreePlanResearchCatalog({args:['scheduled','2026-12-07','2026-12-08'],env,loadConfig:()=>{throw Error('must not read');}}).status,'DISABLED');
+});
