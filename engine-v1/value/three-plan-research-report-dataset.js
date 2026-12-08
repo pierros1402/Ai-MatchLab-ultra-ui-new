@@ -42,8 +42,8 @@ function parity(rows,summary){
 export function buildThreePlanResearchDataset(options){
  const report=buildThreePlanResearchReport(options);
  const plans=report.plans.map((p,index)=>{
-  if(!p.coverageComplete)return {id:p.id,label:p.label,status:p.status,summary:null,byMarket:null,picks:null,sourceReportSignature:p.sourceReportSignature};
-  const picks=[],slots=new Set();
+  if(!p.coverageComplete)return {id:p.id,label:p.label,status:p.status,summary:null,byMarket:null,picks:null,daily:null,sourceReportSignature:p.sourceReportSignature};
+  const picks=[],daily=[],slots=new Set();
   for(const d of p.days){
    const {checkpoint,journal}=readers[index]({root:options.root,repoRoot:options.repoRoot,day:d.day,expectedSignature:d.checkpointSignature});
    if(checkpoint.checkpointSignature!==d.checkpointSignature||journal.reportSignature!==d.journalSignature||journal.status!=='RESEARCH_ONLY'||journal.date!==d.day)throw Error('abc_export_journal_binding_mismatch');
@@ -64,11 +64,12 @@ export function buildThreePlanResearchDataset(options){
     dayRows.push({homeTeam,awayTeam,leagueSlug:display.leagueSlug,modelScores:display.modelScores,modelScoreKind:display.modelScoreKind,date:d.day,plan:p.label,canonicalMatchId:r.canonicalMatchId,market:r.market,pick:r.pick,kickoffUtc:r.kickoffUtc,terminalStatus:fixture?.status??null,result:r.result,reason:r.reason??null,finalScore:r.finalScore??null,finalResultProvenance:r.finalResultProvenance??null,observationSignature:r.observationSignature,truthSourceSignature:r.truthSourceSignature,checkpointSignature:d.checkpointSignature,journalSignature:d.journalSignature,timeEvidenceSignature:d.timeEvidenceSignature});
    }
    parity(dayRows,d.summary);
+   daily.push({date:d.day,summary:summarize(dayRows),byMarket:Object.fromEntries(markets.map(m=>[m,summarize(dayRows.filter(r=>r.market===m))]))});
    picks.push(...dayRows);
   }
   parity(picks,p.summary);
   for(const m of markets)parity(picks.filter(r=>r.market===m),p.byMarket[m]);
-  return {id:p.id,label:p.label,status:p.status,summary:p.summary,byMarket:p.byMarket,picks,sourceReportSignature:p.sourceReportSignature};
+  return {id:p.id,label:p.label,status:p.status,summary:p.summary,byMarket:p.byMarket,picks,daily,sourceReportSignature:p.sourceReportSignature};
  });
  // Keep different truth heads distinct; do not silently select a conflicting result.
  const matches=new Map();

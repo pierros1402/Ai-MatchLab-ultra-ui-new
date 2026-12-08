@@ -36,19 +36,26 @@ import {advanceMarketSelectedPlanACheckpoint,readAcceptedMarketSelectedPlanADay}
 import {advanceCommonMatchPlanBCheckpoint,readAcceptedCommonMatchPlanBDay} from './common-match-plan-b-checkpoint-store.js';
 import {advanceShadowPlanCCheckpoint,readAcceptedShadowPlanCDay} from './shadow-plan-c-checkpoint-store.js';
 
-function integrated(t){
+function integrated(t,multiDay=false){
  const repoRoot=fs.mkdtempSync(path.join(os.tmpdir(),'abc-integrated-'));
  t.after(()=>fs.rmSync(repoRoot,{recursive:true,force:true}));
  const root=path.join(repoRoot,'checkpoints');fs.mkdirSync(root);
  const git=(...args)=>execFileSync('git',['-C',repoRoot,...args],{encoding:'utf8'}).trim();
  git('init','-q');git('config','user.name','Test');git('config','user.email','test@example.invalid');git('config','core.autocrlf','false');git('config','commit.gpgsign','false');
  fs.writeFileSync(path.join(repoRoot,'.gitignore'),'checkpoints/\n');
- const day='2026-12-07',now=day+'T08:00:00Z',kickoffUtc=day+'T18:00:00Z',cid='cid_abc_integrated';
+ const {publicKey,privateKey}=generateKeyPairSync('ed25519');
+ const authority={authorityId:'synthetic-authority',keyId:'test-key',publicKeyPem:publicKey.export({type:'spki',format:'pem'}),expectedKeySha256:digest(publicKey.export({type:'spki',format:'der'}))};
+ const expectedRepository='test/sandbox';
+ const signed=(saved,commit,kind,observedAt)=>{const body={schema:'ai-matchlab.'+kind+'-time-evidence.v1',authorityId:authority.authorityId,keyId:authority.keyId,repository:expectedRepository,commit,repoPath:path.relative(repoRoot,saved.file).split(path.sep).join('/'),sha256:saved.sha256,observedAt};return {...body,signature:sign(null,Buffer.from(JSON.stringify(body)),privateKey).toString('base64')};};
+ const anchorsByPlan={A:[],B:[],C:[]},journals={};
+ const days=multiDay?['2026-12-07','2026-12-08']:['2026-12-07'];
+ for(const day of days){
+ const now=day+'T08:00:00Z',kickoffUtc=day+'T18:00:00Z',cid='cid_abc_integrated_'+day.replaceAll('-','');
  const fixture={canonicalId:cid,dayKey:day,kickoffUtc,status:'NS',leagueSlug:'eng.1',homeTeam:'Fixture Home',awayTeam:'Fixture Away'};
  const row=(market,pick)=>({canonicalMatchId:cid,market,pick,kickoffUtc,score:.8,modelProb:.8});
  const common=row('BTTS','yes'),over=row('OU25','over'),home=row('1X2','home');
  const audit={date:day,ok:true,fixtureUniverse:{count:1,hash:'test'},evaluationAccounting:{complete:true,inputGapFixtures:0}};
- const selections={A:[common],A2:[common,home],B:[common,over],B2:[common,over]};
+ const selections=day==='2026-12-07'?{A:[common],A2:[common,home],B:[common,over],B2:[common,over]}:{A:[common],A2:[common],B:[common],B2:[common]};
  const sources=Object.fromEntries(Object.entries(selections).map(([k,picks])=>[k,{plan:{date:day,ok:true,count:picks.length,picks,generatedAt:now},audit}]));
  const commit=time=>{git('add','.');execFileSync('git',['-C',repoRoot,'commit','-qm','synthetic evidence'],{env:{...process.env,GIT_AUTHOR_DATE:time,GIT_COMMITTER_DATE:time}});return git('rev-parse','HEAD');};
  const a=persistMarketSelectedPlanACandidate(path.join(repoRoot,'data'),buildMarketSelectedPlanAObservation({day,now,sources,fixtures:[fixture]}));
@@ -58,25 +65,21 @@ function integrated(t){
  const c=persistShadowPlanCFromSharedCandidate({root:path.join(repoRoot,'data'),sourceFile:a.file,sourceSha256:a.sha256});
  const ch=commit(day+'T08:30:00Z');
  const write=(rel,body)=>{const file=path.join(repoRoot,rel);fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,JSON.stringify(body)+'\n');};
- write('data/canonical-fixtures/'+day+'/test.1.json',{dayKey:day,count:1,fixtures:[{...fixture,status:'FT',scoreHome:1,scoreAway:1}]});
- write('data/final-results/'+day+'/'+cid+'.json',{schema:'ai-matchlab.verified-final-result.v1',date:day,dayKey:day,matchId:cid,verifiedFinalTruth:true,homeScore:1,awayScore:1,generatedAt:day+'T21:00:00Z',kickoffUtc});
+ write('data/canonical-fixtures/'+day+'/test.1.json',{dayKey:day,count:1,fixtures:[{...fixture,status:'FT',scoreHome:day==='2026-12-07'?1:0,scoreAway:day==='2026-12-07'?1:0}]});
+ write('data/final-results/'+day+'/'+cid+'.json',{schema:'ai-matchlab.verified-final-result.v1',date:day,dayKey:day,matchId:cid,verifiedFinalTruth:true,homeScore:day==='2026-12-07'?1:0,awayScore:day==='2026-12-07'?1:0,generatedAt:day+'T21:00:00Z',kickoffUtc});
  const head=commit(day+'T22:00:00Z');
- const {publicKey,privateKey}=generateKeyPairSync('ed25519');
- const authority={authorityId:'synthetic-authority',keyId:'test-key',publicKeyPem:publicKey.export({type:'spki',format:'pem'}),expectedKeySha256:digest(publicKey.export({type:'spki',format:'der'}))};
- const expectedRepository='test/sandbox';
- const signed=(saved,commit,kind,observedAt)=>{const body={schema:'ai-matchlab.'+kind+'-time-evidence.v1',authorityId:authority.authorityId,keyId:authority.keyId,repository:expectedRepository,commit,repoPath:path.relative(repoRoot,saved.file).split(path.sep).join('/'),sha256:saved.sha256,observedAt};return {...body,signature:sign(null,Buffer.from(JSON.stringify(body)),privateKey).toString('base64')};};
  const ar=signed(a,ah,'market-selected-plan-a',day+'T08:15:00.000Z');
  const br=signed(b,bh,'common-match-plan-b',day+'T08:25:00.000Z');
  const cr=signed(c,ch,'shadow-plan-c',day+'T08:35:00.000Z');
- const anchorsByPlan={},journals={};
  for(const [key,advance,read,receipt] of [['A',advanceMarketSelectedPlanACheckpoint,readAcceptedMarketSelectedPlanADay,ar],['B',advanceCommonMatchPlanBCheckpoint,readAcceptedCommonMatchPlanBDay,br],['C',advanceShadowPlanCCheckpoint,readAcceptedShadowPlanCDay,cr]]){
   const saved=advance({root,repoRoot,day,head,expectedPreviousSignature:null});
   assert.equal(saved.status,'ACCEPTED_CANDIDATE');
   const expectedSignature=saved.checkpoint.checkpointSignature;
-  anchorsByPlan[key]={day,expectedSignature,receipts:[receipt],...(key==='A'?{}:{sharedReceipts:[ar]})};
+  anchorsByPlan[key].push({day,expectedSignature,receipts:[receipt],...(key==='A'?{}:{sharedReceipts:[ar]})});
   journals[key]=read({root,repoRoot,day,expectedSignature}).journal;
  }
- const options={root,repoRoot,startDay:day,endDay:day,authority,expectedRepository,anchorsByPlan:Object.fromEntries(Object.entries(anchorsByPlan).map(([k,v])=>[k,[v]]))};
+ }
+ const options={root,repoRoot,startDay:days[0],endDay:days.at(-1),authority,expectedRepository,anchorsByPlan};
  return {options,journals,git};
 }
 test('signed shared capture replays three distinct policies and canonical results end to end',t=>{
@@ -152,7 +155,7 @@ test('JSON CSV XLSX export exact pick and statistics parity from signed research
  const {default:ExcelJS}=await import('exceljs');const wb=new ExcelJS.Workbook();await wb.xlsx.load(xlsx.bytes);
  const readSheet=name=>{const sheet=wb.getWorksheet(name),keys=sheet.getRow(1).values.slice(1);return Array.from({length:sheet.rowCount-1},(_,i)=>Object.fromEntries(keys.map((k,j)=>[k,sheet.getRow(i+2).getCell(j+1).value??null])));};
  const normalize=v=>v==null?'':String(v);
- for(const [name,sections] of [['Metadata',['metadata']],['Statistics',['plan','statistics']],['Picks',['pick']],['Match Results',['matchResult']]]){
+ for(const [name,sections] of [['Metadata',['metadata']],['Statistics',['plan','statistics','dailyStatistics']],['Picks',['pick']],['Match Results',['matchResult']]]){
   const c=rows.filter(r=>sections.includes(r.section)),x=readSheet(name);assert.equal(c.length,x.length);
   for(let n=0;n<x.length;n++)for(const [k,v] of Object.entries(x[n]))assert.equal(c[n][k],normalize(v),name+':'+n+':'+k);
  }
@@ -294,4 +297,23 @@ test('public download requires separate opt-in and exact displayed dataset signa
   assert.match(r.headers.get('content-disposition'),new RegExp('\\.'+format));
   if(format==='json')assert.deepEqual(await r.json(),d);else assert((await r.arrayBuffer()).byteLength>0);
  }
+});
+
+test('two signed days with unequal samples preserve pooled and daily per-market totals in every format',async t=>{
+ const i=integrated(t,true),d=buildThreePlanResearchDataset(i.options);
+ assert.equal(d.status,'RESEARCH_ONLY');
+ assert.deepEqual(d.plans.map(p=>[p.summary.picks,p.summary.wins,p.summary.losses,p.summary.hitRate]),[[4,1,3,.25],[2,1,1,.5],[3,1,2,1/3]]);
+ assert.deepEqual(d.plans[0].daily.map(x=>[x.date,x.summary.picks,x.summary.hitRate]),[['2026-12-07',3,1/3],['2026-12-08',1,0]]);
+ assert.notEqual(d.plans[0].summary.hitRate,(d.plans[0].daily[0].summary.hitRate+d.plans[0].daily[1].summary.hitRate)/2);
+ const csv=csvRows((await buildThreePlanResearchExport(i.options,'csv')).bytes);
+ const daily=csv.filter(r=>r.section==='dailyStatistics');
+ assert.equal(daily.length,24);
+ const {default:ExcelJS}=await import('exceljs');const wb=new ExcelJS.Workbook();await wb.xlsx.load((await buildThreePlanResearchExport(i.options,'xlsx')).bytes);
+ const sh=wb.getWorksheet('Statistics'),keys=sh.getRow(1).values.slice(1),rows=[];
+ sh.eachRow((row,n)=>{if(n>1&&row.getCell(1).value==='dailyStatistics')rows.push(Object.fromEntries(keys.map((k,j)=>[k,row.getCell(j+1).value??null])));});
+ assert.equal(rows.length,daily.length);
+ for(let n=0;n<rows.length;n++)for(const [k,v] of Object.entries(rows[n]))assert.equal(daily[n][k],v==null?'':String(v));
+ const json=JSON.parse((await buildThreePlanResearchExport(i.options,'json')).bytes);
+ assert.deepEqual(json,d);
+ assert.equal(i.git('status','--porcelain'),'');
 });

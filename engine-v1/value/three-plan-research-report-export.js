@@ -14,6 +14,9 @@ function tabulate(d){
   for(const [scope,s] of [['ALL',p.summary],...markets.map(m=>[m,p.byMarket?.[m]??null])]){
    statistics.push({section:'statistics',plan:p.label,status:p.status,scope,...Object.fromEntries(metrics.map(k=>[k==='picks'?'pickCount':k,s?.[k]??null]))});
   }
+  for(const day of p.daily??[])for(const [scope,s] of [['ALL',day.summary],...markets.map(m=>[m,day.byMarket[m]])]){
+   statistics.push({section:'dailyStatistics',date:day.date,plan:p.label,status:p.status,scope,...Object.fromEntries(metrics.map(k=>[k==='picks'?'pickCount':k,s[k]]))});
+  }
   for(const r of p.picks??[])picks.push({section:'pick',...Object.fromEntries(fields.map(k=>[k,scalar(r[k])]))});
  }
  return {metadata,statistics,picks,matches};
@@ -43,7 +46,7 @@ export async function serializeThreePlanResearchDataset(d,format){
  }
  const {default:ExcelJS}=await import('exceljs');
  const workbook=new ExcelJS.Workbook();
- const specs=[['Metadata',['section','key','value'],tables.metadata],['Statistics',['section','plan','status','scope','key','value',...metrics.map(k=>k==='picks'?'pickCount':k)],tables.statistics],['Picks',['section',...fields],tables.picks],['Match Results',['section',...matchFields],tables.matches]];
+ const specs=[['Metadata',['section','key','value'],tables.metadata],['Statistics',['section','plan','status','scope','key','value','date',...metrics.map(k=>k==='picks'?'pickCount':k)],tables.statistics],['Picks',['section',...fields],tables.picks],['Match Results',['section',...matchFields],tables.matches]];
  for(const [name,keys,rows] of specs){
   const sheet=workbook.addWorksheet(name,{views:[{state:'frozen',ySplit:1}]});
   sheet.columns=keys.map(key=>({header:key,key,width:key.endsWith('Signature')?28:key==='finalResultProvenance'?44:key==='canonicalMatchId'?30:19}));
