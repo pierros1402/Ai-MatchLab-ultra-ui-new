@@ -675,3 +675,24 @@ test('workflow receipt hook is dormant, checks remote head and isolates research
  assert.equal((await collectThreePlanWorkflowReceipts({...options,collect:async()=>{throw Error('issuer offline');}})).status,'HOLD');
  assert.equal(i.git('status','--porcelain'),'');
 });
+
+import {buildThreePlanTimestampSubject,evaluateThreePlanTimestampSubject} from './three-plan-research-report-timestamp-subject.js';
+test('timestamp subjects bind all three original Git candidate bytes and reject substituted deadlines',t=>{
+ const i=integrated(t),o=i.options,scope={repoRoot:o.repoRoot,head:i.git('rev-parse','HEAD'),day:o.startDay,expectedRepository:o.expectedRepository};
+ const inventory=buildThreePlanReceiptInventory(scope);
+ for(const [index,request] of inventory.requests.entries()){
+  const args={...scope,request},subject=buildThreePlanTimestampSubject(args);
+  assert.equal(subject.plan,['A','B','C'][index]);
+  assert.equal(subject.sha256,request.sha256);
+  const input={...args,subject,observedAt:o.startDay+'T09:00:00.000Z',accuracyMs:1000};
+  const result=evaluateThreePlanTimestampSubject(input);
+  assert.equal(result.status,'TIMESTAMP_WINDOW_ONLY');
+  assert.equal(result.independentRemoteObservationVerified,false);
+  assert.equal(result.publicationAuthorized,false);
+  assert.throws(()=>evaluateThreePlanTimestampSubject({...input,subject:{...subject,kickoffs:[]}}),/subject_mismatch/);
+  assert.throws(()=>evaluateThreePlanTimestampSubject({...input,observedAt:o.startDay+'T18:00:00.000Z'}),/outside_window/);
+  assert.throws(()=>evaluateThreePlanTimestampSubject({...input,accuracyMs:undefined}),/accuracy_required/);
+  assert.throws(()=>buildThreePlanTimestampSubject({...args,request:{...request,commit:scope.head}}),/subject_commit/);
+ }
+ assert.equal(i.git('status','--porcelain'),'');
+});
