@@ -127,3 +127,50 @@ test('held plans export null picks, not an apparently empty successful day',t=>{
  assert.equal(d.comparisonAvailable,false);assert.equal(d.plans[2].picks,null);assert.equal(d.plans[2].summary,null);
  assert.equal(d.plans[0].picks.length,3);assert.equal(d.plans[1].picks.length,1);
 });
+
+import {buildThreePlanResearchExport} from './three-plan-research-report-export.js';
+function csvRows(bytes){
+ // RFC4180 reader for the quoted cells emitted by the serializer.
+ const rows=[];let row=[],cell='',quoted=false;
+ const s=bytes.toString('utf8');
+ for(let i=0;i<s.length;i++){
+  const c=s[i];
+  if(c==='"'){if(quoted&&s[i+1]==='"'){cell+='"';i++;}else quoted=!quoted;}
+  else if(c===','&&!quoted){row.push(cell);cell='';}
+  else if(c==='\r'&&!quoted&&s[i+1]==='\n'){row.push(cell);rows.push(row);row=[];cell='';i++;}
+  else cell+=c;
+ }
+ assert.equal(quoted,false);const headers=rows.shift();
+ return rows.map(r=>{assert.equal(r.length,headers.length);return Object.fromEntries(headers.map((h,i)=>[h,r[i]]));});
+}
+test('JSON CSV XLSX export exact pick and statistics parity from signed research dataset',async t=>{
+ const i=integrated(t);
+ const [json,csv,xlsx]=await Promise.all(['json','csv','xlsx'].map(f=>buildThreePlanResearchExport(i.options,f)));
+ const d=JSON.parse(json.bytes.toString('utf8'));
+ for(const e of [json,csv,xlsx]){assert.equal(e.datasetSignature,d.datasetSignature);assert.equal(e.publicationAuthorized,false);}
+ const rows=csvRows(csv.bytes);
+ const {default:ExcelJS}=await import('exceljs');const wb=new ExcelJS.Workbook();await wb.xlsx.load(xlsx.bytes);
+ const readSheet=name=>{const sheet=wb.getWorksheet(name),keys=sheet.getRow(1).values.slice(1);return Array.from({length:sheet.rowCount-1},(_,i)=>Object.fromEntries(keys.map((k,j)=>[k,sheet.getRow(i+2).getCell(j+1).value??null])));};
+ const normalize=v=>v==null?'':String(v);
+ for(const [name,sections] of [['Metadata',['metadata']],['Statistics',['plan','statistics']],['Picks',['pick']],['Match Results',['matchResult']]]){
+  const c=rows.filter(r=>sections.includes(r.section)),x=readSheet(name);assert.equal(c.length,x.length);
+  for(let n=0;n<x.length;n++)for(const [k,v] of Object.entries(x[n]))assert.equal(c[n][k],normalize(v),name+':'+n+':'+k);
+ }
+ const picks=readSheet('Picks'),expected=d.plans.flatMap(p=>p.picks);
+ assert.equal(picks.length,expected.length);
+ for(let n=0;n<picks.length;n++)for(const [k,v] of Object.entries(expected[n]))assert.deepEqual(picks[n][k],v==null?null:typeof v==='object'?JSON.stringify(v):v);
+ const stats=readSheet('Statistics').filter(r=>r.section==='statistics'&&r.scope==='ALL');
+ assert.deepEqual(stats.map(r=>[r.pickCount,r.wins,r.losses,r.hitRate]),d.plans.map(p=>[p.summary.picks,p.summary.wins,p.summary.losses,p.summary.hitRate]));
+ assert.equal(readSheet('Match Results').length,d.matchResults.length);
+ assert.equal(i.git('status','--porcelain'),'');
+});
+test('all export formats preserve unavailable plans rather than reporting zero',async()=>{
+ const options={startDay:'2026-12-07',endDay:'2026-12-07',anchorsByPlan:{}};
+ const json=await buildThreePlanResearchExport(options,'json'),csv=await buildThreePlanResearchExport(options,'csv'),xlsx=await buildThreePlanResearchExport(options,'xlsx');
+ const d=JSON.parse(json.bytes);assert(d.plans.every(p=>p.picks===null&&p.summary===null));
+ assert(csvRows(csv.bytes).filter(r=>r.section==='statistics').every(r=>r.status==='NOT_AVAILABLE'&&r.pickCount===''));
+ const {default:ExcelJS}=await import('exceljs');const wb=new ExcelJS.Workbook();await wb.xlsx.load(xlsx.bytes);
+ assert.equal(wb.getWorksheet('Picks').rowCount,1);
+ assert.equal(wb.getWorksheet('Statistics').getRow(3).getCell(7).value,null);
+ await assert.rejects(buildThreePlanResearchExport(options,'pdf'),/abc_export_format_invalid/);
+});

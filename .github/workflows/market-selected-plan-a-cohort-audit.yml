@@ -41,6 +41,8 @@ jobs:
           git -c "http.extraHeader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" fetch --no-tags --unshallow origin "refs/heads/$PR_HEAD_REF"
           test "$(git rev-parse --is-shallow-repository)" = false
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+      - name: Install locked export dependencies
+        run: npm ci --no-audit --no-fund --ignore-scripts
       - name: All candidate contract tests
         run: |
           set -euo pipefail
