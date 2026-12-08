@@ -7,7 +7,7 @@ const matchFields=['date','canonicalMatchId','terminalStatus','finalScore','fina
 const columns=['section','plan','status','scope','key','value',...fields.filter(k=>k!=='plan'),...metrics.filter(k=>k!=='picks'),'pickCount'];
 const scalar=v=>v==null?null:typeof v==='object'?JSON.stringify(v):v;
 function tabulate(d){
- const metadata=['schema','startDay','endDay','status','comparisonAvailable','publicationAuthorized','performanceCertified','zeroPicksCertified','sourceReportSignature','datasetSignature'].map(key=>({section:'metadata',key,value:d[key]}));
+ const metadata=['schema','startDay','endDay','status','comparisonAvailable','publicationAuthorized','performanceCertified','zeroPicksCertified','sourceReportSignature','datasetSignature',...(d.composition?['composition']:[])].map(key=>({section:'metadata',key,value:scalar(d[key])}));
  const statistics=[],picks=[],matches=d.matchResults.map(r=>({section:'matchResult',...Object.fromEntries(matchFields.map(k=>[k,scalar(r[k])]))}));
  for(const p of d.plans){
   statistics.push({section:'plan',plan:p.label,status:p.status,key:'sourceReportSignature',value:p.sourceReportSignature});

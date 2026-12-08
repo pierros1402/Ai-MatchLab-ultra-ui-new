@@ -374,3 +374,35 @@ test('preview and download route select identical exact catalog range without st
  assert.equal((await fetch(base+'/preview?from=2026-12-08&to=2026-12-08')).status,404);
  assert.equal((await fetch(base+'/download?from=2026-12-08&to=2026-12-08&format=json&datasetSignature='+d.datasetSignature)).status,404);
 });
+
+import {composeAdmittedResearchDays} from '../api/three-plan-research-preview.js';
+import {serializeThreePlanResearchDataset} from './three-plan-research-report-export.js';
+test('daily composition is deterministic, pooled, provenance-bound and never fills missing days',async t=>{
+ const i=integrated(t,true),direct=buildThreePlanResearchDataset(i.options);
+ const days=['2026-12-07','2026-12-08'].map(day=>buildThreePlanResearchDataset({...i.options,startDay:day,endDay:day,anchorsByPlan:Object.fromEntries(Object.entries(i.options.anchorsByPlan).map(([k,v])=>[k,v.filter(a=>a.day===day)]))}));
+ const d=composeAdmittedResearchDays(days,days[0].startDay,days[1].endDay);
+ assert.deepEqual(d.plans.map(p=>p.summary),direct.plans.map(p=>p.summary));
+ assert.deepEqual(d.plans.map(p=>p.byMarket),direct.plans.map(p=>p.byMarket));
+ assert.deepEqual(d.plans.map(p=>p.picks),direct.plans.map(p=>p.picks));
+ assert.deepEqual(d.plans.map(p=>p.daily),direct.plans.map(p=>p.daily));
+ assert.deepEqual(d,composeAdmittedResearchDays(days,d.startDay,d.endDay));
+ assert.equal(d.publicationAuthorized,false);assert.equal(d.performanceCertified,false);
+ assert.deepEqual(d.composition.sources.map(x=>x.datasetSignature),days.map(x=>x.datasetSignature));
+ assert.throws(()=>composeAdmittedResearchDays(days.slice(0,1),d.startDay,d.endDay),/range_invalid/);
+ assert.throws(()=>composeAdmittedResearchDays([...days].reverse(),d.startDay,d.endDay),/day_mismatch/);
+ const entries=days.map((day,n)=>{const file=path.join(i.options.repoRoot,'composition-day-'+n+'.json'),bytes=Buffer.from(JSON.stringify(day));fs.writeFileSync(file,bytes);return {from:day.startDay,to:day.endDay,file,sha256:digest(bytes),datasetSignature:day.datasetSignature};});
+ const file=path.join(i.options.repoRoot,'composition-catalog.json'),bytes=Buffer.from(JSON.stringify({schema:'ai-matchlab.three-plan-research-catalog.v1',entries}));fs.writeFileSync(file,bytes);
+ const env={AIML_THREE_PLAN_PREVIEW_CATALOG_FILE:file,AIML_THREE_PLAN_PREVIEW_CATALOG_SHA256:digest(bytes)};
+ assert.equal(readAdmittedResearchDataset(env,d.startDay,d.endDay),null);
+ env.AIML_THREE_PLAN_PREVIEW_COMPOSITION_ENABLED='1';
+ assert.deepEqual(readAdmittedResearchDataset(env,d.startDay,d.endDay),d);
+ assert.equal(readAdmittedResearchDataset(env,d.startDay,'2026-12-09'),null);
+ const csv=csvRows((await serializeThreePlanResearchDataset(d,'csv')).bytes);
+ assert.equal(csv.find(r=>r.section==='metadata'&&r.key==='composition').value,JSON.stringify(d.composition));
+ const {default:ExcelJS}=await import('exceljs');const wb=new ExcelJS.Workbook();await wb.xlsx.load((await serializeThreePlanResearchDataset(d,'xlsx')).bytes);
+ const sheet=wb.getWorksheet('Metadata');let material;
+ sheet.eachRow((row,n)=>{if(n>1&&row.getCell(2).value==='composition')material=row.getCell(3).value;});
+ assert.equal(material,JSON.stringify(d.composition));
+ fs.appendFileSync(entries[1].file,' ');
+ assert.throws(()=>readAdmittedResearchDataset(env,d.startDay,d.endDay),/pin_mismatch/);
+});
