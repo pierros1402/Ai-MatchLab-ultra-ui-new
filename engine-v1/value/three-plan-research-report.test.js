@@ -583,3 +583,27 @@ test('receipt collection inventory binds exact committed candidates and verifies
  assert.throws(()=>verifyThreePlanReceiptInventory({...scope,authority:o.authority,receipts:receipts.map((r,n)=>n===0?{...r,observedAt:'2026-12-07T08:16:00.000Z'}:r)}),/signature_invalid/);
  assert.equal(i.git('status','--porcelain'),'');
 });
+
+import {collectThreePlanExternalReceipts} from './three-plan-research-report-receipt-client.js';
+test('external receipt transport is default-off and accepts only exact independently signed inventory responses',async t=>{
+ const i=integrated(t),o=i.options,scope={repoRoot:o.repoRoot,head:i.git('rev-parse','HEAD'),day:o.startDay,expectedRepository:o.expectedRepository};
+ const file=path.join(o.repoRoot,'issuer-admission.json');
+ const admission={schema:'ai-matchlab.three-plan-trust-admission.v1',repository:o.expectedRepository,authorityId:o.authority.authorityId,keyId:o.authority.keyId,publicKeySha256:o.authority.expectedKeySha256,purpose:'RESEARCH_RECEIPT_VERIFICATION',custodyEvidenceSha256:'a'.repeat(64)};
+ const bytes=Buffer.from(JSON.stringify(admission));fs.writeFileSync(file,bytes);
+ const env={AIML_THREE_PLAN_RECEIPT_COLLECTION_ENABLED:'1',AIML_THREE_PLAN_RECEIPT_ISSUER_URL:'https://issuer.example.invalid/receipts',AIML_THREE_PLAN_TRUST_ADMISSION_FILE:file,AIML_THREE_PLAN_TRUST_ADMISSION_SHA256:digest(bytes)};
+ const receipts=Object.values(o.anchorsByPlan).flatMap(a=>a.flatMap(x=>x.receipts));
+ const inventory=buildThreePlanReceiptInventory(scope);
+ const result={schema:'ai-matchlab.three-plan-receipt-response.v1',inventorySignature:inventory.inventorySignature,receipts};
+ const respond=r=>new Response(JSON.stringify(r),{headers:{'Content-Type':'application/json'}});
+ const transport=async(url,options)=>{
+  assert.equal(url,env.AIML_THREE_PLAN_RECEIPT_ISSUER_URL);assert.equal(options.redirect,'error');
+  assert.deepEqual(JSON.parse(options.body),inventory);return respond(result);
+ };
+ assert.equal((await collectThreePlanExternalReceipts({scope,config:o,env:{},transport:()=>{throw Error('must not call');}})).status,'DISABLED');
+ const verified=await collectThreePlanExternalReceipts({scope,config:o,env,transport});
+ assert.equal(verified.status,'RECEIPTS_VERIFIED');assert.equal(verified.publicationAuthorized,false);
+ await assert.rejects(collectThreePlanExternalReceipts({scope,config:o,env,transport:async()=>respond({...result,inventorySignature:'0'.repeat(64)})}),/client_binding/);
+ await assert.rejects(collectThreePlanExternalReceipts({scope,config:o,env,transport:async()=>respond({...result,receipts:receipts.slice(1)})}),/coverage/);
+ await assert.rejects(collectThreePlanExternalReceipts({scope,config:o,env:{...env,AIML_THREE_PLAN_RECEIPT_ISSUER_URL:'http://issuer.example.invalid'},transport}),/client_url/);
+ await assert.rejects(collectThreePlanExternalReceipts({scope,config:o,env,transport:async()=>new Response('unavailable',{status:503})}),/client_response/);
+});
