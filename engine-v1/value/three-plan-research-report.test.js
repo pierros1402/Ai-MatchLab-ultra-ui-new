@@ -273,3 +273,25 @@ test('display names use bound canonical truth and scores use original immutable 
  }
  assert.equal(i.git('status','--porcelain'),'');
 });
+
+import {createThreePlanResearchDownloadHandler} from '../api/three-plan-research-preview.js';
+test('public download requires separate opt-in and exact displayed dataset signature',async t=>{
+ const i=integrated(t),d=buildThreePlanResearchDataset(i.options);
+ let enabled=false;
+ const app=express();app.get('/download',createThreePlanResearchDownloadHandler({enabled:()=>enabled,read:()=>d}));
+ const server=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});
+ t.after(()=>new Promise(resolve=>server.close(resolve)));
+ const url='http://127.0.0.1:'+server.address().port+'/download?from=2026-12-07&to=2026-12-07&format=';
+ const sig='&datasetSignature='+d.datasetSignature;
+ assert.equal((await fetch(url+'json'+sig)).status,404);enabled=true;
+ assert.equal((await fetch(url+'json')).status,400);
+ assert.equal((await fetch(url+'json&datasetSignature='+'0'.repeat(64))).status,409);
+ assert.equal((await fetch(url+'json'+sig+'&root=/tmp')).status,400);
+ for(const format of ['json','csv','xlsx']){
+  const r=await fetch(url+format+sig);assert.equal(r.status,200);
+  assert.equal(r.headers.get('x-aiml-dataset-sha256'),d.datasetSignature);
+  assert.equal(r.headers.get('x-aiml-publication-authorized'),'false');
+  assert.match(r.headers.get('content-disposition'),new RegExp('\\.'+format));
+  if(format==='json')assert.deepEqual(await r.json(),d);else assert((await r.arrayBuffer()).byteLength>0);
+ }
+});

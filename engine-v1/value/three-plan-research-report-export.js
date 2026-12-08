@@ -1,3 +1,4 @@
+import {signature} from './unified-shadow.js';
 import {buildThreePlanResearchDataset} from './three-plan-research-report-dataset.js';
 const markets=['OU25','BTTS','1X2'];
 const metrics=['picks','uniqueMatches','wins','losses','settled','voids','unresolved','hitRate'];
@@ -26,7 +27,12 @@ const csvCell=v=>{
 };
 export async function buildThreePlanResearchExport(options,format){
  if(!['json','csv','xlsx'].includes(format))throw Error('abc_export_format_invalid');
- const d=buildThreePlanResearchDataset(options);
+ return serializeThreePlanResearchDataset(buildThreePlanResearchDataset(options),format);
+}
+export async function serializeThreePlanResearchDataset(d,format){
+ if(!['json','csv','xlsx'].includes(format))throw Error('abc_export_format_invalid');
+ const {datasetSignature,...body}=d??{};
+ if(typeof datasetSignature!=='string'||signature(body)!==datasetSignature||body.schema!=='ai-matchlab.three-plan-research-dataset.v1'||body.publicationAuthorized!==false||body.performanceCertified!==false)throw Error('abc_export_dataset_invalid');
  const prefix='three-plan-research-'+d.startDay+'_'+d.endDay;
  if(format==='json')return {filename:prefix+'.json',contentType:'application/json',bytes:Buffer.from(JSON.stringify(d,null,2)+'\n'),datasetSignature:d.datasetSignature,publicationAuthorized:false};
  const tables=tabulate(d);

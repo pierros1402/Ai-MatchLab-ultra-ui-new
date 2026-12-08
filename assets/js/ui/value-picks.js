@@ -901,7 +901,13 @@ function renderPlanBlock(plan, title, information, cohort = null) {
         const rows=p.picks===null?'<div class="panel-empty">Μη διαθέσιμα στοιχεία.</div>':p.picks.map(r=>'<div class="value-plan-summary">'+esc(r.homeTeam&&r.awayTeam?r.homeTeam+' – '+r.awayTeam:r.canonicalMatchId)+' • '+esc(r.leagueSlug??'—')+' • '+esc(names[r.market])+' • '+esc(r.pick)+' • '+esc((r.modelScores??[]).map(v=>(v*100).toFixed(1)+'%').join(' / ')||'—')+' • '+esc(r.finalScore??'—')+' • '+esc(r.result)+'</div>').join('')||'<div class="panel-empty">Δεν καταγράφηκαν επιλογές — μη πιστοποιημένο μηδενικό δείγμα.</div>';
         return '<div class="value-plan-card"><div class="value-plan-title-row"><div class="value-plan-title">'+esc(p.label)+'</div></div><div class="value-plan-rows">'+rows+'</div><div class="value-plan-summary">'+stats(p.summary)+'</div>'+markets.map(m=>'<div class="value-plan-summary">'+esc(names[m])+' • '+stats(p.byMarket?.[m])+'</div>').join('')+'</div>';
       }).join('');
-    if(headWrapEl){headWrapEl.innerHTML=heading;bodyEl.innerHTML=html;}else bodyEl.innerHTML=heading+html;
+    const config=window.AIML_LIVE_CFG;
+    const base=config?.fixturesBase||window.AIML_CONFIG?.BASE_URL;
+    const downloads=config?.threePlanResearchDownloadEnabled===true&&typeof base==='string'&&/^[a-f0-9]{64}$/.test(preview.sourceDatasetSignature||'')?'<div class="value-plan-summary">'+['json','csv','xlsx'].map(format=>{
+      const url=base.replace(/\\/$/,'')+'/three-plan-research-download?from='+encodeURIComponent(preview.startDay)+'&to='+encodeURIComponent(preview.endDay)+'&format='+format+'&datasetSignature='+encodeURIComponent(preview.sourceDatasetSignature);
+      return '<a href="'+esc(url)+'" download rel="noopener noreferrer">'+(format==='xlsx'?'Excel':format.toUpperCase())+'</a>';
+    }).join(' • ')+'</div>':'';
+    if(headWrapEl){headWrapEl.innerHTML=heading;bodyEl.innerHTML=html+downloads;}else bodyEl.innerHTML=heading+html+downloads;
     hideAnalyzingIfHasPicks(1);window.AIML_PANEL?.set(root,'data');
   }
 
