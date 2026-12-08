@@ -10,6 +10,7 @@ import { runtimePublicationCoherence } from "./system-health/runtime-publication
 import { isPublicationProtectedRequest, readPublicationGuard, acquirePublicationReadLease } from "./system-health/runtime-publication-guard.js";
 import {VALUE_EXPORT_IDENTITY_FIELDS,VALUE_EXPORT_IDENTITY_LABELS,valueExportIdentityValues} from './core/value-export-identity.js';
 import express from "express";
+import {createThreePlanResearchHandler} from "./api/three-plan-research.js";
 import fs from "fs";
 import { spawn } from "child_process";
 import path from "path";
@@ -93,6 +94,7 @@ import {
 import 'dotenv/config';
 
 const app = express();
+const threePlanResearchHandler = createThreePlanResearchHandler({enabled:()=>process.env.AIML_THREE_PLAN_RESEARCH_API_ENABLED==="1",authorize:authorizeCronRequest});
 const PORT = process.env.PORT || 3010;
 
 const __filename = fileURLToPath(import.meta.url);
@@ -3093,6 +3095,15 @@ function readValueComparisonArtifact(date, pinnedFile = null) {
     pinned: Boolean(pinnedFile), enabled: process.env.AIML_AB_RESEARCH_PREVIEW_READS === "1"
   }) };
 }
+
+// Operator-only research preview, disabled by default; no legacy endpoint changes.
+app.get("/ops/three-plan-research", async (req,res) => {
+  if(process.env.AIML_THREE_PLAN_RESEARCH_API_ENABLED !== "1") {
+    res.set("Cache-Control","no-store");
+    return res.status(404).json({ok:false,error:"research_endpoint_disabled"});
+  }
+  return threePlanResearchHandler(req,res);
+});
 
 app.get("/value-comparison", async (req, res) => {
   const date = String(req.query.date || athensDayKey());

@@ -174,3 +174,34 @@ test('all export formats preserve unavailable plans rather than reporting zero',
  assert.equal(wb.getWorksheet('Statistics').getRow(3).getCell(7).value,null);
  await assert.rejects(buildThreePlanResearchExport(options,'pdf'),/abc_export_format_invalid/);
 });
+
+import express from 'express';
+import {createThreePlanResearchHandler,loadThreePlanResearchApiConfig} from '../api/three-plan-research.js';
+async function apiServer(t,config,enabled=true){
+ const app=express();
+ app.get('/ops/three-plan-research',createThreePlanResearchHandler({enabled:()=>enabled,authorize:(req,res)=>{if(req.get('x-cron-secret')==='test-secret')return true;res.status(401).json({ok:false});return false;},loadConfig:()=>config}));
+ const server=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});
+ t.after(()=>new Promise(resolve=>server.close(resolve)));
+ const url='http://127.0.0.1:'+server.address().port+'/ops/three-plan-research';
+ return (query='',auth=true)=>fetch(url+query,{headers:auth?{'x-cron-secret':'test-secret'}:{}});
+}
+test('authenticated API serves exact research dataset with no publication authority',async t=>{
+ const i=integrated(t),get=await apiServer(t,i.options);
+ const q='?from=2026-12-07&to=2026-12-07';
+ assert.equal((await get(q,false)).status,401);
+ const r=await get(q);assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'no-store');
+ const d=await r.json();assert.equal(d.datasetSignature,buildThreePlanResearchDataset(i.options).datasetSignature);
+ assert.equal(r.headers.get('x-aiml-dataset-sha256'),d.datasetSignature);assert.equal(r.headers.get('x-aiml-publication-authorized'),'false');
+ for(const bad of ['&root=/tmp','&format=pdf','&from=2026-12-07','&authority=x'])assert.equal((await get(q+bad)).status,400);
+ const csv=await get(q+'&format=csv');assert.equal(csv.status,200);assert.match(csv.headers.get('content-disposition'),/\.csv/);assert.equal(csv.headers.get('x-aiml-dataset-sha256'),d.datasetSignature);await csv.arrayBuffer();
+ const disabled=await apiServer(t,i.options,false);assert.equal((await disabled(q)).status,404);
+});
+test('operator config requires exact bytes pin and rejects mutated input',t=>{
+ const i=integrated(t),file=path.join(i.options.repoRoot,'config.json');
+ const bytes=Buffer.from(JSON.stringify({...i.options,schema:'ai-matchlab.three-plan-research-api-config.v1',expectedRepository:'pierros1402/Ai-MatchLab-ultra-ui-new'}));
+ fs.writeFileSync(file,bytes);
+ const env={AIML_THREE_PLAN_RESEARCH_CONFIG_FILE:file,AIML_THREE_PLAN_RESEARCH_CONFIG_SHA256:digest(bytes)};
+ assert.equal(loadThreePlanResearchApiConfig(env).repoRoot,i.options.repoRoot);
+ fs.appendFileSync(file,' ');assert.throws(()=>loadThreePlanResearchApiConfig(env),/pin_mismatch/);
+ assert.throws(()=>loadThreePlanResearchApiConfig({}),/config_required/);
+});
