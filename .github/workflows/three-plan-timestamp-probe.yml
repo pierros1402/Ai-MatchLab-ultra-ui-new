@@ -8,7 +8,7 @@ permissions:
   actions: read
 jobs:
   qualify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: Recover exact non-production attestation evidence
@@ -31,6 +31,34 @@ jobs:
           openssl ts -query -data bundle.json -sha256 -cert -out request.tsq
           curl --fail --silent --show-error --max-time 30 --proto '=https' -H 'Content-Type: application/timestamp-query' --data-binary @request.tsq https://freetsa.org/tsr -o response.tsr
           openssl ts -reply -in response.tsr -text > timestamp.txt
+          cat timestamp.txt
+          # Fail explicitly on a rejected or malformed timestamp response.
+          grep -Eq '^Status: Granted( with mods)?\.
+          # Bootstrap provider certificates for capability testing only.
+          # Same-provider HTTPS retrieval is NOT an independent production trust pin.
+          curl --fail --silent --show-error --max-time 30 --proto '=https' https://freetsa.org/files/cacert.pem -o tsa-root.pem
+          curl --fail --silent --show-error --max-time 30 --proto '=https' https://freetsa.org/files/tsa.crt -o tsa-signer.pem
+          openssl x509 -in tsa-root.pem -noout -fingerprint -sha256 > root-fingerprint.txt
+          openssl x509 -in tsa-signer.pem -noout -fingerprint -sha256 > signer-fingerprint.txt
+          openssl ts -verify -queryfile request.tsq -in response.tsr -CAfile tsa-root.pem -untrusted tsa-signer.pem
+          openssl ts -verify -data bundle.json -in response.tsr -CAfile tsa-root.pem -untrusted tsa-signer.pem
+          cp bundle.json altered-bundle.json
+          printf ' ' >> altered-bundle.json
+          if openssl ts -verify -data altered-bundle.json -in response.tsr -CAfile tsa-root.pem -untrusted tsa-signer.pem; then
+            echo "ERROR: altered bundle accepted"
+            exit 1
+          fi
+          cat timestamp.txt root-fingerprint.txt signer-fingerprint.txt
+          sha256sum bundle.json request.tsq response.tsr token.der tsa-root.pem tsa-signer.pem timestamp.txt > TIMESTAMP-SHA256SUMS
+      - name: Preserve actual timestamp capability evidence (including failures)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: three-plan-rfc3161-capability-evidence
+          path: ${{ runner.temp }}/abc-tsa/
+          retention-days: 30
+          if-no-files-found: error
+ timestamp.txt
           openssl ts -reply -in response.tsr -token_out -out token.der
           openssl pkcs7 -inform DER -in token.der -print_certs -out response-certs.pem
           # Bootstrap provider certificates for capability testing only.
