@@ -443,6 +443,7 @@ function normalizePick(p) {
     const date=String(window.__AIML_SELECTED_DATE||window.__AIML_LAST_VALUE?.date||ymdTodayAthens()).slice(0,10);
     const p=await fetchThreePlanResearchPreview(from,to);
     if(generation!==refreshGeneration)return;
+    if(window.AIML_LIVE_CFG?.threePlanResearchPreviewEnabled!==true){researchRange=null;refreshOnce(date);return;}
     emitValuePayload({...unavailableComparisonPayload(date,'research-range-unavailable'),mode:'three-plan-research-range',researchRange:{from,to},threePlanResearchPreview:p});
   }
   on('value:research-range',payload=>{
@@ -460,7 +461,7 @@ function normalizePick(p) {
 
     if (generation !== refreshGeneration) return;
 
-    if(threePlanResearchPreview){
+    if(threePlanResearchPreview&&window.AIML_LIVE_CFG?.threePlanResearchPreviewEnabled===true){
       const payload=comparison?comparisonPayloadFrom(comparison,date):unavailableComparisonPayload(date,'engine-release-unavailable');
       emitValuePayload({...payload,threePlanResearchPreview});return;
     }
@@ -472,7 +473,7 @@ function normalizePick(p) {
     }
 
     // A temporary poll failure cannot erase a previously verified Value plan.
-    if (preserveOnError && window.__AIML_LAST_VALUE?.date === date) return;
+    if (preserveOnError && window.__AIML_LAST_VALUE?.date === date && !window.__AIML_LAST_VALUE?.threePlanResearchPreview && !window.__AIML_LAST_VALUE?.researchRange) return;
 
     emitValuePayload(
       unavailableComparisonPayload(
@@ -487,7 +488,12 @@ function normalizePick(p) {
   // worker scores or historical day displays.
   const SETTLEMENT_POLL_MS = 90 * 1000;
   function refreshCurrentDaySettlement() {
-    if (document.visibilityState === "hidden" || researchRange) return;
+    if (document.visibilityState === "hidden") return;
+    if(researchRange){
+      if(window.AIML_LIVE_CFG?.threePlanResearchPreviewEnabled===true){refreshResearchRange(researchRange.from,researchRange.to);return;}
+      researchRange=null;
+      refreshOnce(String(window.__AIML_SELECTED_DATE||window.__AIML_LAST_VALUE?.date||ymdTodayAthens()).slice(0,10));return;
+    }
     const today = ymdTodayAthens();
     const selected = String(window.__AIML_SELECTED_DATE || window.__AIML_LAST_VALUE?.date || "").slice(0, 10);
     if (selected !== today) return;

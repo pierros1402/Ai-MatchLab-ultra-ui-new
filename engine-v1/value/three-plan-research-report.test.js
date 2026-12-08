@@ -527,3 +527,22 @@ test('daily runner pins Athens completed-day interval, including summer and wint
  assert.equal(runThreePlanResearchCatalogDaily({env,clock,run:()=>({status:'HOLD',publicationAuthorized:false})}).status,'HOLD');
  assert.equal(runThreePlanResearchCatalogDaily({env,clock,run:()=>({status:'UNCHANGED',publicationAuthorized:true})}).reason,'daily_result_invalid');
 });
+
+test('research refresh revokes stale preview on failed admission without breaking legacy preservation',async()=>{
+ const source=fs.readFileSync(new URL('../../assets/js/live/value-adapter.js',import.meta.url),'utf8');
+ const start=source.indexOf('  async function refreshOnce('),end=source.indexOf('  // Only the Engine can settle',start);
+ const day='2026-12-07',window={AIML_LIVE_CFG:{threePlanResearchPreviewEnabled:true},__AIML_LAST_VALUE:{date:day,threePlanResearchPreview:{}}},events=[];
+ const refresh=vm.runInNewContext('let refreshGeneration=0;'+source.slice(start,end)+'\nrefreshOnce',{window,validDay:()=>true,fetchValueComparison:async()=>null,fetchThreePlanResearchPreview:async()=>null,emitValuePayload:p=>events.push(p),unavailableComparisonPayload:(date,error)=>({date,error})});
+ await refresh(day,{preserveOnError:true});assert.equal(events.length,1);assert.equal(events[0].threePlanResearchPreview,undefined);
+ window.__AIML_LAST_VALUE={date:day};await refresh(day,{preserveOnError:true});assert.equal(events.length,1);
+});
+test('research download links bind range and signature and reject unsafe base scheme',t=>{
+ const i=integrated(t),preview=projectThreePlanResearchPreview(buildThreePlanResearchDataset(i.options));
+ const source=fs.readFileSync(new URL('../../assets/js/ui/value-picks.js',import.meta.url),'utf8');
+ const start=source.indexOf('  function renderThreePlanResearchPreview('),end=source.indexOf('  function renderPlanComparison(',start);
+ const bodyEl={innerHTML:''},headWrapEl={innerHTML:''},window={AIML_LIVE_CFG:{fixturesBase:'https://example.invalid/',threePlanResearchDownloadEnabled:true}};
+ const render=vm.runInNewContext(source.slice(start,end)+'\nrenderThreePlanResearchPreview',{bodyEl,headWrapEl,window,esc:String,hitRateLabel:String,hideAnalyzingIfHasPicks(){},root:{}});
+ render(preview);assert.equal((bodyEl.innerHTML.match(/https:\/\/example\.invalid\/three-plan-research-download\?/g)||[]).length,3);
+ assert(bodyEl.innerHTML.includes('from=2026-12-07&to=2026-12-07&format=xlsx&datasetSignature='+preview.sourceDatasetSignature));
+ window.AIML_LIVE_CFG.fixturesBase='javascript:alert(1)';render(preview);assert.doesNotMatch(bodyEl.innerHTML,/href=/);
+});
