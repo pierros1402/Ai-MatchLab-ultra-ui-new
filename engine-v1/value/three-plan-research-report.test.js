@@ -406,3 +406,25 @@ test('daily composition is deterministic, pooled, provenance-bound and never fil
  fs.appendFileSync(entries[1].file,' ');
  assert.throws(()=>readAdmittedResearchDataset(env,d.startDay,d.endDay),/pin_mismatch/);
 });
+
+import {assessThreePlanCommonTruth} from './three-plan-research-report-dataset.js';
+test('common truth requires exact head and source binding for every day even without picks',t=>{
+ const i=integrated(t),d=buildThreePlanResearchDataset(i.options);
+ assert.deepEqual(d.commonTruth,{status:'COMMON_TRUTH',reason:null});
+ assert.equal(d.comparisonAvailable,true);
+ assert.equal(projectThreePlanResearchPreview(d).comparisonAvailable,true);
+ const zero=structuredClone(d.plans);
+ zero[2].picks=[];
+ assert.equal(assessThreePlanCommonTruth(zero).status,'COMMON_TRUTH');
+ zero[2].daily[0].truthHead='a'.repeat(40);
+ assert.deepEqual(assessThreePlanCommonTruth(zero),{status:'HOLD',reason:'truth_binding_conflict'});
+ const {datasetSignature,...body}=structuredClone(d);
+ body.plans[2].daily[0].truthHead='a'.repeat(40);
+ assert.throws(()=>projectThreePlanResearchPreview({...body,datasetSignature:signature(body)}),/status_mismatch/);
+ body.commonTruth=assessThreePlanCommonTruth(body.plans);body.status='HOLD';body.comparisonAvailable=false;
+ const p=projectThreePlanResearchPreview({...body,datasetSignature:signature(body)});
+ assert.equal(p.comparisonAvailable,false);assert.equal(p.status,'HOLD');
+ assert.equal(p.plans[2].summary.picks,2);
+ body.plans[2].daily[0].truthSourceSignature='b'.repeat(64);
+ assert.throws(()=>projectThreePlanResearchPreview({...body,datasetSignature:signature(body)}),/truth_row_mismatch/);
+});

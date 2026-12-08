@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import {assessThreePlanCommonTruth} from '../value/three-plan-research-report-dataset.js';
 import {serializeThreePlanResearchDataset} from '../value/three-plan-research-report-export.js';
 import {digest,signature} from '../value/unified-shadow.js';
 const labels=['Plan A','Plan B','Plan C'];
@@ -43,15 +44,16 @@ export function projectThreePlanResearchPreview(dataset){
   if(!Number.isInteger(days)||days>3660||!Array.isArray(p.daily)||p.daily.length!==days)throw Error('abc_preview_daily_invalid');
   const daily=p.daily.map((d,n)=>{
    const date=new Date(Date.parse(body.startDay)+n*86400000).toISOString().slice(0,10);
-   if(d.date!==date||!d.byMarket)throw Error('abc_preview_daily_invalid');
+   if(d.date!==date||!d.byMarket||! /^[a-f0-9]{40}$/.test(d.truthHead||'')||!hash(d.truthSourceSignature))throw Error('abc_preview_daily_invalid');
    const rows=picks.filter(r=>r.date===date);
-   return {date,summary:checkedSummary(rows,d.summary),byMarket:Object.fromEntries(markets.map(m=>[m,checkedSummary(rows.filter(r=>r.market===m),d.byMarket[m])]))};
+   if(p.picks.some(r=>r.date===date&&r.truthSourceSignature!==d.truthSourceSignature))throw Error('abc_preview_truth_row_mismatch');
+   return {date,truthHead:d.truthHead,truthSourceSignature:d.truthSourceSignature,summary:checkedSummary(rows,d.summary),byMarket:Object.fromEntries(markets.map(m=>[m,checkedSummary(rows.filter(r=>r.market===m),d.byMarket[m])]))};
   });
   return {label:p.label,status:p.status,picks,summary:checkedSummary(picks,p.summary),byMarket:Object.fromEntries(markets.map(m=>[m,checkedSummary(picks.filter(r=>r.market===m),p.byMarket[m])])),daily};
  });
- const complete=plans.every(p=>p.status==='RESEARCH_ONLY');
- if(body.comparisonAvailable!==complete||body.status!==(complete?'RESEARCH_ONLY':plans.every(p=>p.status==='NOT_AVAILABLE')?'NOT_AVAILABLE':'HOLD'))throw Error('abc_preview_status_mismatch');
- return {schema:'ai-matchlab.three-plan-research-preview.v1',startDay:body.startDay,endDay:body.endDay,status:body.status,comparisonAvailable:complete,publicationAuthorized:false,performanceCertified:false,zeroPicksCertified:false,sourceDatasetSignature:datasetSignature,plans};
+ const commonTruth=assessThreePlanCommonTruth(plans),complete=commonTruth.status==='COMMON_TRUTH';
+ if(signature(body.commonTruth??null)!==signature(commonTruth)||body.comparisonAvailable!==complete||body.status!==(complete?'RESEARCH_ONLY':plans.every(p=>p.status==='NOT_AVAILABLE')?'NOT_AVAILABLE':'HOLD'))throw Error('abc_preview_status_mismatch');
+ return {schema:'ai-matchlab.three-plan-research-preview.v1',startDay:body.startDay,endDay:body.endDay,status:body.status,comparisonAvailable:complete,commonTruth,publicationAuthorized:false,performanceCertified:false,zeroPicksCertified:false,sourceDatasetSignature:datasetSignature,plans};
 }
 function readPinnedJson(file,sha,maxBytes){
  if(typeof file!=='string'||!path.isAbsolute(file)||!hash(sha))throw Error('abc_preview_pin_required');
@@ -116,9 +118,9 @@ export function composeAdmittedResearchDays(days,from,to){
   if(truthById.has(id)&&truthById.get(id)!==key)throw Error('abc_composition_truth_conflict');
   truthById.set(id,key);matches.set(key,body);
  }
- const complete=plans.every(p=>p.status==='RESEARCH_ONLY');
+ const commonTruth=assessThreePlanCommonTruth(plans),complete=commonTruth.status==='COMMON_TRUTH';
  const composition={schema:'ai-matchlab.three-plan-daily-composition.v1',sources};
- const body={schema:'ai-matchlab.three-plan-research-dataset.v1',startDay:from,endDay:to,status:complete?'RESEARCH_ONLY':plans.every(p=>p.status==='NOT_AVAILABLE')?'NOT_AVAILABLE':'HOLD',comparisonAvailable:complete,publicationAuthorized:false,performanceCertified:false,zeroPicksCertified:false,sourceReportSignature:signature(composition),composition,plans,matchResults:[...matches.values()]};
+ const body={schema:'ai-matchlab.three-plan-research-dataset.v1',startDay:from,endDay:to,status:complete?'RESEARCH_ONLY':plans.every(p=>p.status==='NOT_AVAILABLE')?'NOT_AVAILABLE':'HOLD',comparisonAvailable:complete,commonTruth,publicationAuthorized:false,performanceCertified:false,zeroPicksCertified:false,sourceReportSignature:signature(composition),composition,plans,matchResults:[...matches.values()]};
  const d={...body,datasetSignature:signature(body)};
  projectThreePlanResearchPreview(d);
  return d;

@@ -37,6 +37,18 @@ function summarize(rows){
 function parity(rows,summary){
  if(!summary||signature(summarize(rows))!==signature(summary))throw Error('abc_export_statistics_mismatch');
 }
+/** Exact common committed truth per day, including genuine zero-pick days. */
+export function assessThreePlanCommonTruth(plans){
+ if(plans.length!==3||!plans.every(p=>p.status==='RESEARCH_ONLY'&&Array.isArray(p.daily)))return {status:'HOLD',reason:'plan_coverage_incomplete'};
+ const dates=plans[0].daily.map(d=>d.date);
+ if(!dates.length||plans.some(p=>p.daily.length!==dates.length))return {status:'HOLD',reason:'truth_coverage_incomplete'};
+ for(let i=0;i<dates.length;i++){
+  const rows=plans.map(p=>p.daily[i]);
+  if(rows.some(r=>r.date!==dates[i]||! /^[a-f0-9]{40}$/.test(r.truthHead||'')||! /^[a-f0-9]{64}$/.test(r.truthSourceSignature||'')))return {status:'HOLD',reason:'truth_binding_missing'};
+  if(new Set(rows.map(r=>r.truthHead+'|'+r.truthSourceSignature)).size!==1)return {status:'HOLD',reason:'truth_binding_conflict'};
+ }
+ return {status:'COMMON_TRUTH',reason:null};
+}
 /** Canonical research export dataset, not a publication authorization.
  * Replay only chronology-qualified reports. No caller-provided report or rows. */
 export function buildThreePlanResearchDataset(options){
@@ -64,7 +76,7 @@ export function buildThreePlanResearchDataset(options){
     dayRows.push({homeTeam,awayTeam,leagueSlug:display.leagueSlug,modelScores:display.modelScores,modelScoreKind:display.modelScoreKind,date:d.day,plan:p.label,canonicalMatchId:r.canonicalMatchId,market:r.market,pick:r.pick,kickoffUtc:r.kickoffUtc,terminalStatus:fixture?.status??null,result:r.result,reason:r.reason??null,finalScore:r.finalScore??null,finalResultProvenance:r.finalResultProvenance??null,observationSignature:r.observationSignature,truthSourceSignature:r.truthSourceSignature,checkpointSignature:d.checkpointSignature,journalSignature:d.journalSignature,timeEvidenceSignature:d.timeEvidenceSignature});
    }
    parity(dayRows,d.summary);
-   daily.push({date:d.day,summary:summarize(dayRows),byMarket:Object.fromEntries(markets.map(m=>[m,summarize(dayRows.filter(r=>r.market===m))]))});
+   daily.push({date:d.day,truthHead:truth.head,truthSourceSignature:truth.sourceSignature,summary:summarize(dayRows),byMarket:Object.fromEntries(markets.map(m=>[m,summarize(dayRows.filter(r=>r.market===m))]))});
    picks.push(...dayRows);
   }
   parity(picks,p.summary);
@@ -78,6 +90,7 @@ export function buildThreePlanResearchDataset(options){
   const key=signature(body);
   if(!matches.has(key))matches.set(key,body);
  }
- const body={schema:'ai-matchlab.three-plan-research-dataset.v1',startDay:report.startDay,endDay:report.endDay,status:report.status,comparisonAvailable:report.comparisonAvailable,publicationAuthorized:false,performanceCertified:false,zeroPicksCertified:false,sourceReportSignature:report.reportSignature,plans,matchResults:[...matches.values()]};
+ const commonTruth=assessThreePlanCommonTruth(plans);
+ const body={schema:'ai-matchlab.three-plan-research-dataset.v1',startDay:report.startDay,endDay:report.endDay,status:report.status==='NOT_AVAILABLE'?'NOT_AVAILABLE':commonTruth.status==='COMMON_TRUTH'?'RESEARCH_ONLY':'HOLD',comparisonAvailable:commonTruth.status==='COMMON_TRUTH',commonTruth,publicationAuthorized:false,performanceCertified:false,zeroPicksCertified:false,sourceReportSignature:report.reportSignature,plans,matchResults:[...matches.values()]};
  return {...body,datasetSignature:signature(body)};
 }

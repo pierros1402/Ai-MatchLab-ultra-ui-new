@@ -4,10 +4,10 @@ const markets=['OU25','BTTS','1X2'];
 const metrics=['picks','uniqueMatches','wins','losses','settled','voids','unresolved','hitRate'];
 const fields=['homeTeam','awayTeam','leagueSlug','modelScores','modelScoreKind','date','plan','canonicalMatchId','market','pick','kickoffUtc','terminalStatus','result','reason','finalScore','finalResultProvenance','observationSignature','truthSourceSignature','checkpointSignature','journalSignature','timeEvidenceSignature'];
 const matchFields=['date','canonicalMatchId','terminalStatus','finalScore','finalResultProvenance','truthSourceSignature'];
-const columns=['section','plan','status','scope','key','value',...fields.filter(k=>k!=='plan'),...metrics.filter(k=>k!=='picks'),'pickCount'];
+const columns=['section','plan','status','scope','key','value',...fields.filter(k=>k!=='plan'),...metrics.filter(k=>k!=='picks'),'pickCount','truthHead'];
 const scalar=v=>v==null?null:typeof v==='object'?JSON.stringify(v):v;
 function tabulate(d){
- const metadata=['schema','startDay','endDay','status','comparisonAvailable','publicationAuthorized','performanceCertified','zeroPicksCertified','sourceReportSignature','datasetSignature',...(d.composition?['composition']:[])].map(key=>({section:'metadata',key,value:scalar(d[key])}));
+ const metadata=['schema','startDay','endDay','status','comparisonAvailable','commonTruth','publicationAuthorized','performanceCertified','zeroPicksCertified','sourceReportSignature','datasetSignature',...(d.composition?['composition']:[])].map(key=>({section:'metadata',key,value:scalar(d[key])}));
  const statistics=[],picks=[],matches=d.matchResults.map(r=>({section:'matchResult',...Object.fromEntries(matchFields.map(k=>[k,scalar(r[k])]))}));
  for(const p of d.plans){
   statistics.push({section:'plan',plan:p.label,status:p.status,key:'sourceReportSignature',value:p.sourceReportSignature});
@@ -15,7 +15,7 @@ function tabulate(d){
    statistics.push({section:'statistics',plan:p.label,status:p.status,scope,...Object.fromEntries(metrics.map(k=>[k==='picks'?'pickCount':k,s?.[k]??null]))});
   }
   for(const day of p.daily??[])for(const [scope,s] of [['ALL',day.summary],...markets.map(m=>[m,day.byMarket[m]])]){
-   statistics.push({section:'dailyStatistics',date:day.date,plan:p.label,status:p.status,scope,...Object.fromEntries(metrics.map(k=>[k==='picks'?'pickCount':k,s[k]]))});
+   statistics.push({section:'dailyStatistics',date:day.date,truthHead:day.truthHead,truthSourceSignature:day.truthSourceSignature,plan:p.label,status:p.status,scope,...Object.fromEntries(metrics.map(k=>[k==='picks'?'pickCount':k,s[k]]))});
   }
   for(const r of p.picks??[])picks.push({section:'pick',...Object.fromEntries(fields.map(k=>[k,scalar(r[k])]))});
  }
@@ -46,7 +46,7 @@ export async function serializeThreePlanResearchDataset(d,format){
  }
  const {default:ExcelJS}=await import('exceljs');
  const workbook=new ExcelJS.Workbook();
- const specs=[['Metadata',['section','key','value'],tables.metadata],['Statistics',['section','plan','status','scope','key','value','date',...metrics.map(k=>k==='picks'?'pickCount':k)],tables.statistics],['Picks',['section',...fields],tables.picks],['Match Results',['section',...matchFields],tables.matches]];
+ const specs=[['Metadata',['section','key','value'],tables.metadata],['Statistics',['section','plan','status','scope','key','value','date','truthHead','truthSourceSignature',...metrics.map(k=>k==='picks'?'pickCount':k)],tables.statistics],['Picks',['section',...fields],tables.picks],['Match Results',['section',...matchFields],tables.matches]];
  for(const [name,keys,rows] of specs){
   const sheet=workbook.addWorksheet(name,{views:[{state:'frozen',ySplit:1}]});
   sheet.columns=keys.map(key=>({header:key,key,width:key.endsWith('Signature')?28:key==='finalResultProvenance'?44:key==='canonicalMatchId'?30:19}));
