@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {assessThreePlanCommonTruth} from '../value/three-plan-research-report-dataset.js';
-import {serializeThreePlanResearchDataset} from '../value/three-plan-research-report-export.js';
+import {serializeThreePlanPublicDownload} from '../value/three-plan-research-report-export.js';
 import {digest,signature} from '../value/unified-shadow.js';
 const labels=['Plan A','Plan B','Plan C'];
 const markets=['OU25','BTTS','1X2'];
@@ -186,10 +186,11 @@ export function createThreePlanResearchDownloadHandler({enabled,read=(from,to)=>
    const preview=projectThreePlanResearchPreview(d);
    if(preview.startDay!==from||preview.endDay!==to)return res.status(404).json({ok:false,error:'research_range_unavailable'});
    if(d.datasetSignature!==datasetSignature)return res.status(409).json({ok:false,error:'research_dataset_changed'});
-   const e=await serializeThreePlanResearchDataset(d,format);
+   const e=await serializeThreePlanPublicDownload(d,format);
    res.set('Content-Type',e.contentType);
    res.set('Content-Disposition','attachment; filename="'+e.filename+'"');
-   res.set('X-AIML-Dataset-SHA256',e.datasetSignature);
+   res.set('X-AIML-Dataset-SHA256',d.datasetSignature);
+   res.set('X-AIML-Download-SHA256',e.datasetSignature);
    res.set('X-AIML-Publication-Authorized','false');
    return res.status(200).send(e.bytes);
   }catch{return res.status(503).json({ok:false,status:'HOLD',error:'research_download_unavailable',publicationAuthorized:false});}

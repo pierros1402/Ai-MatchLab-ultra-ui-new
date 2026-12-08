@@ -295,7 +295,7 @@ test('public download requires separate opt-in and exact displayed dataset signa
   assert.equal(r.headers.get('x-aiml-dataset-sha256'),d.datasetSignature);
   assert.equal(r.headers.get('x-aiml-publication-authorized'),'false');
   assert.match(r.headers.get('content-disposition'),new RegExp('\\.'+format));
-  if(format==='json')assert.deepEqual(await r.json(),d);else assert((await r.arrayBuffer()).byteLength>0);
+  if(format==='json')assert.deepEqual(await r.json(),projectThreePlanPublicDownload(d));else assert((await r.arrayBuffer()).byteLength>0);
  }
 });
 
@@ -369,7 +369,7 @@ test('preview and download route select identical exact catalog range without st
  const q='?from='+d.startDay+'&to='+d.endDay;
  const r=await fetch(base+'/preview'+q);assert.equal(r.status,200);const p=await r.json();
  const x=await fetch(base+'/download'+q+'&format=json&datasetSignature='+p.sourceDatasetSignature);
- assert.equal(x.status,200);assert.deepEqual(await x.json(),d);
+ assert.equal(x.status,200);assert.deepEqual(await x.json(),projectThreePlanPublicDownload(d));
  assert.deepEqual(calls,[[d.startDay,d.endDay],[d.startDay,d.endDay]]);
  assert.equal((await fetch(base+'/preview?from=2026-12-08&to=2026-12-08')).status,404);
  assert.equal((await fetch(base+'/download?from=2026-12-08&to=2026-12-08&format=json&datasetSignature='+d.datasetSignature)).status,404);
@@ -545,4 +545,25 @@ test('research download links bind range and signature and reject unsafe base sc
  render(preview);assert.equal((bodyEl.innerHTML.match(/https:\/\/example\.invalid\/three-plan-research-download\?/g)||[]).length,3);
  assert(bodyEl.innerHTML.includes('from=2026-12-07&to=2026-12-07&format=xlsx&datasetSignature='+preview.sourceDatasetSignature));
  window.AIML_LIVE_CFG.fixturesBase='javascript:alert(1)';render(preview);assert.doesNotMatch(bodyEl.innerHTML,/href=/);
+});
+
+import {projectThreePlanPublicDownload,serializeThreePlanPublicDownload} from './three-plan-research-report-export.js';
+test('public exports preserve results and pooled statistics but exclude raw private provenance',async t=>{
+ const i=integrated(t,true),d=buildThreePlanResearchDataset(i.options);
+ const {datasetSignature,...body}=structuredClone(d);
+ for(const p of body.plans)for(const r of p.picks){r.finalResultProvenance.sources=[{rawPath:'/private/evidence',secret:'PRIVATE_SENTINEL'}];r.internal='PRIVATE_SENTINEL';}
+ for(const r of body.matchResults)r.finalResultProvenance.sources=[{secret:'PRIVATE_SENTINEL'}];
+ const input={...body,datasetSignature:signature(body)},pub=projectThreePlanPublicDownload(input);
+ assert.equal(pub.sourceDatasetSignature,input.datasetSignature);
+ assert.notEqual(pub.datasetSignature,input.datasetSignature);
+ assert.deepEqual(pub.plans.map(p=>p.summary),d.plans.map(p=>p.summary));
+ assert.deepEqual(pub.plans.map(p=>p.byMarket),d.plans.map(p=>p.byMarket));
+ assert(pub.plans.flatMap(p=>p.picks).every(r=>r.finalResultProvenance.verifiedFinalTruth&&r.finalScore.scoreKey&&!('checkpointSignature' in r)&&!('sources' in r.finalResultProvenance)));
+ for(const format of ['json','csv','xlsx']){
+  const out=await serializeThreePlanPublicDownload(input,format);assert.equal(out.datasetSignature,pub.datasetSignature);
+  if(format==='json')assert.deepEqual(JSON.parse(out.bytes),pub);
+  if(format==='csv'){assert.doesNotMatch(out.bytes.toString(),/PRIVATE_SENTINEL|\/private\/evidence/);assert.equal(csvRows(out.bytes).find(r=>r.key==='sourceDatasetSignature').value,input.datasetSignature);}
+  if(format==='xlsx'){const {default:ExcelJS}=await import('exceljs');const wb=new ExcelJS.Workbook();await wb.xlsx.load(out.bytes);for(const sh of wb.worksheets)sh.eachRow(row=>row.eachCell(cell=>assert.doesNotMatch(String(cell.value),/PRIVATE_SENTINEL|\/private\/evidence/)));}
+ }
+ assert.match((await serializeThreePlanResearchDataset(input,'json')).bytes.toString(),/PRIVATE_SENTINEL/);
 });
