@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {verifyThreePlanResearchTrustAdmission} from '../value/three-plan-research-report-trust.js';
 import {loadThreePlanResearchApiConfig} from '../api/three-plan-research.js';
 import {buildThreePlanResearchCatalogCandidate,materializeThreePlanResearchCatalogCandidate} from '../value/three-plan-research-report-catalog-producer.js';
 
@@ -10,12 +11,13 @@ function within(parent,child){
 }
 /** Operator entry point. Configuration and output boundary come only from
  * explicit local environment pins, not arbitrary CLI filesystem paths. */
-export function runThreePlanResearchCatalog({args=[],env=process.env,loadConfig=loadThreePlanResearchApiConfig}={}){
+export function runThreePlanResearchCatalog({args=[],env=process.env,loadConfig=loadThreePlanResearchApiConfig,verifyTrust=verifyThreePlanResearchTrustAdmission}={}){
  if(env.AIML_THREE_PLAN_CATALOG_PRODUCER_ENABLED!=='1')return {status:'DISABLED',publicationAuthorized:false};
  if(args.length!==3||!['check','materialize'].includes(args[0]))throw Error('abc_catalog_cli_arguments_invalid');
  const [mode,from,to]=args;
  if(mode==='materialize'&&env.AIML_THREE_PLAN_CATALOG_MATERIALIZE_ENABLED!=='1')throw Error('abc_catalog_cli_write_not_authorized');
  const config=loadConfig(env);
+ const trust=verifyTrust(config,env);
  const base=env.AIML_THREE_PLAN_CATALOG_OUTPUT_BASE;
  if(typeof base!=='string'||!path.isAbsolute(base)||path.resolve(base)!==base||fs.realpathSync(base)!==base||!fs.statSync(base).isDirectory())throw Error('abc_catalog_cli_output_base_invalid');
  for(const root of [config.root,config.repoRoot]){
@@ -27,9 +29,9 @@ export function runThreePlanResearchCatalog({args=[],env=process.env,loadConfig=
  if(!valid(from)||!valid(to)||to<from||Date.parse(to)-Date.parse(from)>365*86400000)throw Error('abc_catalog_cli_range_invalid');
  const outputRoot=path.join(base,'research-'+from+'_'+to);
  const options={config,from,to,outputRoot};
- if(mode==='materialize')return materializeThreePlanResearchCatalogCandidate(options);
+ if(mode==='materialize')return {...materializeThreePlanResearchCatalogCandidate(options),trust};
  const c=buildThreePlanResearchCatalogCandidate(options);
- return {status:c.status,blocked:c.blocked,days:c.days.map(d=>d.entry),catalog:c.catalog?{file:c.catalog.file,sha256:c.catalog.sha256}:null,publicationAuthorized:false};
+ return {status:c.status,blocked:c.blocked,days:c.days.map(d=>d.entry),catalog:c.catalog?{file:c.catalog.file,sha256:c.catalog.sha256}:null,trust,publicationAuthorized:false};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  try{

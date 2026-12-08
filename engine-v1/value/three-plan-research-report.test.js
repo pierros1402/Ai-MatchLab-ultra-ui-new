@@ -451,11 +451,14 @@ test('operator CLI defaults off, checks without writes and requires separate mat
  const i=integrated(t),base=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'abc-cli-output-')));
  t.after(()=>fs.rmSync(base,{recursive:true,force:true}));
  const args=['check',i.options.startDay,i.options.endDay],loadConfig=()=>i.options;
- const env={AIML_THREE_PLAN_CATALOG_OUTPUT_BASE:base};
+ const file=path.join(base,'trust.json');
+ const admission={schema:'ai-matchlab.three-plan-trust-admission.v1',repository:i.options.expectedRepository,authorityId:i.options.authority.authorityId,keyId:i.options.authority.keyId,publicKeySha256:i.options.authority.expectedKeySha256,purpose:'RESEARCH_RECEIPT_VERIFICATION',custodyEvidenceSha256:'a'.repeat(64)};
+ const bytes=Buffer.from(JSON.stringify(admission));fs.writeFileSync(file,bytes);
+ const env={AIML_THREE_PLAN_CATALOG_OUTPUT_BASE:base,AIML_THREE_PLAN_TRUST_ADMISSION_FILE:file,AIML_THREE_PLAN_TRUST_ADMISSION_SHA256:digest(bytes)};
  assert.equal(runThreePlanResearchCatalog({args,env,loadConfig:()=>{throw Error('must not read');}}).status,'DISABLED');
  env.AIML_THREE_PLAN_CATALOG_PRODUCER_ENABLED='1';
  const check=runThreePlanResearchCatalog({args,env,loadConfig});
- assert.equal(check.status,'RESEARCH_CANDIDATE');assert.deepEqual(fs.readdirSync(base),[]);
+ assert.equal(check.status,'RESEARCH_CANDIDATE');assert.deepEqual(fs.readdirSync(base),['trust.json']);
  assert.throws(()=>runThreePlanResearchCatalog({args:['materialize',...args.slice(1)],env,loadConfig}),/write_not_authorized/);
  assert.throws(()=>runThreePlanResearchCatalog({args,env:{...env,AIML_THREE_PLAN_CATALOG_OUTPUT_BASE:i.options.repoRoot},loadConfig}),/output_overlap/);
  assert.throws(()=>runThreePlanResearchCatalog({args:['check','../../escape',args[2]],env,loadConfig}),/range_invalid/);
@@ -465,4 +468,19 @@ test('operator CLI defaults off, checks without writes and requires separate mat
  assert.deepEqual(saved.catalog,check.catalog);
  assert.equal(i.git('status','--porcelain'),'');
  assert.throws(()=>runThreePlanResearchCatalog({args:['materialize',...args.slice(1)],env,loadConfig}),/EEXIST/);
+});
+
+import {verifyThreePlanResearchTrustAdmission} from './three-plan-research-report-trust.js';
+test('operator trust pin is separate from signed receipt configuration and cannot assert independent custody',t=>{
+ const i=integrated(t),file=path.join(i.options.repoRoot,'trust-admission.json');
+ const body={schema:'ai-matchlab.three-plan-trust-admission.v1',repository:i.options.expectedRepository,authorityId:i.options.authority.authorityId,keyId:i.options.authority.keyId,publicKeySha256:i.options.authority.expectedKeySha256,purpose:'RESEARCH_RECEIPT_VERIFICATION',custodyEvidenceSha256:'a'.repeat(64)};
+ const pin=x=>{const bytes=Buffer.from(JSON.stringify(x));fs.writeFileSync(file,bytes);return {AIML_THREE_PLAN_TRUST_ADMISSION_FILE:file,AIML_THREE_PLAN_TRUST_ADMISSION_SHA256:digest(bytes)};};
+ const env=pin(body),r=verifyThreePlanResearchTrustAdmission(i.options,env);
+ assert.equal(r.status,'OPERATOR_PIN_MATCHED');assert.equal(r.independentTrustedTimestamp,false);assert.equal(r.publicationAuthorized,false);
+ assert.throws(()=>verifyThreePlanResearchTrustAdmission(i.options,{}),/admission_required/);
+ assert.throws(()=>verifyThreePlanResearchTrustAdmission(i.options,{...env,AIML_THREE_PLAN_RESEARCH_CONFIG_FILE:file}),/not_separate/);
+ assert.throws(()=>verifyThreePlanResearchTrustAdmission(i.options,pin({...body,repository:'other/repo'})),/binding_mismatch/);
+ assert.throws(()=>verifyThreePlanResearchTrustAdmission(i.options,pin({...body,independentTrustedTimestamp:true})),/binding_mismatch/);
+ const pinned=pin(body);fs.appendFileSync(file,' ');
+ assert.throws(()=>verifyThreePlanResearchTrustAdmission(i.options,pinned),/pin_mismatch/);
 });
