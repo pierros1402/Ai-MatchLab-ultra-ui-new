@@ -29,29 +29,27 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/abc-tsa"
           openssl ts -query -data bundle.json -sha256 -cert -out request.tsq
-          curl --fail --silent --show-error --max-time 30 --proto '=https' -H 'Content-Type: application/timestamp-query' --data-binary @request.tsq https://freetsa.org/tsr -o response.tsr
+          # Send only the SHA256 imprint and nonce, never candidate bytes.
+          # DigiCert publishes this RFC3161 HTTP endpoint; the signed response
+          # is verified against the independent runner OS trust store.
+          curl --fail --silent --show-error --max-time 30 --proto '=http,https' -H 'Content-Type: application/timestamp-query' --data-binary @request.tsq http://timestamp.digicert.com -o response.tsr
           openssl ts -reply -in response.tsr -text > timestamp.txt
           cat timestamp.txt
-          # Require explicit granted response before token extraction.
           grep -Eq '^Status: Granted( with mods)?\.$' timestamp.txt
           openssl ts -reply -in response.tsr -token_out -out token.der
           openssl pkcs7 -inform DER -in token.der -print_certs -out response-certs.pem
-          # Bootstrap provider certificates for capability testing only.
-          # Same-provider HTTPS retrieval is NOT an independent production trust pin.
-          curl --fail --silent --show-error --max-time 30 --proto '=https' https://freetsa.org/files/cacert.pem -o tsa-root.pem
-          curl --fail --silent --show-error --max-time 30 --proto '=https' https://freetsa.org/files/tsa.crt -o tsa-signer.pem
-          openssl x509 -in tsa-root.pem -noout -fingerprint -sha256 > root-fingerprint.txt
-          openssl x509 -in tsa-signer.pem -noout -fingerprint -sha256 > signer-fingerprint.txt
-          openssl ts -verify -queryfile request.tsq -in response.tsr -CAfile tsa-root.pem -untrusted tsa-signer.pem
-          openssl ts -verify -data bundle.json -in response.tsr -CAfile tsa-root.pem -untrusted tsa-signer.pem
+          test -s response-certs.pem
+          # Never trust a root merely because the response supplied it.
+          cp /etc/ssl/certs/ca-certificates.crt os-trust.pem
+          openssl ts -verify -queryfile request.tsq -in response.tsr -CAfile os-trust.pem -untrusted response-certs.pem
+          openssl ts -verify -data bundle.json -in response.tsr -CAfile os-trust.pem -untrusted response-certs.pem
           cp bundle.json altered-bundle.json
           printf ' ' >> altered-bundle.json
-          if openssl ts -verify -data altered-bundle.json -in response.tsr -CAfile tsa-root.pem -untrusted tsa-signer.pem; then
+          if openssl ts -verify -data altered-bundle.json -in response.tsr -CAfile os-trust.pem -untrusted response-certs.pem; then
             echo "ERROR: altered bundle accepted"
             exit 1
           fi
-          cat timestamp.txt root-fingerprint.txt signer-fingerprint.txt
-          sha256sum bundle.json request.tsq response.tsr token.der tsa-root.pem tsa-signer.pem timestamp.txt > TIMESTAMP-SHA256SUMS
+          sha256sum bundle.json request.tsq response.tsr token.der response-certs.pem os-trust.pem timestamp.txt > TIMESTAMP-SHA256SUMS
       - name: Preserve actual timestamp capability evidence (including failures)
         if: always()
         uses: actions/upload-artifact@v4
