@@ -891,10 +891,28 @@ function renderPlanBlock(plan, title, information, cohort = null) {
     ].join("");
   }
 
+  function renderThreePlanResearchPreview(preview) {
+    const markets=['OU25','BTTS','1X2'];
+    const names={OU25:'Over / Under 2.5',BTTS:'BTTS','1X2':'1X2'};
+    const stats=s=>s ? esc(s.wins+'W-'+s.losses+'L • Hit '+hitRateLabel(s.hitRate)+' • VOID '+s.voids+' • UNRESOLVED '+s.unresolved) : '—';
+    const heading='<div class="value-head"><div class="value-head-title">Value A/B/C</div><div class="value-head-sub">'+esc(preview.startDay)+'</div></div>';
+    const html='<div class="panel-empty" role="status">Ερευνητική προβολή — όχι εγκεκριμένη παραγωγική πρόβλεψη. '+(preview.comparisonAvailable?'':'Η συγκριτική αξιολόγηση δεν είναι διαθέσιμη.')+'</div>'+
+      preview.plans.map(p=>{
+        const rows=p.picks===null?'<div class="panel-empty">Μη διαθέσιμα στοιχεία.</div>':p.picks.map(r=>'<div class="value-plan-summary">'+esc(r.canonicalMatchId)+' • '+esc(names[r.market])+' • '+esc(r.pick)+' • '+esc(r.finalScore??'—')+' • '+esc(r.result)+'</div>').join('')||'<div class="panel-empty">Δεν καταγράφηκαν επιλογές — μη πιστοποιημένο μηδενικό δείγμα.</div>';
+        return '<div class="value-plan-card"><div class="value-plan-title-row"><div class="value-plan-title">'+esc(p.label)+'</div></div><div class="value-plan-rows">'+rows+'</div><div class="value-plan-summary">'+stats(p.summary)+'</div>'+markets.map(m=>'<div class="value-plan-summary">'+esc(names[m])+' • '+stats(p.byMarket?.[m])+'</div>').join('')+'</div>';
+      }).join('');
+    if(headWrapEl){headWrapEl.innerHTML=heading;bodyEl.innerHTML=html;}else bodyEl.innerHTML=heading+html;
+    hideAnalyzingIfHasPicks(1);window.AIML_PANEL?.set(root,'data');
+  }
+
   function renderPlanComparison(payload) {
     if (!resolveDomRefs()) return;
 
     lastPayload = payload;
+    const abc=payload.threePlanResearchPreview;
+    if(window.AIML_LIVE_CFG?.threePlanResearchPreviewEnabled===true&&abc?.schema==='ai-matchlab.three-plan-research-preview.v1'&&abc.startDay===payload.date&&abc.endDay===payload.date&&abc.publicationAuthorized===false&&abc.performanceCertified===false&&abc.zeroPicksCertified===false&&Array.isArray(abc.plans)&&abc.plans.length===3&&abc.plans.every((p,i)=>p.label===['Plan A','Plan B','Plan C'][i]&&(p.status==='RESEARCH_ONLY'?Array.isArray(p.picks)&&p.summary&&p.byMarket:['HOLD','NOT_AVAILABLE'].includes(p.status)&&p.picks===null&&p.summary===null&&p.byMarket===null))){
+      renderThreePlanResearchPreview(abc);return;
+    }
 
     if(String(payload?.date||'') >= '2026-10-18') {
       const supplied=payload.unifiedPlan||payload.comparison?.unifiedPlan;
@@ -1222,6 +1240,7 @@ if (!filtered.length) {
         mode: payload?.mode || "",
         comparison: payload?.comparison || null,
         dataReadiness: payload?.dataReadiness ?? payload?.comparison?.dataReadiness ?? null,
+        threePlanResearchPreview: payload?.threePlanResearchPreview || null,
         unifiedPlan: payload?.unifiedPlan || null
       };
     }

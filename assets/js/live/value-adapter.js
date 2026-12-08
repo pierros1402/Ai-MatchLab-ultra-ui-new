@@ -163,6 +163,17 @@
     return fetchComparisonUrl(engineUrl, "engine-release");
   }
 
+  async function fetchThreePlanResearchPreview(date) {
+    if(window.AIML_LIVE_CFG?.threePlanResearchPreviewEnabled!==true)return null;
+    try{
+      const response=await rawFetchWithTimeout(BASE.replace(/\/$/,'')+'/three-plan-research-preview?from='+encodeURIComponent(date)+'&to='+encodeURIComponent(date));
+      if(!response.ok)return null;
+      const p=await response.json();
+      if(p?.schema!=='ai-matchlab.three-plan-research-preview.v1'||p.startDay!==date||p.endDay!==date||p.publicationAuthorized!==false||p.performanceCertified!==false||p.zeroPicksCertified!==false||! /^[a-f0-9]{64}$/.test(p.sourceDatasetSignature||'')||!Array.isArray(p.plans)||p.plans.length!==3||!p.plans.every((x,i)=>x.label===['Plan A','Plan B','Plan C'][i]&&(x.status==='RESEARCH_ONLY'?Array.isArray(x.picks)&&x.summary&&x.byMarket:['HOLD','NOT_AVAILABLE'].includes(x.status)&&x.picks===null&&x.summary===null&&x.byMarket===null)))return null;
+      return p;
+    }catch{return null;}
+  }
+
   function comparisonRows(comparison, key) {
     const rows = comparison && comparison.plans && comparison.plans[key] && comparison.plans[key].picks;
     return Array.isArray(rows) ? rows : [];
@@ -425,9 +436,14 @@ function normalizePick(p) {
   async function refreshOnce(dateYmd, { preserveOnError = false } = {}) {
     const date = validDay(dateYmd) ? dateYmd : ymdTodayAthens();
     const generation = ++refreshGeneration;
-    const comparison = await fetchValueComparison(date);
+    const [comparison,threePlanResearchPreview] = await Promise.all([fetchValueComparison(date),fetchThreePlanResearchPreview(date)]);
 
     if (generation !== refreshGeneration) return;
+
+    if(threePlanResearchPreview){
+      const payload=comparison?comparisonPayloadFrom(comparison,date):unavailableComparisonPayload(date,'engine-release-unavailable');
+      emitValuePayload({...payload,threePlanResearchPreview});return;
+    }
 
     if (comparison) {
       const payload = comparisonPayloadFrom(comparison, date);

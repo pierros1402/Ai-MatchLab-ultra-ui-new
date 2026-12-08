@@ -235,3 +235,30 @@ test('public research preview is default off and serves only exact admitted rang
  assert.equal((await fetch(url+q+'&root=/tmp')).status,400);
  assert.equal((await fetch(url+'?from=2026-12-07&to=2026-12-08')).status,404);
 });
+
+import vm from 'node:vm';
+test('browser renderer displays three plans and statistics after picks, escaped and research-only',t=>{
+ const i=integrated(t),preview=projectThreePlanResearchPreview(buildThreePlanResearchDataset(i.options));
+ const source=fs.readFileSync(new URL('../../assets/js/ui/value-picks.js',import.meta.url),'utf8');
+ const start=source.indexOf('  function renderThreePlanResearchPreview('),end=source.indexOf('  function renderPlanComparison(',start);
+ const bodyEl={innerHTML:''},headWrapEl={innerHTML:''};
+ const render=vm.runInNewContext(source.slice(start,end)+'\nrenderThreePlanResearchPreview',{bodyEl,headWrapEl,esc:x=>String(x).replaceAll('<','&lt;'),hitRateLabel:x=>x==null?'—':(100*x).toFixed(1)+'%',hideAnalyzingIfHasPicks(){},window:{},root:{}});
+ preview.plans[0].picks[0].pick='<unsafe>';
+ render(preview);
+ assert.match(headWrapEl.innerHTML,/Value A\/B\/C/);
+ assert.equal((bodyEl.innerHTML.match(/class="value-plan-card"/g)||[]).length,3);
+ assert.match(bodyEl.innerHTML,/&lt;unsafe>/);assert.doesNotMatch(bodyEl.innerHTML,/<unsafe>/);
+ assert.ok(bodyEl.innerHTML.indexOf('value-plan-rows')<bodyEl.innerHTML.indexOf('1W-2L'));
+ assert.match(bodyEl.innerHTML,/1W-0L/);assert.match(bodyEl.innerHTML,/1W-1L/);
+});
+test('browser adapter defaults off, rejects wrong date and never requests operator credentials',async t=>{
+ const i=integrated(t),p=projectThreePlanResearchPreview(buildThreePlanResearchDataset(i.options));
+ const source=fs.readFileSync(new URL('../../assets/js/live/value-adapter.js',import.meta.url),'utf8');
+ const start=source.indexOf('  async function fetchThreePlanResearchPreview('),end=source.indexOf('  function comparisonRows(',start);
+ const window={AIML_LIVE_CFG:{}},calls=[];
+ const get=vm.runInNewContext(source.slice(start,end)+'\nfetchThreePlanResearchPreview',{window,BASE:'https://example.invalid',rawFetchWithTimeout:async url=>{calls.push(url);return {ok:true,json:async()=>p};}});
+ assert.equal(await get('2026-12-07'),null);assert.equal(calls.length,0);
+ window.AIML_LIVE_CFG.threePlanResearchPreviewEnabled=true;
+ assert.equal(await get('2026-12-07'),p);assert.equal(calls[0],'https://example.invalid/three-plan-research-preview?from=2026-12-07&to=2026-12-07');
+ assert.equal(await get('2026-12-08'),null);
+});
