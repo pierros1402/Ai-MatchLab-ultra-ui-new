@@ -106,3 +106,24 @@ test('missing C signature holds only C and disables comparison without inventing
  assert.equal(r.plans[2].summary,null);assert.equal(r.plans[2].byMarket,null);
  assert.equal(r.plans[0].summary.wins,1);assert.equal(r.plans[1].summary.wins,1);
 });
+
+import {buildThreePlanResearchDataset} from './three-plan-research-report-dataset.js';
+test('dataset binds every exported row to accepted chronology and canonical result, with deduplicated truth',t=>{
+ const i=integrated(t),d=buildThreePlanResearchDataset(i.options);
+ assert.equal(d.status,'RESEARCH_ONLY');assert.equal(d.publicationAuthorized,false);
+ assert.deepEqual(d.plans.map(p=>p.picks.length),[3,1,2]);
+ assert.equal(d.matchResults.length,1);
+ for(const p of d.plans)for(const r of p.picks){
+  assert.equal(r.terminalStatus,'FT');assert.equal(r.finalScore.scoreKey,'1-1');
+  assert.equal(r.finalResultProvenance.verifiedFinalTruth,true);
+  assert.match(r.timeEvidenceSignature,/^[a-f0-9]{64}$/);
+ }
+ assert.deepEqual(buildThreePlanResearchDataset(i.options),d);
+ assert.equal(i.git('status','--porcelain'),'');
+});
+test('held plans export null picks, not an apparently empty successful day',t=>{
+ const i=integrated(t),o=i.options;
+ const d=buildThreePlanResearchDataset({...o,anchorsByPlan:{...o.anchorsByPlan,C:[]}});
+ assert.equal(d.comparisonAvailable,false);assert.equal(d.plans[2].picks,null);assert.equal(d.plans[2].summary,null);
+ assert.equal(d.plans[0].picks.length,3);assert.equal(d.plans[1].picks.length,1);
+});
