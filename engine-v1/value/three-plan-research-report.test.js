@@ -44,7 +44,7 @@ function integrated(t){
  git('init','-q');git('config','user.name','Test');git('config','user.email','test@example.invalid');git('config','core.autocrlf','false');git('config','commit.gpgsign','false');
  fs.writeFileSync(path.join(repoRoot,'.gitignore'),'checkpoints/\n');
  const day='2026-12-07',now=day+'T08:00:00Z',kickoffUtc=day+'T18:00:00Z',cid='cid_abc_integrated';
- const fixture={canonicalId:cid,dayKey:day,kickoffUtc,status:'NS',leagueSlug:'eng.1'};
+ const fixture={canonicalId:cid,dayKey:day,kickoffUtc,status:'NS',leagueSlug:'eng.1',homeTeam:'Fixture Home',awayTeam:'Fixture Away'};
  const row=(market,pick)=>({canonicalMatchId:cid,market,pick,kickoffUtc,score:.8,modelProb:.8});
  const common=row('BTTS','yes'),over=row('OU25','over'),home=row('1X2','home');
  const audit={date:day,ok:true,fixtureUniverse:{count:1,hash:'test'},evaluationAccounting:{complete:true,inputGapFixtures:0}};
@@ -261,4 +261,15 @@ test('browser adapter defaults off, rejects wrong date and never requests operat
  window.AIML_LIVE_CFG.threePlanResearchPreviewEnabled=true;
  assert.equal(await get('2026-12-07'),p);assert.equal(calls[0],'https://example.invalid/three-plan-research-preview?from=2026-12-07&to=2026-12-07');
  assert.equal(await get('2026-12-08'),null);
+});
+
+test('display names use bound canonical truth and scores use original immutable capture',t=>{
+ const i=integrated(t),d=buildThreePlanResearchDataset(i.options),p=projectThreePlanResearchPreview(d);
+ for(const [index,plan] of p.plans.entries())for(const row of plan.picks){
+  assert.equal(row.homeTeam,'Fixture Home');assert.equal(row.awayTeam,'Fixture Away');assert.equal(row.leagueSlug,'eng.1');
+  assert.equal(row.modelScoreKind,index===0?'SINGLE_SOURCE':'SEPARATE_SOURCE_SCORES');
+  assert(row.modelScores.every(s=>s===.8));
+  assert.equal(row.modelScores.length,index===0?1:index===1?4:row.market==='BTTS'?4:2);
+ }
+ assert.equal(i.git('status','--porcelain'),'');
 });

@@ -34,7 +34,9 @@ export function projectThreePlanResearchPreview(dataset){
    seen.add(key);
    const settled=['WIN','LOSS'].includes(r.result);
    if(settled&&(!Number.isSafeInteger(r.finalScore?.homeScore)||!Number.isSafeInteger(r.finalScore?.awayScore)||r.finalScore.homeScore<0||r.finalScore.awayScore<0||r.finalScore.scoreKey!==r.finalScore.homeScore+'-'+r.finalScore.awayScore||r.finalResultProvenance?.verifiedFinalTruth!==true))throw Error('abc_preview_score_invalid');
-   return {date:r.date,canonicalMatchId:r.canonicalMatchId,market:r.market,pick:r.pick,kickoffUtc:r.kickoffUtc,terminalStatus:typeof r.terminalStatus==='string'?r.terminalStatus:null,result:r.result,finalScore:settled?r.finalScore.scoreKey:null};
+   const text=v=>typeof v==='string'&&v.trim()?v:null;
+   if(!Array.isArray(r.modelScores)||!r.modelScores.length||!r.modelScores.every(v=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=1)||r.modelScoreKind!==(i===0?'SINGLE_SOURCE':'SEPARATE_SOURCE_SCORES')||(i===0&&r.modelScores.length!==1))throw Error('abc_preview_model_scores_invalid');
+   return {homeTeam:text(r.homeTeam),awayTeam:text(r.awayTeam),leagueSlug:text(r.leagueSlug),modelScores:[...r.modelScores],modelScoreKind:r.modelScoreKind,date:r.date,canonicalMatchId:r.canonicalMatchId,market:r.market,pick:r.pick,kickoffUtc:r.kickoffUtc,terminalStatus:typeof r.terminalStatus==='string'?r.terminalStatus:null,result:r.result,finalScore:settled?r.finalScore.scoreKey:null};
   });
   return {label:p.label,status:p.status,picks,summary:checkedSummary(picks,p.summary),byMarket:Object.fromEntries(markets.map(m=>[m,checkedSummary(picks.filter(r=>r.market===m),p.byMarket[m])]))};
  });

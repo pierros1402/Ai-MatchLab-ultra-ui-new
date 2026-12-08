@@ -1,7 +1,7 @@
 import {buildThreePlanResearchDataset} from './three-plan-research-report-dataset.js';
 const markets=['OU25','BTTS','1X2'];
 const metrics=['picks','uniqueMatches','wins','losses','settled','voids','unresolved','hitRate'];
-const fields=['date','plan','canonicalMatchId','market','pick','kickoffUtc','terminalStatus','result','reason','finalScore','finalResultProvenance','observationSignature','truthSourceSignature','checkpointSignature','journalSignature','timeEvidenceSignature'];
+const fields=['homeTeam','awayTeam','leagueSlug','modelScores','modelScoreKind','date','plan','canonicalMatchId','market','pick','kickoffUtc','terminalStatus','result','reason','finalScore','finalResultProvenance','observationSignature','truthSourceSignature','checkpointSignature','journalSignature','timeEvidenceSignature'];
 const matchFields=['date','canonicalMatchId','terminalStatus','finalScore','finalResultProvenance','truthSourceSignature'];
 const columns=['section','plan','status','scope','key','value',...fields.filter(k=>k!=='plan'),...metrics.filter(k=>k!=='picks'),'pickCount'];
 const scalar=v=>v==null?null:typeof v==='object'?JSON.stringify(v):v;
