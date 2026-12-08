@@ -607,3 +607,30 @@ test('external receipt transport is default-off and accepts only exact independe
  await assert.rejects(collectThreePlanExternalReceipts({scope,config:o,env:{...env,AIML_THREE_PLAN_RECEIPT_ISSUER_URL:'http://issuer.example.invalid'},transport}),/client_url/);
  await assert.rejects(collectThreePlanExternalReceipts({scope,config:o,env,transport:async()=>new Response('unavailable',{status:503})}),/client_response/);
 });
+
+import {collectOrReuseThreePlanReceipts} from './three-plan-research-report-receipt-store.js';
+test('receipt store reuses verified immutable evidence without network and rejects corruption',async t=>{
+ const i=integrated(t),o=i.options,scope={repoRoot:o.repoRoot,head:i.git('rev-parse','HEAD'),day:o.startDay,expectedRepository:o.expectedRepository};
+ const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'abc-receipt-store-')));
+ t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const file=path.join(root,'trust.json');
+ const bytes=Buffer.from(JSON.stringify({schema:'ai-matchlab.three-plan-trust-admission.v1',repository:o.expectedRepository,authorityId:o.authority.authorityId,keyId:o.authority.keyId,publicKeySha256:o.authority.expectedKeySha256,purpose:'RESEARCH_RECEIPT_VERIFICATION',custodyEvidenceSha256:'a'.repeat(64)}));
+ fs.writeFileSync(file,bytes);
+ const env={AIML_THREE_PLAN_RECEIPT_COLLECTION_ENABLED:'1',AIML_THREE_PLAN_RECEIPT_STORE_ENABLED:'1',AIML_THREE_PLAN_RECEIPT_STORE_ROOT:root,AIML_THREE_PLAN_RECEIPT_ISSUER_URL:'https://issuer.example.invalid/receipts',AIML_THREE_PLAN_TRUST_ADMISSION_FILE:file,AIML_THREE_PLAN_TRUST_ADMISSION_SHA256:digest(bytes)};
+ const receipts=Object.values(o.anchorsByPlan).flatMap(a=>a.flatMap(x=>x.receipts));
+ const inventory=buildThreePlanReceiptInventory(scope);
+ let calls=0;
+ const transport=async()=>{calls++;return new Response(JSON.stringify({schema:'ai-matchlab.three-plan-receipt-response.v1',inventorySignature:inventory.inventorySignature,receipts}),{headers:{'Content-Type':'application/json'}});};
+ const opts={scope,config:o,env,transport};
+ assert.equal((await collectOrReuseThreePlanReceipts({...opts,env:{}})).status,'DISABLED');
+ const first=await collectOrReuseThreePlanReceipts(opts);
+ assert.equal(first.storageStatus,'CREATED');assert.equal(calls,1);
+ const second=await collectOrReuseThreePlanReceipts(opts);
+ assert.equal(second.storageStatus,'REUSED');assert.equal(second.sha256,first.sha256);assert.equal(calls,1);
+ assert.equal(fs.readdirSync(root).length,2);
+ await assert.rejects(collectOrReuseThreePlanReceipts({...opts,env:{...env,AIML_THREE_PLAN_RECEIPT_STORE_ROOT:o.repoRoot}}),/store_overlap/);
+ fs.writeFileSync(first.file,'{}');
+ await assert.rejects(collectOrReuseThreePlanReceipts(opts),/store_binding/);
+ assert.equal(calls,1);assert.equal(fs.readFileSync(first.file,'utf8'),'{}');
+ assert.equal(i.git('status','--porcelain'),'');
+});
