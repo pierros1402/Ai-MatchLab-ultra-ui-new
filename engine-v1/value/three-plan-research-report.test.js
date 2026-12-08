@@ -205,3 +205,33 @@ test('operator config requires exact bytes pin and rejects mutated input',t=>{
  fs.appendFileSync(file,' ');assert.throws(()=>loadThreePlanResearchApiConfig(env),/pin_mismatch/);
  assert.throws(()=>loadThreePlanResearchApiConfig({}),/config_required/);
 });
+
+import {projectThreePlanResearchPreview,readAdmittedResearchPreview,createThreePlanResearchPreviewHandler} from '../api/three-plan-research-preview.js';
+import {signature} from './unified-shadow.js';
+test('browser projection preserves exact results and strips internal evidence fields',t=>{
+ const i=integrated(t),d=buildThreePlanResearchDataset(i.options),p=projectThreePlanResearchPreview(d);
+ assert.equal(p.sourceDatasetSignature,d.datasetSignature);assert.equal(p.publicationAuthorized,false);
+ assert.deepEqual(p.plans.map(x=>x.summary),d.plans.map(x=>x.summary));
+ assert.deepEqual(p.plans.map(x=>x.picks.length),[3,1,2]);
+ assert(p.plans.flatMap(x=>x.picks).every(r=>r.finalScore==='1-1'&&!('truthSourceSignature' in r)&&!('finalResultProvenance' in r)));
+ const {datasetSignature,...body}=structuredClone(d);body.plans[0].summary.wins=99;
+ assert.throws(()=>projectThreePlanResearchPreview({...body,datasetSignature:signature(body)}),/statistics_mismatch/);
+ const file=path.join(i.options.repoRoot,'preview.json'),bytes=Buffer.from(JSON.stringify(d));
+ fs.writeFileSync(file,bytes);
+ const env={AIML_THREE_PLAN_PREVIEW_FILE:file,AIML_THREE_PLAN_PREVIEW_SHA256:digest(bytes)};
+ assert.deepEqual(readAdmittedResearchPreview(env),p);
+ fs.appendFileSync(file,' ');assert.throws(()=>readAdmittedResearchPreview(env),/pin_mismatch/);
+});
+test('public research preview is default off and serves only exact admitted range',async t=>{
+ const i=integrated(t),p=projectThreePlanResearchPreview(buildThreePlanResearchDataset(i.options));
+ let enabled=false;
+ const app=express();app.get('/preview',createThreePlanResearchPreviewHandler({enabled:()=>enabled,read:()=>p}));
+ const server=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});
+ t.after(()=>new Promise(resolve=>server.close(resolve)));
+ const url='http://127.0.0.1:'+server.address().port+'/preview';
+ const q='?from=2026-12-07&to=2026-12-07';
+ assert.equal((await fetch(url+q)).status,404);enabled=true;
+ const r=await fetch(url+q);assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'no-store');assert.deepEqual(await r.json(),p);
+ assert.equal((await fetch(url+q+'&root=/tmp')).status,400);
+ assert.equal((await fetch(url+'?from=2026-12-07&to=2026-12-08')).status,404);
+});

@@ -1,0 +1,66 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {digest,signature} from '../value/unified-shadow.js';
+const labels=['Plan A','Plan B','Plan C'];
+const markets=['OU25','BTTS','1X2'];
+const metrics=['picks','uniqueMatches','wins','losses','settled','voids','unresolved','hitRate'];
+const hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+function validDay(x){return typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x+'T00:00:00Z'))&&new Date(x+'T00:00:00Z').toISOString().slice(0,10)===x;}
+function summary(rows){
+ const wins=rows.filter(r=>r.result==='WIN').length,losses=rows.filter(r=>r.result==='LOSS').length;
+ return {picks:rows.length,uniqueMatches:new Set(rows.map(r=>r.canonicalMatchId)).size,wins,losses,settled:wins+losses,voids:rows.filter(r=>r.result==='VOID').length,unresolved:rows.filter(r=>r.result==='UNRESOLVED').length,hitRate:wins+losses?wins/(wins+losses):null};
+}
+function checkedSummary(rows,s){
+ const expected=summary(rows);
+ if(!s||metrics.some(k=>s[k]!==expected[k]))throw Error('abc_preview_statistics_mismatch');
+ return expected;
+}
+/** Browser-safe projection of explicitly admitted immutable research bytes.
+ * This is not a production release or a grant of performance certification. */
+export function projectThreePlanResearchPreview(dataset){
+ const {datasetSignature,...body}=dataset??{};
+ if(!hash(datasetSignature)||signature(body)!==datasetSignature||body.schema!=='ai-matchlab.three-plan-research-dataset.v1'||body.publicationAuthorized!==false||body.performanceCertified!==false||body.zeroPicksCertified!==false||!validDay(body.startDay)||!validDay(body.endDay)||body.endDay<body.startDay||!Array.isArray(body.plans)||body.plans.length!==3)throw Error('abc_preview_dataset_invalid');
+ const plans=body.plans.map((p,i)=>{
+  if(p.label!==labels[i]||!['RESEARCH_ONLY','HOLD','NOT_AVAILABLE'].includes(p.status))throw Error('abc_preview_plan_invalid');
+  if(p.status!=='RESEARCH_ONLY'){
+   if(p.picks!==null||p.summary!==null||p.byMarket!==null)throw Error('abc_preview_unavailable_stats');
+   return {label:p.label,status:p.status,picks:null,summary:null,byMarket:null};
+  }
+  if(!Array.isArray(p.picks)||!p.byMarket)throw Error('abc_preview_rows_invalid');
+  const seen=new Set();
+  const picks=p.picks.map(r=>{
+   const key=r.canonicalMatchId+'|'+r.market;
+   if(seen.has(key)||r.plan!==p.label||!/^cid_[A-Za-z0-9_]+$/.test(r.canonicalMatchId||'')||!markets.includes(r.market)||!['WIN','LOSS','VOID','UNRESOLVED'].includes(r.result)||!validDay(r.date)||r.date<body.startDay||r.date>body.endDay||typeof r.pick!=='string'||!Number.isFinite(Date.parse(r.kickoffUtc)))throw Error('abc_preview_row_invalid');
+   seen.add(key);
+   const settled=['WIN','LOSS'].includes(r.result);
+   if(settled&&(!Number.isSafeInteger(r.finalScore?.homeScore)||!Number.isSafeInteger(r.finalScore?.awayScore)||r.finalScore.homeScore<0||r.finalScore.awayScore<0||r.finalScore.scoreKey!==r.finalScore.homeScore+'-'+r.finalScore.awayScore||r.finalResultProvenance?.verifiedFinalTruth!==true))throw Error('abc_preview_score_invalid');
+   return {date:r.date,canonicalMatchId:r.canonicalMatchId,market:r.market,pick:r.pick,kickoffUtc:r.kickoffUtc,terminalStatus:typeof r.terminalStatus==='string'?r.terminalStatus:null,result:r.result,finalScore:settled?r.finalScore.scoreKey:null};
+  });
+  return {label:p.label,status:p.status,picks,summary:checkedSummary(picks,p.summary),byMarket:Object.fromEntries(markets.map(m=>[m,checkedSummary(picks.filter(r=>r.market===m),p.byMarket[m])]))};
+ });
+ const complete=plans.every(p=>p.status==='RESEARCH_ONLY');
+ if(body.comparisonAvailable!==complete||body.status!==(complete?'RESEARCH_ONLY':plans.every(p=>p.status==='NOT_AVAILABLE')?'NOT_AVAILABLE':'HOLD'))throw Error('abc_preview_status_mismatch');
+ return {schema:'ai-matchlab.three-plan-research-preview.v1',startDay:body.startDay,endDay:body.endDay,status:body.status,comparisonAvailable:complete,publicationAuthorized:false,performanceCertified:false,zeroPicksCertified:false,sourceDatasetSignature:datasetSignature,plans};
+}
+export function readAdmittedResearchPreview(env=process.env){
+ const file=env.AIML_THREE_PLAN_PREVIEW_FILE,sha=env.AIML_THREE_PLAN_PREVIEW_SHA256;
+ if(typeof file!=='string'||!path.isAbsolute(file)||!hash(sha))throw Error('abc_preview_pin_required');
+ const st=fs.lstatSync(file);
+ if(!st.isFile()||st.isSymbolicLink()||st.size>16*1024*1024)throw Error('abc_preview_file_invalid');
+ const bytes=fs.readFileSync(file);
+ if(digest(bytes)!==sha)throw Error('abc_preview_file_pin_mismatch');
+ return projectThreePlanResearchPreview(JSON.parse(bytes.toString('utf8')));
+}
+export function createThreePlanResearchPreviewHandler({enabled,read=readAdmittedResearchPreview}){
+ return (req,res)=>{
+  res.set('Cache-Control','no-store');res.set('X-Content-Type-Options','nosniff');
+  if(!enabled())return res.status(404).json({ok:false,error:'research_preview_disabled'});
+  const {from,to}=req.query;
+  if(Object.keys(req.query).some(k=>!['from','to'].includes(k))||!validDay(from)||!validDay(to)||to<from)return res.status(400).json({ok:false,error:'invalid_research_range'});
+  try{
+   const preview=read();
+   if(preview.startDay!==from||preview.endDay!==to)return res.status(404).json({ok:false,error:'research_range_unavailable'});
+   return res.json(preview);
+  }catch{return res.status(503).json({ok:false,status:'HOLD',error:'research_preview_unavailable',publicationAuthorized:false});}
+ };
+}

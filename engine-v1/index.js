@@ -11,6 +11,7 @@ import { isPublicationProtectedRequest, readPublicationGuard, acquirePublication
 import {VALUE_EXPORT_IDENTITY_FIELDS,VALUE_EXPORT_IDENTITY_LABELS,valueExportIdentityValues} from './core/value-export-identity.js';
 import express from "express";
 import {createThreePlanResearchHandler} from "./api/three-plan-research.js";
+import {createThreePlanResearchPreviewHandler} from "./api/three-plan-research-preview.js";
 import fs from "fs";
 import { spawn } from "child_process";
 import path from "path";
@@ -1369,6 +1370,9 @@ app.get("/ops/three-plan-research", async (req,res) => {
   }
   return threePlanResearchHandler(req,res);
 });
+
+// Explicitly admitted research-only bytes; no request-time Git replay or browser secrets.
+app.get("/three-plan-research-preview", createThreePlanResearchPreviewHandler({enabled:()=>process.env.AIML_THREE_PLAN_RESEARCH_PREVIEW_ENABLED==="1"}));
 
 app.get("/ops/sync-snapshot", (_req, res) => {
   res.status(405).json({
