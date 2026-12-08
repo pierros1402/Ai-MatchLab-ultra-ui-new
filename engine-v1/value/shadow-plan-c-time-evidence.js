@@ -1,3 +1,4 @@
+import {assertThreePlanTimestampWindow} from './three-plan-research-report-timestamp-window.js';
 import {createPublicKey,verify} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {digest,signature} from './unified-shadow.js';
@@ -29,7 +30,6 @@ export function verifyShadowPlanCTimeEvidence({repoRoot,head,repoPath,expectedSh
  const bytes=execFileSync('git',['-C',repoRoot,'show',body.commit+':'+repoPath],{maxBuffer:64*1024*1024});
  if(digest(bytes)!==body.sha256)throw Error('shadow_plan_c_time_bytes_mismatch');
  const observation=validateShadowPlanCObservation(JSON.parse(bytes.toString('utf8')));
- const at=Date.parse(body.observedAt);
- if(at<Date.parse(observation.generatedAt)||at<Date.parse(custody.committedAt)||observation.picks.some(p=>at>=Date.parse(p.kickoffUtc)))throw Error('shadow_plan_c_time_outside_window');
+ try{assertThreePlanTimestampWindow({observedAt:body.observedAt,generatedAt:observation.generatedAt,committedAt:custody.committedAt,kickoffs:observation.picks.map(p=>p.kickoffUtc)});}catch{throw Error('shadow_plan_c_time_outside_window');}
  return {status:'PINNED_AUTHORITY_TIME_EVIDENCE_VERIFIED',custody,authorityId:body.authorityId,keyId:body.keyId,authorityKeySha256:authority.expectedKeySha256,observedAt:body.observedAt,receiptSignature:signature(receipt),publicationAuthorized:false};
 }

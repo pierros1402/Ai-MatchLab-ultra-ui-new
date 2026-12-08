@@ -81,7 +81,8 @@ jobs:
           test -f engine-v1/value/shadow-plan-c-period.test.js
           test -f engine-v1/value/shadow-plan-c-time-period.test.js
           test -f engine-v1/value/three-plan-research-report.test.js
-          node --test engine-v1/value/market-selected-plan-a*.test.js engine-v1/value/common-match-plan-b*.test.js engine-v1/value/shadow-plan-c*.test.js engine-v1/value/three-plan-research-report.test.js
+          test -f engine-v1/value/three-plan-research-report-timestamp-window.test.js
+          node --test engine-v1/value/three-plan-research-report-timestamp-window.test.js engine-v1/value/market-selected-plan-a*.test.js engine-v1/value/common-match-plan-b*.test.js engine-v1/value/shadow-plan-c*.test.js engine-v1/value/three-plan-research-report.test.js
       - name: First-observed cohort diagnostic
         run: |
           set -euo pipefail
