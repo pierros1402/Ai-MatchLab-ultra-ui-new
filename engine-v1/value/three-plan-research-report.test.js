@@ -334,3 +334,43 @@ test('range preview validates all daily market statistics and binds browser requ
  assert.equal(await get('2026-12-07','2026-12-09'),null);
  assert.equal(calls.length,2);
 });
+
+import {readAdmittedResearchDataset,readAdmittedResearchCatalog} from '../api/three-plan-research-preview.js';
+test('operator-pinned catalog admits exact multiple intervals and rejects ambiguous or changed evidence',t=>{
+ const i=integrated(t,true),period=buildThreePlanResearchDataset(i.options);
+ const single=buildThreePlanResearchDataset({...i.options,endDay:i.options.startDay,anchorsByPlan:Object.fromEntries(Object.entries(i.options.anchorsByPlan).map(([k,v])=>[k,v.slice(0,1)]))});
+ const save=(file,d)=>{const bytes=Buffer.from(JSON.stringify(d));fs.writeFileSync(file,bytes);return {from:d.startDay,to:d.endDay,file,sha256:digest(bytes),datasetSignature:d.datasetSignature};};
+ const one=save(path.join(i.options.repoRoot,'one.json'),single),two=save(path.join(i.options.repoRoot,'two.json'),period);
+ const catalogFile=path.join(i.options.repoRoot,'catalog.json');
+ const config=entries=>{const bytes=Buffer.from(JSON.stringify({schema:'ai-matchlab.three-plan-research-catalog.v1',entries}));fs.writeFileSync(catalogFile,bytes);return {AIML_THREE_PLAN_PREVIEW_CATALOG_FILE:catalogFile,AIML_THREE_PLAN_PREVIEW_CATALOG_SHA256:digest(bytes),AIML_THREE_PLAN_PREVIEW_FILE:one.file,AIML_THREE_PLAN_PREVIEW_SHA256:one.sha256};};
+ const env=config([one,two]);
+ assert.equal(readAdmittedResearchCatalog(env).size,2);
+ assert.deepEqual(readAdmittedResearchDataset(env,one.from,one.to),single);
+ assert.deepEqual(readAdmittedResearchDataset(env,two.from,two.to),period);
+ assert.equal(readAdmittedResearchDataset(env,'2026-12-08','2026-12-08'),null);
+ assert.throws(()=>readAdmittedResearchDataset(env,'2026-02-30','2026-12-08'),/range_required/);
+ assert.throws(()=>readAdmittedResearchCatalog(config([one,one])),/duplicate_range/);
+ assert.throws(()=>readAdmittedResearchDataset(config([{...one,datasetSignature:two.datasetSignature}]),one.from,one.to),/binding_mismatch/);
+ assert.throws(()=>readAdmittedResearchDataset(config([{...one,file:two.file,sha256:two.sha256,datasetSignature:two.datasetSignature}]),one.from,one.to),/binding_mismatch/);
+ const pinned=config([one,two]);fs.appendFileSync(two.file,' ');
+ assert.throws(()=>readAdmittedResearchDataset(pinned,two.from,two.to),/pin_mismatch/);
+ fs.appendFileSync(catalogFile,' ');
+ assert.throws(()=>readAdmittedResearchDataset(pinned,one.from,one.to),/pin_mismatch/);
+});
+test('preview and download route select identical exact catalog range without stale signature substitution',async t=>{
+ const i=integrated(t,true),d=buildThreePlanResearchDataset(i.options);
+ const calls=[],read=(from,to)=>{calls.push([from,to]);return from===d.startDay&&to===d.endDay?d:null;};
+ const app=express();
+ app.get('/preview',createThreePlanResearchPreviewHandler({enabled:()=>true,read:(from,to)=>{const x=read(from,to);return x?projectThreePlanResearchPreview(x):null;}}));
+ app.get('/download',createThreePlanResearchDownloadHandler({enabled:()=>true,read}));
+ const server=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});
+ t.after(()=>new Promise(resolve=>server.close(resolve)));
+ const base='http://127.0.0.1:'+server.address().port;
+ const q='?from='+d.startDay+'&to='+d.endDay;
+ const r=await fetch(base+'/preview'+q);assert.equal(r.status,200);const p=await r.json();
+ const x=await fetch(base+'/download'+q+'&format=json&datasetSignature='+p.sourceDatasetSignature);
+ assert.equal(x.status,200);assert.deepEqual(await x.json(),d);
+ assert.deepEqual(calls,[[d.startDay,d.endDay],[d.startDay,d.endDay]]);
+ assert.equal((await fetch(base+'/preview?from=2026-12-08&to=2026-12-08')).status,404);
+ assert.equal((await fetch(base+'/download?from=2026-12-08&to=2026-12-08&format=json&datasetSignature='+d.datasetSignature)).status,404);
+});

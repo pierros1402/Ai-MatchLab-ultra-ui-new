@@ -53,29 +53,59 @@ export function projectThreePlanResearchPreview(dataset){
  if(body.comparisonAvailable!==complete||body.status!==(complete?'RESEARCH_ONLY':plans.every(p=>p.status==='NOT_AVAILABLE')?'NOT_AVAILABLE':'HOLD'))throw Error('abc_preview_status_mismatch');
  return {schema:'ai-matchlab.three-plan-research-preview.v1',startDay:body.startDay,endDay:body.endDay,status:body.status,comparisonAvailable:complete,publicationAuthorized:false,performanceCertified:false,zeroPicksCertified:false,sourceDatasetSignature:datasetSignature,plans};
 }
-export function readAdmittedResearchDataset(env=process.env){
- const file=env.AIML_THREE_PLAN_PREVIEW_FILE,sha=env.AIML_THREE_PLAN_PREVIEW_SHA256;
+function readPinnedJson(file,sha,maxBytes){
  if(typeof file!=='string'||!path.isAbsolute(file)||!hash(sha))throw Error('abc_preview_pin_required');
  const st=fs.lstatSync(file);
- if(!st.isFile()||st.isSymbolicLink()||st.size>16*1024*1024)throw Error('abc_preview_file_invalid');
+ if(!st.isFile()||st.isSymbolicLink()||st.size>maxBytes)throw Error('abc_preview_file_invalid');
  const bytes=fs.readFileSync(file);
- if(digest(bytes)!==sha)throw Error('abc_preview_file_pin_mismatch');
- const dataset=JSON.parse(bytes.toString('utf8'));
- projectThreePlanResearchPreview(dataset);
+ if(bytes.length>maxBytes||digest(bytes)!==sha)throw Error('abc_preview_file_pin_mismatch');
+ return JSON.parse(bytes.toString('utf8'));
+}
+function validRange(from,to){return validDay(from)&&validDay(to)&&to>=from&&Date.parse(to)-Date.parse(from)<=3659*86400000;}
+/** Catalog is a separately pinned operator admission, not a discovery scan.
+ * No range-derived filesystem path, fallback, slicing or request-time replay. */
+export function readAdmittedResearchCatalog(env=process.env){
+ const file=env.AIML_THREE_PLAN_PREVIEW_CATALOG_FILE,sha=env.AIML_THREE_PLAN_PREVIEW_CATALOG_SHA256;
+ const c=readPinnedJson(file,sha,2*1024*1024);
+ if(c?.schema!=='ai-matchlab.three-plan-research-catalog.v1'||!Array.isArray(c.entries)||c.entries.length>4096)throw Error('abc_preview_catalog_invalid');
+ const entries=new Map();
+ for(const e of c.entries){
+  if(!e||!validRange(e.from,e.to)||!hash(e.sha256)||!hash(e.datasetSignature)||typeof e.file!=='string'||!path.isAbsolute(e.file))throw Error('abc_preview_catalog_entry_invalid');
+  const key=e.from+'|'+e.to;
+  if(entries.has(key))throw Error('abc_preview_catalog_duplicate_range');
+  entries.set(key,{from:e.from,to:e.to,file:e.file,sha256:e.sha256,datasetSignature:e.datasetSignature});
+ }
+ return entries;
+}
+export function readAdmittedResearchDataset(env=process.env,from,to){
+ const catalogConfigured=env.AIML_THREE_PLAN_PREVIEW_CATALOG_FILE!==undefined||env.AIML_THREE_PLAN_PREVIEW_CATALOG_SHA256!==undefined;
+ if(catalogConfigured){
+  if(!validRange(from,to))throw Error('abc_preview_catalog_range_required');
+  const entry=readAdmittedResearchCatalog(env).get(from+'|'+to);
+  if(!entry)return null;
+  const d=readPinnedJson(entry.file,entry.sha256,16*1024*1024);
+  const p=projectThreePlanResearchPreview(d);
+  if(p.startDay!==from||p.endDay!==to||d.datasetSignature!==entry.datasetSignature)throw Error('abc_preview_catalog_binding_mismatch');
+  return d;
+ }
+ const dataset=readPinnedJson(env.AIML_THREE_PLAN_PREVIEW_FILE,env.AIML_THREE_PLAN_PREVIEW_SHA256,16*1024*1024);
+ const p=projectThreePlanResearchPreview(dataset);
+ if(from!==undefined&&(p.startDay!==from||p.endDay!==to))return null;
  return dataset;
 }
-export function readAdmittedResearchPreview(env=process.env){
- return projectThreePlanResearchPreview(readAdmittedResearchDataset(env));
+export function readAdmittedResearchPreview(env=process.env,from,to){
+ const d=readAdmittedResearchDataset(env,from,to);
+ return d===null?null:projectThreePlanResearchPreview(d);
 }
-export function createThreePlanResearchPreviewHandler({enabled,read=readAdmittedResearchPreview}){
+export function createThreePlanResearchPreviewHandler({enabled,read=(from,to)=>readAdmittedResearchPreview(process.env,from,to)}){
  return (req,res)=>{
   res.set('Cache-Control','no-store');res.set('X-Content-Type-Options','nosniff');
   if(!enabled())return res.status(404).json({ok:false,error:'research_preview_disabled'});
   const {from,to}=req.query;
-  if(Object.keys(req.query).some(k=>!['from','to'].includes(k))||!validDay(from)||!validDay(to)||to<from)return res.status(400).json({ok:false,error:'invalid_research_range'});
+  if(Object.keys(req.query).some(k=>!['from','to'].includes(k))||!validRange(from,to))return res.status(400).json({ok:false,error:'invalid_research_range'});
   try{
-   const preview=read();
-   if(preview.startDay!==from||preview.endDay!==to)return res.status(404).json({ok:false,error:'research_range_unavailable'});
+   const preview=read(from,to);
+   if(!preview||preview.startDay!==from||preview.endDay!==to)return res.status(404).json({ok:false,error:'research_range_unavailable'});
    return res.json(preview);
   }catch{return res.status(503).json({ok:false,status:'HOLD',error:'research_preview_unavailable',publicationAuthorized:false});}
  };
@@ -83,17 +113,19 @@ export function createThreePlanResearchPreviewHandler({enabled,read=readAdmitted
 
 /** Separate explicit download admission. Exact displayed signature required.
  * No request-time Git replay, no trust config in browser, no arbitrary path. */
-export function createThreePlanResearchDownloadHandler({enabled,read=readAdmittedResearchDataset}){
+export function createThreePlanResearchDownloadHandler({enabled,read=(from,to)=>readAdmittedResearchDataset(process.env,from,to)}){
  let busy=false;
  return async(req,res)=>{
   res.set('Cache-Control','no-store');res.set('X-Content-Type-Options','nosniff');
   if(!enabled())return res.status(404).json({ok:false,error:'research_download_disabled'});
   const {from,to,format,datasetSignature}=req.query;
-  if(Object.keys(req.query).some(k=>!['from','to','format','datasetSignature'].includes(k))||!validDay(from)||!validDay(to)||to<from||!['json','csv','xlsx'].includes(format)||!hash(datasetSignature))return res.status(400).json({ok:false,error:'invalid_research_download'});
+  if(Object.keys(req.query).some(k=>!['from','to','format','datasetSignature'].includes(k))||!validRange(from,to)||!['json','csv','xlsx'].includes(format)||!hash(datasetSignature))return res.status(400).json({ok:false,error:'invalid_research_download'});
   if(busy)return res.status(429).json({ok:false,error:'research_download_busy'});
   busy=true;
   try{
-   const d=read(),preview=projectThreePlanResearchPreview(d);
+   const d=read(from,to);
+   if(!d)return res.status(404).json({ok:false,error:'research_range_unavailable'});
+   const preview=projectThreePlanResearchPreview(d);
    if(preview.startDay!==from||preview.endDay!==to)return res.status(404).json({ok:false,error:'research_range_unavailable'});
    if(d.datasetSignature!==datasetSignature)return res.status(409).json({ok:false,error:'research_dataset_changed'});
    const e=await serializeThreePlanResearchDataset(d,format);
