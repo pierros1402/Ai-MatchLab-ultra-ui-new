@@ -9,6 +9,8 @@ on:
       - 'engine-v1/jobs/checkpoint-market-selected-plan-a-candidates.mjs'
       - 'engine-v1/jobs/stage-common-match-plan-b-candidates.mjs'
       - 'engine-v1/jobs/checkpoint-common-match-plan-b-candidates.mjs'
+      - 'engine-v1/jobs/stage-shadow-plan-c-candidates.mjs'
+      - 'engine-v1/jobs/checkpoint-shadow-plan-c-candidates.mjs'
       - 'engine-v1/value/market-selected-plan-a*'
       - 'engine-v1/value/common-match-plan-b*'
       - 'engine-v1/value/shadow-plan-c*'
@@ -53,6 +55,7 @@ jobs:
           test -f engine-v1/value/common-match-plan-b-period.test.js
           test -f engine-v1/value/common-match-plan-b-time-period.test.js
           test -f engine-v1/value/shadow-plan-c-capture-store.test.js
+          test -f engine-v1/value/shadow-plan-c-checkpoint-writer.test.js
           node --test engine-v1/value/market-selected-plan-a*.test.js engine-v1/value/common-match-plan-b*.test.js engine-v1/value/shadow-plan-c*.test.js
       - name: First-observed cohort diagnostic
         run: |
