@@ -567,3 +567,19 @@ test('public exports preserve results and pooled statistics but exclude raw priv
  }
  assert.match((await serializeThreePlanResearchDataset(input,'json')).bytes.toString(),/PRIVATE_SENTINEL/);
 });
+
+import {buildThreePlanReceiptInventory,verifyThreePlanReceiptInventory} from './three-plan-research-report-receipt-inventory.js';
+test('receipt collection inventory binds exact committed candidates and verifies complete externally supplied signatures',t=>{
+ const i=integrated(t),o=i.options,head=i.git('rev-parse','HEAD'),scope={repoRoot:o.repoRoot,head,day:o.startDay,expectedRepository:o.expectedRepository};
+ const inventory=buildThreePlanReceiptInventory(scope);
+ assert.equal(inventory.requests.length,3);assert.deepEqual(inventory,buildThreePlanReceiptInventory(scope));
+ assert(inventory.requests.every(r=>!('observedAt' in r)&&!('signature' in r)));
+ const receipts=Object.values(o.anchorsByPlan).flatMap(a=>a.flatMap(x=>x.receipts));
+ const verified=verifyThreePlanReceiptInventory({...scope,authority:o.authority,receipts});
+ assert.equal(verified.status,'RECEIPTS_VERIFIED');assert.equal(verified.publicationAuthorized,false);
+ assert.deepEqual(Object.values(verified.groups).map(x=>x.length),[1,1,1]);
+ assert.throws(()=>verifyThreePlanReceiptInventory({...scope,authority:o.authority,receipts:receipts.slice(1)}),/coverage/);
+ assert.throws(()=>verifyThreePlanReceiptInventory({...scope,authority:o.authority,receipts:[receipts[0],receipts[0],receipts[2]]}),/coverage/);
+ assert.throws(()=>verifyThreePlanReceiptInventory({...scope,authority:o.authority,receipts:receipts.map((r,n)=>n===0?{...r,observedAt:'2026-12-07T08:16:00.000Z'}:r)}),/signature_invalid/);
+ assert.equal(i.git('status','--porcelain'),'');
+});
