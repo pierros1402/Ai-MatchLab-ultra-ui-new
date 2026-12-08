@@ -507,3 +507,23 @@ test('scheduled CLI needs its own opt-in before reading configuration',()=>{
  const env={AIML_THREE_PLAN_CATALOG_PRODUCER_ENABLED:'1',AIML_THREE_PLAN_CATALOG_MATERIALIZE_ENABLED:'1'};
  assert.equal(runThreePlanResearchCatalog({args:['scheduled','2026-12-07','2026-12-08'],env,loadConfig:()=>{throw Error('must not read');}}).status,'DISABLED');
 });
+
+import {athensResearchDay,runThreePlanResearchCatalogDaily} from '../jobs/run-three-plan-research-catalog-daily.mjs';
+test('daily runner pins Athens completed-day interval, including summer and winter midnight',()=>{
+ assert.equal(athensResearchDay('2026-07-07T21:00:00Z'),'2026-07-08');
+ assert.equal(athensResearchDay('2026-12-07T21:59:59Z'),'2026-12-07');
+ assert.equal(athensResearchDay('2026-12-07T22:00:00Z'),'2026-12-08');
+ const env={AIML_THREE_PLAN_CATALOG_DAILY_ENABLED:'1',AIML_THREE_PLAN_CATALOG_PRODUCER_ENABLED:'1',AIML_THREE_PLAN_CATALOG_MATERIALIZE_ENABLED:'1',AIML_THREE_PLAN_CATALOG_SCHEDULED_ENABLED:'1',AIML_THREE_PLAN_CATALOG_START_DAY:'2026-12-07'};
+ const calls=[],clock=()=>new Date('2026-12-08T22:00:00Z');
+ const run=options=>{calls.push(options.args);return {status:'UNCHANGED',publicationAuthorized:false};};
+ assert.equal(runThreePlanResearchCatalogDaily({env:{},run:()=>{throw Error('must not run');}}).status,'DISABLED');
+ assert.equal(runThreePlanResearchCatalogDaily({env:{...env,AIML_THREE_PLAN_CATALOG_SCHEDULED_ENABLED:'0'},clock,run}).status,'HOLD');
+ assert.equal(runThreePlanResearchCatalogDaily({env:{...env,AIML_THREE_PLAN_CATALOG_START_DAY:'2026-12-09'},clock,run}).status,'NOT_DUE');
+ assert.equal(runThreePlanResearchCatalogDaily({env:{...env,AIML_THREE_PLAN_CATALOG_START_DAY:'2025-01-01'},clock,run}).reason,'daily_range_limit_reached');
+ assert.equal(calls.length,0);
+ const r=runThreePlanResearchCatalogDaily({env,clock,run});
+ assert.deepEqual(calls,[['scheduled','2026-12-07','2026-12-08']]);
+ assert.equal(r.operationalDay,'2026-12-09');assert.equal(r.status,'UNCHANGED');
+ assert.equal(runThreePlanResearchCatalogDaily({env,clock,run:()=>({status:'HOLD',publicationAuthorized:false})}).status,'HOLD');
+ assert.equal(runThreePlanResearchCatalogDaily({env,clock,run:()=>({status:'UNCHANGED',publicationAuthorized:true})}).reason,'daily_result_invalid');
+});
