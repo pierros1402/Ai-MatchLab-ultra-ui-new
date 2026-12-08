@@ -55,7 +55,7 @@ export async function collectOrReuseThreePlanReceipts({scope,config,env=process.
  for(const q of inventory.requests){
   const receipt=receipts.find(r=>r.repoPath===q.repoPath);
   if(!receipt)throw Error('abc_receipt_candidate_missing');
-  const p=candidateFile(q),bytes=Buffer.from(JSON.stringify(receipt)+'\\n');
+  const p=candidateFile(q),bytes=Buffer.from(JSON.stringify(receipt)+'\n');
   const tmp=path.join(root,'.candidate-'+randomUUID()+'.tmp'),fd=fs.openSync(tmp,'wx',0o600);
   try{
    try{fs.writeFileSync(fd,bytes);fs.fsyncSync(fd);}finally{fs.closeSync(fd);}
