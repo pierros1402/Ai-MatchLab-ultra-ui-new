@@ -5,6 +5,7 @@ on:
     paths:
       - 'engine-v1/jobs/audit-market-selected-plan-a-cohort.js'
       - 'engine-v1/jobs/build-three-plan-research-catalog.mjs'
+      - 'engine-v1/jobs/collect-three-plan-receipts.mjs'
       - 'engine-v1/jobs/run-three-plan-research-catalog-daily.mjs'
       - 'engine-v1/jobs/build-unified-production-day.js'
       - 'engine-v1/jobs/stage-market-selected-plan-a-candidates.mjs'
@@ -54,6 +55,7 @@ jobs:
         run: |
           set -euo pipefail
           node --check engine-v1/jobs/build-three-plan-research-catalog.mjs
+          node --check engine-v1/jobs/collect-three-plan-receipts.mjs
           node --check engine-v1/jobs/run-three-plan-research-catalog-daily.mjs
           node engine-v1/jobs/run-three-plan-research-catalog-daily.mjs | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{const r=JSON.parse(s);if(r.status!=="DISABLED"||r.publicationAuthorized!==false)process.exitCode=1;})'
           node engine-v1/jobs/build-three-plan-research-catalog.mjs | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{const r=JSON.parse(s);if(r.status!=="DISABLED"||r.publicationAuthorized!==false)process.exitCode=1;})'

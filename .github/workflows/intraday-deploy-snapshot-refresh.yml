@@ -9,6 +9,15 @@ env:
   AIML_MARKET_SELECTED_PLAN_A_START_DAY: "${{ vars.AIML_MARKET_SELECTED_PLAN_A_START_DAY }}"
   AIML_COMMON_MATCH_PLAN_B_CHECKPOINT_ENABLED: "${{ vars.AIML_COMMON_MATCH_PLAN_B_CHECKPOINT_ENABLED || '0' }}"
   AIML_SHADOW_PLAN_C_CHECKPOINT_ENABLED: "${{ vars.AIML_SHADOW_PLAN_C_CHECKPOINT_ENABLED || '0' }}"
+  AIML_THREE_PLAN_WORKFLOW_RECEIPTS_ENABLED: "${{ vars.AIML_THREE_PLAN_WORKFLOW_RECEIPTS_ENABLED || '0' }}"
+  AIML_THREE_PLAN_RECEIPT_COLLECTION_ENABLED: "${{ vars.AIML_THREE_PLAN_RECEIPT_COLLECTION_ENABLED || '0' }}"
+  AIML_THREE_PLAN_RECEIPT_STORE_ENABLED: "${{ vars.AIML_THREE_PLAN_RECEIPT_STORE_ENABLED || '0' }}"
+  AIML_THREE_PLAN_RESEARCH_CONFIG_FILE: "${{ vars.AIML_THREE_PLAN_RESEARCH_CONFIG_FILE }}"
+  AIML_THREE_PLAN_RESEARCH_CONFIG_SHA256: "${{ vars.AIML_THREE_PLAN_RESEARCH_CONFIG_SHA256 }}"
+  AIML_THREE_PLAN_TRUST_ADMISSION_FILE: "${{ vars.AIML_THREE_PLAN_TRUST_ADMISSION_FILE }}"
+  AIML_THREE_PLAN_TRUST_ADMISSION_SHA256: "${{ vars.AIML_THREE_PLAN_TRUST_ADMISSION_SHA256 }}"
+  AIML_THREE_PLAN_RECEIPT_STORE_ROOT: "${{ vars.AIML_THREE_PLAN_RECEIPT_STORE_ROOT }}"
+  AIML_THREE_PLAN_RECEIPT_ISSUER_URL: "${{ vars.AIML_THREE_PLAN_RECEIPT_ISSUER_URL }}"
   VALUE_VERIFIED_HISTORY_POLICY: "exact-native-future-team-v1"
 
 on:
@@ -1188,6 +1197,7 @@ jobs:
               node engine-v1/jobs/checkpoint-common-match-plan-b-candidates.mjs "$DAY_KEY"
               # C independently checkpoints the same committed A source.
               node engine-v1/jobs/checkpoint-shadow-plan-c-candidates.mjs "$DAY_KEY"
+              node engine-v1/jobs/collect-three-plan-receipts.mjs "$DAY_KEY"
             fi
             node engine-v1/jobs/build-value-plan-comparison-day.js --date="$DAY_KEY" --write
             if [[ -d "data/value-unified/$DAY_KEY/" ]]; then

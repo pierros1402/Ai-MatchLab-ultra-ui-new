@@ -658,3 +658,20 @@ test('receipt store reuses candidate receipts across a changed history head with
  }});
  assert.deepEqual(partial.groups,first.groups);
 });
+
+import {collectThreePlanWorkflowReceipts} from '../jobs/collect-three-plan-receipts.mjs';
+test('workflow receipt hook is dormant, checks remote head and isolates research HOLD',async t=>{
+ const i=integrated(t),root=i.options.repoRoot,head=i.git('rev-parse','HEAD'),day=i.options.startDay;
+ const env={GITHUB_ACTIONS:'true',GITHUB_REF_NAME:'main',GITHUB_REPOSITORY:'pierros1402/Ai-MatchLab-ultra-ui-new',AIML_THREE_PLAN_WORKFLOW_RECEIPTS_ENABLED:'1',AIML_MARKET_SELECTED_PLAN_A_ENABLED:'1',AIML_COMMON_MATCH_PLAN_B_CHECKPOINT_ENABLED:'1',AIML_SHADOW_PLAN_C_CHECKPOINT_ENABLED:'1',AIML_THREE_PLAN_RECEIPT_COLLECTION_ENABLED:'1',AIML_THREE_PLAN_RECEIPT_STORE_ENABLED:'1'};
+ const config={...i.options,expectedRepository:env.GITHUB_REPOSITORY};
+ let calls=0;
+ const options={day,root,env,loadConfig:()=>config,git:args=>args[0]==='rev-parse'?head:head+' refs/heads/main',collect:async({scope})=>{calls++;assert.equal(scope.head,head);return {status:'RECEIPTS_VERIFIED',publicationAuthorized:false,storageStatus:'CREATED',inventorySignature:'a'.repeat(64),sha256:'b'.repeat(64)};}};
+ assert.equal((await collectThreePlanWorkflowReceipts({...options,env:{}})).status,'DISABLED');
+ assert.equal((await collectThreePlanWorkflowReceipts({...options,env:{...env,GITHUB_REF_NAME:'feature'}})).reason,'workflow_scope');
+ assert.equal((await collectThreePlanWorkflowReceipts({...options,git:args=>args[0]==='rev-parse'?head:'0'.repeat(40)})).reason,'workflow_remote_head_unconfirmed');
+ assert.equal(calls,0);
+ assert.equal((await collectThreePlanWorkflowReceipts(options)).status,'RECEIPTS_VERIFIED');
+ assert.equal(calls,1);
+ assert.equal((await collectThreePlanWorkflowReceipts({...options,collect:async()=>{throw Error('issuer offline');}})).status,'HOLD');
+ assert.equal(i.git('status','--porcelain'),'');
+});
