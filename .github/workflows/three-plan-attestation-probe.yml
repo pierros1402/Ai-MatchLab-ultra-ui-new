@@ -1,0 +1,48 @@
+name: Three-plan independent attestation capability probe
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/three-plan-attestation-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Create non-production probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/abc-attestation-probe"
+          node -e 'const fs=require("node:fs");fs.writeFileSync(process.env.RUNNER_TEMP+"/abc-attestation-probe/probe.json",JSON.stringify({schema:"ai-matchlab.attestation-capability-probe.v1",repository:process.env.GITHUB_REPOSITORY,commit:process.env.GITHUB_SHA,runId:process.env.GITHUB_RUN_ID,publicationAuthorized:false})+"\n");'
+      - name: Issue actual attestation
+        id: attest
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: ${{ runner.temp }}/abc-attestation-probe/probe.json
+          push-to-registry: false
+      - name: Verify actual signed bundle
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          test -s "$BUNDLE"
+          gh attestation verify "$RUNNER_TEMP/abc-attestation-probe/probe.json" --bundle "$BUNDLE" --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/three-plan-attestation-probe.yml" --source-digest "$GITHUB_SHA" --deny-self-hosted-runners --format json > "$RUNNER_TEMP/abc-attestation-probe/verification.json"
+          cp "$BUNDLE" "$RUNNER_TEMP/abc-attestation-probe/bundle.json"
+          cd "$RUNNER_TEMP/abc-attestation-probe"
+          sha256sum probe.json bundle.json verification.json > SHA256SUMS
+      - name: Preserve probe evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: three-plan-attestation-capability-probe
+          path: ${{ runner.temp }}/abc-attestation-probe/
+          if-no-files-found: error
+          retention-days: 30
