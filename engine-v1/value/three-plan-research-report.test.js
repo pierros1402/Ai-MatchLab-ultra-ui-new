@@ -428,3 +428,20 @@ test('common truth requires exact head and source binding for every day even wit
  body.plans[2].daily[0].truthSourceSignature='b'.repeat(64);
  assert.throws(()=>projectThreePlanResearchPreview({...body,datasetSignature:signature(body)}),/truth_row_mismatch/);
 });
+
+import {buildThreePlanResearchCatalogCandidate,materializeThreePlanResearchCatalogCandidate} from './three-plan-research-report-catalog-producer.js';
+test('offline producer replays signed days before materializing an immutable catalog candidate',t=>{
+ const i=integrated(t,true),root=path.join(fs.realpathSync(i.options.repoRoot),'catalog-output');
+ const options={config:i.options,from:i.options.startDay,to:i.options.endDay,outputRoot:root};
+ const a=buildThreePlanResearchCatalogCandidate(options),b=buildThreePlanResearchCatalogCandidate(options);
+ assert.equal(a.status,'RESEARCH_CANDIDATE');assert.deepEqual(a,b);assert.equal(fs.existsSync(root),false);
+ const held=materializeThreePlanResearchCatalogCandidate({...options,config:{...i.options,anchorsByPlan:{...i.options.anchorsByPlan,C:[]}}});
+ assert.equal(held.status,'HOLD');assert.equal(held.days.length,0);assert.equal(held.catalog,null);assert.equal(fs.existsSync(root),false);
+ const saved=materializeThreePlanResearchCatalogCandidate(options);
+ assert.equal(saved.status,'RESEARCH_CANDIDATE_MATERIALIZED');assert.equal(saved.publicationAuthorized,false);assert.equal(saved.days.length,2);
+ const env={AIML_THREE_PLAN_PREVIEW_CATALOG_FILE:saved.catalog.file,AIML_THREE_PLAN_PREVIEW_CATALOG_SHA256:saved.catalog.sha256,AIML_THREE_PLAN_PREVIEW_COMPOSITION_ENABLED:'1'};
+ const d=readAdmittedResearchDataset(env,options.from,options.to);
+ assert.deepEqual(d.plans.map(p=>p.summary),buildThreePlanResearchDataset(i.options).plans.map(p=>p.summary));
+ assert.throws(()=>materializeThreePlanResearchCatalogCandidate(options),/EEXIST/);
+ assert.equal(digest(fs.readFileSync(saved.catalog.file)),saved.catalog.sha256);
+});
