@@ -1361,6 +1361,15 @@ function authorizeCronRequest(req, res) {
   return true;
 }
 
+// Operator-only research preview, disabled by default; no legacy endpoint changes.
+app.get("/ops/three-plan-research", async (req,res) => {
+  if(process.env.AIML_THREE_PLAN_RESEARCH_API_ENABLED !== "1") {
+    res.set("Cache-Control","no-store");
+    return res.status(404).json({ok:false,error:"research_endpoint_disabled"});
+  }
+  return threePlanResearchHandler(req,res);
+});
+
 app.get("/ops/sync-snapshot", (_req, res) => {
   res.status(405).json({
     ok: false,
@@ -3095,15 +3104,6 @@ function readValueComparisonArtifact(date, pinnedFile = null) {
     pinned: Boolean(pinnedFile), enabled: process.env.AIML_AB_RESEARCH_PREVIEW_READS === "1"
   }) };
 }
-
-// Operator-only research preview, disabled by default; no legacy endpoint changes.
-app.get("/ops/three-plan-research", async (req,res) => {
-  if(process.env.AIML_THREE_PLAN_RESEARCH_API_ENABLED !== "1") {
-    res.set("Cache-Control","no-store");
-    return res.status(404).json({ok:false,error:"research_endpoint_disabled"});
-  }
-  return threePlanResearchHandler(req,res);
-});
 
 app.get("/value-comparison", async (req, res) => {
   const date = String(req.query.date || athensDayKey());
