@@ -38,7 +38,7 @@ jobs:
           errors=[]
           for root in roots:
               pathlib.Path('probe-root.pem').write_text(root+'\n')
-              p=subprocess.run(['openssl','ts','-verify','-data','bundle.json','-in','response.tsr','-CAfile','probe-root.pem','-untrusted','response-certs.pem','-CApath',empty,'-CAstore','file:'+empty],capture_output=True,env={**os.environ,'SSL_CERT_FILE':str(pathlib.Path('probe-root.pem').resolve()),'SSL_CERT_DIR':empty,'LC_ALL':'C'})
+              p=subprocess.run(['openssl','ts','-verify','-data','bundle.json','-in','response.tsr','-CAfile','probe-root.pem','-untrusted','response-certs.pem','-CApath',empty,'-CAstore','file:'+str(pathlib.Path('probe-root.pem').resolve())],capture_output=True,env={**os.environ,'SSL_CERT_FILE':str(pathlib.Path('probe-root.pem').resolve()),'SSL_CERT_DIR':empty,'LC_ALL':'C'})
               if p.returncode==0: matches.append(root)
               else: errors.append(p.stderr.decode(errors='replace').strip().splitlines()[-1:])
           print('INDEPENDENT_ROOT_MATCH_COUNT='+str(len(matches)))

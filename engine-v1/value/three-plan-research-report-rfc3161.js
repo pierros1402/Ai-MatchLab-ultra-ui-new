@@ -40,7 +40,7 @@ export function verifyThreePlanRfc3161({subjectBytes,responseBytes,requestBytes,
   run(['pkcs7','-inform','DER','-in','token.der','-print_certs','-out','chain.pem']);
   // OpenSSL uses the explicitly pinned root, not default CA locations.
   for(const binding of [['-queryfile','request'],['-data','subject']]){
-   const result=run(['ts','-verify',...binding,'-in','response','-CAfile','root','-untrusted','chain.pem','-CApath','empty-ca','-CAstore','file:'+join(dir,'empty-ca'),'-attime',String(Math.floor(Date.parse(observedAt)/1000))]);
+   const result=run(['ts','-verify',...binding,'-in','response','-CAfile','root','-untrusted','chain.pem','-CApath','empty-ca','-CAstore','file:'+join(dir,'root'),'-attime',String(Math.floor(Date.parse(observedAt)/1000))]);
    if(result.trim()!=='Verification: OK')throw Error('abc_rfc3161_verify');
   }
   return {status:'RFC3161_TOKEN_VERIFIED',observedAt,accuracyMs:maximumAccuracyMs,subjectSha256:hash(subjectBytes),responseSha256:hash(responseBytes),caSha256,policyOid,independentRemoteObservationVerified:false,publicationAuthorized:false};
