@@ -1,6 +1,8 @@
 import {admitThreePlanIssuerRequest} from './three-plan-research-report-combined-issuer-admission.js';
 import {loadThreePlanCombinedTrust} from './three-plan-research-report-combined-trust.js';
-import {readThreePlanCombinedEvidence,storeThreePlanCombinedEvidence} from './three-plan-research-report-combined-store.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import {readThreePlanCombinedEvidence,storeThreePlanCombinedEvidence,combinedEvidenceStorageKey} from './three-plan-research-report-combined-store.js';
 
 // Server-side composition. The signing backend must be installed separately.
 // Never return raw proof bytes until the complete verifier has accepted them.
@@ -21,6 +23,13 @@ export function createThreePlanCombinedIssuerService({repoRoot,checkpointRoot,ro
    try{saved=readThreePlanCombinedEvidence(args);}
    catch(e){
     if(e.code!=='ENOENT'||typeof issue!=='function')throw e;
+    // A durable intent precedes any external side effect. A missing proof with
+    // existing intent is ambiguous, not permission to issue again.
+    const intent=path.join(root,combinedEvidenceStorageKey(request,trust)+'.intent');
+    const fd=fs.openSync(intent,'wx',0o600);
+    try{fs.writeFileSync(fd,JSON.stringify({schema:'ai-matchlab.combined-issuance-intent.v1',subjectSha256:admitted.subjectSha256})+'\n');fs.fsyncSync(fd);}finally{fs.closeSync(fd);}
+    const dir=fs.openSync(root,fs.constants.O_RDONLY|fs.constants.O_DIRECTORY);
+    try{fs.fsyncSync(dir);}finally{fs.closeSync(dir);}
     const proof=await issue({request,subject:admitted.subject,subjectBytes:admitted.subjectBytes});
     if(!proof||Object.keys(proof).sort().join('|')!=='bundleBytes|requestBytes|responseBytes'||!Buffer.isBuffer(proof.bundleBytes)||!Buffer.isBuffer(proof.requestBytes)||!Buffer.isBuffer(proof.responseBytes))throw Error('abc_issuer_service_proof');
     // Recheck the remote head and timing after issuance, before persistence.

@@ -13,7 +13,8 @@ function scopeRoot(root,repoRoot,checkpointRoot){
  }
  return root;
 }
-function identity(request,trust){
+function syncDirectory(root){const fd=fs.openSync(root,fs.constants.O_RDONLY|fs.constants.O_DIRECTORY);try{fs.fsyncSync(fd);}finally{fs.closeSync(fd);}}
+export function combinedEvidenceStorageKey(request,trust){
  return signature({request,trust:{repository:trust.repository,workflow:trust.workflow,sourceCommit:trust.sourceCommit,caSha256:trust.caSha256,policyOid:trust.policyOid,maximumAccuracyMs:trust.maximumAccuracyMs}});
 }
 function decode(s,max){
@@ -26,7 +27,7 @@ function decode(s,max){
 // Store raw proof bytes, never accept a cached successful verdict.
 export function readThreePlanCombinedEvidence({root,checkpointRoot,repoRoot,head,request,expectedRepository,trust}){
  scopeRoot(root,repoRoot,checkpointRoot);
- const key=identity(request,trust),file=path.join(root,key+'.json');
+ const key=combinedEvidenceStorageKey(request,trust),file=path.join(root,key+'.json');
  const fd=fs.openSync(file,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW);
  let bytes;
  try{const st=fs.fstatSync(fd);if(!st.isFile()||st.size>limit)throw Error('abc_combined_store_file');bytes=fs.readFileSync(fd);if(bytes.length>limit)throw Error('abc_combined_store_file');}finally{fs.closeSync(fd);}
@@ -40,7 +41,7 @@ export function storeThreePlanCombinedEvidence({env=process.env,root,checkpointR
  if(env.AIML_THREE_PLAN_COMBINED_STORE_ENABLED!=='1')return {status:'DISABLED',publicationAuthorized:false};
  scopeRoot(root,repoRoot,checkpointRoot);
  verifyThreePlanCombinedEvidence({repoRoot,head,request,expectedRepository,trust,bundleBytes,requestBytes,responseBytes});
- const key=identity(request,trust),file=path.join(root,key+'.json');
+ const key=combinedEvidenceStorageKey(request,trust),file=path.join(root,key+'.json');
  const bytes=Buffer.from(JSON.stringify({schema:'ai-matchlab.three-plan-combined-store.v1',key,bundle:bundleBytes.toString('base64'),query:requestBytes.toString('base64'),response:responseBytes.toString('base64')})+'\n');
  if(bytes.length>limit)throw Error('abc_combined_store_size');
  const tmp=path.join(root,'.combined-'+randomUUID()+'.tmp'),fd=fs.openSync(tmp,'wx',0o600);
@@ -48,8 +49,9 @@ export function storeThreePlanCombinedEvidence({env=process.env,root,checkpointR
  try{
   try{fs.writeFileSync(fd,bytes);fs.fsyncSync(fd);}finally{fs.closeSync(fd);}
   try{fs.linkSync(tmp,file);installed=true;}catch(e){if(e.code!=='EEXIST')throw e;}
+  syncDirectory(root);
   const result=readThreePlanCombinedEvidence({root,checkpointRoot,repoRoot,head,request,expectedRepository,trust});
   if(result.sha256!==digest(bytes))throw Error('abc_combined_store_conflict');
   return {...result,storageStatus:installed?'CREATED':'REUSED'};
- }finally{fs.unlinkSync(tmp);}
+ }finally{fs.unlinkSync(tmp);syncDirectory(root);}
 }

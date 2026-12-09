@@ -125,6 +125,17 @@ if(mode==='prepare'){
   assert.equal(serviceIssues,3);
  }finally{await new Promise((resolve,reject)=>http.server.close(e=>e?reject(e):resolve()));}
 
+ // Restart the service with a fresh process-local guard and reuse durable proofs.
+ const restarted=createThreePlanCombinedIssuerService({repoRoot,checkpointRoot,root:serviceRoot,expectedRepository,env:serviceEnv,git:serviceGit,issue:async()=>{throw Error('unexpected duplicate issuance');}});
+ const makeBody=request=>{const subject=buildThreePlanTimestampSubject({...scope,request});return Buffer.from(JSON.stringify({schema:'ai-matchlab.three-plan-combined-issuer-request.v1',request,subject,subjectSha256:createHash('sha256').update(JSON.stringify(subject)+'\n').digest('hex'),publicationAuthorized:false}));};
+ for(const request of scope.requests)assert.equal((await restarted(makeBody(request))).status,200);
+ const interruptedRoot=path.join(base,'interrupted-issuer');fs.mkdirSync(interruptedRoot);
+ let attempts=0;
+ const interrupted=()=>createThreePlanCombinedIssuerService({repoRoot,checkpointRoot,root:interruptedRoot,expectedRepository,env:serviceEnv,git:serviceGit,issue:async()=>{attempts++;throw Error('simulated ambiguous backend interruption');}});
+ assert.equal((await interrupted()(makeBody(scope.requests[0]))).status,409);
+ assert.equal((await interrupted()(makeBody(scope.requests[0]))).status,409);
+ assert.equal(attempts,1);
+ assert.equal(fs.readdirSync(interruptedRoot).filter(n=>n.endsWith('.intent')).length,1);
  assert.equal(results.length,3);assert.equal(git('status','--porcelain'),'');
  fs.writeFileSync(path.join(base,'results.json'),JSON.stringify(results,null,2)+'\n',{flag:'wx'});
 }
