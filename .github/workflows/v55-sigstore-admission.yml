@@ -1,0 +1,25 @@
+name: V55 synthetic admission qualification
+on:
+  push:
+    branches: [qualification/v55-sigstore-admission-20261209]
+permissions: {}
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Materialize exact synthetic admission
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s' 'eyJiYXNlIjp7ImNvbW1pdCI6ImFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWEiLCJsb2NhdG9yU2hhMjU2IjoiZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZCIsIm1hbmlmZXN0U2hhMjU2IjoiZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZSIsInRyZWUiOiJjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjIn0sInByaW9yUmVjZWlwdFNoYTI1NiI6ImZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmYiLCJzY2hlbWEiOiJtYXRjaGxhYi5vZmZsaW5lLXRhcmdldC1hZG1pc3Npb24udjEiLCJ0YXJnZXQiOnsiY29tbWl0IjoiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYiIsImxvY2F0b3JTaGEyNTYiOiJkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkIiwibWFuaWZlc3RTaGEyNTYiOiJlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlIiwidHJlZSI6ImNjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2MifX0=' | base64 -d > "$RUNNER_TEMP/admission.json"
+          echo 'f8802908a31d234edf6e6b1c432a9ea80867241847ac2aa9873e82bdceabc7a2  '"$RUNNER_TEMP/admission.json" | sha256sum -c -
+      - name: Attest only synthetic admission
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: ${{ runner.temp }}/admission.json
+          push-to-registry: false
