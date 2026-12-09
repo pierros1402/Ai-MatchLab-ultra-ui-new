@@ -1,0 +1,43 @@
+name: Three-plan independent Drive archive qualification
+on:
+  pull_request:
+    paths:
+      - 'tools/archive_three_plan_drive.py'
+      - 'tools/test_archive_three_plan_drive.py'
+      - '.github/workflows/three-plan-drive-archive.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tools -p test_archive_three_plan_drive.py
+  archive:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.AIML_DRIVE_ARCHIVE_ENABLED == '1'
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: three-plan-drive-archive
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Reconcile durable archive reservations
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AIML_DRIVE_ARCHIVE_ENABLED: '1'
+          AIML_DRIVE_ACCESS_TOKEN: ${{ secrets.AIML_DRIVE_ACCESS_TOKEN }}
+        run: |
+          gh auth setup-git
+          python3 tools/archive_three_plan_drive.py
