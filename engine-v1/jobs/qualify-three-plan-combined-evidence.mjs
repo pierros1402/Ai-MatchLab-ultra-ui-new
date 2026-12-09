@@ -11,6 +11,7 @@ import {buildThreePlanReceiptInventory} from '../value/three-plan-research-repor
 import {buildThreePlanTimestampSubject} from '../value/three-plan-research-report-timestamp-subject.js';
 import {verifyThreePlanCombinedEvidence} from '../value/three-plan-research-report-combined-evidence.js';
 import {storeThreePlanCombinedEvidence,readThreePlanCombinedEvidence} from '../value/three-plan-research-report-combined-store.js';
+import {loadThreePlanCombinedTrust} from '../value/three-plan-research-report-combined-trust.js';
 const mode=process.argv[2];
 if(process.env.GITHUB_ACTIONS!=='true'||process.env.GITHUB_EVENT_NAME!=='pull_request'||process.env.GITHUB_REPOSITORY!=='pierros1402/Ai-MatchLab-ultra-ui-new'||!['prepare','verify'].includes(mode))throw Error('isolated PR qualification only');
 const base=path.join(process.env.RUNNER_TEMP,'abc-combined-qualification'),repoRoot=path.join(base,'repo'),expectedRepository=process.env.GITHUB_REPOSITORY;
@@ -40,7 +41,19 @@ if(mode==='prepare'){
  const root=path.join(base,'store'),checkpointRoot=path.join(base,'checkpoints');fs.mkdirSync(root);fs.mkdirSync(checkpointRoot);
  assert.equal(scope.repoRoot,repoRoot);assert.equal(scope.head,git('rev-parse','HEAD'));
  const caPem=read('root.pem').toString('utf8');
- const trust={repository:expectedRepository,workflow:'.github/workflows/three-plan-combined-qualification.yml',sourceCommit:process.env.GITHUB_SHA,caPem,caSha256:createHash('sha256').update(caPem).digest('hex'),policyOid:'2.16.840.1.114412.7.1',maximumAccuracyMs:10000};
+ const probeTrust={repository:expectedRepository,workflow:'.github/workflows/three-plan-combined-qualification.yml',sourceCommit:process.env.GITHUB_SHA,caPem,caSha256:createHash('sha256').update(caPem).digest('hex'),policyOid:'2.16.840.1.114412.7.1',maximumAccuracyMs:10000};
+ // Synthetic admission exercises the loader; no production approval is implied.
+ const writePinned=(name,value)=>{const file=path.join(base,name);const bytes=Buffer.from(value);fs.writeFileSync(file,bytes,{flag:'wx'});return {file,sha:createHash('sha256').update(bytes).digest('hex')};};
+ const accuracy=writePinned('accuracy-probe.txt','Qualification-only assumed 10000 ms; not an approved TSA accuracy contract.');
+ const custody=writePinned('custody-probe.txt','Qualification-only hosted workflow; not independent remote observation.');
+ const {caPem:ignored,...policy}=probeTrust;
+ const admission=writePinned('admission-probe.json',JSON.stringify({...policy,schema:'ai-matchlab.three-plan-combined-admission.v1',purpose:'COMBINED_RESEARCH_EVIDENCE_ONLY',accuracyEvidenceSha256:accuracy.sha,custodyEvidenceSha256:custody.sha}));
+ const env={AIML_THREE_PLAN_COMBINED_ADMISSION_FILE:admission.file,AIML_THREE_PLAN_COMBINED_ADMISSION_SHA256:admission.sha,AIML_THREE_PLAN_COMBINED_CA_FILE:path.join(base,'root.pem'),AIML_THREE_PLAN_COMBINED_ACCURACY_EVIDENCE_FILE:accuracy.file,AIML_THREE_PLAN_COMBINED_CUSTODY_EVIDENCE_FILE:custody.file};
+ assert.throws(()=>loadThreePlanCombinedTrust({expectedRepository,env:{}}),/required/);
+ assert.throws(()=>loadThreePlanCombinedTrust({expectedRepository,env:{...env,AIML_THREE_PLAN_COMBINED_ADMISSION_SHA256:'0'.repeat(64)}}),/pin/);
+ assert.throws(()=>loadThreePlanCombinedTrust({expectedRepository:'other/repo',env}),/binding/);
+ const trust=loadThreePlanCombinedTrust({expectedRepository,env});
+ assert.equal(trust.admissionStatus,'OPERATOR_PIN_MATCHED');assert.equal(trust.publicationAuthorized,false);
  for(const request of scope.requests){
   const subject=buildThreePlanTimestampSubject({...scope,request}),plan=subject.plan;
   const input={...scope,request,trust,bundleBytes:read(plan+'.bundle'),requestBytes:read(plan+'.tsq'),responseBytes:read(plan+'.tsr')};
