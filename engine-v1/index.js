@@ -10,6 +10,7 @@ import { runtimePublicationCoherence } from "./system-health/runtime-publication
 import { isPublicationProtectedRequest, readPublicationGuard, acquirePublicationReadLease } from "./system-health/runtime-publication-guard.js";
 import {VALUE_EXPORT_IDENTITY_FIELDS,VALUE_EXPORT_IDENTITY_LABELS,valueExportIdentityValues} from './core/value-export-identity.js';
 import express from "express";
+import {createThreePlanProspectivePreviewHandler} from "./api/three-plan-prospective-preview.js";
 import {createThreePlanResearchHandler} from "./api/three-plan-research.js";
 import {createThreePlanResearchPreviewHandler,createThreePlanResearchDownloadHandler} from "./api/three-plan-research-preview.js";
 import fs from "fs";
@@ -1372,6 +1373,8 @@ app.get("/ops/three-plan-research", async (req,res) => {
 });
 
 // Explicitly admitted research-only bytes; no request-time Git replay or browser secrets.
+app.get("/three-plan-prospective-preview", createThreePlanProspectivePreviewHandler({enabled:()=>process.env.AIML_THREE_PLAN_PROSPECTIVE_PREVIEW_ENABLED==="1"}));
+
 app.get("/three-plan-research-preview", createThreePlanResearchPreviewHandler({enabled:()=>process.env.AIML_THREE_PLAN_RESEARCH_PREVIEW_ENABLED==="1"}));
 
 app.get("/three-plan-research-download", createThreePlanResearchDownloadHandler({enabled:()=>process.env.AIML_THREE_PLAN_RESEARCH_PREVIEW_ENABLED==="1"&&process.env.AIML_THREE_PLAN_RESEARCH_DOWNLOAD_ENABLED==="1"}));
