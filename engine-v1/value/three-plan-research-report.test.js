@@ -696,3 +696,15 @@ test('timestamp subjects bind all three original Git candidate bytes and reject 
  }
  assert.equal(i.git('status','--porcelain'),'');
 });
+
+import {verifyThreePlanCombinedEvidence} from './three-plan-research-report-combined-evidence.js';
+test('combined candidate evidence fails closed on absent trust and unrelated archived bytes',t=>{
+ const i=integrated(t),o=i.options,scope={repoRoot:o.repoRoot,head:i.git('rev-parse','HEAD'),day:o.startDay,expectedRepository:o.expectedRepository};
+ for(const request of buildThreePlanReceiptInventory(scope).requests){
+  assert.throws(()=>verifyThreePlanCombinedEvidence({...scope,request}),/combined_trust/);
+  const trust={repository:o.expectedRepository,workflow:'.github/workflows/test.yml',sourceCommit:scope.head};
+  assert.throws(()=>verifyThreePlanCombinedEvidence({...scope,request,trust,bundleBytes:Buffer.from('{}'),responseBytes:Buffer.from('bad'),requestBytes:Buffer.from('bad')}),/rfc3161_inputs/);
+  assert.throws(()=>verifyThreePlanCombinedEvidence({...scope,request,trust:{...trust,repository:'other/repo'},bundleBytes:Buffer.from('{}')}),/combined_trust/);
+ }
+ assert.equal(i.git('status','--porcelain'),'');
+});
