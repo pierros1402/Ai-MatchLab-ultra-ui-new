@@ -8,7 +8,7 @@ import {collectThreePlanCombinedEvidence} from '../value/three-plan-research-rep
 
 // Research-only workflow boundary. Never authorize publication or replace
 // the independent Ed25519 receipt path. Missing issuer/storage is a HOLD.
-export async function collectThreePlanWorkflowCombined({day,env=process.env,root=process.cwd(),loadConfig=loadThreePlanResearchApiConfig,collect=collectThreePlanCombinedEvidence,git=args=>execFileSync('git',['-C',root,...args],{timeout:20000,maxBuffer:1024*1024}).toString().trim()}={}){
+export async function collectThreePlanWorkflowCombined({day,env=process.env,root=process.cwd(),loadConfig=loadThreePlanResearchApiConfig,collect=collectThreePlanCombinedEvidence,clock=Date.now,git=args=>execFileSync('git',['-C',root,...args],{timeout:20000,maxBuffer:1024*1024}).toString().trim()}={}){
  const hold=reason=>({status:'HOLD',reason,publicationAuthorized:false});
  if(env.AIML_THREE_PLAN_COMBINED_WORKFLOW_ENABLED!=='1')return {status:'DISABLED',publicationAuthorized:false};
  if(env.GITHUB_ACTIONS!=='true'||env.GITHUB_REF_NAME!=='main'||env.GITHUB_REPOSITORY!=='pierros1402/Ai-MatchLab-ultra-ui-new')return hold('workflow_scope');
@@ -22,6 +22,8 @@ export async function collectThreePlanWorkflowCombined({day,env=process.env,root
   const issue=createThreePlanCombinedIssuer({env});
   // Without a separately enabled endpoint, replay only.
   const days=[day];
+  let deferred=0;
+  const started=clock();
   if(env.AIML_THREE_PLAN_COMBINED_RECOVERY_ENABLED==='1'){
    // Enumerate committed candidate days, not a rolling lookback that loses
    // old unfinished work. Explicit prospective start is mandatory.
@@ -36,12 +38,22 @@ export async function collectThreePlanWorkflowCombined({day,env=process.env,root
     if(!Number.isFinite(Date.parse(d+'T00:00:00Z'))||new Date(d+'T00:00:00Z').toISOString().slice(0,10)!==d)throw Error('workflow_recovery_day_invalid');
     if(d>=from&&d<day)found.add(d);
    }
-   // Explicit ceiling is a visible HOLD rather than silently dropping dates.
-   if(found.size>366)return hold('workflow_recovery_inventory_limit');
-   days.push(...[...found].sort());
+   // Rotate historical batches by durable cycle identity (GitHub run number).
+   // Every eligible day remains discoverable; no age-based expiry.
+   const historical=[...found].sort();
+   const batchSize=8;
+   if(historical.length>batchSize){
+    const cycle=Number(env.GITHUB_RUN_NUMBER);
+    if(!Number.isSafeInteger(cycle)||cycle<1)return hold('workflow_recovery_cycle_invalid');
+    const offset=((cycle-1)%historical.length);
+    const rotated=[...historical.slice(offset),...historical.slice(0,offset)];
+    days.push(...rotated.slice(0,batchSize));
+    deferred=historical.length-batchSize;
+   }else days.push(...historical);
   }
   const results=[];
   for(const d of days){
+   if(d!==day&&clock()-started>=180000){results.push({day:d,status:'HOLD',reason:'recovery_budget_deferred'});continue;}
    try{
     if(git(['ls-remote','--refs','origin','refs/heads/main']).split(/\s+/)[0]!==head){results.push({day:d,status:'HOLD',reason:'remote_head_changed'});continue;}
     const r=await collect({scope:{repoRoot:config.repoRoot,head,day:d,expectedRepository:config.expectedRepository},root:env.AIML_THREE_PLAN_COMBINED_STORE_ROOT,checkpointRoot:config.root,env,...(issue?{issue}:{})});
@@ -50,7 +62,7 @@ export async function collectThreePlanWorkflowCombined({day,env=process.env,root
    }catch{results.push({day:d,status:'HOLD',reason:'collection_failed'});}
   }
   const current=results[0];
-  if(results.some(r=>r.status==='HOLD'))return {...hold('workflow_combined_partial'),head,day,verifiedCount:current.count??0,pendingCount:current.pendingCount??0,missingPlans:current.missingPlans??[],days:results};
+  if(deferred||results.some(r=>r.status==='HOLD'))return {...hold('workflow_combined_partial'),head,day,verifiedCount:current.count??0,pendingCount:current.pendingCount??0,missingPlans:current.missingPlans??[],deferredHistoricalDays:deferred,days:results};
   return {status:current.status,head,day,inventorySignature:current.inventorySignature,admissionSha256:current.admissionSha256,count:current.count,days:results,independentRemoteObservationVerified:false,publicationAuthorized:false};
  }catch{return hold('workflow_combined_collection_failed');}
 }

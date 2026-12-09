@@ -801,3 +801,17 @@ test('workflow cross-day recovery prioritizes current day and retains old HOLD w
  assert.equal(r.status,'HOLD');assert.equal(r.days[0].status,'COMBINED_RESEARCH_COLLECTION_VERIFIED');assert.equal(r.days[1].status,'HOLD');assert.equal(r.days[2].status,'COMBINED_RESEARCH_COLLECTION_VERIFIED');
  assert.equal((await collectThreePlanWorkflowCombined({...args,env:{...env,AIML_THREE_PLAN_COMBINED_RECOVERY_START_DAY:'2026-02-30'}})).reason,'workflow_recovery_start_invalid');
 });
+
+test('historical recovery rotates bounded batches without permanent age ceiling',async t=>{
+ const i=integrated(t),o=i.options,head=i.git('rev-parse','HEAD');
+ const historical=Array.from({length:400},(_,n)=>new Date(Date.UTC(2025,0,1+n)).toISOString().slice(0,10));
+ const env={GITHUB_ACTIONS:'true',GITHUB_REF_NAME:'main',GITHUB_REPOSITORY:'pierros1402/Ai-MatchLab-ultra-ui-new',AIML_THREE_PLAN_COMBINED_WORKFLOW_ENABLED:'1',AIML_MARKET_SELECTED_PLAN_A_ENABLED:'1',AIML_COMMON_MATCH_PLAN_B_CHECKPOINT_ENABLED:'1',AIML_SHADOW_PLAN_C_CHECKPOINT_ENABLED:'1',AIML_THREE_PLAN_COMBINED_COLLECTION_ENABLED:'1',AIML_THREE_PLAN_COMBINED_STORE_ENABLED:'1',AIML_THREE_PLAN_COMBINED_RECOVERY_ENABLED:'1',AIML_THREE_PLAN_COMBINED_RECOVERY_START_DAY:'2025-01-01',GITHUB_RUN_NUMBER:'400'};
+ const calls=[];
+ const args={day:'2026-12-09',env,root:o.repoRoot,clock:()=>0,loadConfig:()=>({...o,expectedRepository:env.GITHUB_REPOSITORY}),git:a=>a[0]==='rev-parse'?head:a[0]==='ls-tree'?historical.map(d=>'data/market-selected-plan-a-candidates/'+d+'/a.json').join('\n'):head+' refs/heads/main',collect:async({scope})=>{calls.push(scope.day);return {status:'COMBINED_RESEARCH_COLLECTION_VERIFIED',publicationAuthorized:false,independentRemoteObservationVerified:false,entries:[{}]};}};
+ const r=await collectThreePlanWorkflowCombined(args);
+ assert.equal(r.status,'HOLD');assert.equal(r.deferredHistoricalDays,392);
+ assert.deepEqual(calls,['2026-12-09',historical[399],...historical.slice(0,7)]);
+ calls.length=0;let ticks=0;
+ const budget=await collectThreePlanWorkflowCombined({...args,clock:()=>ticks++===0?0:180000});
+ assert.deepEqual(calls,['2026-12-09']);assert.equal(budget.days.filter(d=>d.reason==='recovery_budget_deferred').length,8);
+});
