@@ -3,6 +3,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {loadThreePlanResearchApiConfig} from '../api/three-plan-research.js';
+import {createThreePlanCombinedIssuer} from '../value/three-plan-research-report-combined-issuer.js';
 import {collectThreePlanCombinedEvidence} from '../value/three-plan-research-report-combined-collector.js';
 
 // Research-only workflow boundary. Never authorize publication or replace
@@ -18,8 +19,9 @@ export async function collectThreePlanWorkflowCombined({day,env=process.env,root
   if(fs.realpathSync(config.repoRoot)!==fs.realpathSync(root)||config.expectedRepository!==env.GITHUB_REPOSITORY)return hold('workflow_config_scope');
   const head=git(['rev-parse','HEAD']);
   if(!/^[a-f0-9]{40}$/.test(head)||git(['ls-remote','--refs','origin','refs/heads/main']).split(/\s+/)[0]!==head)return hold('workflow_remote_head_unconfirmed');
-  // Replay only until a separately admitted live issuer is installed.
-  const r=await collect({scope:{repoRoot:config.repoRoot,head,day,expectedRepository:config.expectedRepository},root:env.AIML_THREE_PLAN_COMBINED_STORE_ROOT,checkpointRoot:config.root,env});
+  const issue=createThreePlanCombinedIssuer({env});
+  // Without a separately enabled endpoint, replay only.
+  const r=await collect({scope:{repoRoot:config.repoRoot,head,day,expectedRepository:config.expectedRepository},root:env.AIML_THREE_PLAN_COMBINED_STORE_ROOT,checkpointRoot:config.root,env,...(issue?{issue}:{})});
   if(r.status!=='COMBINED_RESEARCH_COLLECTION_VERIFIED'||r.publicationAuthorized!==false||r.independentRemoteObservationVerified!==false)return hold('workflow_combined_unavailable');
   return {status:r.status,head,day,inventorySignature:r.inventorySignature,admissionSha256:r.admissionSha256,count:r.entries.length,independentRemoteObservationVerified:false,publicationAuthorized:false};
  }catch{return hold('workflow_combined_collection_failed');}

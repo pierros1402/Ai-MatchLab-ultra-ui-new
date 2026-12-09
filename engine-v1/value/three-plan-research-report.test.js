@@ -722,3 +722,20 @@ test('combined workflow hook is default-off, exact remote main bound and researc
  const r=await collectThreePlanWorkflowCombined(args);assert.equal(r.count,3);assert.equal(r.publicationAuthorized,false);assert.equal(calls,1);
  assert.equal((await collectThreePlanWorkflowCombined({...args,collect:async()=>{throw Error('missing proof');}})).status,'HOLD');
 });
+
+import {createThreePlanCombinedIssuer} from './three-plan-research-report-combined-issuer.js';
+test('combined issuer transport binds exact subjects, stays default-off and rejects untrusted responses',async t=>{
+ const i=integrated(t),o=i.options,scope={repoRoot:o.repoRoot,head:i.git('rev-parse','HEAD'),day:o.startDay,expectedRepository:o.expectedRepository};
+ const env={AIML_THREE_PLAN_COMBINED_ISSUER_ENABLED:'1',AIML_THREE_PLAN_COMBINED_ISSUER_URL:'https://issuer.example.invalid/proofs'};
+ assert.equal(createThreePlanCombinedIssuer({env:{}}),undefined);
+ assert.throws(()=>createThreePlanCombinedIssuer({env:{...env,AIML_THREE_PLAN_COMBINED_ISSUER_URL:'http://issuer.example.invalid'}}),/issuer_url/);
+ for(const request of buildThreePlanReceiptInventory(scope).requests){
+  const subject=buildThreePlanTimestampSubject({...scope,request}),subjectBytes=Buffer.from(JSON.stringify(subject)+'\n');
+  const body={schema:'ai-matchlab.three-plan-combined-issuer-response.v1',subjectSha256:digest(subjectBytes),bundle:'YQ==',query:'Yg==',response:'Yw=='};
+  const reply=(data)=>new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json'}});
+  const issue=createThreePlanCombinedIssuer({env,transport:async(url,opt)=>{assert.equal(url,env.AIML_THREE_PLAN_COMBINED_ISSUER_URL);assert.equal(opt.redirect,'error');assert.equal(JSON.parse(opt.body).subjectSha256,body.subjectSha256);return reply(body);}});
+  const proof=await issue({request,subject,subjectBytes});assert.deepEqual(proof,{bundleBytes:Buffer.from('a'),requestBytes:Buffer.from('b'),responseBytes:Buffer.from('c')});
+  for(const patch of [{subjectSha256:'0'.repeat(64)},{bundle:'invalid!'},{publicationAuthorized:true}])await assert.rejects(createThreePlanCombinedIssuer({env,transport:async()=>reply({...body,...patch})})({request,subject,subjectBytes}));
+  await assert.rejects(issue({request,subject,subjectBytes:Buffer.from('wrong')}),/issuer_subject/);
+ }
+});
