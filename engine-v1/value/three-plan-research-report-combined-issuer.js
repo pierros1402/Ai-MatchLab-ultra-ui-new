@@ -5,6 +5,8 @@ export function createThreePlanCombinedIssuer({env=process.env,transport=fetch}=
  if(env.AIML_THREE_PLAN_COMBINED_ISSUER_ENABLED!=='1')return undefined;
  const url=new URL(env.AIML_THREE_PLAN_COMBINED_ISSUER_URL||'');
  if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash||url.port)throw Error('abc_combined_issuer_url');
+ const token=env.AIML_THREE_PLAN_COMBINED_ISSUER_TOKEN;
+ if(token!==undefined&&! /^[A-Za-z0-9_-]{43,128}$/.test(token))throw Error('abc_combined_issuer_token');
  const decode=(s,max)=>{
   if(typeof s!=='string'||s.length>Math.ceil(max/3)*4)throw Error('abc_combined_issuer_encoding');
   const b=Buffer.from(s,'base64');
@@ -16,7 +18,7 @@ export function createThreePlanCombinedIssuer({env=process.env,transport=fetch}=
   const subjectSha256=digest(subjectBytes);
   const body=JSON.stringify({schema:'ai-matchlab.three-plan-combined-issuer-request.v1',request,subject,subjectSha256,publicationAuthorized:false});
   if(Buffer.byteLength(body)>2*1024*1024)throw Error('abc_combined_issuer_request_limit');
-  const r=await transport(url.href,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json','Accept':'application/json'},body,signal:AbortSignal.timeout(60000)});
+  const r=await transport(url.href,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json','Accept':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body,signal:AbortSignal.timeout(60000)});
   if(!r.ok||r.redirected||!/^application\/json(?:;|$)/i.test(r.headers.get('content-type')||''))throw Error('abc_combined_issuer_http');
   const reader=r.body?.getReader();
   if(!reader)throw Error('abc_combined_issuer_body');

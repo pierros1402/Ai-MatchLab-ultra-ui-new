@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {createHash} from 'node:crypto';
+import {createHash,randomBytes} from 'node:crypto';
+import {createThreePlanIssuerHttpServer} from '../value/three-plan-research-report-combined-issuer-http.js';
 import {buildMarketSelectedPlanAObservation} from '../value/market-selected-plan-a-observation.js';
 import {persistMarketSelectedPlanACandidate} from '../value/market-selected-plan-a-capture-store.js';
 import {persistCommonMatchPlanBFromSharedCandidate} from '../value/common-match-plan-b-capture-store.js';
@@ -103,6 +104,27 @@ if(mode==='prepare'){
   assert.deepEqual(second,first);
  }
  assert.equal(serviceIssues,3);
+ const token=randomBytes(32).toString('base64url');
+ const http=createThreePlanIssuerHttpServer({service,env:{...serviceEnv,AIML_THREE_PLAN_COMBINED_ISSUER_TOKEN:token}});
+ const address=await http.listen();
+ try{
+  const url='http://127.0.0.1:'+address.port+'/proofs';
+  const request=scope.requests[0],subject=buildThreePlanTimestampSubject({...scope,request}),subjectBytes=Buffer.from(JSON.stringify(subject)+'\n');
+  const body=JSON.stringify({schema:'ai-matchlab.three-plan-combined-issuer-request.v1',request,subject,subjectSha256:createHash('sha256').update(subjectBytes).digest('hex'),publicationAuthorized:false});
+  const post=(auth,extra={})=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json',...(auth?{Authorization:auth}:{}),...extra},body});
+  assert.equal((await post()).status,401);
+  assert.equal((await post('Bearer wrong')).status,401);
+  assert.equal((await post('Bearer '+token,{'Content-Type':'text/plain'})).status,415);
+  assert.equal((await fetch(url)).status,405);
+  const networkClient=createThreePlanCombinedIssuer({env:{AIML_THREE_PLAN_COMBINED_ISSUER_ENABLED:'1',AIML_THREE_PLAN_COMBINED_ISSUER_URL:'https://issuer.example.invalid/proofs',AIML_THREE_PLAN_COMBINED_ISSUER_TOKEN:token},transport:async(_url,opt)=>fetch(url,opt)});
+  for(const request of scope.requests){
+   const subject=buildThreePlanTimestampSubject({...scope,request}),subjectBytes=Buffer.from(JSON.stringify(subject)+'\n');
+   const proof=await networkClient({request,subject,subjectBytes});
+   assert.deepEqual(proof.bundleBytes,read(subject.plan+'.bundle'));
+  }
+  assert.equal(serviceIssues,3);
+ }finally{await new Promise((resolve,reject)=>http.server.close(e=>e?reject(e):resolve()));}
+
  assert.equal(results.length,3);assert.equal(git('status','--porcelain'),'');
  fs.writeFileSync(path.join(base,'results.json'),JSON.stringify(results,null,2)+'\n',{flag:'wx'});
 }
