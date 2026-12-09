@@ -926,6 +926,18 @@ function renderPlanBlock(plan, title, information, cohort = null) {
     hideAnalyzingIfHasPicks(1);window.AIML_PANEL?.set(root,'data');
   }
 
+  function renderProspectiveResearchSection(p,date){
+    const labels=['Plan A','Plan B','Plan C'],markets=['OU25','BTTS','1X2'];
+    const valid=p?.schema==='ai-matchlab.three-plan-prospective-preview.v1'&&p.date===date&&p.status==='RESEARCH_ONLY'&&p.publicationAuthorized===false&&p.performanceCertified===false&&p.zeroPicksCertified===false&&p.independentTrustedTimestamp===false&&/^[a-f0-9]{64}$/.test(p.sourceProjectionSignature||'')&&Array.isArray(p.plans)&&p.plans.length===3&&p.plans.every((x,i)=>x.label===labels[i]&&x.status==='RESEARCH_ONLY'&&Array.isArray(x.picks)&&x.summary&&x.byMarket);
+    const plans=valid?p.plans:labels.map(label=>({label,picks:null}));
+    const names={OU25:'Over / Under 2.5',BTTS:'BTTS','1X2':'1X2'};
+    return '<section data-prospective-research="true"><div class="value-head-title">Νέα πλάνα A/B/C</div><div class="panel-empty" role="status">Ερευνητικές επιλογές • '+esc(date)+' • Δεν έχουν πιστοποιηθεί παραγωγικά ή ανεξάρτητα χρονικά.</div>'+plans.map(plan=>{
+      const rows=plan.picks===null?'<div class="panel-empty">Μη διαθέσιμα στοιχεία.</div>':plan.picks.map(r=>'<div class="value-plan-summary">'+esc(r.homeTeam+' – '+r.awayTeam)+' • '+esc(r.leagueName)+' • '+esc(names[r.market]||r.market)+' • '+esc(r.pick)+' • '+esc((r.modelScores||[]).map(v=>(v*100).toFixed(1)+'%').join(' / '))+'</div>').join('')||'<div class="panel-empty">Δεν καταγράφηκαν επιλογές — μη πιστοποιημένο μηδενικό δείγμα.</div>';
+      const stats=plan.picks===null?'': '<div class="value-plan-summary">'+esc('Καταγεγραμμένες επιλογές: '+plan.picks.length+' • Εκκρεμεί αξιολόγηση αποτελεσμάτων')+'</div>'+markets.map(m=>'<div class="value-plan-summary">'+esc(names[m]+' • '+plan.picks.filter(r=>r.market===m).length)+'</div>').join('');
+      return '<div class="value-plan-card"><div class="value-plan-title-row"><div class="value-plan-title">'+esc(plan.label)+'</div></div><div class="value-plan-rows">'+rows+'</div>'+stats+'</div>';
+    }).join('')+'</section>';
+  }
+
   function renderPlanComparison(payload) {
     if (!resolveDomRefs()) return;
 
@@ -959,6 +971,9 @@ function renderPlanBlock(plan, title, information, cohort = null) {
       const controls=window.AIML_LIVE_CFG?.threePlanResearchPreviewEnabled===true?researchRangeControls(payload.date,payload.date):'';
       if(headWrapEl){headWrapEl.innerHTML=heading;bodyEl.innerHTML=controls+html;}else bodyEl.innerHTML=heading+controls+html;
       if(controls)wireResearchRangeControls();
+      if(window.AIML_LIVE_CFG?.threePlanProspectivePreviewEnabled===true&&payload.threePlanProspectiveRequested===true){
+        bodyEl.insertAdjacentHTML('beforeend',renderProspectiveResearchSection(payload.threePlanProspectivePreview,payload.date));
+      }
       const envelope = payload.comparison?.readinessEvidence || payload.readinessEvidence;
       if (envelope && !planIsUnavailable(plan)) {
         import("../live/value-readiness-evidence.js").then(({ verifyReadinessEvidence }) =>
@@ -1272,6 +1287,8 @@ if (!filtered.length) {
         dataReadiness: payload?.dataReadiness ?? payload?.comparison?.dataReadiness ?? null,
         researchRange: payload?.researchRange || null,
         threePlanResearchPreview: payload?.threePlanResearchPreview || null,
+        threePlanProspectivePreview: payload?.threePlanProspectivePreview || null,
+        threePlanProspectiveRequested: payload?.threePlanProspectiveRequested === true,
         unifiedPlan: payload?.unifiedPlan || null
       };
     }
