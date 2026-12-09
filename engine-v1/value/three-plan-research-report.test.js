@@ -708,3 +708,17 @@ test('combined candidate evidence fails closed on absent trust and unrelated arc
  }
  assert.equal(i.git('status','--porcelain'),'');
 });
+
+import {collectThreePlanWorkflowCombined} from '../jobs/collect-three-plan-combined-evidence.mjs';
+test('combined workflow hook is default-off, exact remote main bound and research only',async t=>{
+ const i=integrated(t),o=i.options,head=i.git('rev-parse','HEAD');
+ const env={GITHUB_ACTIONS:'true',GITHUB_REF_NAME:'main',GITHUB_REPOSITORY:'pierros1402/Ai-MatchLab-ultra-ui-new',AIML_THREE_PLAN_COMBINED_WORKFLOW_ENABLED:'1',AIML_MARKET_SELECTED_PLAN_A_ENABLED:'1',AIML_COMMON_MATCH_PLAN_B_CHECKPOINT_ENABLED:'1',AIML_SHADOW_PLAN_C_CHECKPOINT_ENABLED:'1',AIML_THREE_PLAN_COMBINED_COLLECTION_ENABLED:'1',AIML_THREE_PLAN_COMBINED_STORE_ENABLED:'1'};
+ let calls=0;
+ const args={day:o.startDay,env,root:o.repoRoot,loadConfig:()=>({...o,expectedRepository:env.GITHUB_REPOSITORY}),git:a=>a[0]==='rev-parse'?head:head+'\trefs/heads/main',collect:async x=>{calls++;assert.equal(x.scope.head,head);assert.equal(x.issue,undefined);return {status:'COMBINED_RESEARCH_COLLECTION_VERIFIED',publicationAuthorized:false,independentRemoteObservationVerified:false,entries:[{},{},{}]};}};
+ assert.equal((await collectThreePlanWorkflowCombined({...args,env:{}})).status,'DISABLED');
+ assert.equal((await collectThreePlanWorkflowCombined({...args,env:{...env,GITHUB_REF_NAME:'other'}})).reason,'workflow_scope');
+ assert.equal((await collectThreePlanWorkflowCombined({...args,git:a=>a[0]==='rev-parse'?head:'0'.repeat(40)})).reason,'workflow_remote_head_unconfirmed');
+ assert.equal(calls,0);
+ const r=await collectThreePlanWorkflowCombined(args);assert.equal(r.count,3);assert.equal(r.publicationAuthorized,false);assert.equal(calls,1);
+ assert.equal((await collectThreePlanWorkflowCombined({...args,collect:async()=>{throw Error('missing proof');}})).status,'HOLD');
+});
