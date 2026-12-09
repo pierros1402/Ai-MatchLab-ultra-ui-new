@@ -12,6 +12,7 @@ import {buildThreePlanTimestampSubject} from '../value/three-plan-research-repor
 import {verifyThreePlanCombinedEvidence} from '../value/three-plan-research-report-combined-evidence.js';
 import {storeThreePlanCombinedEvidence,readThreePlanCombinedEvidence} from '../value/three-plan-research-report-combined-store.js';
 import {loadThreePlanCombinedTrust} from '../value/three-plan-research-report-combined-trust.js';
+import {collectThreePlanCombinedEvidence} from '../value/three-plan-research-report-combined-collector.js';
 const mode=process.argv[2];
 if(process.env.GITHUB_ACTIONS!=='true'||process.env.GITHUB_EVENT_NAME!=='pull_request'||process.env.GITHUB_REPOSITORY!=='pierros1402/Ai-MatchLab-ultra-ui-new'||!['prepare','verify'].includes(mode))throw Error('isolated PR qualification only');
 const base=path.join(process.env.RUNNER_TEMP,'abc-combined-qualification'),repoRoot=path.join(base,'repo'),expectedRepository=process.env.GITHUB_REPOSITORY;
@@ -68,6 +69,22 @@ if(mode==='prepare'){
   assert.equal(storeThreePlanCombinedEvidence(storage).storageStatus,'REUSED');
   results.push({plan,...result,storageStatus:saved.storageStatus,storageSha256:saved.sha256});
  }
+ const collectedRoot=path.join(base,'collected');fs.mkdirSync(collectedRoot);
+ const args={scope,root:collectedRoot,checkpointRoot,env:{...env,AIML_THREE_PLAN_COMBINED_COLLECTION_ENABLED:'1',AIML_THREE_PLAN_COMBINED_STORE_ENABLED:'1'}};
+ assert.equal((await collectThreePlanCombinedEvidence({...args,env:{}})).status,'DISABLED');
+ let issued=0;
+ const collected=await collectThreePlanCombinedEvidence({...args,issue:({subject,subjectBytes})=>{
+  issued++;assert.deepEqual(subjectBytes,read(subject.plan+'.json'));
+  return {bundleBytes:read(subject.plan+'.bundle'),requestBytes:read(subject.plan+'.tsq'),responseBytes:read(subject.plan+'.tsr')};
+ }});
+ assert.equal(collected.status,'COMBINED_RESEARCH_COLLECTION_VERIFIED');
+ assert.equal(issued,3);assert.equal(collected.entries.length,3);
+ assert(collected.entries.every(e=>e.storageStatus==='CREATED'));
+ const replay=await collectThreePlanCombinedEvidence({...args,issue:()=>{throw Error('unexpected reissuance');}});
+ assert(replay.entries.every(e=>e.storageStatus==='REUSED'));
+ assert.deepEqual(replay.entries.map(e=>e.storageSha256),collected.entries.map(e=>e.storageSha256));
+ assert.equal(replay.publicationAuthorized,false);
+ fs.writeFileSync(path.join(base,'collection.json'),JSON.stringify(replay,null,2)+'\n',{flag:'wx'});
  assert.equal(results.length,3);assert.equal(git('status','--porcelain'),'');
  fs.writeFileSync(path.join(base,'results.json'),JSON.stringify(results,null,2)+'\n',{flag:'wx'});
 }
