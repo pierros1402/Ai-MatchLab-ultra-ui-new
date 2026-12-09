@@ -739,3 +739,24 @@ test('combined issuer transport binds exact subjects, stays default-off and reje
   await assert.rejects(issue({request,subject,subjectBytes:Buffer.from('wrong')}),/issuer_subject/);
  }
 });
+
+import {admitThreePlanIssuerRequest} from './three-plan-research-report-combined-issuer-admission.js';
+test('issuer preflight reconstructs exact candidates and denies stale mirror, drift and late requests',t=>{
+ const i=integrated(t),o=i.options,expectedRepository='pierros1402/Ai-MatchLab-ultra-ui-new',head=i.git('rev-parse','HEAD'),scope={repoRoot:o.repoRoot,head,day:o.startDay,expectedRepository};
+ const env={AIML_THREE_PLAN_COMBINED_ISSUER_SERVER_ENABLED:'1'};
+ const git=args=>args[0]==='remote'?'https://github.com/'+expectedRepository+'.git':args[0]==='ls-remote'?head+'\trefs/heads/main':args[1]==='--is-shallow-repository'?'false':head;
+ assert.equal(admitThreePlanIssuerRequest({env:{}}).status,'DISABLED');
+ for(const request of buildThreePlanReceiptInventory(scope).requests){
+  const subject=buildThreePlanTimestampSubject({...scope,request}),subjectSha256=digest(Buffer.from(JSON.stringify(subject)+'\n'));
+  const r={schema:'ai-matchlab.three-plan-combined-issuer-request.v1',request,subject,subjectSha256,publicationAuthorized:false};
+  const args={body:Buffer.from(JSON.stringify(r)),repoRoot:o.repoRoot,expectedRepository,maximumAccuracyMs:1000,env,git,now:()=>Date.parse(o.startDay+'T09:00:00Z')};
+  const result=admitThreePlanIssuerRequest(args);
+  assert.equal(result.status,'ISSUER_PREFLIGHT_ONLY');assert.equal(result.publicationAuthorized,false);assert.equal(result.independentRemoteObservationVerified,false);
+  assert.throws(()=>admitThreePlanIssuerRequest({...args,body:Buffer.from(JSON.stringify({...r,subjectSha256:'0'.repeat(64)}))}),/admission_subject/);
+  assert.throws(()=>admitThreePlanIssuerRequest({...args,git:a=>a[0]==='rev-parse'&&a[1]==='HEAD'?'0'.repeat(40):git(a)}),/stale_mirror/);
+  let reads=0;
+  assert.throws(()=>admitThreePlanIssuerRequest({...args,git:a=>a[0]==='ls-remote'&&++reads===2?'0'.repeat(40)+' refs/heads/main':git(a)}),/remote_drift/);
+  assert.throws(()=>admitThreePlanIssuerRequest({...args,now:()=>Date.parse(o.startDay+'T18:00:00Z')}),/outside_window/);
+ }
+ assert.equal(i.git('status','--porcelain'),'');
+});
