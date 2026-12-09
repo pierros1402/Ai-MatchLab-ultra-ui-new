@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-09",
-  "generatedAt": "2026-12-09T09:59:42.078Z",
+  "generatedAt": "2026-12-09T10:46:52.861Z",
   "role": "derived_control_plane",
-  "ledgerState": "OPEN",
-  "truthFingerprint": "821eaf35dcbca4c62b37c278f5d2d6b6594fb3279773d2b83fbb639390845fc1",
+  "ledgerState": "CONFLICT",
+  "truthFingerprint": "508d4e8a7dd98eb2dc64cdf4f0bd2f784fcdfe4b31fa5bada84480411d36dadc",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -25,14 +25,14 @@
     "delayed": 0,
     "operationalConflict": 0,
     "operationalUnresolved": 0,
-    "verifiedFinalArtifacts": 5,
-    "acceptedVerifiedFinalArtifacts": 5,
+    "verifiedFinalArtifacts": 7,
+    "acceptedVerifiedFinalArtifacts": 7,
     "convergedPlayedFinal": 5,
     "convergedNonPlayedTerminal": 4,
     "pendingVerifiedFinal": 0,
-    "openRows": 61,
+    "openRows": 59,
     "unresolvedRows": 0,
-    "conflictRows": 0,
+    "conflictRows": 2,
     "orphanVerifiedFinals": 0,
     "duplicateVerifiedFinalFixtureIds": 0,
     "historyEligible": 5,
@@ -1575,18 +1575,18 @@
         "scoreAway": null
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-09",
+        "scoreHome": 0,
+        "scoreAway": 3,
         "scoreParity": null
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "status": "CONFLICT",
+        "reason": "verified_final_conflicts_with_open_canonical_state",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -1722,18 +1722,18 @@
         "scoreAway": null
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-09",
+        "scoreHome": 2,
+        "scoreAway": 1,
         "scoreParity": null
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "status": "CONFLICT",
+        "reason": "verified_final_conflicts_with_open_canonical_state",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -3474,7 +3474,10 @@
   "anomalies": {
     "orphanVerifiedFinals": [],
     "duplicateVerifiedFinalFixtureIds": [],
-    "conflictFixtureIds": [],
+    "conflictFixtureIds": [
+      "cid_idn1_arema_javaunited_20261209",
+      "cid_idn1_psimyogyakarta_psssleman_20261209"
+    ],
     "pendingVerifiedFinalFixtureIds": []
   },
   "downstream": {
@@ -3485,12 +3488,12 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-09",
-      "generatedAt": "2026-12-09T09:59:41.422Z",
+      "generatedAt": "2026-12-09T10:46:51.881Z",
       "severity": "warning",
       "issueCounts": {
         "error": 0,
         "warning": 4,
-        "info": 10
+        "info": 11
       },
       "alert": false,
       "alertCounts": {
@@ -3498,13 +3501,44 @@
         "warning": 0,
         "info": 0
       },
-      "activeIssueCount": 14,
+      "activeIssueCount": 15,
       "actionableIssueCount": 4,
-      "newIssueCount": 0,
+      "newIssueCount": 1,
       "newActionableIssueCount": 0,
-      "resolvedIssueCount": 1,
+      "resolvedIssueCount": 0,
       "persistentIssueCount": 14,
       "activeIssues": [
+        {
+          "severity": "info",
+          "source": "manifest",
+          "type": "frozen_value_age_preserved",
+          "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
+          "details": {
+            "fixtures": 70,
+            "valuePicks": 0,
+            "valueSource": "canonical_fixtures",
+            "latestCanonicalUpdatedAt": "2026-12-09T09:19:57.172Z",
+            "valueArtifactAt": "2026-12-08T22:32:14.005Z",
+            "valueFreshAgainstCanonical": false,
+            "mode": "frozen_snapshot",
+            "frozenIdentityBound": true,
+            "frozenReleaseSafe": true,
+            "frozenPickCount": 0,
+            "orphanPickCount": 0,
+            "orphanPickIds": [],
+            "missingMatchIdPickCount": 0,
+            "missingMatchIdPickIndexes": [],
+            "dayBound": true,
+            "canonicalSourceBound": true,
+            "recoveryContractBound": false,
+            "recoveryPublishedUniverseBound": false,
+            "recoveryUniverseEvidenceSource": null,
+            "recoveryUniverseEvidenceCount": null,
+            "recoveryUniverseEvidenceHash": null,
+            "recoveryUniverseEvidencePlans": [],
+            "ok": true
+          }
+        },
         {
           "severity": "info",
           "source": "freshness-report",
@@ -3657,7 +3691,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 27982,
+            "count": 27984,
             "informational": true
           }
         },
@@ -5002,9 +5036,7 @@
           }
         }
       ],
-      "newIssues": [],
-      "newActionableIssues": [],
-      "resolvedIssues": [
+      "newIssues": [
         {
           "severity": "info",
           "source": "manifest",
@@ -5014,7 +5046,7 @@
             "fixtures": 70,
             "valuePicks": 0,
             "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-12-09T03:49:27.082Z",
+            "latestCanonicalUpdatedAt": "2026-12-09T09:19:57.172Z",
             "valueArtifactAt": "2026-12-08T22:32:14.005Z",
             "valueFreshAgainstCanonical": false,
             "mode": "frozen_snapshot",
@@ -5037,6 +5069,8 @@
           }
         }
       ],
+      "newActionableIssues": [],
+      "resolvedIssues": [],
       "persistentIssues": [
         {
           "severity": "info",
@@ -5918,7 +5952,7 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "821eaf35dcbca4c62b37c278f5d2d6b6594fb3279773d2b83fbb639390845fc1",
+      "truthFingerprint": "508d4e8a7dd98eb2dc64cdf4f0bd2f784fcdfe4b31fa5bada84480411d36dadc",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
@@ -5971,7 +6005,7 @@
         "sourcePath": "data/system-health/2026-12-09.json",
         "severity": "warning",
         "alert": false,
-        "activeIssueCount": 14,
+        "activeIssueCount": 15,
         "actionableIssueCount": 4
       },
       "authority": {
@@ -5991,7 +6025,7 @@
     },
     "verifiedFinal": {
       "source": "data/final-results/2026-12-09",
-      "fileCount": 5,
+      "fileCount": 7,
       "authority": "scored_final_evidence"
     },
     "downstream": {

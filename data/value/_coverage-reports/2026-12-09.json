@@ -2,8 +2,8 @@
   "ok": true,
   "dayKey": "2026-12-09",
   "season": "2026-2027",
-  "generatedAt": "2026-12-09T09:51:21.713Z",
-  "startedAt": "2026-12-09T09:48:47.415Z",
+  "generatedAt": "2026-12-09T10:46:38.791Z",
+  "startedAt": "2026-12-09T10:44:05.441Z",
   "source": {
     "inputSource": "canonical_fixtures",
     "canonicalMatches": 70,
@@ -21,17 +21,17 @@
     "totalRows": 66,
     "detailsFound": 66,
     "intelligenceOk": 66,
-    "valueReturned": 42,
-    "valueNull": 24,
+    "valueReturned": 40,
+    "valueNull": 26,
     "valueFailed": 0,
-    "minimumRecentSampleNull": 24
+    "minimumRecentSampleNull": 26
   },
   "breakdown": {
     "nullByReason": {
-      "minimum_recent_sample": 24
+      "minimum_recent_sample": 26
     },
     "nullByClass": {
-      "low_recent_sample_prior_backed": 18,
+      "low_recent_sample_prior_backed": 20,
       "low_recent_sample": 4,
       "missing_team_history_and_prior": 2
     },
@@ -43,6 +43,7 @@
       "col.1": 2,
       "idn.1": 2,
       "tun.1": 2,
+      "kor.1": 1,
       "lux.1": 1,
       "mar.1": 1,
       "mne.1": 1,
@@ -50,6 +51,7 @@
       "per.2": 1,
       "rsa.1": 1,
       "ukr.1": 1,
+      "ukr.2": 1,
       "wal.1": 1
     },
     "returnedByLeague": {
@@ -66,9 +68,7 @@
       "eng.2": 1,
       "eng.trophy": 1,
       "esp.1": 1,
-      "kor.1": 1,
-      "mne.1": 1,
-      "ukr.2": 1
+      "mne.1": 1
     }
   },
   "rows": [
@@ -500,14 +500,14 @@
         "fixtureDate": "2026-12-09T10:00:00.000Z",
         "homeResolvedKey": "Karvan",
         "awayResolvedKey": "Sahdag Qusar",
-        "homeRawSample": 3,
-        "awayRawSample": 2,
-        "homeBlendedSample": 6,
-        "awayBlendedSample": 5,
-        "homeSideRawSample": 2,
-        "awaySideRawSample": 1,
-        "homeSideBlendedSample": 5,
-        "awaySideBlendedSample": 4,
+        "homeRawSample": 2,
+        "awayRawSample": 1,
+        "homeBlendedSample": 5,
+        "awayBlendedSample": 4,
+        "homeSideRawSample": 1,
+        "awaySideRawSample": 0,
+        "homeSideBlendedSample": 4,
+        "awaySideBlendedSample": 3,
         "homePriorSample": 54,
         "awayPriorSample": 27,
         "homeRecentSelected": null,
@@ -542,9 +542,9 @@
         "fixtureDate": "2026-12-09T10:00:00.000Z",
         "homeResolvedKey": "Mingachevir",
         "awayResolvedKey": "Sabail",
-        "homeRawSample": 2,
+        "homeRawSample": 1,
         "awayRawSample": 3,
-        "homeBlendedSample": 2,
+        "homeBlendedSample": 1,
         "awayBlendedSample": 3,
         "homeSideRawSample": 1,
         "awaySideRawSample": 1,
@@ -2415,74 +2415,37 @@
       "detailsFound": true,
       "intelligenceOk": true,
       "intelligenceError": null,
-      "valueReturned": true,
+      "valueReturned": false,
       "valueError": null,
-      "nullReason": null,
-      "nullClass": null,
-      "minimumSample": null,
-      "valuePreview": {
-        "confidence": 0.869,
-        "homeWinScore": 0.543,
-        "drawScore": 0.124,
-        "awayWinScore": 0.333,
-        "over15Score": 0.676,
-        "over25Score": 0.6799999999999999,
-        "bttsScore": 0.559,
-        "signals": [
-          "home_edge",
-          "form_influence_reduced",
-          "matchup_goals_history",
-          "priors_applied",
-          "playoff_pressure",
-          "close_strength_gap"
-        ],
-        "marketDiagnostics": {
-          "1X2": {
-            "eligible": false,
-            "pick": "HOME",
-            "score": 0.543,
-            "gap": 0.21000000000000002,
-            "drawScore": 0.124,
-            "reasons": [
-              "best_below_0.68"
-            ]
-          },
-          "Over / Under 1.5": {
-            "eligible": false,
-            "pick": "Over 1.5",
-            "score": 0.676,
-            "reasons": [
-              "score_below_0.70"
-            ]
-          },
-          "Over / Under 2.5": {
-            "eligible": false,
-            "pick": "Over 2.5",
-            "score": 0.6799999999999999,
-            "expectedTotalGoals": 2.686,
-            "reasons": [
-              "expected_goals_below_2.75"
-            ]
-          },
-          "Over / Under 3.5": {
-            "eligible": false,
-            "pick": "Over 3.5",
-            "score": 0.516,
-            "reasons": [
-              "score_below_0.74"
-            ]
-          },
-          "BTTS": {
-            "eligible": false,
-            "pick": "BTTS YES",
-            "score": 0.559,
-            "reasons": [
-              "score_below_0.68",
-              "missing_btts_support"
-            ]
-          }
-        }
-      }
+      "nullReason": "minimum_recent_sample",
+      "nullClass": "low_recent_sample_prior_backed",
+      "minimumSample": {
+        "minRequiredRecentMatches": 3,
+        "sampleBasis": "current_season_raw",
+        "formMaxAgeDays": 35,
+        "formWindow": 5,
+        "homeTeam": "Seoul E-Land",
+        "awayTeam": "Gwangju FC",
+        "leagueSlug": "kor.1",
+        "fixtureDate": "2026-12-09T10:00:00.000Z",
+        "homeResolvedKey": "Seoul",
+        "awayResolvedKey": "Gwangju FC",
+        "homeRawSample": 1,
+        "awayRawSample": 2,
+        "homeBlendedSample": 4,
+        "awayBlendedSample": 5,
+        "homeSideRawSample": 1,
+        "awaySideRawSample": 1,
+        "homeSideBlendedSample": 4,
+        "awaySideBlendedSample": 4,
+        "homePriorSample": 4,
+        "awayPriorSample": 133,
+        "homeRecentSelected": null,
+        "awayRecentSelected": null,
+        "homeSideSelected": null,
+        "awaySideSelected": null
+      },
+      "valuePreview": null
     },
     {
       "matchId": "cid_lux1_bissen_differdange_20261209",
@@ -4285,76 +4248,37 @@
       "detailsFound": true,
       "intelligenceOk": true,
       "intelligenceError": null,
-      "valueReturned": true,
+      "valueReturned": false,
       "valueError": null,
-      "nullReason": null,
-      "nullClass": null,
-      "minimumSample": null,
-      "valuePreview": {
-        "confidence": 0.837,
-        "homeWinScore": 0.461,
-        "drawScore": 0.147,
-        "awayWinScore": 0.392,
-        "over15Score": 0.687,
-        "over25Score": 0.561,
-        "bttsScore": 0.455,
-        "signals": [
-          "home_edge",
-          "form_influence_reduced",
-          "priors_applied",
-          "close_strength_gap"
-        ],
-        "marketDiagnostics": {
-          "1X2": {
-            "eligible": false,
-            "pick": "HOME",
-            "score": 0.461,
-            "gap": 0.069,
-            "drawScore": 0.147,
-            "reasons": [
-              "best_below_0.68",
-              "gap_below_0.10"
-            ]
-          },
-          "Over / Under 1.5": {
-            "eligible": false,
-            "pick": "Over 1.5",
-            "score": 0.687,
-            "reasons": [
-              "score_below_0.70"
-            ]
-          },
-          "Over / Under 2.5": {
-            "eligible": false,
-            "pick": "Over 2.5",
-            "score": 0.561,
-            "expectedTotalGoals": 2.619,
-            "reasons": [
-              "score_below_0.65",
-              "expected_goals_below_2.75",
-              "missing_goal_support"
-            ]
-          },
-          "Over / Under 3.5": {
-            "eligible": false,
-            "pick": "Over 3.5",
-            "score": 0.515,
-            "reasons": [
-              "score_below_0.74",
-              "missing_strong_goal_support"
-            ]
-          },
-          "BTTS": {
-            "eligible": false,
-            "pick": "BTTS YES",
-            "score": 0.455,
-            "reasons": [
-              "score_below_0.68",
-              "missing_btts_support"
-            ]
-          }
-        }
-      }
+      "nullReason": "minimum_recent_sample",
+      "nullClass": "low_recent_sample_prior_backed",
+      "minimumSample": {
+        "minRequiredRecentMatches": 3,
+        "sampleBasis": "current_season_raw",
+        "formMaxAgeDays": 35,
+        "formWindow": 5,
+        "homeTeam": "FC Chernihiv",
+        "awayTeam": "Lokomotyv Kyiv",
+        "leagueSlug": "ukr.2",
+        "fixtureDate": "2026-12-09T10:00:00.000Z",
+        "homeResolvedKey": "FC Chernihiv",
+        "awayResolvedKey": "Lokomotyv Kyiv",
+        "homeRawSample": 1,
+        "awayRawSample": 1,
+        "homeBlendedSample": 4,
+        "awayBlendedSample": 1,
+        "homeSideRawSample": 0,
+        "awaySideRawSample": 1,
+        "homeSideBlendedSample": 3,
+        "awaySideBlendedSample": 1,
+        "homePriorSample": 68,
+        "awayPriorSample": null,
+        "homeRecentSelected": null,
+        "awayRecentSelected": null,
+        "homeSideSelected": null,
+        "awaySideSelected": null
+      },
+      "valuePreview": null
     },
     {
       "matchId": "cid_wal1_holywell_llandudno_20261209",
