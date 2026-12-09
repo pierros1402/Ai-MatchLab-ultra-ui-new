@@ -30,15 +30,21 @@ jobs:
           # Select trust only from independent runner CA store, not archive.
           # Probe-only discovery, not production admission.
           python3 - <<'PY'
-          import pathlib,re,subprocess
+          import pathlib,re,subprocess,os
           roots=re.findall(r'-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----',pathlib.Path('/etc/ssl/certs/ca-certificates.crt').read_text(),re.S)
+          pathlib.Path('empty-ca').mkdir(mode=0o700)
+          empty=str(pathlib.Path('empty-ca').resolve())
           matches=[]
+          errors=[]
           for root in roots:
               pathlib.Path('probe-root.pem').write_text(root+'\n')
-              p=subprocess.run(['openssl','ts','-verify','-data','bundle.json','-in','response.tsr','-CAfile','probe-root.pem','-untrusted','response-certs.pem','-no-CApath','-no-CAstore'],capture_output=True)
+              p=subprocess.run(['openssl','ts','-verify','-data','bundle.json','-in','response.tsr','-CAfile','probe-root.pem','-untrusted','response-certs.pem','-CApath',empty,'-CAstore','file:'+empty],capture_output=True,env={**os.environ,'SSL_CERT_FILE':str(pathlib.Path('probe-root.pem').resolve()),'SSL_CERT_DIR':empty,'LC_ALL':'C'})
               if p.returncode==0: matches.append(root)
+              else: errors.append(p.stderr.decode(errors='replace').strip().splitlines()[-1:])
           print('INDEPENDENT_ROOT_MATCH_COUNT='+str(len(matches)))
-          if len(matches)!=1: raise SystemExit('expected exactly one independently trusted root')
+          if len(matches)!=1:
+              print('ROOT_DISCOVERY_ERRORS='+str(sorted(set(str(x) for x in errors))))
+              raise SystemExit('expected exactly one independently trusted root')
           pathlib.Path('probe-root.pem').write_text(matches[0]+'\n')
           PY
           cd "$GITHUB_WORKSPACE"

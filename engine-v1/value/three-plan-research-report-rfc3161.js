@@ -1,5 +1,5 @@
 import {execFileSync} from 'node:child_process';
-import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash,X509Certificate} from 'node:crypto';
@@ -14,8 +14,9 @@ export function verifyThreePlanRfc3161({subjectBytes,responseBytes,requestBytes,
  if(certs.length!==1||!new X509Certificate(certs[0]).ca||caPem.trim()!==certs[0])throw Error('abc_rfc3161_ca');
  const dir=mkdtempSync(join(tmpdir(),'abc-rfc3161-'));
  try{
+  mkdirSync(join(dir,'empty-ca'),{mode:0o700});
   for(const [name,bytes] of [['subject',subjectBytes],['response',responseBytes],['request',requestBytes],['root',caPem]])writeFileSync(join(dir,name),bytes,{mode:0o600,flag:'wx'});
-  const run=(args)=>execFileSync('openssl',args,{cwd:dir,timeout:10000,maxBuffer:512*1024,encoding:'utf8',env:{...process.env,LC_ALL:'C'},stdio:['ignore','pipe','pipe']});
+  const run=(args)=>execFileSync('openssl',args,{cwd:dir,timeout:10000,maxBuffer:512*1024,encoding:'utf8',env:{...process.env,LC_ALL:'C',SSL_CERT_FILE:join(dir,'root'),SSL_CERT_DIR:join(dir,'empty-ca')},stdio:['ignore','pipe','pipe']});
   const decoded=run(['ts','-reply','-in','response','-text']);
   const field=(name)=>{const a=decoded.split('\n').filter(l=>l.startsWith(name+': '));if(a.length!==1)throw Error('abc_rfc3161_field');return a[0].slice(name.length+2).trim();};
   if(field('Status')!=='Granted.'||field('Policy OID')!==policyOid||field('Hash Algorithm')!=='sha256')throw Error('abc_rfc3161_policy');
@@ -39,7 +40,7 @@ export function verifyThreePlanRfc3161({subjectBytes,responseBytes,requestBytes,
   run(['pkcs7','-inform','DER','-in','token.der','-print_certs','-out','chain.pem']);
   // OpenSSL uses the explicitly pinned root, not default CA locations.
   for(const binding of [['-queryfile','request'],['-data','subject']]){
-   const result=run(['ts','-verify',...binding,'-in','response','-CAfile','root','-untrusted','chain.pem','-no-CApath','-no-CAstore','-attime',String(Math.floor(Date.parse(observedAt)/1000))]);
+   const result=run(['ts','-verify',...binding,'-in','response','-CAfile','root','-untrusted','chain.pem','-CApath','empty-ca','-CAstore','file:'+join(dir,'empty-ca'),'-attime',String(Math.floor(Date.parse(observedAt)/1000))]);
    if(result.trim()!=='Verification: OK')throw Error('abc_rfc3161_verify');
   }
   return {status:'RFC3161_TOKEN_VERIFIED',observedAt,accuracyMs:maximumAccuracyMs,subjectSha256:hash(subjectBytes),responseSha256:hash(responseBytes),caSha256,policyOid,independentRemoteObservationVerified:false,publicationAuthorized:false};
