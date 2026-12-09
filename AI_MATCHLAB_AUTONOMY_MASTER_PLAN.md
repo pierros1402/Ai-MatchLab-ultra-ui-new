@@ -2322,3 +2322,8 @@ Main PR #412 exact da01ce0bf02c0e17db5b5476748d78c3bb9ee9fb: all 31/31 PR CI SUC
 ## §972 — UI release version and parity regression (2026-12-09)
 
 Previous exact candidate e7f606555ddb6c648e63e260622f6fddd7b41e86 completed 31/31 PR CI SUCCESS. User requests version refresh; choose UI product minor release 6.11.0 from 6.10.10 (2026-05-01), build 2026-12-09. Synchronize version.json, visible index.html and cache keys for the two changed Value scripts; engine package identity unchanged. Add regression for exact version/cache parity and shared A/B/C card structure including HOLD. Browser visual/runtime acceptance still required; no feature flag activation, no main write, no deploy. Preserve internal routing confidentiality and existing legacy rendering. Exact final release CI and current data tree reconciliation remain required. No extra cost, no private backup code, no relaxation of recovery/integrity gates.
+
+
+## §974 — Cache revision compatibility repair (2026-12-09)
+
+Actual failed UI coverage and export identity logs (runs 48335091640, 48335091876) show old integer cache revision contract rejected semantic version 6.11.0 because the existing parser reads only the first integer (6 < required 7). Preserve product version 6.11.0 but restore independent monotonically increasing integer cache revisions: adapter 5→6, Value UI 9→10. Keep existing minimum-revision guards unchanged. New release regression verifies exact visible product version and strictly advancing integer revisions. Correct escaped newline in newly added VM parity test before CI. No data, engine logic, publication, flags or deployment changes. New CI required.

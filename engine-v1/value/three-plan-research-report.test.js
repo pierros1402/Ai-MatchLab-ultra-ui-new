@@ -817,19 +817,26 @@ test('historical recovery rotates bounded batches without permanent age ceiling'
 });
 
 
-test('release version and Value UI cache keys agree',()=>{
+test('release version agrees with visible UI and Value cache revisions advance',()=>{
  const v=JSON.parse(fs.readFileSync(new URL('../../version.json',import.meta.url),'utf8'));
  const html=fs.readFileSync(new URL('../../index.html',import.meta.url),'utf8');
  assert.match(v.version,/^\d+\.\d+\.\d+$/);
  assert(html.includes('id="app-version">v'+v.version+'</div>'));
- for(const asset of ['assets/js/live/value-adapter.js','assets/js/ui/value-picks.js'])assert(html.includes('src="'+asset+'?v='+v.version+'"'));
+ for(const [asset,previous] of [['assets/js/live/value-adapter.js',5],['assets/js/ui/value-picks.js',9]]){
+  const prefix='src="'+asset+'?v=';
+  const matches=html.split(prefix);
+  assert.equal(matches.length,2);
+  const revision=matches[1].split('"')[0];
+  assert.match(revision,/^[1-9]\d*$/);
+  assert(Number.isSafeInteger(Number(revision))&&Number(revision)>previous);
+ }
 });
 test('all three research cards share identical structural slots for populated and unavailable plans',t=>{
  const i=integrated(t),preview=projectThreePlanResearchPreview(buildThreePlanResearchDataset(i.options));
  const source=fs.readFileSync(new URL('../../assets/js/ui/value-picks.js',import.meta.url),'utf8');
  const start=source.indexOf('  function renderThreePlanResearchPreview('),end=source.indexOf('  function renderPlanComparison(',start);
  const bodyEl={innerHTML:''},headWrapEl={innerHTML:''};
- const render=vm.runInNewContext(source.slice(start,end)+'\\nrenderThreePlanResearchPreview',{bodyEl,headWrapEl,esc:String,hitRateLabel:String,hideAnalyzingIfHasPicks(){},window:{},root:{}});
+ const render=vm.runInNewContext(source.slice(start,end)+'\nrenderThreePlanResearchPreview',{bodyEl,headWrapEl,esc:String,hitRateLabel:String,hideAnalyzingIfHasPicks(){},window:{},root:{}});
  preview.plans[1]={...preview.plans[1],status:'HOLD',picks:null,summary:null,byMarket:null};
  render(preview);
  const cards=bodyEl.innerHTML.split('<div class="value-plan-card">').slice(1);
