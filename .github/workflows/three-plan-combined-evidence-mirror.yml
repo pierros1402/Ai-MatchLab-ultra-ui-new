@@ -1,0 +1,68 @@
+name: Three-plan combined evidence durable Git mirror
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/three-plan-combined-evidence-mirror.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  mirror:
+    if: github.event.pull_request.number == 412 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'work/value-market-selected-plan-a-20261207'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    concurrency:
+      group: three-plan-combined-evidence-mirror-16290992096
+      cancel-in-progress: false
+    steps:
+      - name: Preserve exact qualification ZIP and verify remote readback
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          DIGEST=48ef4510e6c9e7cc748092cfeb6e99f4cfaa7726a681a7e944f4ba501d951081
+          REF=refs/heads/evidence/three-plan-combined-$DIGEST
+          WORK="$(mktemp -d)"
+          cd "$WORK"
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          gh auth setup-git
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          verify_zip() {
+            test "$(wc -c < "$1")" -eq 48572
+            printf '%s  %s\n' "$DIGEST" "$1" | sha256sum -c -
+            unzip -tq "$1"
+          }
+          readback() {
+            git fetch --no-tags origin "$REF"
+            test "$(git ls-tree -r --name-only FETCH_HEAD)" = evidence/original.zip
+            git show FETCH_HEAD:evidence/original.zip > readback.zip
+            verify_zip readback.zip
+          }
+          EXISTING="$(git ls-remote --refs origin "$REF")"
+          if [ -n "$EXISTING" ]; then
+            readback
+            echo "MIRROR_REUSED"
+          else
+            mkdir -p evidence
+            gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts/16290992096/zip" > evidence/original.zip
+            verify_zip evidence/original.zip
+            git add -- evidence/original.zip
+            git commit -qm "Preserve exact combined qualification evidence 16290992096"
+            # Never force an evidence ref. On an ambiguous push, reconcile by readback.
+            if ! git push origin "HEAD:$REF"; then
+              echo "Push uncertain; reconciling existing ref"
+            fi
+            readback
+            cmp evidence/original.zip readback.zip
+          fi
+          echo "GIT_MIRROR_VERIFIED_ONLY"
+          echo "EXTERNAL_INDEPENDENT_ARCHIVE=HOLD"
+          echo "PRODUCTION_PUBLICATION_AUTHORIZED=false"
+          git rev-parse FETCH_HEAD

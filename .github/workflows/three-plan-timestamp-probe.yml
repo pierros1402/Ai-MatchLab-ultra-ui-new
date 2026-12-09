@@ -1,0 +1,60 @@
+name: Three-plan independent RFC3161 timestamp probe
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/three-plan-timestamp-probe.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Recover exact non-production attestation evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/abc-tsa"
+          gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts/16198569628/zip" > "$RUNNER_TEMP/abc-tsa.zip"
+          echo "58db923f48bfd2f261c0e9f62ecf3ab7aef798ce7fc0ba93d67aa27233658bc9  $RUNNER_TEMP/abc-tsa.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/abc-tsa.zip" -d "$RUNNER_TEMP/abc-tsa"
+          cd "$RUNNER_TEMP/abc-tsa"
+          sha256sum -c SHA256SUMS
+      - name: Request actual independent timestamp for bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/abc-tsa"
+          openssl ts -query -data bundle.json -sha256 -cert -out request.tsq
+          # Send only the SHA256 imprint and nonce, never candidate bytes.
+          # DigiCert publishes this RFC3161 HTTP endpoint; the signed response
+          # is verified against the independent runner OS trust store.
+          curl --fail --silent --show-error --max-time 30 --proto '=http,https' -H 'Content-Type: application/timestamp-query' --data-binary @request.tsq http://timestamp.digicert.com -o response.tsr
+          openssl ts -reply -in response.tsr -text > timestamp.txt
+          cat timestamp.txt
+          grep -Eq '^Status: Granted( with mods)?\.$' timestamp.txt
+          openssl ts -reply -in response.tsr -token_out -out token.der
+          openssl pkcs7 -inform DER -in token.der -print_certs -out response-certs.pem
+          test -s response-certs.pem
+          # Never trust a root merely because the response supplied it.
+          cp /etc/ssl/certs/ca-certificates.crt os-trust.pem
+          openssl ts -verify -queryfile request.tsq -in response.tsr -CAfile os-trust.pem -untrusted response-certs.pem
+          openssl ts -verify -data bundle.json -in response.tsr -CAfile os-trust.pem -untrusted response-certs.pem
+          cp bundle.json altered-bundle.json
+          printf ' ' >> altered-bundle.json
+          if openssl ts -verify -data altered-bundle.json -in response.tsr -CAfile os-trust.pem -untrusted response-certs.pem; then
+            echo "ERROR: altered bundle accepted"
+            exit 1
+          fi
+          sha256sum bundle.json request.tsq response.tsr token.der response-certs.pem os-trust.pem timestamp.txt > TIMESTAMP-SHA256SUMS
+      - name: Preserve actual timestamp capability evidence (including failures)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: three-plan-rfc3161-capability-evidence
+          path: ${{ runner.temp }}/abc-tsa/
+          retention-days: 30
+          if-no-files-found: error

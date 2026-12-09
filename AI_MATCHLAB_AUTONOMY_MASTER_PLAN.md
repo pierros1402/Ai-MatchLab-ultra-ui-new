@@ -2268,3 +2268,62 @@ Documentation-only planning addition. No certificate, DNS, trust-store, runtime,
 ### Append-only Change Log
 
 2026-12-05: Registered TLS-01 through TLS-08 as deferred infrastructure security obligations. Actual endpoint compliance remains unverified. Existing production stabilization and autonomy gates remain unchanged.
+
+
+## 2026-12-09 — Joint release checkpoint / parallel evidence admission (§963)
+
+**Status:** MAIN_CANDIDATE_QUALIFIED_AT_01d092b4; PARALLEL_PARTIALLY_COMPLETE; HISTORY_HOLD; V55_PUBLICATION_HOLD; NO_ACTIVATION_AUTHORITY. This entry supersedes older operational next steps, not historical evidence. Main and parallel deliverables are distinct; no automatic ingestion of local backup code into deployed engine/UI.
+
+### Mandatory acceptance constraints
+- Zero additional construction/operating cost: no billable resources, overage, upgrade or quota expansion without separate approval. Stop safely before capacity exhaustion.
+- Universal durable recovery for local jobs, GitHub Actions and Render after sleep, shutdown, reboot, outage, timeout or partial failure: verified checkpoint, stable operation identity, exact dependency/input binding, preserve completed work, carry pending work forward, reconcile uncertain external effects before replay; no duplicate irreversible effects. Independent safe work continues. No requirement for Lenovo to remain powered on for normal cloud operations. This is a requirement, not a claim of full implementation.
+- Preserve canonical truth, historical bytes, receipt lineage, rollback, protected keys, pending stages and evidence. No blind lock removal, force push, GC/prune, unverified cleanup or publication activation.
+
+### Evidence ledger and gate status
+Private handoff received 2026-12-09 16:29 Europe/Athens: SHA256 0a75103f8465a28851dd76f72e4240eb3dda87ad659ef42b9c8262e3a922c8a2, 520830 bytes. Candidate ZIP SHA256 d99502c6fe7859b8c7275f9ec6920c319563eb26e32b4d0ba67f15e7039bff7c, 69002 bytes, 27 entries; independent CRC, 26/26 exact manifest hashes/sizes, 21 Python AST checks PASS. Historical test results retained at their original scope; no new repetition of 12/12 regression. Full private source and cumulative evidence remain in operator handoff, not public repository; other referenced ZIPs not supplied in this turn.
+
+| Scope | Evidence / status | Remaining gate |
+|---|---|---|
+| P0 grouped/timeout installation and activation | operator-reported native install/readback; grouped 41 pins, five replacements; native cooperative fence 5/5; historical reboot incident archive PASS | all-writer exclusion, generic boot/side-effect recovery and native end-to-end |
+| Workflow log backup | installed source 501a3cef99534b93494bced60f8f7237912231f157403c62d99cd0b93ddc46cb; real cycle captured 12, invalid/unavailable/pending 0, batchComplete true, completeLogCapture false, exit 0 | full historical coverage, ongoing unattended recovery, retention |
+| History | last operator observation 15:48:19 local, Ready/result 1, outer HOLD, pending 90804e8f69795bb0fdc5fe5210b37f6ed4e9f574 receipt absent; Git membership timeout 180s | preserve pending, reconcile owner/accounting, exact native source/checkpoint admission before install |
+| Read recovery candidate | read_recovery.py and embedded runner, pinned B1/B4/B2/B3, chunks 256, 3 attempts, CooperativePause on exhaustion; 12/12 reported offline | uninstalled, no installer, actual native source/checkpoint/rollback and resume required; no write replay |
+| V55 | consolidated offline 209 recorded tests; signed B5 bridge, durable epoch/registry, review consumer; real synthetic Sigstore provenance run 48315019180, commit 285fbd168a9cce601ffe34215eb78026459597db; online/stored positive and controlled wrong subject/signer/ref observations; full differential harness not PASS | independent admission/witness/publication custody, actual B5-to-publish/CAS, reader/catalog, writer isolation; retain B6 |
+| Universal recovery | SQLite queue, dispatcher, integrity gate, native cooperative fence, legacy receipt bridge, guarded consumer/read-only review recovery offline | production controller integration and interrupted external-effect reconciliation across jobs |
+| Historical recovery | 32/32 input capture, 663 gap entries /229 manifests /18 days /367 paths and raw blobs; source bytes only; 54 additional IDs unresolved | actual historical runtime bytes, recursive object closure/restore; preserve prior ancestry/root proofs |
+| Cloud | encrypted incremental pack/store, closure/restore admission, append, endpoint replication, interrupted transfer, scrub offline; 367 blobs /930400 bytes restored in two local generations | actual free private endpoint, quota/egress, key custody, independent remote restore; AES-SIV equality leakage; no public Git storage of private backups |
+| Retention/lifecycle | offline reference-aware lifecycle and crash recovery; 91/91 historical combined tests, grouped installer 52/52 historical; scoped recycle only | no production retention/delete until verified restore, dependency closure, pending anchors, native maintenance/rollback; final cleanup separate |
+| Main A/B/C | 31/31 PR CI at 01d092b40bb0d482bcc9e983f13ab5d9d9bb8140; Git mirror c74ea7d01057320d65441d65214aa16f6a0ab29b; one-time external copy recorded in issue #411 | actual issuer independent trust and operational recovery; final joint candidate source compatibility, activation distinct from dormant deploy |
+
+Parallel source ownership: local backup/cloud/retention belongs to parallel work. Remove only the three additive paths from unqualified overlapping commit afa3c04f93814b28877b7475201208d3dd8739e7 (history retained). No local ZIP contents, personal paths, credentials or private runtime evidence in public source. Keep prior qualification artifact copies. Do not repeat synthetic signing or old B6 reconstruction solely to reproduce evidence.
+
+### Release admission / next exact safe steps
+1. Main independent lane: inspect current remote main/source drift and PR #412; qualify external issuer admission/authority and real endpoint if available at no additional cost. Same-owner Sigstore is provenance, not independent authority. If unavailable, keep issuer, combined collection, new publication and related production flags OFF. Do not waive trust.
+2. Build exact source-bound release candidate, preserve data-only main advancements, reject conflicting source changes, run required CI for final tree; distinguish dormant deployment from activating new mechanisms. Explicit scope/rollback and live readback before production admission.
+3. Parallel lane: reconcile History HOLD with actual native evidence, guarded read-recovery transaction and resume; integrate durable dispatch and V55 authority; finish historical graph/cloud/restore/retention. Local backups not deployed through Render. Safe independent work may proceed, but no claim of joint completion while gates remain open.
+4. Production verification: Daily/Intraday, UI/API/export parity, Plan A/B/C readiness, System Health, recovery/no duplicate side effects, current published data preservation. Any non-qualified activation remains forbidden.
+5. Update G0–G9 matrix only with source-bound closure evidence; final unattended acceptance remains open. TLS deferred obligation remains unchanged.
+
+### Change log
+2026-12-09: Parallel handoff admitted as evidence, not execution authority; exact supplied ZIP independently inspected. Prior source archive and certification lineage retained. Candidate-only governance update and removal of duplicated default-off archive mechanism; no main write, production deploy, paid provisioning, signer use, local task action or data deletion. 
+
+
+## §965 — Parallel COMPLETE R01 evidence intake (2026-12-09)
+
+Accepted **private evidence byte integrity**, not production authority. Exact R01 ZIP SHA256 31c59c357b6c7df38530252ce3bb8b98935d8e7bb04347c9dda810342d20dac6, 27563432 bytes, 302 entries. Independent read-only verification against actual supplied bytes: outer CRC PASS, outer inventory 301/301, recursive distinct ZIP identities 72/72 with CRC and exact member sets, 5298/5298 members exact SHA256/size, 203/203 catalog copies byte-equal to original archive members, 185/185 recorded historical expected digests available in verified bytes, standalone complete handoff equals bundled copy and contains prior handoff byte-exact. Inventory records 297 manifest checks and 31823 pins, not independently re-adjudicated individually in this intake. No historical test reruns. Keep full private ZIP outside public Git; not a merged executable tree.
+
+V1 read-recovery candidate is **superseded / DO NOT INSTALL**. V2 ZIP 4afdea743ee40d00bc06bea8c58db3dd96704a9676f4d7231399617ff8016571, 72684 bytes. Independently verified all 21 unchanged dependency hashes and candidate runner hash 63e07657b5ab7fd8c09e0c3b6e8eeb8513712b1c74c75a49361edbdf1ea749d3. Correct guard d64efec80eb472168a9c75dd7c2243bfb309f1fd2022468f12f95d193ef5af31 supports outer_owner_sha; proposed write set runner only; previous runner pin ff4634d0096a43a00f6141bc35812fc8efc5552e5bd873b22718c9bb872b9e8b. Reported tests 5/5 binding +12/12 regression. No new native evidence, installation, HOLD release, publication or retention authority. Reconcile live owner/checkpoints/source pins; guarded transaction/rollback and real resume before accepting.
+
+Missing evidence remains explicit: 32 records (24 historical original ZIPs, 4 unreviewed screenshots, 2 primary Lenovo evidence groups, 1 GitHub primary log, 1 future qualification group). Historical omissions need applicability adjudication, not blind reconstruction/retesting. Current production blockers remain live History reconciliation, durable controller integration, independent V55 authority, exact historical runtime closure, free private cloud custody/restore and retention. Parallel lane may continue independently. R01 replaces the earlier incomplete transfer as evidence reference, not as release payload. No Value model changes.
+
+Main PR #412 exact da01ce0bf02c0e17db5b5476748d78c3bb9ee9fb: all 31/31 PR CI SUCCESS, zero failed/pending, full engine run 48325799632; combined run 48325798918. Current main observed 3e99deca75f67f31f654c08d2809be1381e62c6f; fresh final source/data compatibility and activation boundaries still required. §962 actual independent issuer HOLD. No main writes, deployment, paid provisioning, signing or native task operations in this intake. Universal automatic recovery, zero extra cost and integrity constraints remain mandatory.
+
+
+## §972 — UI release version and parity regression (2026-12-09)
+
+Previous exact candidate e7f606555ddb6c648e63e260622f6fddd7b41e86 completed 31/31 PR CI SUCCESS. User requests version refresh; choose UI product minor release 6.11.0 from 6.10.10 (2026-05-01), build 2026-12-09. Synchronize version.json, visible index.html and cache keys for the two changed Value scripts; engine package identity unchanged. Add regression for exact version/cache parity and shared A/B/C card structure including HOLD. Browser visual/runtime acceptance still required; no feature flag activation, no main write, no deploy. Preserve internal routing confidentiality and existing legacy rendering. Exact final release CI and current data tree reconciliation remain required. No extra cost, no private backup code, no relaxation of recovery/integrity gates.
+
+
+## §974 — Cache revision compatibility repair (2026-12-09)
+
+Actual failed UI coverage and export identity logs (runs 48335091640, 48335091876) show old integer cache revision contract rejected semantic version 6.11.0 because the existing parser reads only the first integer (6 < required 7). Preserve product version 6.11.0 but restore independent monotonically increasing integer cache revisions: adapter 5→6, Value UI 9→10. Keep existing minimum-revision guards unchanged. New release regression verifies exact visible product version and strictly advancing integer revisions. Correct escaped newline in newly added VM parity test before CI. No data, engine logic, publication, flags or deployment changes. New CI required.

@@ -1,0 +1,67 @@
+name: Three-plan RFC3161 engine qualification
+on:
+  pull_request:
+    paths:
+      - 'engine-v1/value/three-plan-research-report-rfc3161*'
+      - '.github/workflows/three-plan-rfc3161-engine-qualification.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Replay permanent archive using actual engine verifier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/abc-rfc"
+          gh api "/repos/$GITHUB_REPOSITORY/contents/evidence/original.zip?ref=c528aef6c7617fe2e427460afa7cea01746324bb" --jq .content | base64 -d > "$RUNNER_TEMP/abc-rfc.zip"
+          echo "7c98909ea0491e0513268a8d0e9d614f77088bafbf3b98f78d02f8d8513e4733  $RUNNER_TEMP/abc-rfc.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/abc-rfc.zip" -d "$RUNNER_TEMP/abc-rfc"
+          cd "$RUNNER_TEMP/abc-rfc"
+          sha256sum -c TIMESTAMP-SHA256SUMS
+          # Select trust only from independent runner CA store, not archive.
+          # Probe-only discovery, not production admission.
+          python3 - <<'PY'
+          import pathlib,re,subprocess,os
+          roots=re.findall(r'-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----',pathlib.Path('/etc/ssl/certs/ca-certificates.crt').read_text(),re.S)
+          pathlib.Path('empty-ca').mkdir(mode=0o700)
+          empty=str(pathlib.Path('empty-ca').resolve())
+          matches=[]
+          errors=[]
+          for root in roots:
+              pathlib.Path('probe-root.pem').write_text(root+'\n')
+              p=subprocess.run(['openssl','ts','-verify','-data','bundle.json','-in','response.tsr','-CAfile','probe-root.pem','-untrusted','response-certs.pem','-CApath',empty,'-CAstore','file:'+str(pathlib.Path('probe-root.pem').resolve())],capture_output=True,env={**os.environ,'SSL_CERT_FILE':str(pathlib.Path('probe-root.pem').resolve()),'SSL_CERT_DIR':empty,'LC_ALL':'C'})
+              if p.returncode==0: matches.append(root)
+              else: errors.append(p.stderr.decode(errors='replace').strip().splitlines()[-1:])
+          print('INDEPENDENT_ROOT_MATCH_COUNT='+str(len(matches)))
+          if len(matches)!=1:
+              print('ROOT_DISCOVERY_ERRORS='+str(sorted(set(str(x) for x in errors))))
+              raise SystemExit('expected exactly one independently trusted root')
+          pathlib.Path('probe-root.pem').write_text(matches[0]+'\n')
+          PY
+          cd "$GITHUB_WORKSPACE"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import {createHash} from 'node:crypto';
+          import {verifyThreePlanRfc3161} from './engine-v1/value/three-plan-research-report-rfc3161.js';
+          const read=n=>fs.readFileSync(path.join(process.env.RUNNER_TEMP,'abc-rfc',n));
+          const caPem=read('probe-root.pem').toString('utf8');
+          const input={subjectBytes:read('bundle.json'),responseBytes:read('response.tsr'),requestBytes:read('request.tsq'),caPem,caSha256:createHash('sha256').update(caPem).digest('hex'),policyOid:'2.16.840.1.114412.7.1',maximumAccuracyMs:10000};
+          const result=verifyThreePlanRfc3161(input);
+          assert.equal(result.observedAt,'2026-12-08T19:48:20.000Z');
+          assert.equal(result.independentRemoteObservationVerified,false);
+          assert.equal(result.publicationAuthorized,false);
+          for(const patch of [{subjectBytes:Buffer.concat([input.subjectBytes,Buffer.from(' ')])},{requestBytes:Buffer.from('wrong')},{responseBytes:Buffer.from('wrong')},{caSha256:'0'.repeat(64)},{policyOid:'1.2.3'}])assert.throws(()=>verifyThreePlanRfc3161({...input,...patch}));
+          console.log(JSON.stringify(result));
+          JS
+          node --test engine-v1/value/three-plan-research-report-rfc3161.test.js

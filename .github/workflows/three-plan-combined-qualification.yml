@@ -1,0 +1,84 @@
+name: Three-plan combined prospective evidence qualification
+on:
+  pull_request:
+    paths:
+      - 'engine-v1/jobs/qualify-three-plan-combined-evidence.mjs'
+      - '.github/workflows/three-plan-combined-qualification.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - run: node engine-v1/jobs/qualify-three-plan-combined-evidence.mjs prepare
+      - uses: actions/attest-build-provenance@v2
+        id: a
+        with:
+          subject-path: ${{ runner.temp }}/abc-combined-qualification/A.json
+      - uses: actions/attest-build-provenance@v2
+        id: b
+        with:
+          subject-path: ${{ runner.temp }}/abc-combined-qualification/B.json
+      - uses: actions/attest-build-provenance@v2
+        id: c
+        with:
+          subject-path: ${{ runner.temp }}/abc-combined-qualification/C.json
+      - name: Timestamp exact bundles and discover probe trust root
+        env:
+          A_BUNDLE: ${{ steps.a.outputs.bundle-path }}
+          B_BUNDLE: ${{ steps.b.outputs.bundle-path }}
+          C_BUNDLE: ${{ steps.c.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/abc-combined-qualification"
+          cp "$A_BUNDLE" A.bundle
+          cp "$B_BUNDLE" B.bundle
+          cp "$C_BUNDLE" C.bundle
+          sleep 12
+          for p in A B C; do
+            openssl ts -query -data "$p.bundle" -sha256 -cert -out "$p.tsq"
+            curl --fail --silent --show-error --max-time 30 --proto '=http,https' -H 'Content-Type: application/timestamp-query' --data-binary @"$p.tsq" http://timestamp.digicert.com -o "$p.tsr"
+          done
+          openssl ts -reply -in A.tsr -token_out -out A.der
+          openssl pkcs7 -inform DER -in A.der -print_certs -out chain.pem
+          python3 - <<'PY'
+          import pathlib,re,subprocess,os
+          roots=re.findall(r'-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----',pathlib.Path('/etc/ssl/certs/ca-certificates.crt').read_text(),re.S)
+          pathlib.Path('empty-ca').mkdir(mode=0o700)
+          empty=str(pathlib.Path('empty-ca').resolve())
+          rootfile=str(pathlib.Path('root.pem').resolve())
+          matches=[]
+          for root in roots:
+              pathlib.Path(rootfile).write_text(root+'\n')
+              p=subprocess.run(['openssl','ts','-verify','-data','A.bundle','-in','A.tsr','-CAfile',rootfile,'-untrusted','chain.pem','-CApath',empty,'-CAstore','file:'+rootfile],capture_output=True,env={**os.environ,'SSL_CERT_FILE':rootfile,'SSL_CERT_DIR':empty,'LC_ALL':'C'})
+              if p.returncode==0: matches.append(root)
+          if len(matches)!=1: raise SystemExit('probe root discovery failed')
+          pathlib.Path(rootfile).write_text(matches[0]+'\n')
+          PY
+      - name: Verify all three actual combined proofs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node engine-v1/jobs/qualify-three-plan-combined-evidence.mjs verify
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: three-plan-combined-qualification
+          path: |
+            ${{ runner.temp }}/abc-combined-qualification/*.json
+            ${{ runner.temp }}/abc-combined-qualification/*.bundle
+            ${{ runner.temp }}/abc-combined-qualification/*.tsq
+            ${{ runner.temp }}/abc-combined-qualification/*.tsr
+            ${{ runner.temp }}/abc-combined-qualification/root.pem
+            ${{ runner.temp }}/abc-combined-qualification/accuracy-probe.txt
+            ${{ runner.temp }}/abc-combined-qualification/custody-probe.txt
+          retention-days: 30

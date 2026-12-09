@@ -44,7 +44,8 @@ export function productionResults(record,timing,finals,now){
   observations:[{date:record.date,signature:observation.observationSignature,timing}],rows,conflicts:[]};
  return {...body,reportSignature:signature(body)};
 }
-export async function buildUnifiedProductionDay(day,{capture=true,nowFn=()=>new Date().toISOString(),dependencies={},onAutonomousResearch=null}={}){
+export async function buildUnifiedProductionDay(day,{capture=true,nowFn=()=>new Date().toISOString(),dependencies={},onAutonomousResearch=null,onMarketSelectedPlanACandidate=null}={}){
+ if(onMarketSelectedPlanACandidate!==null&&typeof onMarketSelectedPlanACandidate!=='function')throw Error('invalid_market_plan_a_candidate_sink');
  if(onAutonomousResearch!==null&&typeof onAutonomousResearch!=='function')throw Error('invalid_autonomous_research_sink');
  if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||day<'2026-10-18')throw Error('invalid_unified_production_day');
  const today=athensDayKey(new Date(nowFn()));
@@ -52,7 +53,7 @@ export async function buildUnifiedProductionDay(day,{capture=true,nowFn=()=>new 
  if(capture&&(dependencies.detailsAudit||auditDetailsFoundationDay)(day).ok!==true)throw Error('production_details_foundation_not_verified');
  const root=dependencies.root||resolveDataPath('value-unified',day),observations=path.join(root,'observations');
  fs.mkdirSync(observations,{recursive:true});
- let readiness=null,autonomousCapture=null;
+ let readiness=null,autonomousCapture=null,marketSelectedCapture=null;
  if(capture){
   const runId=crypto.randomUUID();
   const computed=new Map();
@@ -112,6 +113,7 @@ export async function buildUnifiedProductionDay(day,{capture=true,nowFn=()=>new 
    const fixtureBytes=Buffer.from(JSON.stringify(fixtures));inputFiles.push({path:'canonical-fixture-read-view.json',sha256:digest(fixtureBytes),bytes:fixtureBytes.length,rawUtf8:fixtureBytes.toString('utf8')});
    const totalBytes=inputFiles.reduce((sum,file)=>sum+file.bytes,0);if(totalBytes>32*1024*1024)throw Error('production_input_capture_size_exceeded');
    const observation=buildUnifiedShadow({day,now,sources,fixtures,inputFiles,run:{runId:process.env.GITHUB_RUN_ID||null}});
+   if(onMarketSelectedPlanACandidate)marketSelectedCapture=structuredClone({day,now,sources,fixtures,inputFiles,run:observation.run});
    const semanticHash=signature({picks:observation.picks.map(p=>({id:p.canonicalMatchId,market:p.market,pick:p.pick,kickoff:p.kickoffUtc,scores:p.sourceScores})),inputs:readiness.rows.map(r=>({id:r.canonicalId,status:r.status,reasons:r.reasons}))});
    const existing=fs.readdirSync(observations).filter(f=>f.endsWith('.json')).map(f=>read(path.join(observations,f)));
    if(!existing.some(record=>record.semanticHash===semanticHash)){
@@ -142,6 +144,10 @@ export async function buildUnifiedProductionDay(day,{capture=true,nowFn=()=>new 
  }
  const result=refreshUnifiedProductionProjection(day,{readiness,nowFn,dependencies});
  if(autonomousCapture)onAutonomousResearch(autonomousCapture);
+ if(marketSelectedCapture){
+  try{const receipt=await onMarketSelectedPlanACandidate(marketSelectedCapture);return {...result,marketSelectedPlanACandidate:{status:'CAPTURED',publicationAuthorized:false,receipt}};}
+  catch(error){return {...result,marketSelectedPlanACandidate:{status:'HOLD',publicationAuthorized:false,reason:String(error?.message||error)}};}
+ }
  return result;
 }
 export function refreshUnifiedProductionProjection(day,{readiness=null,nowFn=()=>new Date().toISOString(),dependencies={}}={}){
@@ -176,16 +182,25 @@ export function refreshUnifiedProductionProjection(day,{readiness=null,nowFn=()=
  plan.projectionSignature=signature(plan);
  write(previousFile,plan);return {status:plan.status,date:day,count:plan.count,analysisComplete:plan.analysisComplete,records:records.length};
 }
-if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- const day=process.argv[2],capture=!process.argv.includes('--settle-only');
- if(process.env.AIML_AB_RESEARCH_ENABLED!=='1')console.log(JSON.stringify(await buildUnifiedProductionDay(day,{capture})));
+export async function runUnifiedProductionCli(day,{capture=true,env=process.env,root=getProjectRoot(),clock=()=>new Date().toISOString(),buildCombined=buildUnifiedProductionDay}={}){
+ const {marketSelectedPlanAStartDay,bindMarketSelectedPlanACapture}=await import('../value/market-selected-plan-a-cycle.js');
+ let combinedBuilder=buildCombined,marketConfigurationError=null;
+ try{
+  const startDay=marketSelectedPlanAStartDay(env);
+  if(startDay!==null)combinedBuilder=bindMarketSelectedPlanACapture({buildCombined,root,startDay,clock});
+ }catch(e){marketConfigurationError=String(e.message||e);}
+ let result;
+ if(env.AIML_AB_RESEARCH_ENABLED!=='1')result=await combinedBuilder(day,{capture,nowFn:clock});
  else{
   const {researchStartDay,runCombinedResearchCycle}=await import('../value/autonomous-cycle.js');
   let startDay=null,configurationError=null;
-  try{startDay=researchStartDay();}catch(e){configurationError=String(e.message||e);}
-  let result;
-  if(configurationError){const combined=await buildUnifiedProductionDay(day,{capture});result={...combined,autonomousResearch:{status:'HOLD',date:day,reason:configurationError}};}
-  else result=await runCombinedResearchCycle(day,{capture,startDay,root:getProjectRoot(),clock:()=>new Date().toISOString(),buildCombined:buildUnifiedProductionDay,loadFinals:loadFinalResults,productionResults,write});
-  console.log(JSON.stringify(result));
+  try{startDay=researchStartDay(env);}catch(e){configurationError=String(e.message||e);}
+  if(configurationError){const combined=await combinedBuilder(day,{capture,nowFn:clock});result={...combined,autonomousResearch:{status:'HOLD',date:day,reason:configurationError}};}
+  else result=await runCombinedResearchCycle(day,{capture,startDay,root,clock,buildCombined:combinedBuilder,loadFinals:loadFinalResults,productionResults,write});
  }
+ return marketConfigurationError?{...result,marketSelectedPlanACandidate:{status:'HOLD',date:day,publicationAuthorized:false,reason:marketConfigurationError}}:result;
+}
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ const day=process.argv[2],capture=!process.argv.includes('--settle-only');
+ console.log(JSON.stringify(await runUnifiedProductionCli(day,{capture})));
 }

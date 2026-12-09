@@ -17,9 +17,26 @@ jobs:
     timeout-minutes: 45
     env:
       CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
-      INPUT_SHA: ${{ github.event.pull_request.base.sha }}
+      PR_EVENT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
       HISTORY_PRESERVATION_REQUIRED: '0'
     steps:
+      - name: Pin current main input once before checkout
+        id: production-input
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          DAY_KEY="$(TZ=Europe/Athens date +%F)"
+          SHA="$(gh api "/repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$PR_EVENT_BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          BASE="$(gh api "/repos/$GITHUB_REPOSITORY/compare/$PR_EVENT_BASE_SHA...$SHA" --jq .merge_base_commit.sha)"
+          test "$BASE" = "$PR_EVENT_BASE_SHA"
+          printf '%s\n' "sha=$SHA" >> "$GITHUB_OUTPUT"
+          printf '%s\n' "INPUT_SHA=$SHA" "PINNED_INPUT_DAY=$DAY_KEY" >> "$GITHUB_ENV"
+          printf '%s\n' "event_base=$PR_EVENT_BASE_SHA" "production_input=$SHA" "day=$DAY_KEY"
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
@@ -27,7 +44,7 @@ jobs:
           fetch-depth: 1
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ steps.production-input.outputs.sha }}
           persist-credentials: false
           fetch-depth: 1
           path: qualification-input
@@ -49,10 +66,13 @@ jobs:
           git -c user.name=qualification -c user.email=qualification@invalid -c core.hooksPath=/dev/null commit --allow-empty --no-gpg-sign -m "Private coverage qualification input"
           test -z "$(git status --porcelain --untracked-files=all)"
           mkdir -p "$RUNNER_TEMP/coverage-evidence"
-          DAY_KEY="$(TZ=Europe/Athens date +%F)"
+          DAY_KEY="$PINNED_INPUT_DAY"
+          test "$(TZ=Europe/Athens date +%F)" = "$DAY_KEY"
           test -d "data/canonical-fixtures/$DAY_KEY"
+          test -f "data/deploy-snapshots/$DAY_KEY/manifest.json"
+          test -f "data/competition-discovery/$DAY_KEY.json"
           echo "DAY_KEY=$DAY_KEY" >> "$GITHUB_ENV"
-          printf '%s\n' "candidate=$CANDIDATE_SHA" "production_input=$INPUT_SHA" "data_tree=$(git rev-parse HEAD:data)" "day=$DAY_KEY" > "$RUNNER_TEMP/coverage-evidence/binding.txt"
+          printf '%s\n' "candidate=$CANDIDATE_SHA" "event_base=$PR_EVENT_BASE_SHA" "production_input=$INPUT_SHA" "data_tree=$(git rev-parse HEAD:data)" "day=$DAY_KEY" > "$RUNNER_TEMP/coverage-evidence/binding.txt"
       - name: Install dependencies
         run: |
           npm ci --no-audit --no-fund --ignore-scripts

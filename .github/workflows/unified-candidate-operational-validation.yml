@@ -29,12 +29,28 @@ jobs:
       CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
       AIML_ISOLATED_SETTLEMENT_PREVIEW: '1'
       HISTORY_PRESERVATION_REQUIRED: '0'
-      # Immutable base of this PR event, not a mutable branch lookup during replay.
-      PRODUCTION_INPUT_SHA: ${{ github.event.pull_request.base.sha }}
+      PR_EVENT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
     defaults:
       run:
         working-directory: candidate
     steps:
+      - name: Pin current main input once before checkout
+        id: production-input
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          DAY_KEY="$(TZ=Europe/Athens date +%F)"
+          SHA="$(gh api "/repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$PR_EVENT_BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          BASE="$(gh api "/repos/$GITHUB_REPOSITORY/compare/$PR_EVENT_BASE_SHA...$SHA" --jq .merge_base_commit.sha)"
+          test "$BASE" = "$PR_EVENT_BASE_SHA"
+          printf '%s\n' "sha=$SHA" >> "$GITHUB_OUTPUT"
+          printf '%s\n' "PRODUCTION_INPUT_SHA=$SHA" "PINNED_INPUT_DAY=$DAY_KEY" >> "$GITHUB_ENV"
+          printf '%s\n' "event_base=$PR_EVENT_BASE_SHA" "production_input=$SHA" "day=$DAY_KEY"
       - name: Checkout exact candidate
         uses: actions/checkout@v7
         with:
@@ -42,10 +58,10 @@ jobs:
           persist-credentials: false
           fetch-depth: 1
           path: candidate
-      - name: Checkout exact PR event production base separately
+      - name: Checkout exact pinned current production input separately
         uses: actions/checkout@v7
         with:
-          ref: ${{ env.PRODUCTION_INPUT_SHA }}
+          ref: ${{ steps.production-input.outputs.sha }}
           path: production-input
           persist-credentials: false
           fetch-depth: 1
@@ -69,11 +85,11 @@ jobs:
           test -z "$(git status --porcelain --untracked-files=all)"
           test -z "$(git -C ../production-input status --porcelain --untracked-files=all)"
           [[ "$PRODUCTION_INPUT_SHA" =~ ^[0-9a-f]{40}$ ]]
-          DAY_KEY="$(TZ=Europe/Athens date +%F)"
+          DAY_KEY="$PINNED_INPUT_DAY"
+          test "$(TZ=Europe/Athens date +%F)" = "$DAY_KEY"
           BOUND_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          printf '%s\n' "candidate=$CANDIDATE_SHA" "production_input=$PRODUCTION_INPUT_SHA" "day=$DAY_KEY" "production_input_day=$DAY_KEY" "bound_at_utc=$BOUND_AT" "binding_mode=immutable_pr_event_base_athens_day" > "$OUT/binding.txt"
-          # A rerun may have an old event base. Never silently substitute a
-          # different day or move the source pin after checkout.
+          printf '%s\n' "candidate=$CANDIDATE_SHA" "event_base=$PR_EVENT_BASE_SHA" "production_input=$PRODUCTION_INPUT_SHA" "day=$DAY_KEY" "production_input_day=$DAY_KEY" "bound_at_utc=$BOUND_AT" "binding_mode=immutable_run_start_main_athens_day" > "$OUT/binding.txt"
+          # Never substitute a different day or move the run-start pin after checkout.
           if ! git -C ../production-input ls-files --error-unmatch data/fixtures.json "data/deploy-snapshots/$DAY_KEY/manifest.json" || ! test -d "../production-input/data/canonical-fixtures/$DAY_KEY"; then
             printf '%s\n' '{"status":"LIVE_OBSERVATION_BLOCKED_MISSING_CURRENT_DAY_INPUT","fullOperationalCoverage":false}' > "$OUT/live-observation.json"
             echo "MISSING_CURRENT_ATHENS_DAY_INPUT day=$DAY_KEY source=$PRODUCTION_INPUT_SHA"

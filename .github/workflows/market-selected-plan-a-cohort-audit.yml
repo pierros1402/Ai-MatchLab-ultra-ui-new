@@ -1,0 +1,104 @@
+name: Market-selected Plan A cohort audit
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'engine-v1/jobs/audit-market-selected-plan-a-cohort.js'
+      - 'engine-v1/jobs/build-three-plan-research-catalog.mjs'
+      - 'engine-v1/jobs/collect-three-plan-receipts.mjs'
+      - 'engine-v1/jobs/collect-three-plan-combined-evidence.mjs'
+      - 'engine-v1/jobs/run-three-plan-combined-issuer.mjs'
+      - 'engine-v1/jobs/run-three-plan-research-catalog-daily.mjs'
+      - 'engine-v1/jobs/build-unified-production-day.js'
+      - 'engine-v1/jobs/stage-market-selected-plan-a-candidates.mjs'
+      - 'engine-v1/jobs/checkpoint-market-selected-plan-a-candidates.mjs'
+      - 'engine-v1/jobs/stage-common-match-plan-b-candidates.mjs'
+      - 'engine-v1/jobs/checkpoint-common-match-plan-b-candidates.mjs'
+      - 'engine-v1/jobs/stage-shadow-plan-c-candidates.mjs'
+      - 'engine-v1/jobs/checkpoint-shadow-plan-c-candidates.mjs'
+      - 'engine-v1/value/market-selected-plan-a*'
+      - 'engine-v1/value/common-match-plan-b*'
+      - 'engine-v1/value/shadow-plan-c*'
+      - 'engine-v1/value/three-plan-research-report*'
+      - 'engine-v1/api/three-plan-research.js'
+      - 'engine-v1/api/three-plan-research-preview.js'
+      - 'engine-v1/index.js'
+      - 'assets/js/ui/value-picks.js'
+      - 'assets/js/live/value-adapter.js'
+      - '.github/workflows/market-selected-plan-a-cohort-audit.yml'
+permissions:
+  contents: read
+jobs:
+  cohort-diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Restore selected branch ancestry only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          git check-ref-format "refs/heads/$PR_HEAD_REF"
+          git -c "http.extraHeader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" fetch --no-tags --unshallow origin "refs/heads/$PR_HEAD_REF"
+          test "$(git rev-parse --is-shallow-repository)" = false
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+      - name: Install locked export dependencies
+        run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: Catalog operator default-off and syntax
+        run: |
+          set -euo pipefail
+          node --check engine-v1/jobs/build-three-plan-research-catalog.mjs
+          node --check engine-v1/jobs/collect-three-plan-receipts.mjs
+          node --check engine-v1/jobs/collect-three-plan-combined-evidence.mjs
+          node --check engine-v1/jobs/run-three-plan-combined-issuer.mjs
+          node engine-v1/jobs/run-three-plan-combined-issuer.mjs | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{const r=JSON.parse(s);if(r.status!=="DISABLED"||r.publicationAuthorized!==false)process.exitCode=1;})'
+          node engine-v1/jobs/collect-three-plan-combined-evidence.mjs | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{const r=JSON.parse(s);if(r.status!=="DISABLED"||r.publicationAuthorized!==false)process.exitCode=1;})'
+          node --check engine-v1/jobs/run-three-plan-research-catalog-daily.mjs
+          node engine-v1/jobs/run-three-plan-research-catalog-daily.mjs | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{const r=JSON.parse(s);if(r.status!=="DISABLED"||r.publicationAuthorized!==false)process.exitCode=1;})'
+          node engine-v1/jobs/build-three-plan-research-catalog.mjs | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{const r=JSON.parse(s);if(r.status!=="DISABLED"||r.publicationAuthorized!==false)process.exitCode=1;})'
+      - name: All candidate contract tests
+        run: |
+          set -euo pipefail
+          for suite in market-selected-plan-a market-selected-plan-a-observation market-selected-plan-a-public-projection market-selected-plan-a-capture-store market-selected-plan-a-git-custody market-selected-plan-a-settlement market-selected-plan-a-truth-store market-selected-plan-a-producer market-selected-plan-a-producer-integration market-selected-plan-a-end-to-end market-selected-plan-a-day-journal market-selected-plan-a-terminal-reconciliation market-selected-plan-a-checkpoint-store market-selected-plan-a-period market-selected-plan-a-history-preservation market-selected-plan-a-cycle market-selected-plan-a-stage market-selected-plan-a-checkpoint-writer market-selected-plan-a-time-evidence market-selected-plan-a-time-checkpoint market-selected-plan-a-time-period; do
+            test -f "engine-v1/value/$suite.test.js"
+          done
+          test -f engine-v1/value/common-match-plan-b.test.js
+          test -f engine-v1/value/common-match-plan-b-capture-store.test.js
+          test -f engine-v1/value/common-match-plan-b-checkpoint-writer.test.js
+          test -f engine-v1/value/common-match-plan-b-workflow.test.js
+          test -f engine-v1/value/common-match-plan-b-settlement.test.js
+          test -f engine-v1/value/common-match-plan-b-day-journal.test.js
+          test -f engine-v1/value/common-match-plan-b-period.test.js
+          test -f engine-v1/value/common-match-plan-b-time-period.test.js
+          test -f engine-v1/value/shadow-plan-c-capture-store.test.js
+          test -f engine-v1/value/shadow-plan-c-checkpoint-writer.test.js
+          test -f engine-v1/value/shadow-plan-c-workflow.test.js
+          test -f engine-v1/value/shadow-plan-c-settlement.test.js
+          test -f engine-v1/value/shadow-plan-c-day-journal.test.js
+          test -f engine-v1/value/shadow-plan-c-period.test.js
+          test -f engine-v1/value/shadow-plan-c-time-period.test.js
+          test -f engine-v1/value/three-plan-research-report.test.js
+          test -f engine-v1/value/three-plan-research-report-timestamp-window.test.js
+          node --test engine-v1/value/three-plan-research-report-timestamp-window.test.js engine-v1/value/market-selected-plan-a*.test.js engine-v1/value/common-match-plan-b*.test.js engine-v1/value/shadow-plan-c*.test.js engine-v1/value/three-plan-research-report.test.js
+      - name: First-observed cohort diagnostic
+        run: |
+          set -euo pipefail
+          node engine-v1/jobs/audit-market-selected-plan-a-cohort.js > "$RUNNER_TEMP/market-plan-a-cohort.json"
+          node -e 'const r=require(process.argv[1]); console.log(JSON.stringify({head:r.head,calendarDays:r.calendarDays,qualifiedDays:r.qualifiedDays.length,buckets:r.buckets,rejected:r.rejected,historicalExclusionLedgerApplied:r.historicalExclusionLedgerApplied,publicationAuthorized:r.publicationAuthorized},null,2))' "$RUNNER_TEMP/market-plan-a-cohort.json"
+          git diff --exit-code
+          git diff --cached --exit-code
+      - uses: actions/upload-artifact@v7
+        with:
+          name: market-plan-a-cohort-diagnostic
+          path: ${{ runner.temp }}/market-plan-a-cohort.json
+          if-no-files-found: error
+          retention-days: 7

@@ -6,6 +6,33 @@ env:
   # Dormant A/B research lane; activation and release are separate approvals.
   AIML_AB_RESEARCH_ENABLED: "${{ vars.AIML_AB_RESEARCH_ENABLED || '0' }}"
   AIML_AB_RESEARCH_START_DAY: "${{ vars.AIML_AB_RESEARCH_START_DAY }}"
+  AIML_MARKET_SELECTED_PLAN_A_ENABLED: "${{ vars.AIML_MARKET_SELECTED_PLAN_A_ENABLED || '0' }}"
+  AIML_MARKET_SELECTED_PLAN_A_START_DAY: "${{ vars.AIML_MARKET_SELECTED_PLAN_A_START_DAY }}"
+  AIML_COMMON_MATCH_PLAN_B_CHECKPOINT_ENABLED: "${{ vars.AIML_COMMON_MATCH_PLAN_B_CHECKPOINT_ENABLED || '0' }}"
+  AIML_SHADOW_PLAN_C_CHECKPOINT_ENABLED: "${{ vars.AIML_SHADOW_PLAN_C_CHECKPOINT_ENABLED || '0' }}"
+  AIML_THREE_PLAN_WORKFLOW_RECEIPTS_ENABLED: "${{ vars.AIML_THREE_PLAN_WORKFLOW_RECEIPTS_ENABLED || '0' }}"
+  AIML_THREE_PLAN_RECEIPT_COLLECTION_ENABLED: "${{ vars.AIML_THREE_PLAN_RECEIPT_COLLECTION_ENABLED || '0' }}"
+  AIML_THREE_PLAN_RECEIPT_STORE_ENABLED: "${{ vars.AIML_THREE_PLAN_RECEIPT_STORE_ENABLED || '0' }}"
+  AIML_THREE_PLAN_RESEARCH_CONFIG_FILE: "${{ vars.AIML_THREE_PLAN_RESEARCH_CONFIG_FILE }}"
+  AIML_THREE_PLAN_RESEARCH_CONFIG_SHA256: "${{ vars.AIML_THREE_PLAN_RESEARCH_CONFIG_SHA256 }}"
+  AIML_THREE_PLAN_TRUST_ADMISSION_FILE: "${{ vars.AIML_THREE_PLAN_TRUST_ADMISSION_FILE }}"
+  AIML_THREE_PLAN_TRUST_ADMISSION_SHA256: "${{ vars.AIML_THREE_PLAN_TRUST_ADMISSION_SHA256 }}"
+  AIML_THREE_PLAN_RECEIPT_STORE_ROOT: "${{ vars.AIML_THREE_PLAN_RECEIPT_STORE_ROOT }}"
+  AIML_THREE_PLAN_RECEIPT_ISSUER_URL: "${{ vars.AIML_THREE_PLAN_RECEIPT_ISSUER_URL }}"
+  AIML_THREE_PLAN_COMBINED_WORKFLOW_ENABLED: "${{ vars.AIML_THREE_PLAN_COMBINED_WORKFLOW_ENABLED || '0' }}"
+  AIML_THREE_PLAN_COMBINED_COLLECTION_ENABLED: "${{ vars.AIML_THREE_PLAN_COMBINED_COLLECTION_ENABLED || '0' }}"
+  AIML_THREE_PLAN_COMBINED_STORE_ENABLED: "${{ vars.AIML_THREE_PLAN_COMBINED_STORE_ENABLED || '0' }}"
+  AIML_THREE_PLAN_COMBINED_STORE_ROOT: "${{ vars.AIML_THREE_PLAN_COMBINED_STORE_ROOT }}"
+  AIML_THREE_PLAN_COMBINED_ISSUER_ENABLED: "${{ vars.AIML_THREE_PLAN_COMBINED_ISSUER_ENABLED || '0' }}"
+  AIML_THREE_PLAN_COMBINED_ISSUER_URL: "${{ vars.AIML_THREE_PLAN_COMBINED_ISSUER_URL }}"
+  AIML_THREE_PLAN_COMBINED_RECOVERY_ENABLED: "${{ vars.AIML_THREE_PLAN_COMBINED_RECOVERY_ENABLED || '0' }}"
+  AIML_THREE_PLAN_COMBINED_RECOVERY_START_DAY: "${{ vars.AIML_THREE_PLAN_COMBINED_RECOVERY_START_DAY }}"
+  AIML_THREE_PLAN_COMBINED_ISSUER_TOKEN: "${{ secrets.AIML_THREE_PLAN_COMBINED_ISSUER_TOKEN }}"
+  AIML_THREE_PLAN_COMBINED_ADMISSION_FILE: "${{ vars.AIML_THREE_PLAN_COMBINED_ADMISSION_FILE }}"
+  AIML_THREE_PLAN_COMBINED_ADMISSION_SHA256: "${{ vars.AIML_THREE_PLAN_COMBINED_ADMISSION_SHA256 }}"
+  AIML_THREE_PLAN_COMBINED_CA_FILE: "${{ vars.AIML_THREE_PLAN_COMBINED_CA_FILE }}"
+  AIML_THREE_PLAN_COMBINED_ACCURACY_EVIDENCE_FILE: "${{ vars.AIML_THREE_PLAN_COMBINED_ACCURACY_EVIDENCE_FILE }}"
+  AIML_THREE_PLAN_COMBINED_CUSTODY_EVIDENCE_FILE: "${{ vars.AIML_THREE_PLAN_COMBINED_CUSTODY_EVIDENCE_FILE }}"
 
 on:
   workflow_dispatch:
@@ -1343,6 +1370,13 @@ jobs:
               node engine-v1/jobs/build-unified-production-day.js "$DAY_KEY" --settle-only
             else
               node engine-v1/jobs/build-unified-production-day.js "$DAY_KEY"
+              node engine-v1/jobs/checkpoint-market-selected-plan-a-candidates.mjs "$DAY_KEY"
+              # B requires the committed A capture; no fallback to generic staging.
+              node engine-v1/jobs/checkpoint-common-match-plan-b-candidates.mjs "$DAY_KEY"
+              # C independently checkpoints the same committed A source.
+              node engine-v1/jobs/checkpoint-shadow-plan-c-candidates.mjs "$DAY_KEY"
+              node engine-v1/jobs/collect-three-plan-receipts.mjs "$DAY_KEY"
+              node engine-v1/jobs/collect-three-plan-combined-evidence.mjs "$DAY_KEY"
             fi
             node engine-v1/jobs/build-value-plan-comparison-day.js --date="$DAY_KEY" --write
             if [[ -d "data/value-unified/$DAY_KEY/" ]]; then
@@ -1511,10 +1545,10 @@ jobs:
             --label=daily-deploy-snapshot \
             --dayKey="${DAY_KEY}" \
             --extra-days="${RECENT_CSV}" \
-            --allow="^(data/deploy-snapshots/latest\.json$|data/deploy-snapshots/(${DAY_KEY}|${RECENT_ALT})/|data/build-reports/${DAY_KEY}\.json$|data/foundation-integrity/${DAY_KEY}\.json$|data/foundation-integrity/latest\.json$|data/system-health/${DAY_KEY}\.json$|data/system-health/latest\.json$|data/day-truth-ledger/${DAY_KEY}\.json$|data/value/${DAY_KEY}\.json$|data/value/_audit/${DAY_KEY}\.json$|data/value/_coverage-reports/${DAY_KEY}\.json$|data/plan-c-shadow/${DAY_KEY}\.json$|data/plan-c-shadow/_audit/${DAY_KEY}\.json$|data/plan-c-shadow/frozen/i2b-20260825/|data/plan-c-shadow/clubelo-snapshots/|data/plan-c-shadow/clubelo-refresh/_audit/${DAY_KEY}\.json$|data/plan-c-shadow/generation/_audit/${DAY_KEY}\.json$|data/plan-c-shadow/settlement/latest\.json$|data/plan-c-shadow/settlement/_audit/${DAY_KEY}\.json$|data/value-unified/${DAY_KEY}/(observations/[a-f0-9]{64}\.json|public-plan\.json)$|data/value-autonomous-research/${DAY_KEY}/(observations/[a-f0-9]{64}\.json|comparison\.json|release-candidate\.json)$|data/value-data-readiness/${DAY_KEY}\.json$|data/value-plans/(${DAY_KEY}|${RECENT_ALT})/|data/value-comparison/(${DAY_KEY}|${RECENT_ALT})\.json$|data/value-comparison/cumulative\.json$|data/final-results/(${DAY_KEY}|${RECENT_ALT})/|data/final-result-conflicts/(${DAY_KEY}|${RECENT_ALT})\.json$)"
+            --allow="^(data/deploy-snapshots/latest\.json$|data/deploy-snapshots/(${DAY_KEY}|${RECENT_ALT})/|data/build-reports/${DAY_KEY}\.json$|data/foundation-integrity/${DAY_KEY}\.json$|data/foundation-integrity/latest\.json$|data/system-health/${DAY_KEY}\.json$|data/system-health/latest\.json$|data/day-truth-ledger/${DAY_KEY}\.json$|data/value/${DAY_KEY}\.json$|data/value/_audit/${DAY_KEY}\.json$|data/value/_coverage-reports/${DAY_KEY}\.json$|data/plan-c-shadow/${DAY_KEY}\.json$|data/plan-c-shadow/_audit/${DAY_KEY}\.json$|data/plan-c-shadow/frozen/i2b-20260825/|data/plan-c-shadow/clubelo-snapshots/|data/plan-c-shadow/clubelo-refresh/_audit/${DAY_KEY}\.json$|data/plan-c-shadow/generation/_audit/${DAY_KEY}\.json$|data/plan-c-shadow/settlement/latest\.json$|data/plan-c-shadow/settlement/_audit/${DAY_KEY}\.json$|data/value-unified/${DAY_KEY}/(observations/[a-f0-9]{64}\.json|public-plan\.json)$|data/value-autonomous-research/${DAY_KEY}/(observations/[a-f0-9]{64}\.json|comparison\.json|release-candidate\.json)$|data/market-selected-plan-a-candidates/${DAY_KEY}/[a-f0-9]{64}\.json$|data/value-data-readiness/${DAY_KEY}\.json$|data/value-plans/(${DAY_KEY}|${RECENT_ALT})/|data/value-comparison/(${DAY_KEY}|${RECENT_ALT})\.json$|data/value-comparison/cumulative\.json$|data/final-results/(${DAY_KEY}|${RECENT_ALT})/|data/final-result-conflicts/(${DAY_KEY}|${RECENT_ALT})\.json$)"
 
           echo "=== STAGED FILES OUTSIDE ALLOWLIST - SHOULD BE EMPTY ==="
-          DISALLOWED="$(git diff --cached --name-only | grep -Ev '^(data/deploy-snapshots/|data/build-reports/|data/foundation-integrity/|data/system-health/|data/day-truth-ledger/|data/value/|data/value-unified/|data/value-autonomous-research/|data/value-data-readiness/|data/plan-c-shadow/|data/value-plans/|data/value-comparison/|data/final-results/|data/final-result-conflicts/)' || true)"
+          DISALLOWED="$(git diff --cached --name-only | grep -Ev '^(data/deploy-snapshots/|data/build-reports/|data/foundation-integrity/|data/system-health/|data/day-truth-ledger/|data/value/|data/value-unified/|data/value-autonomous-research/|data/market-selected-plan-a-candidates/|data/value-data-readiness/|data/plan-c-shadow/|data/value-plans/|data/value-comparison/|data/final-results/|data/final-result-conflicts/)' || true)"
 
           if [ -n "$DISALLOWED" ]; then
             echo "ERROR: disallowed files staged:"
