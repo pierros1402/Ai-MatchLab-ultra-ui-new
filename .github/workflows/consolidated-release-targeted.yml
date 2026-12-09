@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'engine-v1/jobs/runtime-publication-order*'
+      - 'engine-v1/value/three-plan-prospective-projection*'
+      - 'engine-v1/package*.json'
       - '.github/workflows/consolidated-release-targeted.yml'
 permissions:
   contents: read
@@ -18,7 +20,7 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --ignore-scripts --prefix engine-v1
-      - run: node --test engine-v1/jobs/runtime-publication-order.test.js engine-v1/jobs/sync-deploy-snapshot-from-github.test.js engine-v1/jobs/runtime-immutable-generation.test.js
+      - run: node --test engine-v1/jobs/runtime-publication-order.test.js engine-v1/jobs/sync-deploy-snapshot-from-github.test.js engine-v1/jobs/runtime-immutable-generation.test.js engine-v1/value/three-plan-prospective-projection.test.js
       - name: Capture actual production dependency advisories
         working-directory: engine-v1
         run: |
@@ -33,3 +35,42 @@ jobs:
         with:
           name: production-dependency-audit
           path: ${{ runner.temp }}/npm-audit.json
+  dependency-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Generate compatible dependency candidate without force
+        working-directory: engine-v1
+        run: |
+          set -euo pipefail
+          cp package.json "$RUNNER_TEMP/package-before.json"
+          rc=0
+          npm audit fix --package-lock-only --ignore-scripts --omit=dev --json > "$RUNNER_TEMP/npm-fix.json" || rc=$?
+          cmp package.json "$RUNNER_TEMP/package-before.json"
+          echo "NPM_COMPATIBLE_FIX_EXIT=$rc"
+          git diff --stat -- package-lock.json
+          git diff -- package-lock.json > "$RUNNER_TEMP/compatible-lock.patch"
+          cp package-lock.json "$RUNNER_TEMP/compatible-package-lock.json"
+          npm ci --ignore-scripts --omit=dev
+          rc=0
+          npm audit --omit=dev --json > "$RUNNER_TEMP/npm-after.json" || rc=$?
+          node -e 'const p=require(process.env.RUNNER_TEMP+"/npm-after.json");if(p.error||!p.metadata?.vulnerabilities)process.exit(2);console.log("COMPATIBLE_AUDIT_COUNTS="+JSON.stringify(p.metadata.vulnerabilities));console.log("REMAINING="+JSON.stringify(Object.keys(p.vulnerabilities||{})))'
+          echo "NPM_POST_FIX_AUDIT_EXIT=$rc"
+          echo "ISOLATED_CANDIDATE_NOT_COMMITTED"
+      - name: Check existing export and runtime compatibility
+        run: node --test engine-v1/value/three-plan-research-report.test.js engine-v1/value/three-plan-prospective-projection.test.js engine-v1/jobs/sync-deploy-snapshot-from-github.test.js
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: compatible-dependency-candidate
+          path: |
+            ${{ runner.temp }}/compatible-package-lock.json
+            ${{ runner.temp }}/compatible-lock.patch
+            ${{ runner.temp }}/npm-fix.json
+            ${{ runner.temp }}/npm-after.json
