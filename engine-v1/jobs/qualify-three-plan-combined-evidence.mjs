@@ -10,6 +10,7 @@ import {persistShadowPlanCFromSharedCandidate} from '../value/shadow-plan-c-capt
 import {buildThreePlanReceiptInventory} from '../value/three-plan-research-report-receipt-inventory.js';
 import {buildThreePlanTimestampSubject} from '../value/three-plan-research-report-timestamp-subject.js';
 import {verifyThreePlanCombinedEvidence} from '../value/three-plan-research-report-combined-evidence.js';
+import {storeThreePlanCombinedEvidence,readThreePlanCombinedEvidence} from '../value/three-plan-research-report-combined-store.js';
 const mode=process.argv[2];
 if(process.env.GITHUB_ACTIONS!=='true'||process.env.GITHUB_EVENT_NAME!=='pull_request'||process.env.GITHUB_REPOSITORY!=='pierros1402/Ai-MatchLab-ultra-ui-new'||!['prepare','verify'].includes(mode))throw Error('isolated PR qualification only');
 const base=path.join(process.env.RUNNER_TEMP,'abc-combined-qualification'),repoRoot=path.join(base,'repo'),expectedRepository=process.env.GITHUB_REPOSITORY;
@@ -36,6 +37,7 @@ if(mode==='prepare'){
  fs.writeFileSync(path.join(base,'scope.json'),JSON.stringify({...scope,requests:inventory.requests})+'\n',{flag:'wx'});
 }else{
  const scope=JSON.parse(read('scope.json')),results=[];
+ const root=path.join(base,'store'),checkpointRoot=path.join(base,'checkpoints');fs.mkdirSync(root);fs.mkdirSync(checkpointRoot);
  assert.equal(scope.repoRoot,repoRoot);assert.equal(scope.head,git('rev-parse','HEAD'));
  const caPem=read('root.pem').toString('utf8');
  const trust={repository:expectedRepository,workflow:'.github/workflows/three-plan-combined-qualification.yml',sourceCommit:process.env.GITHUB_SHA,caPem,caSha256:createHash('sha256').update(caPem).digest('hex'),policyOid:'2.16.840.1.114412.7.1',maximumAccuracyMs:10000};
@@ -45,7 +47,13 @@ if(mode==='prepare'){
   const result=verifyThreePlanCombinedEvidence(input);
   assert.equal(result.status,'COMBINED_RESEARCH_EVIDENCE_VERIFIED');assert.equal(result.publicationAuthorized,false);assert.equal(result.independentRemoteObservationVerified,false);
   assert.throws(()=>verifyThreePlanCombinedEvidence({...input,bundleBytes:Buffer.concat([input.bundleBytes,Buffer.from(' ')])}));
-  results.push({plan,...result});
+  const storage={...input,root,checkpointRoot,env:{AIML_THREE_PLAN_COMBINED_STORE_ENABLED:'1'}};
+  assert.equal(storeThreePlanCombinedEvidence({...storage,env:{}}).status,'DISABLED');
+  assert.throws(()=>storeThreePlanCombinedEvidence({...storage,root:repoRoot}),/overlap/);
+  const saved=storeThreePlanCombinedEvidence(storage);assert.equal(saved.storageStatus,'CREATED');
+  const reused=readThreePlanCombinedEvidence(storage);assert.equal(reused.sha256,saved.sha256);
+  assert.equal(storeThreePlanCombinedEvidence(storage).storageStatus,'REUSED');
+  results.push({plan,...result,storageStatus:saved.storageStatus,storageSha256:saved.sha256});
  }
  assert.equal(results.length,3);assert.equal(git('status','--porcelain'),'');
  fs.writeFileSync(path.join(base,'results.json'),JSON.stringify(results,null,2)+'\n',{flag:'wx'});
