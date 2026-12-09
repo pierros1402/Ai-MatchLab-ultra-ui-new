@@ -164,4 +164,21 @@ if(mode==='prepare'){
  assert.equal(incomplete.status,'HOLD');assert.equal(incomplete.entries.length,1);assert.deepEqual(incomplete.missingPlans,['B','C']);
  assert.equal(results.length,3);assert.equal(git('status','--porcelain'),'');
  fs.writeFileSync(path.join(base,'results.json'),JSON.stringify(results,null,2)+'\n',{flag:'wx'});
+ // Portable replay evidence: preserve the original Git candidate commits,
+ // exact policy inputs and genuine proof bytes, without credentials or .git config.
+ git('bundle','create',path.join(base,'candidate-history.bundle'),'HEAD');
+ git('bundle','verify',path.join(base,'candidate-history.bundle'));
+ const archiveFiles=['candidate-history.bundle','scope.json','root.pem','accuracy-probe.txt','custody-probe.txt','admission-probe.json','results.json','collection.json',...['A','B','C'].flatMap(p=>[p+'.json',p+'.bundle',p+'.tsq',p+'.tsr'])];
+ const manifest={schema:'ai-matchlab.combined-qualification-replay.v1',sourceCommit:process.env.GITHUB_SHA,originalCandidateHead:scope.head,publicationAuthorized:false,files:archiveFiles.map(name=>{const bytes=read(name);return {name,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')};})};
+ fs.writeFileSync(path.join(base,'replay-manifest.json'),JSON.stringify(manifest,null,2)+'\n',{flag:'wx'});
+ const replayRepo=path.join(base,'replay-repo');
+ execFileSync('git',['clone','--quiet','--no-checkout',path.join(base,'candidate-history.bundle'),replayRepo]);
+ execFileSync('git',['-C',replayRepo,'checkout','--quiet','--detach',scope.head]);
+ for(const request of scope.requests){
+  const replayScope={...scope,repoRoot:replayRepo};
+  const subject=buildThreePlanTimestampSubject({...replayScope,request});
+  assert.deepEqual(Buffer.from(JSON.stringify(subject)+'\n'),read(subject.plan+'.json'));
+  const verified=verifyThreePlanCombinedEvidence({...replayScope,request,trust,bundleBytes:read(subject.plan+'.bundle'),requestBytes:read(subject.plan+'.tsq'),responseBytes:read(subject.plan+'.tsr')});
+  assert.equal(verified.status,'COMBINED_RESEARCH_EVIDENCE_VERIFIED');
+ }
 }
