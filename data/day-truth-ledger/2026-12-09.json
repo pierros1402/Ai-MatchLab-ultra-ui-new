@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-09",
-  "generatedAt": "2026-12-09T00:53:02.809Z",
+  "generatedAt": "2026-12-09T02:18:03.268Z",
   "role": "derived_control_plane",
   "ledgerState": "OPEN",
-  "truthFingerprint": "5635ccb04b2b386e74da1f5a093adcc795c2a06c67146ed797939ae930d7d5fc",
+  "truthFingerprint": "afbb2441c6de8a4ed4c97edf870e2c5d2a19dce58b7cc6df053041b9df519433",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -17,26 +17,26 @@
   },
   "summary": {
     "canonicalRows": 70,
-    "playedTerminal": 0,
+    "playedTerminal": 2,
     "nonPlayedTerminal": 0,
-    "scheduled": 68,
-    "live": 1,
+    "scheduled": 67,
+    "live": 0,
     "interrupted": 1,
     "delayed": 0,
     "operationalConflict": 0,
     "operationalUnresolved": 0,
-    "verifiedFinalArtifacts": 0,
-    "acceptedVerifiedFinalArtifacts": 0,
-    "convergedPlayedFinal": 0,
+    "verifiedFinalArtifacts": 2,
+    "acceptedVerifiedFinalArtifacts": 2,
+    "convergedPlayedFinal": 2,
     "convergedNonPlayedTerminal": 0,
     "pendingVerifiedFinal": 0,
-    "openRows": 70,
+    "openRows": 68,
     "unresolvedRows": 0,
     "conflictRows": 0,
     "orphanVerifiedFinals": 0,
     "duplicateVerifiedFinalFixtureIds": 0,
-    "historyEligible": 0,
-    "scoredSettlementEligible": 0,
+    "historyEligible": 2,
+    "scoredSettlementEligible": 2,
     "voidSettlementEligible": 0
   },
   "fixtures": [
@@ -732,31 +732,31 @@
       "homeTeam": "Cartagena",
       "awayTeam": "Envigado",
       "kickoffUtc": "2026-12-08T22:45:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 2,
+        "scoreAway": 0
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-09",
+        "scoreHome": 2,
+        "scoreAway": 0,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -2251,31 +2251,31 @@
       "homeTeam": "Universitario",
       "awayTeam": "Alianza Lima",
       "kickoffUtc": "2026-12-08T23:00Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "HALF_TIME",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_HALFTIME",
+        "rawStatus": "STATUS_FULL_TIME",
         "scoreHome": 0,
-        "scoreAway": 0
+        "scoreAway": 1
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-09",
+        "scoreHome": 0,
+        "scoreAway": 1,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_live",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -3485,7 +3485,7 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-09",
-      "generatedAt": "2026-12-09T00:53:02.096Z",
+      "generatedAt": "2026-12-09T02:18:02.373Z",
       "severity": "warning",
       "issueCounts": {
         "error": 0,
@@ -3500,10 +3500,10 @@
       },
       "activeIssueCount": 14,
       "actionableIssueCount": 4,
-      "newIssueCount": 6,
+      "newIssueCount": 0,
       "newActionableIssueCount": 0,
-      "resolvedIssueCount": 5,
-      "persistentIssueCount": 8,
+      "resolvedIssueCount": 4,
+      "persistentIssueCount": 14,
       "activeIssues": [
         {
           "severity": "info",
@@ -3657,7 +3657,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 27978,
+            "count": 27980,
             "informational": true
           }
         },
@@ -5002,7 +5002,81 @@
           }
         }
       ],
-      "newIssues": [
+      "newIssues": [],
+      "newActionableIssues": [],
+      "resolvedIssues": [
+        {
+          "severity": "info",
+          "source": "manifest",
+          "type": "frozen_value_age_preserved",
+          "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
+          "details": {
+            "fixtures": 70,
+            "valuePicks": 0,
+            "valueSource": "canonical_fixtures",
+            "latestCanonicalUpdatedAt": "2026-12-09T00:04:58.561Z",
+            "valueArtifactAt": "2026-12-08T22:32:14.005Z",
+            "valueFreshAgainstCanonical": false,
+            "mode": "frozen_snapshot",
+            "frozenIdentityBound": true,
+            "frozenReleaseSafe": true,
+            "frozenPickCount": 0,
+            "orphanPickCount": 0,
+            "orphanPickIds": [],
+            "missingMatchIdPickCount": 0,
+            "missingMatchIdPickIndexes": [],
+            "dayBound": true,
+            "canonicalSourceBound": true,
+            "recoveryContractBound": false,
+            "recoveryPublishedUniverseBound": false,
+            "recoveryUniverseEvidenceSource": null,
+            "recoveryUniverseEvidenceCount": null,
+            "recoveryUniverseEvidenceHash": null,
+            "recoveryUniverseEvidencePlans": [],
+            "ok": true
+          }
+        },
+        {
+          "severity": "warning",
+          "source": "freshness-report",
+          "type": "freshness_not_ok",
+          "message": "Freshness report is not OK.",
+          "details": {
+            "reasons": [
+              "snapshot_value_stale_against_canonical",
+              "snapshot_value_audit_stale_against_canonical"
+            ]
+          }
+        },
+        {
+          "severity": "warning",
+          "source": "freshness-report",
+          "type": "stale_derived_artifact",
+          "message": "Freshness report found stale derived artifact.",
+          "details": {
+            "kind": "snapshot_value",
+            "artifact": "deploy-snapshots/2026-12-09/value.json",
+            "at": 1796769134005,
+            "staleReason": "snapshot_value_stale_against_canonical",
+            "olderThanLatestCanonicalMs": -5564556
+          }
+        },
+        {
+          "severity": "warning",
+          "source": "freshness-report",
+          "type": "stale_derived_artifact",
+          "message": "Freshness report found stale derived artifact.",
+          "details": {
+            "kind": "snapshot_value_audit",
+            "artifact": "deploy-snapshots/2026-12-09/value-audit.json",
+            "at": "2026-12-08T22:32:14.003Z",
+            "staleReason": "snapshot_value_audit_stale_against_canonical",
+            "preservation": null,
+            "olderThanLatestCanonicalMs": -5564558
+          }
+        }
+      ],
+      "persistentIssues": [
         {
           "severity": "info",
           "source": "freshness-report",
@@ -5092,162 +5166,6 @@
           }
         },
         {
-          "severity": "info",
-          "source": "value-comparison",
-          "type": "plan_b_unresolved_settlement",
-          "message": "Plan B picks are still unresolved.",
-          "details": {
-            "dayKey": "2026-12-09",
-            "todayDayKey": "2026-12-09",
-            "ageDays": 0,
-            "overdue": false,
-            "settlementSource": "value-comparison",
-            "picks": 2,
-            "settled": 0,
-            "unresolved": 2
-          }
-        },
-        {
-          "severity": "info",
-          "source": "value-comparison",
-          "type": "plan_b2_unresolved_settlement",
-          "message": "Plan B2 picks are still unresolved.",
-          "details": {
-            "dayKey": "2026-12-09",
-            "todayDayKey": "2026-12-09",
-            "ageDays": 0,
-            "overdue": false,
-            "settlementSource": "value-comparison",
-            "picks": 2,
-            "settled": 0,
-            "unresolved": 2
-          }
-        }
-      ],
-      "newActionableIssues": [],
-      "resolvedIssues": [
-        {
-          "severity": "info",
-          "source": "manifest",
-          "type": "frozen_value_age_preserved",
-          "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
-          "details": {
-            "fixtures": 95,
-            "valuePicks": 0,
-            "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-12-08T21:30:17.511Z",
-            "valueArtifactAt": "2026-12-08T00:23:11.004Z",
-            "valueFreshAgainstCanonical": false,
-            "mode": "frozen_snapshot",
-            "frozenIdentityBound": true,
-            "frozenReleaseSafe": true,
-            "frozenPickCount": 0,
-            "orphanPickCount": 0,
-            "orphanPickIds": [],
-            "missingMatchIdPickCount": 0,
-            "missingMatchIdPickIndexes": [],
-            "dayBound": true,
-            "canonicalSourceBound": true,
-            "recoveryContractBound": false,
-            "recoveryPublishedUniverseBound": false,
-            "recoveryUniverseEvidenceSource": null,
-            "recoveryUniverseEvidenceCount": null,
-            "recoveryUniverseEvidenceHash": null,
-            "recoveryUniverseEvidencePlans": [],
-            "ok": true
-          }
-        },
-        {
-          "severity": "info",
-          "source": "freshness-report",
-          "type": "skipped_freshness_input",
-          "message": "Freshness report skipped an optional/missing input.",
-          "details": {
-            "kind": "expected_matches",
-            "artifact": "expected-matches/2026-12-08.json",
-            "at": null,
-            "staleReason": "snapshot_stale_against_expected_matches",
-            "skipped": "artifact_missing_or_no_timestamp"
-          }
-        },
-        {
-          "severity": "info",
-          "source": "freshness-report",
-          "type": "skipped_freshness_input",
-          "message": "Freshness report skipped an optional/missing input.",
-          "details": {
-            "kind": "coverage_report",
-            "artifact": "coverage-reports/2026-12-08.json",
-            "at": null,
-            "staleReason": "snapshot_stale_against_coverage_report",
-            "skipped": "artifact_missing_or_no_timestamp"
-          }
-        },
-        {
-          "severity": "info",
-          "source": "freshness-report",
-          "type": "skipped_freshness_input",
-          "message": "Freshness report skipped an optional/missing input.",
-          "details": {
-            "kind": "plan_b",
-            "artifact": "value-plans/2026-12-08/plan-b.json",
-            "at": null,
-            "staleReason": "plan_b_stale_against_canonical",
-            "preservation": {
-              "reason": "frozen_value_observation_cohort_identity_preserved",
-              "requestedDay": "2026-12-08",
-              "currentAthensDay": "2026-12-08",
-              "fixtureCount": 95,
-              "frozenHash": "eaa469aa78e5b7db191effcfac81978fb6c1e6c4277afc34c2a685e1d1103487",
-              "currentHash": "eaa469aa78e5b7db191effcfac81978fb6c1e6c4277afc34c2a685e1d1103487",
-              "strictFrozenParity": true,
-              "membershipParity": true,
-              "descriptorDrift": false,
-              "publicationMembershipPreserved": false,
-              "authorizedShrink": false,
-              "removedFixtureIds": [],
-              "deferredCurrentFixtureIds": [],
-              "publishedOutsideFrozenFixtureIds": [],
-              "resolvedFrozenAliasMappings": [],
-              "removalEvidenceSource": "exact_current_frozen_membership"
-            },
-            "skipped": "artifact_missing_or_no_timestamp"
-          }
-        },
-        {
-          "severity": "info",
-          "source": "freshness-report",
-          "type": "skipped_freshness_input",
-          "message": "Freshness report skipped an optional/missing input.",
-          "details": {
-            "kind": "plan_b2",
-            "artifact": "value-plans/2026-12-08/plan-b2.json",
-            "at": null,
-            "staleReason": "plan_b2_stale_against_canonical",
-            "preservation": {
-              "reason": "frozen_value_observation_cohort_identity_preserved",
-              "requestedDay": "2026-12-08",
-              "currentAthensDay": "2026-12-08",
-              "fixtureCount": 95,
-              "frozenHash": "eaa469aa78e5b7db191effcfac81978fb6c1e6c4277afc34c2a685e1d1103487",
-              "currentHash": "eaa469aa78e5b7db191effcfac81978fb6c1e6c4277afc34c2a685e1d1103487",
-              "strictFrozenParity": true,
-              "membershipParity": true,
-              "descriptorDrift": false,
-              "publicationMembershipPreserved": false,
-              "authorizedShrink": false,
-              "removedFixtureIds": [],
-              "deferredCurrentFixtureIds": [],
-              "publishedOutsideFrozenFixtureIds": [],
-              "resolvedFrozenAliasMappings": [],
-              "removalEvidenceSource": "exact_current_frozen_membership"
-            },
-            "skipped": "artifact_missing_or_no_timestamp"
-          }
-        }
-      ],
-      "persistentIssues": [
-        {
           "severity": "warning",
           "source": "value-input",
           "type": "plan_b_assessment_coverage_incomplete",
@@ -5311,7 +5229,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 27954,
+            "count": 27980,
             "informational": true
           }
         },
@@ -5337,6 +5255,38 @@
             "reason": "score_consistent_alias_mirror_conflicts_present",
             "count": 47,
             "informational": true
+          }
+        },
+        {
+          "severity": "info",
+          "source": "value-comparison",
+          "type": "plan_b_unresolved_settlement",
+          "message": "Plan B picks are still unresolved.",
+          "details": {
+            "dayKey": "2026-12-09",
+            "todayDayKey": "2026-12-09",
+            "ageDays": 0,
+            "overdue": false,
+            "settlementSource": "value-comparison",
+            "picks": 2,
+            "settled": 0,
+            "unresolved": 2
+          }
+        },
+        {
+          "severity": "info",
+          "source": "value-comparison",
+          "type": "plan_b2_unresolved_settlement",
+          "message": "Plan B2 picks are still unresolved.",
+          "details": {
+            "dayKey": "2026-12-09",
+            "todayDayKey": "2026-12-09",
+            "ageDays": 0,
+            "overdue": false,
+            "settlementSource": "value-comparison",
+            "picks": 2,
+            "settled": 0,
+            "unresolved": 2
           }
         },
         {
@@ -6007,15 +5957,18 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "5635ccb04b2b386e74da1f5a093adcc795c2a06c67146ed797939ae930d7d5fc",
+      "truthFingerprint": "afbb2441c6de8a4ed4c97edf870e2c5d2a19dce58b7cc6df053041b9df519433",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
         "sourceExists": true,
         "sourcePath": "data/history/2026-2027.json",
-        "expectedEligibleRows": 0,
+        "expectedEligibleRows": 2,
         "persistedRows": 0,
-        "missingEligibleFixtureIds": [],
+        "missingEligibleFixtureIds": [
+          "cid_col2_cartagena_envigado_20261209",
+          "cid_per1_universitario_alianzalima_20261209"
+        ],
         "unexpectedFixtureIds": [],
         "duplicateFixtureIds": [],
         "invalidTruthContractFixtureIds": [],
@@ -6074,7 +6027,7 @@
     },
     "verifiedFinal": {
       "source": "data/final-results/2026-12-09",
-      "fileCount": 0,
+      "fileCount": 2,
       "authority": "scored_final_evidence"
     },
     "downstream": {
