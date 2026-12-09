@@ -13,6 +13,8 @@ import {verifyThreePlanCombinedEvidence} from '../value/three-plan-research-repo
 import {storeThreePlanCombinedEvidence,readThreePlanCombinedEvidence} from '../value/three-plan-research-report-combined-store.js';
 import {loadThreePlanCombinedTrust} from '../value/three-plan-research-report-combined-trust.js';
 import {collectThreePlanCombinedEvidence} from '../value/three-plan-research-report-combined-collector.js';
+import {createThreePlanCombinedIssuerService} from '../value/three-plan-research-report-combined-issuer-service.js';
+import {createThreePlanCombinedIssuer} from '../value/three-plan-research-report-combined-issuer.js';
 const mode=process.argv[2];
 if(process.env.GITHUB_ACTIONS!=='true'||process.env.GITHUB_EVENT_NAME!=='pull_request'||process.env.GITHUB_REPOSITORY!=='pierros1402/Ai-MatchLab-ultra-ui-new'||!['prepare','verify'].includes(mode))throw Error('isolated PR qualification only');
 const base=path.join(process.env.RUNNER_TEMP,'abc-combined-qualification'),repoRoot=path.join(base,'repo'),expectedRepository=process.env.GITHUB_REPOSITORY;
@@ -85,6 +87,22 @@ if(mode==='prepare'){
  assert.deepEqual(replay.entries.map(e=>e.storageSha256),collected.entries.map(e=>e.storageSha256));
  assert.equal(replay.publicationAuthorized,false);
  fs.writeFileSync(path.join(base,'collection.json'),JSON.stringify(replay,null,2)+'\n',{flag:'wx'});
+ const serviceRoot=path.join(base,'issuer-service');fs.mkdirSync(serviceRoot);
+ const serviceEnv={...env,AIML_THREE_PLAN_COMBINED_ISSUER_SERVER_ENABLED:'1',AIML_THREE_PLAN_COMBINED_STORE_ENABLED:'1'};
+ const serviceGit=a=>a[0]==='remote'?'https://github.com/'+expectedRepository+'.git':a[0]==='ls-remote'?scope.head+' refs/heads/main':a[1]==='--is-shallow-repository'?'false':git(...a);
+ let serviceIssues=0;
+ const service=createThreePlanCombinedIssuerService({repoRoot,checkpointRoot,root:serviceRoot,expectedRepository,env:serviceEnv,git:serviceGit,issue:async({subject})=>{serviceIssues++;return {bundleBytes:read(subject.plan+'.bundle'),requestBytes:read(subject.plan+'.tsq'),responseBytes:read(subject.plan+'.tsr')};}});
+ assert.equal((await service(Buffer.from('{}'))).status,409);
+ assert.equal(serviceIssues,0);
+ const client=createThreePlanCombinedIssuer({env:{AIML_THREE_PLAN_COMBINED_ISSUER_ENABLED:'1',AIML_THREE_PLAN_COMBINED_ISSUER_URL:'https://issuer.example.invalid/proofs'},transport:async(url,opt)=>{const r=await service(Buffer.from(opt.body));return new Response(JSON.stringify(r.body),{status:r.status,headers:{'Content-Type':'application/json'}});}});
+ for(const request of scope.requests){
+  const subject=buildThreePlanTimestampSubject({...scope,request}),subjectBytes=Buffer.from(JSON.stringify(subject)+'\n');
+  const first=await client({request,subject,subjectBytes});
+  assert.deepEqual(first.bundleBytes,read(subject.plan+'.bundle'));
+  const second=await client({request,subject,subjectBytes});
+  assert.deepEqual(second,first);
+ }
+ assert.equal(serviceIssues,3);
  assert.equal(results.length,3);assert.equal(git('status','--porcelain'),'');
  fs.writeFileSync(path.join(base,'results.json'),JSON.stringify(results,null,2)+'\n',{flag:'wx'});
 }

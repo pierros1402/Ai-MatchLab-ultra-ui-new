@@ -32,8 +32,9 @@ export function readThreePlanCombinedEvidence({root,checkpointRoot,repoRoot,head
  try{const st=fs.fstatSync(fd);if(!st.isFile()||st.size>limit)throw Error('abc_combined_store_file');bytes=fs.readFileSync(fd);if(bytes.length>limit)throw Error('abc_combined_store_file');}finally{fs.closeSync(fd);}
  const data=JSON.parse(bytes.toString('utf8'));
  if(!data||Object.keys(data).sort().join('|')!=='bundle|key|query|response|schema'||data.schema!=='ai-matchlab.three-plan-combined-store.v1'||data.key!==key)throw Error('abc_combined_store_binding');
- const result=verifyThreePlanCombinedEvidence({repoRoot,head,request,expectedRepository,trust,bundleBytes:decode(data.bundle,2*1024*1024),requestBytes:decode(data.query,8192),responseBytes:decode(data.response,128*1024)});
- return {...result,storageStatus:'REUSED',file,sha256:digest(bytes)};
+ const proof={bundleBytes:decode(data.bundle,2*1024*1024),requestBytes:decode(data.query,8192),responseBytes:decode(data.response,128*1024)};
+ const result=verifyThreePlanCombinedEvidence({repoRoot,head,request,expectedRepository,trust,...proof});
+ return {...result,storageStatus:'REUSED',file,sha256:digest(bytes),proof};
 }
 export function storeThreePlanCombinedEvidence({env=process.env,root,checkpointRoot,repoRoot,head,request,expectedRepository,trust,bundleBytes,requestBytes,responseBytes}){
  if(env.AIML_THREE_PLAN_COMBINED_STORE_ENABLED!=='1')return {status:'DISABLED',publicationAuthorized:false};
