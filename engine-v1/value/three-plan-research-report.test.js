@@ -815,3 +815,30 @@ test('historical recovery rotates bounded batches without permanent age ceiling'
  const budget=await collectThreePlanWorkflowCombined({...args,clock:()=>ticks++===0?0:180000});
  assert.deepEqual(calls,['2026-12-09']);assert.equal(budget.days.filter(d=>d.reason==='recovery_budget_deferred').length,8);
 });
+
+
+test('release version and Value UI cache keys agree',()=>{
+ const v=JSON.parse(fs.readFileSync(new URL('../../version.json',import.meta.url),'utf8'));
+ const html=fs.readFileSync(new URL('../../index.html',import.meta.url),'utf8');
+ assert.match(v.version,/^\d+\.\d+\.\d+$/);
+ assert(html.includes('id="app-version">v'+v.version+'</div>'));
+ for(const asset of ['assets/js/live/value-adapter.js','assets/js/ui/value-picks.js'])assert(html.includes('src="'+asset+'?v='+v.version+'"'));
+});
+test('all three research cards share identical structural slots for populated and unavailable plans',t=>{
+ const i=integrated(t),preview=projectThreePlanResearchPreview(buildThreePlanResearchDataset(i.options));
+ const source=fs.readFileSync(new URL('../../assets/js/ui/value-picks.js',import.meta.url),'utf8');
+ const start=source.indexOf('  function renderThreePlanResearchPreview('),end=source.indexOf('  function renderPlanComparison(',start);
+ const bodyEl={innerHTML:''},headWrapEl={innerHTML:''};
+ const render=vm.runInNewContext(source.slice(start,end)+'\\nrenderThreePlanResearchPreview',{bodyEl,headWrapEl,esc:String,hitRateLabel:String,hideAnalyzingIfHasPicks(){},window:{},root:{}});
+ preview.plans[1]={...preview.plans[1],status:'HOLD',picks:null,summary:null,byMarket:null};
+ render(preview);
+ const cards=bodyEl.innerHTML.split('<div class="value-plan-card">').slice(1);
+ assert.equal(cards.length,3);
+ for(let n=0;n<3;n++){
+  const card=cards[n];assert(card.includes('<div class="value-plan-title">Plan '+['A','B','C'][n]+'</div>'));
+  assert.equal((card.match(/class="value-plan-rows"/g)||[]).length,1);
+  for(const name of ['Over / Under 2.5','BTTS','1X2'])assert(card.includes(name+' • '));
+  assert(card.indexOf('value-plan-rows')<card.lastIndexOf('value-plan-summary'));
+ }
+ assert(cards[1].includes('Μη διαθέσιμα στοιχεία.'));
+});
