@@ -33,9 +33,13 @@ export function verifyThreePlanRfc3161({subjectBytes,responseBytes,requestBytes,
   }
   // Require nonce binding; query verification checks its exact value.
   if(!/^0x[0-9a-f]+$/i.test(field('Nonce')))throw Error('abc_rfc3161_nonce');
+  // Extract the signed token's certificate chain as untrusted intermediates.
+  // The explicitly pinned root remains the sole trust anchor.
+  run(['ts','-reply','-in','response','-token_out','-out','token.der']);
+  run(['pkcs7','-inform','DER','-in','token.der','-print_certs','-out','chain.pem']);
   // OpenSSL uses the explicitly pinned root, not default CA locations.
   for(const binding of [['-queryfile','request'],['-data','subject']]){
-   const result=run(['ts','-verify',...binding,'-in','response','-CAfile','root','-no-CApath','-no-CAstore','-attime',String(Math.floor(Date.parse(observedAt)/1000))]);
+   const result=run(['ts','-verify',...binding,'-in','response','-CAfile','root','-untrusted','chain.pem','-no-CApath','-no-CAstore','-attime',String(Math.floor(Date.parse(observedAt)/1000))]);
    if(result.trim()!=='Verification: OK')throw Error('abc_rfc3161_verify');
   }
   return {status:'RFC3161_TOKEN_VERIFIED',observedAt,accuracyMs:maximumAccuracyMs,subjectSha256:hash(subjectBytes),responseSha256:hash(responseBytes),caSha256,policyOid,independentRemoteObservationVerified:false,publicationAuthorized:false};

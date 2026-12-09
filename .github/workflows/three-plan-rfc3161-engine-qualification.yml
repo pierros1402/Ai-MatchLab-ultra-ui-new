@@ -35,8 +35,9 @@ jobs:
           matches=[]
           for root in roots:
               pathlib.Path('probe-root.pem').write_text(root+'\n')
-              p=subprocess.run(['openssl','ts','-verify','-data','bundle.json','-in','response.tsr','-CAfile','probe-root.pem','-no-CApath','-no-CAstore'],capture_output=True)
+              p=subprocess.run(['openssl','ts','-verify','-data','bundle.json','-in','response.tsr','-CAfile','probe-root.pem','-untrusted','response-certs.pem','-no-CApath','-no-CAstore'],capture_output=True)
               if p.returncode==0: matches.append(root)
+          print('INDEPENDENT_ROOT_MATCH_COUNT='+str(len(matches)))
           if len(matches)!=1: raise SystemExit('expected exactly one independently trusted root')
           pathlib.Path('probe-root.pem').write_text(matches[0]+'\n')
           PY
