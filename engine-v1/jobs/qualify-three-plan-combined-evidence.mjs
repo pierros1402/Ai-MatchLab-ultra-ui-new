@@ -1,0 +1,52 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {buildMarketSelectedPlanAObservation} from '../value/market-selected-plan-a-observation.js';
+import {persistMarketSelectedPlanACandidate} from '../value/market-selected-plan-a-capture-store.js';
+import {persistCommonMatchPlanBFromSharedCandidate} from '../value/common-match-plan-b-capture-store.js';
+import {persistShadowPlanCFromSharedCandidate} from '../value/shadow-plan-c-capture-store.js';
+import {buildThreePlanReceiptInventory} from '../value/three-plan-research-report-receipt-inventory.js';
+import {buildThreePlanTimestampSubject} from '../value/three-plan-research-report-timestamp-subject.js';
+import {verifyThreePlanCombinedEvidence} from '../value/three-plan-research-report-combined-evidence.js';
+const mode=process.argv[2];
+if(process.env.GITHUB_ACTIONS!=='true'||process.env.GITHUB_EVENT_NAME!=='pull_request'||process.env.GITHUB_REPOSITORY!=='pierros1402/Ai-MatchLab-ultra-ui-new'||!['prepare','verify'].includes(mode))throw Error('isolated PR qualification only');
+const base=path.join(process.env.RUNNER_TEMP,'abc-combined-qualification'),repoRoot=path.join(base,'repo'),expectedRepository=process.env.GITHUB_REPOSITORY;
+const git=(...args)=>execFileSync('git',['-C',repoRoot,...args],{encoding:'utf8'}).trim();
+const commit=()=>{git('add','.');git('commit','-qm','isolated synthetic candidate');};
+const read=n=>fs.readFileSync(path.join(base,n));
+if(mode==='prepare'){
+ fs.mkdirSync(base);fs.mkdirSync(repoRoot);git('init','-q');git('config','user.name','Probe');git('config','user.email','probe@example.invalid');git('config','commit.gpgsign','false');
+ const now=new Date().toISOString(),kickoffUtc=new Date(Date.now()+3600000).toISOString(),day=kickoffUtc.slice(0,10),cid='cid_abc_qualification_'+day.replaceAll('-','');
+ const fixture={canonicalId:cid,dayKey:day,kickoffUtc,status:'NS',leagueSlug:'eng.1',homeTeam:'Synthetic Home',awayTeam:'Synthetic Away'};
+ const row=(market,pick)=>({canonicalMatchId:cid,market,pick,kickoffUtc,score:.8,modelProb:.8});
+ const common=row('BTTS','yes'),over=row('OU25','over'),home=row('1X2','home');
+ const audit={date:day,ok:true,fixtureUniverse:{count:1,hash:'test'},evaluationAccounting:{complete:true,inputGapFixtures:0}};
+ const selections={A:[common],A2:[common,home],B:[common,over],B2:[common,over]};
+ const sources=Object.fromEntries(Object.entries(selections).map(([k,picks])=>[k,{plan:{date:day,ok:true,count:picks.length,picks,generatedAt:now},audit}]));
+ // Git commit times have second granularity; allow generatedAt to precede commit.
+ const capture=buildMarketSelectedPlanAObservation({day,now:new Date(Math.floor(Date.parse(now)/1000)*1000).toISOString(),sources:Object.fromEntries(Object.entries(sources).map(([k,v])=>[k,{...v,plan:{...v.plan,generatedAt:new Date(Math.floor(Date.parse(now)/1000)*1000).toISOString()}}])),fixtures:[fixture]});
+ const a=persistMarketSelectedPlanACandidate(path.join(repoRoot,'data'),capture);commit();
+ persistCommonMatchPlanBFromSharedCandidate({root:path.join(repoRoot,'data'),sourceFile:a.file,sourceSha256:a.sha256});commit();
+ persistShadowPlanCFromSharedCandidate({root:path.join(repoRoot,'data'),sourceFile:a.file,sourceSha256:a.sha256});commit();
+ const scope={repoRoot,head:git('rev-parse','HEAD'),day,expectedRepository};
+ const inventory=buildThreePlanReceiptInventory(scope);assert.equal(inventory.requests.length,3);
+ for(const request of inventory.requests){const subject=buildThreePlanTimestampSubject({...scope,request});fs.writeFileSync(path.join(base,subject.plan+'.json'),JSON.stringify(subject)+'\n',{flag:'wx'});}
+ fs.writeFileSync(path.join(base,'scope.json'),JSON.stringify({...scope,requests:inventory.requests})+'\n',{flag:'wx'});
+}else{
+ const scope=JSON.parse(read('scope.json')),results=[];
+ assert.equal(scope.repoRoot,repoRoot);assert.equal(scope.head,git('rev-parse','HEAD'));
+ const caPem=read('root.pem').toString('utf8');
+ const trust={repository:expectedRepository,workflow:'.github/workflows/three-plan-combined-qualification.yml',sourceCommit:process.env.GITHUB_SHA,caPem,caSha256:createHash('sha256').update(caPem).digest('hex'),policyOid:'2.16.840.1.114412.7.1',maximumAccuracyMs:10000};
+ for(const request of scope.requests){
+  const subject=buildThreePlanTimestampSubject({...scope,request}),plan=subject.plan;
+  const input={...scope,request,trust,bundleBytes:read(plan+'.bundle'),requestBytes:read(plan+'.tsq'),responseBytes:read(plan+'.tsr')};
+  const result=verifyThreePlanCombinedEvidence(input);
+  assert.equal(result.status,'COMBINED_RESEARCH_EVIDENCE_VERIFIED');assert.equal(result.publicationAuthorized,false);assert.equal(result.independentRemoteObservationVerified,false);
+  assert.throws(()=>verifyThreePlanCombinedEvidence({...input,bundleBytes:Buffer.concat([input.bundleBytes,Buffer.from(' ')])}));
+  results.push({plan,...result});
+ }
+ assert.equal(results.length,3);assert.equal(git('status','--porcelain'),'');
+ fs.writeFileSync(path.join(base,'results.json'),JSON.stringify(results,null,2)+'\n',{flag:'wx'});
+}
