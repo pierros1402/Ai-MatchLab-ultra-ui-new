@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-09",
-  "generatedAt": "2026-12-09T10:46:52.861Z",
+  "generatedAt": "2026-12-09T11:32:52.172Z",
   "role": "derived_control_plane",
-  "ledgerState": "CONFLICT",
-  "truthFingerprint": "508d4e8a7dd98eb2dc64cdf4f0bd2f784fcdfe4b31fa5bada84480411d36dadc",
+  "ledgerState": "OPEN",
+  "truthFingerprint": "18b1d242d010ecf5478b4ae1d041c719ac18036ef24d32691eb4452909bdcb8a",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -17,9 +17,9 @@
   },
   "summary": {
     "canonicalRows": 70,
-    "playedTerminal": 5,
+    "playedTerminal": 7,
     "nonPlayedTerminal": 4,
-    "scheduled": 60,
+    "scheduled": 58,
     "live": 0,
     "interrupted": 1,
     "delayed": 0,
@@ -27,16 +27,16 @@
     "operationalUnresolved": 0,
     "verifiedFinalArtifacts": 7,
     "acceptedVerifiedFinalArtifacts": 7,
-    "convergedPlayedFinal": 5,
+    "convergedPlayedFinal": 7,
     "convergedNonPlayedTerminal": 4,
     "pendingVerifiedFinal": 0,
     "openRows": 59,
     "unresolvedRows": 0,
-    "conflictRows": 2,
+    "conflictRows": 0,
     "orphanVerifiedFinals": 0,
     "duplicateVerifiedFinalFixtureIds": 0,
-    "historyEligible": 5,
-    "scoredSettlementEligible": 5,
+    "historyEligible": 7,
+    "scoredSettlementEligible": 7,
     "voidSettlementEligible": 4
   },
   "fixtures": [
@@ -1565,14 +1565,14 @@
       "homeTeam": "Arema FC",
       "awayTeam": "Java United",
       "kickoffUtc": "2026-12-09T08:30:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 0,
+        "scoreAway": 3
       },
       "verifiedFinal": {
         "present": true,
@@ -1582,14 +1582,14 @@
         "dayKey": "2026-12-09",
         "scoreHome": 0,
         "scoreAway": 3,
-        "scoreParity": null
+        "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -1712,14 +1712,14 @@
       "homeTeam": "PSIM Yogyakarta",
       "awayTeam": "PSS Sleman",
       "kickoffUtc": "2026-12-09T08:30:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 2,
+        "scoreAway": 1
       },
       "verifiedFinal": {
         "present": true,
@@ -1729,14 +1729,14 @@
         "dayKey": "2026-12-09",
         "scoreHome": 2,
         "scoreAway": 1,
-        "scoreParity": null
+        "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -3474,10 +3474,7 @@
   "anomalies": {
     "orphanVerifiedFinals": [],
     "duplicateVerifiedFinalFixtureIds": [],
-    "conflictFixtureIds": [
-      "cid_idn1_arema_javaunited_20261209",
-      "cid_idn1_psimyogyakarta_psssleman_20261209"
-    ],
+    "conflictFixtureIds": [],
     "pendingVerifiedFinalFixtureIds": []
   },
   "downstream": {
@@ -3488,7 +3485,7 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-09",
-      "generatedAt": "2026-12-09T10:46:51.881Z",
+      "generatedAt": "2026-12-09T11:32:51.458Z",
       "severity": "warning",
       "issueCounts": {
         "error": 0,
@@ -3517,7 +3514,7 @@
             "fixtures": 70,
             "valuePicks": 0,
             "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-12-09T09:19:57.172Z",
+            "latestCanonicalUpdatedAt": "2026-12-09T11:14:32.711Z",
             "valueArtifactAt": "2026-12-08T22:32:14.005Z",
             "valueFreshAgainstCanonical": false,
             "mode": "frozen_snapshot",
@@ -5952,18 +5949,20 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "508d4e8a7dd98eb2dc64cdf4f0bd2f784fcdfe4b31fa5bada84480411d36dadc",
+      "truthFingerprint": "18b1d242d010ecf5478b4ae1d041c719ac18036ef24d32691eb4452909bdcb8a",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
         "sourceExists": true,
         "sourcePath": "data/history/2026-2027.json",
-        "expectedEligibleRows": 5,
+        "expectedEligibleRows": 7,
         "persistedRows": 0,
         "missingEligibleFixtureIds": [
           "cid_col1_americacali_bucaramanga_20261209",
           "cid_col1_millonarios_depcali_20261209",
           "cid_col2_cartagena_envigado_20261209",
+          "cid_idn1_arema_javaunited_20261209",
+          "cid_idn1_psimyogyakarta_psssleman_20261209",
           "cid_per1_universitario_alianzalima_20261209",
           "cid_per2_carlosmannucci_unioncomercio_20261209"
         ],
