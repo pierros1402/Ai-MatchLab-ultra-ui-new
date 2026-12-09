@@ -6,7 +6,7 @@ export function createThreePlanCombinedIssuer({env=process.env,transport=fetch}=
  const url=new URL(env.AIML_THREE_PLAN_COMBINED_ISSUER_URL||'');
  if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash||url.port)throw Error('abc_combined_issuer_url');
  const token=env.AIML_THREE_PLAN_COMBINED_ISSUER_TOKEN;
- if(token!==undefined&&! /^[A-Za-z0-9_-]{43,128}$/.test(token))throw Error('abc_combined_issuer_token');
+ if(token!==undefined&&token!==''&&! /^[A-Za-z0-9_-]{43,128}$/.test(token))throw Error('abc_combined_issuer_token');
  const decode=(s,max)=>{
   if(typeof s!=='string'||s.length>Math.ceil(max/3)*4)throw Error('abc_combined_issuer_encoding');
   const b=Buffer.from(s,'base64');

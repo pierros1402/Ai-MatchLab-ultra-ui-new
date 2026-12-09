@@ -760,3 +760,23 @@ test('issuer preflight reconstructs exact candidates and denies stale mirror, dr
  }
  assert.equal(i.git('status','--porcelain'),'');
 });
+
+import {createThreePlanCombinedBackend} from './three-plan-research-report-combined-backend.js';
+import {startThreePlanCombinedIssuer} from '../jobs/run-three-plan-combined-issuer.mjs';
+test('backend contract separates idempotent issuance and lookup, startup remains default off',async t=>{
+ const i=integrated(t),o=i.options,scope={repoRoot:o.repoRoot,head:i.git('rev-parse','HEAD'),day:o.startDay,expectedRepository:o.expectedRepository};
+ assert.equal((await startThreePlanCombinedIssuer({env:{}})).status,'DISABLED');
+ assert.equal(createThreePlanCombinedBackend({env:{}}),undefined);
+ const env={AIML_THREE_PLAN_COMBINED_BACKEND_ENABLED:'1',AIML_THREE_PLAN_COMBINED_BACKEND_URL:'https://backend.example.invalid/operations/',AIML_THREE_PLAN_COMBINED_BACKEND_TOKEN:'a'.repeat(43)};
+ for(const request of buildThreePlanReceiptInventory(scope).requests){
+  const subject=buildThreePlanTimestampSubject({...scope,request}),subjectBytes=Buffer.from(JSON.stringify(subject)+'\n'),operationId=digest(subjectBytes);
+  const op={request,subject,subjectBytes,operationId},calls=[];
+  const data={schema:'ai-matchlab.combined-backend-proof.v1',operationId,subjectSha256:digest(subjectBytes),bundle:'YQ==',query:'Yg==',response:'Yw=='};
+  const backend=createThreePlanCombinedBackend({env,transport:async(url,opt)=>{calls.push(opt.method);assert.equal(url,env.AIML_THREE_PLAN_COMBINED_BACKEND_URL+operationId);if(opt.method==='GET')assert.equal(opt.body,undefined);else assert.equal(opt.headers['Idempotency-Key'],operationId);return new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json'}});}});
+  assert.deepEqual(await backend.issue(op),await backend.reconcile(op));assert.deepEqual(calls,['POST','GET']);
+  const missing=createThreePlanCombinedBackend({env,transport:async()=>new Response(null,{status:404})});
+  assert.equal(await missing.reconcile(op),null);await assert.rejects(missing.issue(op));
+  const wrong=createThreePlanCombinedBackend({env,transport:async()=>new Response(JSON.stringify({...data,operationId:'0'.repeat(64)}),{headers:{'Content-Type':'application/json'}})});
+  await assert.rejects(wrong.reconcile(op),/backend_binding/);
+ }
+});
