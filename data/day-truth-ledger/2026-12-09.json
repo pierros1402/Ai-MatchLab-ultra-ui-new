@@ -2,7 +2,7 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-09",
-  "generatedAt": "2026-12-09T02:18:03.268Z",
+  "generatedAt": "2026-12-09T02:51:39.605Z",
   "role": "derived_control_plane",
   "ledgerState": "OPEN",
   "truthFingerprint": "afbb2441c6de8a4ed4c97edf870e2c5d2a19dce58b7cc6df053041b9df519433",
@@ -3485,12 +3485,12 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-09",
-      "generatedAt": "2026-12-09T02:18:02.373Z",
+      "generatedAt": "2026-12-09T02:51:38.966Z",
       "severity": "warning",
       "issueCounts": {
         "error": 0,
         "warning": 4,
-        "info": 10
+        "info": 11
       },
       "alert": false,
       "alertCounts": {
@@ -3498,13 +3498,44 @@
         "warning": 0,
         "info": 0
       },
-      "activeIssueCount": 14,
+      "activeIssueCount": 15,
       "actionableIssueCount": 4,
-      "newIssueCount": 0,
+      "newIssueCount": 1,
       "newActionableIssueCount": 0,
-      "resolvedIssueCount": 4,
+      "resolvedIssueCount": 0,
       "persistentIssueCount": 14,
       "activeIssues": [
+        {
+          "severity": "info",
+          "source": "manifest",
+          "type": "frozen_value_age_preserved",
+          "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
+          "details": {
+            "fixtures": 70,
+            "valuePicks": 0,
+            "valueSource": "canonical_fixtures",
+            "latestCanonicalUpdatedAt": "2026-12-09T01:22:53.509Z",
+            "valueArtifactAt": "2026-12-08T22:32:14.005Z",
+            "valueFreshAgainstCanonical": false,
+            "mode": "frozen_snapshot",
+            "frozenIdentityBound": true,
+            "frozenReleaseSafe": true,
+            "frozenPickCount": 0,
+            "orphanPickCount": 0,
+            "orphanPickIds": [],
+            "missingMatchIdPickCount": 0,
+            "missingMatchIdPickIndexes": [],
+            "dayBound": true,
+            "canonicalSourceBound": true,
+            "recoveryContractBound": false,
+            "recoveryPublishedUniverseBound": false,
+            "recoveryUniverseEvidenceSource": null,
+            "recoveryUniverseEvidenceCount": null,
+            "recoveryUniverseEvidenceHash": null,
+            "recoveryUniverseEvidencePlans": [],
+            "ok": true
+          }
+        },
         {
           "severity": "info",
           "source": "freshness-report",
@@ -5002,9 +5033,7 @@
           }
         }
       ],
-      "newIssues": [],
-      "newActionableIssues": [],
-      "resolvedIssues": [
+      "newIssues": [
         {
           "severity": "info",
           "source": "manifest",
@@ -5014,7 +5043,7 @@
             "fixtures": 70,
             "valuePicks": 0,
             "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-12-09T00:04:58.561Z",
+            "latestCanonicalUpdatedAt": "2026-12-09T01:22:53.509Z",
             "valueArtifactAt": "2026-12-08T22:32:14.005Z",
             "valueFreshAgainstCanonical": false,
             "mode": "frozen_snapshot",
@@ -5035,47 +5064,10 @@
             "recoveryUniverseEvidencePlans": [],
             "ok": true
           }
-        },
-        {
-          "severity": "warning",
-          "source": "freshness-report",
-          "type": "freshness_not_ok",
-          "message": "Freshness report is not OK.",
-          "details": {
-            "reasons": [
-              "snapshot_value_stale_against_canonical",
-              "snapshot_value_audit_stale_against_canonical"
-            ]
-          }
-        },
-        {
-          "severity": "warning",
-          "source": "freshness-report",
-          "type": "stale_derived_artifact",
-          "message": "Freshness report found stale derived artifact.",
-          "details": {
-            "kind": "snapshot_value",
-            "artifact": "deploy-snapshots/2026-12-09/value.json",
-            "at": 1796769134005,
-            "staleReason": "snapshot_value_stale_against_canonical",
-            "olderThanLatestCanonicalMs": -5564556
-          }
-        },
-        {
-          "severity": "warning",
-          "source": "freshness-report",
-          "type": "stale_derived_artifact",
-          "message": "Freshness report found stale derived artifact.",
-          "details": {
-            "kind": "snapshot_value_audit",
-            "artifact": "deploy-snapshots/2026-12-09/value-audit.json",
-            "at": "2026-12-08T22:32:14.003Z",
-            "staleReason": "snapshot_value_audit_stale_against_canonical",
-            "preservation": null,
-            "olderThanLatestCanonicalMs": -5564558
-          }
         }
       ],
+      "newActionableIssues": [],
+      "resolvedIssues": [],
       "persistentIssues": [
         {
           "severity": "info",
@@ -6007,7 +5999,7 @@
         "sourcePath": "data/system-health/2026-12-09.json",
         "severity": "warning",
         "alert": false,
-        "activeIssueCount": 14,
+        "activeIssueCount": 15,
         "actionableIssueCount": 4
       },
       "authority": {
