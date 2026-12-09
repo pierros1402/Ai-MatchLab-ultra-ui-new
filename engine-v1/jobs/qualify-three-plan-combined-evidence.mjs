@@ -136,6 +136,14 @@ if(mode==='prepare'){
  assert.equal((await interrupted()(makeBody(scope.requests[0]))).status,409);
  assert.equal(attempts,1);
  assert.equal(fs.readdirSync(interruptedRoot).filter(n=>n.endsWith('.intent')).length,1);
+ // Reconcile an ambiguous operation using previously issued signed bytes.
+ // Late recovery is permitted; late new issuance is never permitted.
+ const late=()=>Date.now()+7200000;
+ const recovered=createThreePlanCombinedIssuerService({repoRoot,checkpointRoot,root:interruptedRoot,expectedRepository,env:serviceEnv,git:serviceGit,now:late,issue:async()=>{throw Error('must not reissue');},reconcile:async({subject,operationId})=>{assert.match(operationId,/^[a-f0-9]{64}$/);return {bundleBytes:read(subject.plan+'.bundle'),requestBytes:read(subject.plan+'.tsq'),responseBytes:read(subject.plan+'.tsr')};}});
+ assert.equal((await recovered(makeBody(scope.requests[0]))).status,200);
+ assert.equal((await recovered(makeBody(scope.requests[0]))).status,200);
+ assert.equal((await recovered(makeBody(scope.requests[1]))).status,409);
+ assert.equal(attempts,1);
  assert.equal(results.length,3);assert.equal(git('status','--porcelain'),'');
  fs.writeFileSync(path.join(base,'results.json'),JSON.stringify(results,null,2)+'\n',{flag:'wx'});
 }

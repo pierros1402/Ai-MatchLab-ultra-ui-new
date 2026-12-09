@@ -5,7 +5,7 @@ import {assertThreePlanTimestampWindow} from './three-plan-research-report-times
 
 // Issuer-side preflight: the request never chooses the repository, ref,
 // working directory, clock or trust policy. This is not a signed receipt.
-export function admitThreePlanIssuerRequest({body,repoRoot,expectedRepository,maximumAccuracyMs,env=process.env,now=Date.now,git=args=>execFileSync('git',['-C',repoRoot,...args],{encoding:'utf8',timeout:20000,maxBuffer:1024*1024}).trim()}={}){
+export function admitThreePlanIssuerRequest({body,repoRoot,expectedRepository,maximumAccuracyMs,env=process.env,now=Date.now,requireProspective=true,git=args=>execFileSync('git',['-C',repoRoot,...args],{encoding:'utf8',timeout:20000,maxBuffer:1024*1024}).trim()}={}){
  if(env.AIML_THREE_PLAN_COMBINED_ISSUER_SERVER_ENABLED!=='1')return {status:'DISABLED',publicationAuthorized:false};
  if(expectedRepository!=='pierros1402/Ai-MatchLab-ultra-ui-new'||!Number.isSafeInteger(maximumAccuracyMs)||maximumAccuracyMs<1000||maximumAccuracyMs>60000)throw Error('abc_issuer_admission_config');
  if(!Buffer.isBuffer(body)||body.length<1||body.length>2*1024*1024)throw Error('abc_issuer_admission_size');
@@ -28,6 +28,6 @@ export function admitThreePlanIssuerRequest({body,repoRoot,expectedRepository,ma
  if(!subjectBytes.equals(Buffer.from(JSON.stringify(r.subject)+'\n'))||digest(subjectBytes)!==r.subjectSha256)throw Error('abc_issuer_admission_subject');
  if(remoteHead()!==head)throw Error('abc_issuer_admission_remote_drift');
  const checkedAt=new Date(now()).toISOString();
- assertThreePlanTimestampWindow({...subject,observedAt:checkedAt,accuracyMs:maximumAccuracyMs});
+ if(requireProspective)assertThreePlanTimestampWindow({...subject,observedAt:checkedAt,accuracyMs:maximumAccuracyMs});
  return {status:'ISSUER_PREFLIGHT_ONLY',head,subject,subjectBytes,subjectSha256:r.subjectSha256,checkedAt,independentRemoteObservationVerified:false,publicationAuthorized:false};
 }
