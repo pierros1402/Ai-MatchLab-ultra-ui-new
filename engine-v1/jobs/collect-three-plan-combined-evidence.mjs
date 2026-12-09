@@ -21,10 +21,37 @@ export async function collectThreePlanWorkflowCombined({day,env=process.env,root
   if(!/^[a-f0-9]{40}$/.test(head)||git(['ls-remote','--refs','origin','refs/heads/main']).split(/\s+/)[0]!==head)return hold('workflow_remote_head_unconfirmed');
   const issue=createThreePlanCombinedIssuer({env});
   // Without a separately enabled endpoint, replay only.
-  const r=await collect({scope:{repoRoot:config.repoRoot,head,day,expectedRepository:config.expectedRepository},root:env.AIML_THREE_PLAN_COMBINED_STORE_ROOT,checkpointRoot:config.root,env,...(issue?{issue}:{})});
-  if(r.status==='HOLD'&&r.publicationAuthorized===false)return {...hold('workflow_combined_partial'),head,day,verifiedCount:r.entries.length,pendingCount:r.pending.length,missingPlans:r.missingPlans};
-  if(r.status!=='COMBINED_RESEARCH_COLLECTION_VERIFIED'||r.publicationAuthorized!==false||r.independentRemoteObservationVerified!==false)return hold('workflow_combined_unavailable');
-  return {status:r.status,head,day,inventorySignature:r.inventorySignature,admissionSha256:r.admissionSha256,count:r.entries.length,independentRemoteObservationVerified:false,publicationAuthorized:false};
+  const days=[day];
+  if(env.AIML_THREE_PLAN_COMBINED_RECOVERY_ENABLED==='1'){
+   // Enumerate committed candidate days, not a rolling lookback that loses
+   // old unfinished work. Explicit prospective start is mandatory.
+   const from=env.AIML_THREE_PLAN_COMBINED_RECOVERY_START_DAY;
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(from||'')||!Number.isFinite(Date.parse(from+'T00:00:00Z'))||new Date(from+'T00:00:00Z').toISOString().slice(0,10)!==from||from>day)return hold('workflow_recovery_start_invalid');
+   const paths=git(['ls-tree','-r','--name-only',head,'--','data/market-selected-plan-a-candidates/','data/common-match-plan-b-candidates/','data/shadow-plan-c-candidates/']);
+   const found=new Set();
+   for(const p of paths.split('\n').filter(Boolean)){
+    const m=p.match(/^data\/(?:market-selected-plan-a|common-match-plan-b|shadow-plan-c)-candidates\/(\d{4}-\d{2}-\d{2})\//);
+    if(!m)throw Error('workflow_recovery_path_invalid');
+    const d=m[1];
+    if(!Number.isFinite(Date.parse(d+'T00:00:00Z'))||new Date(d+'T00:00:00Z').toISOString().slice(0,10)!==d)throw Error('workflow_recovery_day_invalid');
+    if(d>=from&&d<day)found.add(d);
+   }
+   // Explicit ceiling is a visible HOLD rather than silently dropping dates.
+   if(found.size>366)return hold('workflow_recovery_inventory_limit');
+   days.push(...[...found].sort());
+  }
+  const results=[];
+  for(const d of days){
+   try{
+    if(git(['ls-remote','--refs','origin','refs/heads/main']).split(/\s+/)[0]!==head){results.push({day:d,status:'HOLD',reason:'remote_head_changed'});continue;}
+    const r=await collect({scope:{repoRoot:config.repoRoot,head,day:d,expectedRepository:config.expectedRepository},root:env.AIML_THREE_PLAN_COMBINED_STORE_ROOT,checkpointRoot:config.root,env,...(issue?{issue}:{})});
+    if(r.publicationAuthorized!==false||r.independentRemoteObservationVerified!==false||!['HOLD','COMBINED_RESEARCH_COLLECTION_VERIFIED'].includes(r.status))throw Error('workflow_combined_unavailable');
+    results.push({day:d,status:r.status,inventorySignature:r.inventorySignature,admissionSha256:r.admissionSha256,count:r.entries.length,pendingCount:r.pending?.length??0,missingPlans:r.missingPlans??[]});
+   }catch{results.push({day:d,status:'HOLD',reason:'collection_failed'});}
+  }
+  const current=results[0];
+  if(results.some(r=>r.status==='HOLD'))return {...hold('workflow_combined_partial'),head,day,verifiedCount:current.count??0,pendingCount:current.pendingCount??0,missingPlans:current.missingPlans??[],days:results};
+  return {status:current.status,head,day,inventorySignature:current.inventorySignature,admissionSha256:current.admissionSha256,count:current.count,days:results,independentRemoteObservationVerified:false,publicationAuthorized:false};
  }catch{return hold('workflow_combined_collection_failed');}
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
