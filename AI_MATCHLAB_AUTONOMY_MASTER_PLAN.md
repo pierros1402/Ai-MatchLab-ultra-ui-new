@@ -2364,3 +2364,37 @@ R6: consolidated branch + exact current main data reconciliation, all CI, securi
 R7: separate native Lenovo/private backup continuation with current source/owner receipts; cannot infer current task state from R01. Universal durable resume remains mandatory across both lanes.
 
 No production flags, source, data or services changed by this inventory; governance only. Local/VM/private cloud live inspection not available from this session. No claim all open PR diffs were audited. Next action: isolated source-bound candidate diff inventory and exact producer dependency qualification; use existing CI instead of rerunning expensive jobs without material change.
+
+
+## §988–989 — Remaining candidate inventory and prospective Value dependency findings (2026-12-09)
+
+Source-bound comparison checkpoint 82fa4ee70c074377f6dbd57fae584c7a976427ce; first five PR comparisons were at f770b99dfb1783ae46b851a54e2dd4b5313267b6. Reviewed changed-file metadata and exact current Git blob IDs in .github, engine-v1, docs, assets, tools and root files. Counts are per PR, not unique paths. Absence or difference does not prove a semantic correction is still needed. Full historical data-tree comparison deliberately not performed; outside scope counts explicitly retained.
+
+| PR | Absent | Different | Exact | Outside inventory |
+|---|---:|---:|---:|---:|
+| 403 | 21 | 25 | 0 | 0 |
+| 399 | 6 | 26 | 2 | 0 |
+| 395 | 0 | 4 | 0 | 0 |
+| 374 | 10 | 7 | 0 | 0 |
+| 173 | 0 | 6 | 0 | 0 |
+| 392 | 26 | 2 | 3 | 0 |
+| 387 | 1 | 0 | 0 | 0 |
+| 335 | 0 | 2 | 0 | 0 |
+| 320 | 0 | 6 | 6 | 0 |
+| 291 | 1 | 0 | 0 | 0 |
+| 172 | 0 | 2 | 4 | 0 |
+| 171 | 0 | 2 | 0 | 0 |
+| 166 | 4 | 12 | 1 | 0 |
+| 165 | 4 | 12 | 1 | 0 |
+| 164 | 3 | 2 | 0 | 0 |
+| 156 | 1 | 4 | 1 | 0 |
+| 155 | 0 | 2 | 1 | 0 |
+| 154 | 2 | 1 | 0 | 0 |
+| 141 | 3 | 4 | 0 | 0 |
+| 124 | 40 | 12 | 2 | 19 |
+| 74 | 3 | 4 | 0 | 0 |
+| 58 | 0 | 1 | 0 | 112 |
+
+Current source inspection: checkpoint-common-match-plan-b-candidates.mjs requires both Plan B and market-selected A flags, main-only Actions context, prospective remote confirmation before kickoff; candidate commit receipt explicitly denies independent timestamp/publication authority. run-three-plan-research-catalog-daily.mjs requires four catalog flags and fixed start day, builds only completed Athens days through yesterday, never changes live pointer. Catalog producer requires admitted authority/anchors/common truth for every day and returns HOLD without partial catalog if any blocked. Preview API requires absolute hash-pinned dataset/catalog, exact range and validated signatures; no request-time selector/Git or publication grant. Therefore existing scheduled catalog alone does not provide current-day prospective picks. Do not equate candidate capture with admitted public prediction, nor enable all flags indiscriminately. Need separate prospective observation/read projection admission, with transparent unavailable state and independent settlement authority; assess existing legacy research UI path first. Preserve existing independent trust requirements.
+
+Next implementation order: (1) exact source/patch semantic triage of #403/#395/#374/#399 and overlapping candidates #165/#166, then other source-only corrections; no bulk PR merge, no historical data overwrite; (2) prospective A/B/C dependency closure and explicit visibility/authority contract, no synthetic production predictions; (3) scoped npm audit and health remediation. Current comparison is read-only except governance record. No activation/deploy/native tasks or new paid resources.
