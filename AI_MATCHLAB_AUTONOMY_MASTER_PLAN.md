@@ -2327,3 +2327,40 @@ Previous exact candidate e7f606555ddb6c648e63e260622f6fddd7b41e86 completed 31/3
 ## §974 — Cache revision compatibility repair (2026-12-09)
 
 Actual failed UI coverage and export identity logs (runs 48335091640, 48335091876) show old integer cache revision contract rejected semantic version 6.11.0 because the existing parser reads only the first integer (6 < required 7). Preserve product version 6.11.0 but restore independent monotonically increasing integer cache revisions: adapter 5→6, Value UI 9→10. Keep existing minimum-revision guards unchanged. New release regression verifies exact visible product version and strictly advancing integer revisions. Correct escaped newline in newly added VM parity test before CI. No data, engine logic, publication, flags or deployment changes. New CI required.
+
+
+## §987 — Post-deploy inventory and consolidated functional release admission (2026-12-09)
+
+**Observed main:** dccdde49074771353d98fc986a839e7f67b47a80. **Status:** v6.11.0 deployed and public byte readback PASS; new Value policies NOT ACTIVE; full autonomy NOT COMPLETE. This entry supersedes the older release checkpoint only; all historical evidence remains.
+
+### Production evidence
+- Engine deployment dep-dcco276q1p3s738quv8g exact ace2299d036d26e5b2dc66fd5c1901377509dfea LIVE; public verifier run 48350696883, three rounds PASS, 98–584ms, current-day snapshot hash and API contract PASS.
+- UI deployment dep-dccob0etlv9c73e5do5g exact 6b2cfc250909f4caa3877c9f5995ce7d44040967 LIVE; public verification run 48356182205 SUCCESS, actual version.json and both Value scripts byte-exact, PUBLIC_VERSION=6.11.0. Visual browser acceptance remains OPEN. Data-only drift between deployments was verified.
+- GitHub flag audit 48344907833 15/15 OFF at audit time, Render Engine direct keys APP_MODE/CRON_SECRET and operator reports no linked groups. New A/B/C producers/preview/combined collection remained dormant by release design; user reports missing B. Do not equate deployed source with enabled product.
+- Issue #9 current 2026-12-09: 0 errors, 4 warnings, 10 info at 17:36:18 UTC. Exact warnings: plan_b_assessment_coverage_incomplete, plan_b2_assessment_coverage_incomplete, plan_b2_opponent_adjustment_unavailable (61 fixtures), active_competition_scope_unresolved. These concern existing input/legacy assessments, not proof of new B readiness.
+- Render npm install reported 13 vulnerabilities (7 moderate,5 high,1 critical); advisory identities/runtime reachability not yet verified. No forced upgrade. Current actual live commits and alerts must be rechecked at next release.
+
+### Open implementation inventory
+Reviewed metadata/body of all 22 non-diagnostic open PRs, not their complete diffs or current execution. An open PR is not proof its changes are absent from main; detect exact blob equivalence, supersession, partial overlap, conflicts and historical data hazards before porting. Diagnostic PRs #413–415 must not merge. No bulk cherry-pick.
+| Group | Open references | Required disposition |
+|---|---|---|
+| Value A/B/C actual operational admission | #411 | separate producer capture, immutable settlement, UI visibility, exports, public performance claims and independent issuer; do not make safe research display depend on unrelated unqualified authority; exact dependency analysis first |
+| Daily/Intraday durable recovery | #178 #403 #395 #392 #387 | stage DAG, validated resume, publication monotonicity, archived replay truth; no stale replay |
+| Scope/identity/readiness | #399 #374 #320 #172 #164 #165 #166 | exact fixture membership, opponent standings, canonical identity, assessed coverage, compare overlapping/superseded candidates |
+| Shadow/settlement integrity | #173 #171 #141 | terminal truth, immutable prospective predictions, no retrospective freeze |
+| Governance/history/foundation | #335 #291 #156 #155 #154 #124 #58 | source-only port where warranted; historical data changes require exact current evidence, no blanket replacement |
+| Workflow log archive | #74 | parallel owner, private custody only; reconcile existing local archiver, no duplicate public log export |
+| Existing issue debt | #53 #9 | current evidence and explicit disposition |
+| Parallel private scope | §963 §965 | History HOLD, read recovery V2 uninstalled, V55 custody HOLD, queue integration, 663+54 historical gaps, private free cloud/restore, retention; no Render deployment of local backup code |
+| TLS | TLS-01..08 | deferred design, not implemented |
+
+### Next consolidated release gates (functional, not merely dormant)
+R1: source-bound inventory of open candidates against fresh main; classify each path integrated/changed/absent/superseded, retain only verified necessary source deltas. 
+R2: trace actual new A/B/C producer→checkpoint→settlement→API→UI/export dependencies. Establish what can operate independently of combined issuer without weakening trust or claiming certified performance. Preserve historical immutable picks. No fake zero. Qualify actual prospective day, shared inputs, all three outputs, no contradictory same-match markets. 
+R3: resolve four actual health warnings with exact fixture/league evidence; integrate applicable candidate corrections and recovery gates. 
+R4: obtain npm audit JSON on exact lockfile with production dependency classification; targeted compatible remediation and regression; no blind force fix. 
+R5: acceptance ledger for each feature: source commit, installation owner, actual flag/config, prerequisite evidence, live output, test/rollback and failure recovery. Explicit ACTIVE/RESEARCH/HOLD/NOT_INSTALLED/UNKNOWN; absence is never PASS. Browser test for A/B uniform cards, mobile/desktop, real populated/empty/HOLD states and export parity. UI must transparently label unavailable versus zero; no concealment of a disabled requested feature.
+R6: consolidated branch + exact current main data reconciliation, all CI, security and runtime gates; explicit activation matrix before merge; verify actual activation after deployment, not just files. Preserve rollback and no added cost. Only independently qualified scope deploys; no false overall completion.
+R7: separate native Lenovo/private backup continuation with current source/owner receipts; cannot infer current task state from R01. Universal durable resume remains mandatory across both lanes.
+
+No production flags, source, data or services changed by this inventory; governance only. Local/VM/private cloud live inspection not available from this session. No claim all open PR diffs were audited. Next action: isolated source-bound candidate diff inventory and exact producer dependency qualification; use existing CI instead of rerunning expensive jobs without material change.
