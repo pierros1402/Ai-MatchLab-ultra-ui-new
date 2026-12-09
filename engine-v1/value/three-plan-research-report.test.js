@@ -780,3 +780,13 @@ test('backend contract separates idempotent issuance and lookup, startup remains
   await assert.rejects(wrong.reconcile(op),/backend_binding/);
  }
 });
+
+test('partial combined inventory never relaxes the strict receipt inventory',t=>{
+ const i=integrated(t),o=i.options,scope={repoRoot:o.repoRoot,head:i.git('rev-parse','HEAD'),day:o.startDay,expectedRepository:o.expectedRepository};
+ const full=buildThreePlanReceiptInventory(scope);
+ const partialScope={...scope,head:full.requests[0].commit};
+ assert.throws(()=>buildThreePlanReceiptInventory(partialScope),/plan_missing/);
+ const partial=buildThreePlanReceiptInventory({...partialScope,allowIncomplete:true});
+ assert.equal(partial.requests.length,1);assert.deepEqual(partial.missingPlans,['B','C']);
+ assert.deepEqual(partial.requests[0],full.requests[0]);assert.equal(partial.publicationAuthorized,false);
+});

@@ -144,6 +144,24 @@ if(mode==='prepare'){
  assert.equal((await recovered(makeBody(scope.requests[0]))).status,200);
  assert.equal((await recovered(makeBody(scope.requests[1]))).status,409);
  assert.equal(attempts,1);
+ // Independent candidates continue when one issuer operation is unavailable.
+ const partialRoot=path.join(base,'partial-collection');fs.mkdirSync(partialRoot);
+ const partialArgs={...args,root:partialRoot};
+ const partial=await collectThreePlanCombinedEvidence({...partialArgs,issue:({subject})=>{
+  if(subject.plan==='B')throw Error('simulated unavailable B');
+  return {bundleBytes:read(subject.plan+'.bundle'),requestBytes:read(subject.plan+'.tsq'),responseBytes:read(subject.plan+'.tsr')};
+ }});
+ assert.equal(partial.status,'HOLD');assert.equal(partial.entries.length,2);assert.equal(partial.pending.length,1);
+ let resumed=0;
+ const completed=await collectThreePlanCombinedEvidence({...partialArgs,issue:({subject})=>{
+  assert.equal(subject.plan,'B');resumed++;
+  return {bundleBytes:read(subject.plan+'.bundle'),requestBytes:read(subject.plan+'.tsq'),responseBytes:read(subject.plan+'.tsr')};
+ }});
+ assert.equal(completed.status,'COMBINED_RESEARCH_COLLECTION_VERIFIED');assert.equal(resumed,1);
+ assert.equal(completed.entries.filter(e=>e.storageStatus==='REUSED').length,2);
+ // A-only original commit still allows exact A evidence, but no complete verdict.
+ const incomplete=await collectThreePlanCombinedEvidence({...partialArgs,scope:{...scope,head:scope.requests[0].commit},issue:()=>{throw Error('unexpected issuance');}});
+ assert.equal(incomplete.status,'HOLD');assert.equal(incomplete.entries.length,1);assert.deepEqual(incomplete.missingPlans,['B','C']);
  assert.equal(results.length,3);assert.equal(git('status','--porcelain'),'');
  fs.writeFileSync(path.join(base,'results.json'),JSON.stringify(results,null,2)+'\n',{flag:'wx'});
 }

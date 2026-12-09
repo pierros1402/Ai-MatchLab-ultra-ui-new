@@ -8,9 +8,10 @@ import {storeThreePlanCombinedEvidence,readThreePlanCombinedEvidence} from './th
 export async function collectThreePlanCombinedEvidence({scope,root,checkpointRoot,env=process.env,issue}={}){
  if(env.AIML_THREE_PLAN_COMBINED_COLLECTION_ENABLED!=='1'||env.AIML_THREE_PLAN_COMBINED_STORE_ENABLED!=='1')return {status:'DISABLED',publicationAuthorized:false};
  const trust=loadThreePlanCombinedTrust({expectedRepository:scope.expectedRepository,env});
- const inventory=buildThreePlanReceiptInventory(scope);
- const entries=[];
+ const inventory=buildThreePlanReceiptInventory({...scope,allowIncomplete:true});
+ const entries=[],pending=[];
  for(const request of inventory.requests){
+  try{
   const args={...scope,root,checkpointRoot,request,trust};
   let saved;
   try{saved=readThreePlanCombinedEvidence(args);}
@@ -24,6 +25,7 @@ export async function collectThreePlanCombinedEvidence({scope,root,checkpointRoo
   }
   if(saved.status!=='COMBINED_RESEARCH_EVIDENCE_VERIFIED'||saved.publicationAuthorized!==false||saved.independentRemoteObservationVerified!==false)throw Error('abc_combined_collection_verdict');
   entries.push({repoPath:request.repoPath,commit:request.commit,sha256:request.sha256,storageSha256:saved.sha256,storageStatus:saved.storageStatus,subjectSignature:saved.subjectSignature});
+  }catch{pending.push({repoPath:request.repoPath,commit:request.commit,sha256:request.sha256,status:'HOLD'});}
  }
- return {status:'COMBINED_RESEARCH_COLLECTION_VERIFIED',inventorySignature:inventory.inventorySignature,admissionSha256:trust.admissionSha256,entries,independentRemoteObservationVerified:false,publicationAuthorized:false};
+ return {status:pending.length||inventory.missingPlans.length?'HOLD':'COMBINED_RESEARCH_COLLECTION_VERIFIED',pending,missingPlans:inventory.missingPlans,inventorySignature:inventory.inventorySignature,admissionSha256:trust.admissionSha256,entries,independentRemoteObservationVerified:false,publicationAuthorized:false};
 }

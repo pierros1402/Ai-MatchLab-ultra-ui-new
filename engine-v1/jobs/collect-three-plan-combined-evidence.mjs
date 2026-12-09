@@ -22,6 +22,7 @@ export async function collectThreePlanWorkflowCombined({day,env=process.env,root
   const issue=createThreePlanCombinedIssuer({env});
   // Without a separately enabled endpoint, replay only.
   const r=await collect({scope:{repoRoot:config.repoRoot,head,day,expectedRepository:config.expectedRepository},root:env.AIML_THREE_PLAN_COMBINED_STORE_ROOT,checkpointRoot:config.root,env,...(issue?{issue}:{})});
+  if(r.status==='HOLD'&&r.publicationAuthorized===false)return {...hold('workflow_combined_partial'),head,day,verifiedCount:r.entries.length,pendingCount:r.pending.length,missingPlans:r.missingPlans};
   if(r.status!=='COMBINED_RESEARCH_COLLECTION_VERIFIED'||r.publicationAuthorized!==false||r.independentRemoteObservationVerified!==false)return hold('workflow_combined_unavailable');
   return {status:r.status,head,day,inventorySignature:r.inventorySignature,admissionSha256:r.admissionSha256,count:r.entries.length,independentRemoteObservationVerified:false,publicationAuthorized:false};
  }catch{return hold('workflow_combined_collection_failed');}
