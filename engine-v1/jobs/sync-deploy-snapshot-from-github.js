@@ -25,6 +25,7 @@ import {
 } from "../core/deploy-snapshot-release-contract.js";
 import { resolveDataPath } from "../storage/data-root.js";
 import { beginPublication, finishPublication, waitForPublicationReadersToDrain } from "../system-health/runtime-publication-guard.js";
+import { inspectPublicationOrder, isProvenOrderingConflict } from "./runtime-publication-order.js";
 import { prepareImmutableGeneration, activateImmutableGeneration } from "./runtime-immutable-generation.js";
 import { prepareSettlementRevision, activateSettlementRevision } from "./runtime-settlement-generation.js";
 import { athensDayKey, shiftDay } from "../core/daykey.js";
@@ -976,6 +977,11 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
       day, ref, manifestHash: manifest.hash, mode: "snapshot"
     });
     await waitForPublicationReadersToDrain(resolveDataPath());
+    const orderRejection = await inspectPublicationOrder({dataRoot:resolveDataPath(),targetDayDir,day,promoteLatest,manifest});
+    if (orderRejection) {
+      if (isProvenOrderingConflict(orderRejection)) await finishPublication(resolveDataPath(), publication);
+      throw new Error(orderRejection);
+    }
     await promoteDirectory(stageDayDir, targetDayDir, backupDir);
 
     await mirrorRuntimeReleaseArtifacts({

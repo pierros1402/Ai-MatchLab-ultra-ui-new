@@ -1,0 +1,35 @@
+name: Consolidated release targeted qualification
+on:
+  pull_request:
+    paths:
+      - 'engine-v1/jobs/runtime-publication-order*'
+      - '.github/workflows/consolidated-release-targeted.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --prefix engine-v1
+      - run: node --test engine-v1/jobs/runtime-publication-order.test.js engine-v1/jobs/sync-deploy-snapshot-from-github.test.js engine-v1/jobs/runtime-immutable-generation.test.js
+      - name: Capture actual production dependency advisories
+        working-directory: engine-v1
+        run: |
+          set -euo pipefail
+          rc=0
+          npm audit --omit=dev --json > "$RUNNER_TEMP/npm-audit.json" || rc=$?
+          node -e 'const p=require(process.env.RUNNER_TEMP+"/npm-audit.json");if(p.error||!p.metadata?.vulnerabilities)process.exit(2);console.log(JSON.stringify({counts:p.metadata.vulnerabilities,advisories:Object.entries(p.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,isDirect:v.isDirect,range:v.range,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x==="string"?x:{source:x.source,title:x.title,url:x.url,range:x.range})}))},null,2))'
+          echo "NPM_AUDIT_EXIT=$rc"
+          echo "ADVISORY_CAPTURE_ONLY_NOT_SECURITY_PASS"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: production-dependency-audit
+          path: ${{ runner.temp }}/npm-audit.json
