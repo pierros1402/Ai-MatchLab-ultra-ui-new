@@ -478,7 +478,13 @@ function normalizePick(p) {
     }
 
     if(window.AIML_LIVE_CFG?.threePlanProspectivePreviewEnabled===true){
-      const payload=comparison?comparisonPayloadFrom(comparison,date):unavailableComparisonPayload(date,'engine-release-unavailable');
+      const previous=window.__AIML_LAST_VALUE;
+      // Preserve only same-day legacy comparison on a transient poll failure.
+      // Research admission must be fresh: never replay a stale preview or range.
+      const payload=comparison?comparisonPayloadFrom(comparison,date):
+        preserveOnError&&previous?.date===date&&previous.comparison&&!previous.researchRange?
+          {...previous,threePlanResearchPreview:null,threePlanProspectivePreview:null}:
+          unavailableComparisonPayload(date,'engine-release-unavailable');
       emitValuePayload({...payload,threePlanProspectivePreview,threePlanProspectiveRequested:true});return;
     }
 
