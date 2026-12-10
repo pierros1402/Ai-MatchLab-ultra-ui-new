@@ -1,0 +1,103 @@
+name: P0 exact unresolved historical source recovery
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-exact-unresolved-history.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.number == 417 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Independently recheck five observed native gaps and qualify safe additive recovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/exact-unresolved"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import os from 'node:os';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {prepareArchivedMatchImport} from './engine-v1/jobs/prepare-archived-match-import.js';
+          import {canonicalRowsInCheckout,applyPreparedArchivedImport} from './engine-v1/jobs/apply-reviewed-archived-match-import.js';
+          import {verifiedFinalRowsInCheckout} from './engine-v1/jobs/apply-verified-history-recovery.js';
+          import {validatePrematchFinalForm} from './engine-v1/core/prematch-verified-final-form.js';
+          import {athensDayFromKickoff} from './engine-v1/core/daykey.js';
+          const out=path.join(process.env.RUNNER_TEMP,'exact-unresolved');
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const targets=[
+            ['f9Ze50Mi','data/value-data-acquisition/2026-12-07/chi.2.results.research.json',null],
+            ['dGKx05pC','data/value-data-acquisition/2026-12-07/chi.2.results.research.json',null],
+            ['UqHdVv3T','data/value-data-acquisition/2026-12-10/tun.1.team-2BJIkFqL.caf.confed.results.research.json','cid_cafconfed_realbamako_sportifsfaxien_20261206'],
+            ['GCuJ6GsQ','data/value-data-acquisition/2026-12-10/egy.1.team-zyHMiDZ6.caf.champions.results.research.json','cid_cafchampions_horoya_pyramids_20261206'],
+            ['CUBCy17C','data/value-data-acquisition/2026-12-10/egy.1.team-EPsYDm4A.caf.confed.results.research.json','cid_cafconfed_askokara_alahly_20261206']
+          ];
+          const canonicalRows=canonicalRowsInCheckout(process.cwd()),finalRows=verifiedFinalRowsInCheckout(process.cwd());
+          const results=[];
+          for(const [native,sourceFile,expectedCanonicalId] of targets){
+            const source=read(sourceFile);
+            const matches=source.rows.filter(r=>r.providerMatchId===native);
+            assert.equal(matches.length,1);
+            const row=matches[0];
+            assert.equal(row.status,'FT');
+            const day=athensDayFromKickoff(row.kickoffUtc);
+            const report=await prepareArchivedMatchImport({schema:'ai-matchlab.archived-match-review-batch.v1',candidates:[row]},{canonicalRows,finalRows});
+            save(native+'.fresh-proposal.json',report);
+            const proposal=report.proposals[0];
+            const overlaps=canonicalRows.filter(c=>c.leagueSlug===row.leagueSlug&&Date.parse(c.kickoffUtc)===Date.parse(row.kickoffUtc));
+            const claims=finalRows.filter(f=>f.sources?.some(s=>s.provider==='flashscore'&&s.providerMatchId===native));
+            if(expectedCanonicalId){
+              const existing=canonicalRows.filter(c=>c.canonicalId===expectedCanonicalId);
+              assert.equal(existing.length,1);
+              const f=finalRows.filter(f=>f.matchId===expectedCanonicalId);
+              assert.equal(f.length,1);
+              results.push({native,day,expectedCanonicalId,status:'EXISTING_EVENT_RECONCILIATION_REQUIRED',freshSourceVerified:proposal?.ok===true,existing:existing[0],verifiedFinal:f[0],nativeFinalClaims:claims.map(x=>x.matchId),additiveApplicationForbidden:true});
+              continue;
+            }
+            if(!report.batch.ok||proposal?.ok!==true||overlaps.length||claims.length||canonicalRows.some(c=>c.providerIds?.flashscore===native)){
+              results.push({native,day,status:'HOLD_ADDITIVE_RECOVERY_UNVERIFIED',reason:proposal?.reason||report.batch.conflicts,overlaps:overlaps.map(c=>c.canonicalId),nativeFinalClaims:claims.map(f=>f.matchId)});
+              continue;
+            }
+            assert(report.batch.files.every(e=>!fs.existsSync(e.path)),'existing artifact must be reconciled, not overwritten');
+            const root=fs.mkdtempSync(path.join(os.tmpdir(),'exact-history-'));
+            try{
+              const applied=applyPreparedArchivedImport(report,{root});
+              assert.equal(applied.canonicalAdditions,1);
+              const c=proposal.canonicalProposal;
+              const after=read(path.join(root,'data/canonical-fixtures',c.dayKey,c.leagueSlug+'.json')).fixtures;
+              assert.equal(after.length,1);assert.equal(after[0].canonicalId,c.canonicalId);
+              const final=read(path.join(root,'data/final-results',c.dayKey,c.canonicalId+'.json'));
+              const checked=validatePrematchFinalForm(row,after[0],final,Date.now());
+              assert.equal(checked.ok,true);
+              results.push({native,day,status:'PASS_ISOLATED_NEW_HISTORICAL_FACT',canonicalId:c.canonicalId,applied,consumerValidation:checked.ok});
+            }finally{fs.rmSync(root,{recursive:true,force:true});}
+          }
+          assert.equal(execFileSync('git',['status','--porcelain'],{encoding:'utf8'}).trim(),'');
+          save('results.json',results);
+          const receipt={status:'EXACT_HISTORY_GAP_REVIEW_COMPLETE',targets:results.length,positiveAdditive:results.filter(r=>r.status==='PASS_ISOLATED_NEW_HISTORICAL_FACT').length,identityReconciliationRequired:results.filter(r=>r.status==='EXISTING_EVENT_RECONCILIATION_REQUIRED').length,holds:results.filter(r=>r.status.startsWith('HOLD')).length,productionWrites:0,fullCoverageCertified:false};
+          save('receipt.json',receipt);console.log(JSON.stringify(receipt));console.log(JSON.stringify(results.map(r=>({native:r.native,status:r.status,reason:r.reason,canonicalId:r.canonicalId||r.expectedCanonicalId,freshSourceVerified:r.freshSourceVerified}))));
+          assert.equal(receipt.positiveAdditive,2,'two exact missing Chile results must be independently recovered');
+          assert.equal(receipt.identityReconciliationRequired,3);
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-unresolved-history
+          path: ${{ runner.temp }}/exact-unresolved
+          if-no-files-found: warn
+          retention-days: 14
