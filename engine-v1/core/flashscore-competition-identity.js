@@ -1,11 +1,16 @@
 import {
   resolveSlug,
-  resolveSlugFromPath
+  resolveSlugFromPath,
+  configuredSlugFromPath,
+  resolveResearchCompetition
 } from "../odds/flashscore-league-map.js";
 
 import {
   resolveInternational
 } from "../odds/international-competitions.js";
+
+import { isDisabledLeague } from "../source-discovery/disabled-leagues.js";
+import { LEAGUES_COVERAGE } from "../../workers/_shared/leagues-coverage.js";
 
 function clean(value) {
   return String(value || "").trim();
@@ -118,10 +123,28 @@ export function resolveFlashscoreCompetitionIdentity(
     providerCompetitionId
   });
 
-  const exactPathSlug =
-    leaguePath
-      ? resolveSlugFromPath(leaguePath)
-      : null;
+  const configured = configuredSlugFromPath(leaguePath);
+  const countryKey = country.toLowerCase().replace(/[\s-]+/g, "_");
+  const pathCountry = leaguePath.split("/")[2]?.replace(/-/g, "_");
+  const countryEntries = LEAGUES_COVERAGE.filter(row => row.type === "league" && row.country === countryKey && row.country === pathCountry);
+  if ((configured && isDisabledLeague(configured)) ||
+      (countryEntries.length && countryEntries.every(row => isDisabledLeague(row.slug)))) {
+    return {
+      ok: true, status: "excluded", reasonCode: "out_of_scope_disabled_competition",
+      canonicalSlug: null, canonicalLabel: null, resolutionMethod: "flashscore_disabled_policy",
+      ...evidence
+    };
+  }
+
+  const conferencePaths = new Set([
+    "/football/europe/conference-league/",
+    "/football/europe/europa-conference-league/",
+    "/football/europe/europa-conference-league-qualification/"
+  ]);
+  const conference = conferencePaths.has(leaguePath);
+  const exactPathSlug = conference
+    ? resolveResearchCompetition({leaguePath, leagueName})
+    : leaguePath ? resolveSlugFromPath(leaguePath) : null;
 
   if (exactPathSlug) {
     return {
