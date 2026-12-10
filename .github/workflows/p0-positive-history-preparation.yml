@@ -39,17 +39,14 @@ jobs:
           import {applyVerifiedHistoryRecovery} from './engine-v1/jobs/apply-verified-history-recovery.js';
           import {selectPrematchResearchEvidence,collectPrematchFinalForm} from './engine-v1/core/prematch-verified-final-form.js';
           import {canonicalRowsInCheckout} from './engine-v1/jobs/apply-reviewed-archived-match-import.js';
+          import {selectHistoryQualificationTarget} from './engine-v1/jobs/select-history-qualification-target.js';
           const out=path.join(process.env.RUNNER_TEMP,'native-history');
           const save=(name,value)=>fs.writeFileSync(path.join(out,name),JSON.stringify(value,null,2)+'\n');
           const git=args=>execFileSync('git',args,{encoding:'utf8'}).trim();
           assert.equal(git(['status','--porcelain']),'');
-          const day=athensDayKey(),slug='egy.1',native='0Ql0J5pS';
-          assert.equal(day,'2026-12-10','expired qualification input');
-          const fixtures=JSON.parse(fs.readFileSync('data/canonical-fixtures/'+day+'/'+slug+'.json','utf8')).fixtures;
-          const matches=fixtures.filter(f=>f.providerIds?.flashscore===native);
-          assert.equal(matches.length,1);
-          const fixture=matches[0];
-          assert(Date.parse(fixture.kickoffUtc)>Date.now());
+          const chosen=selectHistoryQualificationTarget({mode:'team'});
+          if(chosen.status!=='SELECTED'){save('receipt.json',{...chosen,productionWrites:0,fullCoverageCertified:false});throw Error(chosen.status);}
+          const {day,slug,native,fixtures,fixture,today}=chosen;
           const canonicalRows=canonicalRowsInCheckout(process.cwd());
           save('baseline.json',{head:git(['rev-parse','HEAD']),day,fixture,canonicalRows:canonicalRows.length});
           const evidence=await researchRecentResults(slug);
@@ -63,7 +60,7 @@ jobs:
           assert(bindings.every(b=>b.status==='TEAM_RESULTS_AWAIT_CANONICAL_FINAL_VALIDATION'&&b.documents.length>0),'both actual team profiles must provide results');
           const prepared=await prepareVerifiedHistoryRecovery(bindings,{fixtures,canonicalRows,pathExists:p=>fs.existsSync(p),maxCandidates:12});
           save('prepared.json',prepared);
-          assert.equal(athensDayKey(),day);
+          assert.equal(athensDayKey(),today);
           assert(Date.parse(fixture.kickoffUtc)>Date.now());
           assert.equal(git(['status','--porcelain']),'','read-only qualification changed checkout');
           assert.equal(prepared.productionWrites,0);
