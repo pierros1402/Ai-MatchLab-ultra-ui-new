@@ -206,3 +206,26 @@ test('prospective diagnostic failure holds even an assessment join and skips his
  assert.notEqual(result.queue.incidents.cid_future_hold.status,'RESOLVED');
  assert.equal(result.report.frozenPredictionsRegenerated,false);
 });
+
+
+test('post-research reevaluation refreshes history indexes before checking recovered inputs',async t=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'alarm-index-refresh-'));
+ t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const day='2099-10-04',nowMs=Date.parse(day+'T08:00Z');
+ const fixture={canonicalId:'cid_index_refresh',leagueSlug:'eng.1',homeTeam:'H',awayTeam:'A',kickoffUtc:day+'T18:00Z'};
+ let invalidations=0,acquired=false;
+ const observed=[];
+ const result=await runValueDataAlarmDay(day,{write:true,research:true,lookAheadDays:0,nowMs,dependencies:{
+  queueRoot:root,fixtures:()=>[fixture],standings:()=>({ok:true}),valueCoverage:()=>null,
+  assessments:()=>[{...fixture,aiAssessment:{markets:{OU25:{probs:{over:.8}}}}}],
+  invalidateHistoryIndexes:()=>{invalidations++;},
+  recentSampleDiagnosis:async()=>{observed.push({invalidations,acquired});return {ok:acquired&&invalidations===2,homeRawSample:acquired?4:1,awayRawSample:5};},
+  supplement:()=>({assessmentRowsWritten:0}),
+  primarySearch:async()=>({ok:true}),search:async()=>({status:'NO_SOURCE'}),
+  resultsSearch:async()=>{acquired=true;return {rows:[{providerMatchId:'past0001'}]};}
+ }});
+ assert.deepEqual(observed,[{invalidations:1,acquired:false},{invalidations:2,acquired:true}]);
+ assert.equal(result.report.postResearchReevaluation,true);
+ assert.equal(result.queue.incidents[fixture.canonicalId].status,'RESOLVED');
+ assert.equal(result.report.frozenPredictionsRegenerated,false);
+});
