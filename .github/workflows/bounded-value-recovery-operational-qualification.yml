@@ -213,7 +213,38 @@ jobs:
           git config user.email qualification@invalid
           mkdir tools
           cp "$GITHUB_WORKSPACE/tools/retry-bounded-value-publication.sh" tools/
-          # Only the external sync boundary and delay are substituted.
+          # Private Git carries the exact immutable manifest and pointer inputs.
+          mkdir -p "data/deploy-snapshots/$DAY_KEY"
+          printf '{"ok":true,"date":"%s","hash":"%064d"}\n' "$DAY_KEY" 1 > "data/deploy-snapshots/$DAY_KEY/manifest.json"
+          cp "data/deploy-snapshots/$DAY_KEY/manifest.json" data/deploy-snapshots/latest.json
+          # Substitute the public read boundary too; never contact production.
+          mkdir "$ROOT/bin"
+          cat > "$ROOT/bin/curl" <<'SH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          url="${@: -1}"
+          printf '%s\n' "$url" >> "$ROOT/reads"
+          case "$url" in
+            */health) printf '{"ok":true}\n' ;;
+            */deploy-snapshot?date=*)
+              case "$SCENARIO" in
+                already|wrongref|wronghash|wronglatest|lostack) ;;
+                *) exit 22 ;;
+              esac
+              if [[ "$SCENARIO" == lostack && ! -s "$ROOT/calls" ]]; then exit 22; fi
+              ref="$QUAL_REF"; hash="$(printf '%064d' 1)"
+              if [[ "$SCENARIO" == wrongref ]]; then ref="$(printf '%040d' 2)"; fi
+              if [[ "$SCENARIO" == wronghash ]]; then hash="$(printf '%064d' 2)"; fi
+              printf '{"ok":true,"date":"%s","manifest":{"hash":"%s"},"runtimeGeneration":{"generation":"test","ref":"%s"}}\n' "$QUAL_DAY" "$hash" "$ref" ;;
+            */deploy-snapshot/latest)
+              hash="$(printf '%064d' 1)"
+              if [[ "$SCENARIO" == wronglatest ]]; then hash="$(printf '%064d' 2)"; fi
+              printf '{"ok":true,"date":"%s","hash":"%s","runtimeGeneration":{"day":"%s","generation":"test","ref":"%s"}}\n' "$QUAL_DAY" "$hash" "$QUAL_DAY" "$QUAL_REF" ;;
+            *) exit 99 ;;
+          esac
+          SH
+          chmod +x "$ROOT/bin/curl"
+          # The external sync boundary and delay are substituted.
           cat > tools/sync-public-snapshot.sh <<'SH'
           #!/usr/bin/env bash
           set -euo pipefail
@@ -222,7 +253,7 @@ jobs:
           printf '%s\n' "$2" >> "$ROOT/calls"
           case "$SCENARIO" in
             retry) test "$(wc -l < "$ROOT/calls")" = 2 ;;
-            exhausted) exit 1 ;;
+            exhausted|wrongref|wronghash|wronglatest|lostack) exit 1 ;;
             advanced)
               git -C "$ROOT/competitor" commit --allow-empty -m advance
               git -C "$ROOT/competitor" push origin HEAD:main
@@ -230,11 +261,10 @@ jobs:
             *) exit 99 ;;
           esac
           SH
-          mkdir "$ROOT/bin"
           printf '#!/bin/sh\nexit 0\n' > "$ROOT/bin/sleep"
           chmod +x "$ROOT/bin/sleep"
           export PATH="$ROOT/bin:$PATH"
-          git add tools
+          git add tools data
           git commit -m qualification
           git remote add origin "$ROOT/remote.git"
           git push origin HEAD:main
@@ -242,6 +272,22 @@ jobs:
           git clone --branch main "$ROOT/remote.git" "$ROOT/competitor"
           git -C "$ROOT/competitor" config user.name qualification
           git -C "$ROOT/competitor" config user.email qualification@invalid
+          export ENGINE_BASE=https://qualification.invalid
+          : > "$ROOT/calls"
+          export SCENARIO=already
+          bash tools/retry-bounded-value-publication.sh "$QUAL_DAY" "$QUAL_REF"
+          test ! -s "$ROOT/calls"
+          for SCENARIO in wrongref wronghash wronglatest; do
+            export SCENARIO
+            : > "$ROOT/calls"
+            if bash tools/retry-bounded-value-publication.sh "$QUAL_DAY" "$QUAL_REF"; then exit 2; fi
+            test "$(wc -l < "$ROOT/calls")" = 2
+          done
+          : > "$ROOT/calls"
+          export SCENARIO=lostack
+          bash tools/retry-bounded-value-publication.sh "$QUAL_DAY" "$QUAL_REF"
+          test "$(wc -l < "$ROOT/calls")" = 1
+          : > "$ROOT/calls"
           export SCENARIO=retry
           bash tools/retry-bounded-value-publication.sh "$QUAL_DAY" "$QUAL_REF"
           test "$(wc -l < "$ROOT/calls")" = 2
@@ -260,7 +306,7 @@ jobs:
           test -z "$(git status --porcelain)"
           if bash tools/retry-bounded-value-publication.sh "$QUAL_DAY" "$QUAL_REF"; then exit 2; fi
           test "$(wc -l < "$ROOT/calls")" = 1
-          printf '%s\n' '{"status":"PASS_PUBLICATION_RETRY_AND_STALE_REF_REJECTION","retryCalls":2,"exhaustedCalls":2,"advancedCalls":1,"staleCalls":0,"repairRerun":false,"actualPrivateGitRemote":true,"externalSyncSubstituted":true,"productionWrites":0}' | tee "$RUNNER_TEMP/bounded-recovery-evidence/publication-replay-receipt.json"
+          printf '%s\n' '{"status":"PASS_PUBLICATION_RETRY_AND_STALE_REF_REJECTION","retryCalls":2,"exhaustedCalls":2,"advancedCalls":1,"staleCalls":0,"repairRerun":false,"actualPrivateGitRemote":true,"externalSyncSubstituted":true,"publicReadSubstituted":true,"alreadyPublishedCalls":0,"lostAckCalls":1,"wrongRefRejected":true,"wrongHashRejected":true,"wrongLatestRejected":true,"productionWrites":0}' | tee "$RUNNER_TEMP/bounded-recovery-evidence/publication-replay-receipt.json"
           cd "$GITHUB_WORKSPACE"
           rm -rf "$ROOT"
       - name: Preserve qualification evidence
