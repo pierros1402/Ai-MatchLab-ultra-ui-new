@@ -226,3 +226,27 @@ test('restart after persisted history append and interrupted index completion re
     assert.equal(appendCalls,1);assert.equal(rebuildCalls,2);
   }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
+
+test('prospective inventory distinguishes absent day, empty directory and present canonical file across seven days',()=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'aiml-history-inventory-'));
+  try{
+    const empty=path.join(root,'data/canonical-fixtures/2026-12-11');
+    const present=path.join(root,'data/canonical-fixtures/2026-12-12');
+    fs.mkdirSync(empty,{recursive:true});fs.mkdirSync(present,{recursive:true});
+    fs.writeFileSync(path.join(present,'eng.1.json'),JSON.stringify({fixtures:[]}));
+    const report=auditGlobalHistoryCoverage({root,dayKey:'2026-12-10',lookAheadDays:7,verifyTruth:false});
+    assert.equal(report.lookAheadDays,7);
+    assert.equal(report.prospectiveInventory.length,8);
+    assert.deepEqual(report.prospectiveInventory.slice(0,3),[
+      {dayKey:'2026-12-10',canonicalFileCount:0,status:'DAY_INVENTORY_MISSING'},
+      {dayKey:'2026-12-11',canonicalFileCount:0,status:'DAY_INVENTORY_EMPTY'},
+      {dayKey:'2026-12-12',canonicalFileCount:1,status:'DAY_INVENTORY_PRESENT'}
+    ]);
+    assert.equal(report.prospectiveInventory[7].dayKey,'2026-12-17');
+    assert.equal(report.prospectiveInventoryComplete,false);
+    assert.equal(report.fullCoverageCertified,false);
+    const narrow=auditGlobalHistoryCoverage({root,dayKey:'2026-12-12',lookAheadDays:0,verifyTruth:false});
+    assert.equal(narrow.prospectiveInventoryComplete,true);
+    assert.equal(narrow.fullCoverageCertified,false);
+  }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
