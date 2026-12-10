@@ -229,3 +229,32 @@ test('post-research reevaluation refreshes history indexes before checking recov
  assert.equal(result.queue.incidents[fixture.canonicalId].status,'RESOLVED');
  assert.equal(result.report.frozenPredictionsRegenerated,false);
 });
+
+test("missing canonical day obligations survive rollover and require actual canonical rows",async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),"aiml-alarm-discovery-"));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const firstDay="2099-10-04",nextDay="2099-10-05";
+  const fixture={canonicalId:"cid_discovered",leagueSlug:"eng.1",homeTeam:"H",awayTeam:"A",kickoffUtc:firstDay+"T18:00Z"};
+  let recovered=false;
+  const dependencies={queueRoot:root,fixtures:day=>recovered&&day===firstDay?[fixture]:[],
+    standings:()=>({ok:true}),assessments:()=>[],valueCoverage:()=>null,
+    supplement:()=>({assessmentRowsWritten:0})};
+  const run=(day,write=true)=>runValueDataAlarmDay(day,{write,lookAheadDays:0,nowMs:Date.parse(day+"T08:00Z"),dependencies});
+  const dry=await run(firstDay,false);
+  assert.deepEqual(dry.report.durableFixtureDiscoveryPendingDays,[firstDay]);
+  assert.equal(fs.existsSync(path.join(root,"queue.json")),false);
+  await run(firstDay);
+  const rollover=await run(nextDay);
+  assert.deepEqual(rollover.report.durableFixtureDiscoveryPendingDays,[firstDay,nextDay]);
+  assert.equal(rollover.queue.fixtureDiscovery[firstDay].firstSeenAt,firstDay+"T08:00:00.000Z");
+  recovered=true;
+  const observed=await run(firstDay);
+  assert.deepEqual(observed.report.durableFixtureDiscoveryPendingDays,[nextDay]);
+  assert.equal(observed.queue.fixtureDiscovery[firstDay].status,"CANONICAL_ROWS_OBSERVED_COMPLETENESS_UNVERIFIED");
+  assert.equal(observed.queue.fixtureDiscovery[firstDay].observedRows,1);
+  assert.equal(observed.report.fullValueInputCoverageCertified,false);
+  recovered=false;
+  const lost=await run(firstDay);
+  assert.deepEqual(lost.report.durableFixtureDiscoveryPendingDays,[firstDay,nextDay]);
+  assert.equal(lost.queue.fixtureDiscovery[firstDay].firstSeenAt,firstDay+"T08:00:00.000Z");
+});
