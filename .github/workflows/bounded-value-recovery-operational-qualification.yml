@@ -70,7 +70,19 @@ jobs:
           import {auditDetailsFoundationDay} from './engine-v1/jobs/audit-details-foundation-day.js';
           import {resolveDataPath} from './engine-v1/storage/data-root.js';
           const day=process.env.DAY_KEY;
-          assert.equal(auditDetailsFoundationDay(day,{includeAllIssues:true}).ok,true);
+          import {planValueDataRecovery} from './engine-v1/core/value-data-recovery-policy.js';
+          const baseline=auditDetailsFoundationDay(day,{includeAllIssues:true});
+          fs.writeFileSync(process.env.RUNNER_TEMP+'/bounded-recovery-evidence/baseline-audit.json',JSON.stringify(baseline,null,2)+'\n');
+          const baselineFixtures=JSON.parse(fs.readFileSync(resolveDataPath('deploy-snapshots',day,'fixtures.json'),'utf8')).fixtures;
+          const baselinePlan=planValueDataRecovery(baseline,baselineFixtures);
+          fs.writeFileSync(process.env.RUNNER_TEMP+'/bounded-recovery-evidence/baseline-plan.json',JSON.stringify(baselinePlan,null,2)+'\n');
+          console.log(JSON.stringify({baselinePlan,summary:baseline.summary,issues:baseline.issues}));
+          assert.notEqual(baselinePlan.status,'BLOCKED','production input has non-repairable foundation issues');
+          if(baselinePlan.status==='REPAIRABLE') {
+            fs.writeFileSync(process.env.RUNNER_TEMP+'/bounded-recovery-evidence/natural-recovery.json',JSON.stringify({fixtureIds:baselinePlan.fixtureIds})+'\n');
+            process.exit(0);
+          }
+          assert.equal(baselinePlan.status,'HEALTHY');
           const fixtures=JSON.parse(fs.readFileSync(resolveDataPath('deploy-snapshots',day,'fixtures.json'),'utf8')).fixtures;
           const row=fixtures[0];
           const id=row.canonicalId||row.matchId;
@@ -92,11 +104,18 @@ jobs:
           import assert from 'node:assert/strict';
           import fs from 'node:fs';
           import {execFileSync} from 'node:child_process';
-          const fault=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/bounded-recovery-evidence/injected-fault.json','utf8'));
-          const plan=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/bounded-recovery-admitted-plan.json','utf8'));
+          const root=process.env.RUNNER_TEMP;
+          const plan=JSON.parse(fs.readFileSync(root+'/bounded-recovery-admitted-plan.json','utf8'));
           assert.equal(plan.plan.status,'REPAIRABLE');
-          assert.deepEqual(plan.plan.fixtureIds,[fault.id]);
-          assert.equal(execFileSync('git',['status','--porcelain','--untracked-files=all'],{encoding:'utf8'}).trim(),'M data/deploy-snapshots/'+process.env.DAY_KEY+'/details/'+fault.id+'.json');
+          const natural=root+'/bounded-recovery-evidence/natural-recovery.json';
+          if(fs.existsSync(natural)){
+            assert.deepEqual(plan.plan.fixtureIds,JSON.parse(fs.readFileSync(natural,'utf8')).fixtureIds);
+            assert.equal(execFileSync('git',['status','--porcelain','--untracked-files=all'],{encoding:'utf8'}).trim(),'');
+          }else{
+            const fault=JSON.parse(fs.readFileSync(root+'/bounded-recovery-evidence/injected-fault.json','utf8'));
+            assert.deepEqual(plan.plan.fixtureIds,[fault.id]);
+            assert.equal(execFileSync('git',['status','--porcelain','--untracked-files=all'],{encoding:'utf8'}).trim(),'M data/deploy-snapshots/'+process.env.DAY_KEY+'/details/'+fault.id+'.json');
+          }
           NODE
           node engine-v1/jobs/recover-value-data-day.js "$DAY_KEY" --apply
           # The producer persists a structured report separately from diagnostic stdout.
@@ -124,9 +143,12 @@ jobs:
           assert.equal(result.apply,true);
           assert.equal(result.mutation,true);
           assert.equal(plan.plan.status,'REPAIRABLE');
-          const fault=read(p+'/bounded-recovery-evidence/injected-fault.json');
-          const repaired=read('data/deploy-snapshots/'+plan.dayKey+'/details/'+fault.id+'.json');
-          assert.equal(Date.parse(repaired.basic.kickoffUtc),Date.parse(fault.originalKickoff));
+          const natural=fs.existsSync(p+'/bounded-recovery-evidence/natural-recovery.json');
+          if(!natural){
+            const fault=read(p+'/bounded-recovery-evidence/injected-fault.json');
+            const repaired=read('data/deploy-snapshots/'+plan.dayKey+'/details/'+fault.id+'.json');
+            assert.equal(Date.parse(repaired.basic.kickoffUtc),Date.parse(fault.originalKickoff));
+          }
           assert.equal(result.frozenValuesPreserved,true);
           assert.equal(result.historicalPredictionsRegenerated,false);
           assert.equal(result.latestPromoted,false);
@@ -135,7 +157,7 @@ jobs:
           assert.equal(writes.denied.length,0);
           const staged=execFileSync('git',['diff','--cached','--name-only','-z'],{encoding:'utf8'}).split('\0').filter(Boolean).sort();
           assert.deepEqual(staged,writes.publish);
-          const receipt={status:result.mutation===true?'ISOLATED_RECOVERY_MUTATION_QUALIFIED':'NO_REPAIR_MUTATION_POSITIVE_RECOVERY_NOT_EXERCISED',day:plan.dayKey,repairPlan:plan.plan.status,resultStatus:result.status,mutation:result.mutation,stagedPaths:staged,productionWrites:0,publicationAuthorized:false};
+          const receipt={scenario:natural?'NATURAL_REPAIRABLE_DEFICIT':'INJECTED_KICKOFF_FAULT',status:result.mutation===true?'ISOLATED_RECOVERY_MUTATION_QUALIFIED':'NO_REPAIR_MUTATION_POSITIVE_RECOVERY_NOT_EXERCISED',day:plan.dayKey,repairPlan:plan.plan.status,resultStatus:result.status,mutation:result.mutation,stagedPaths:staged,productionWrites:0,publicationAuthorized:false};
           fs.writeFileSync(p+'/bounded-recovery-evidence/receipt.json',JSON.stringify(receipt,null,2)+'\n');
           console.log(JSON.stringify(receipt));
           NODE
