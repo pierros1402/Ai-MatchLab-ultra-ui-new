@@ -258,3 +258,29 @@ test("missing canonical day obligations survive rollover and require actual cano
   assert.deepEqual(lost.report.durableFixtureDiscoveryPendingDays,[firstDay,nextDay]);
   assert.equal(lost.queue.fixtureDiscovery[firstDay].firstSeenAt,firstDay+"T08:00:00.000Z");
 });
+
+test("fixture day acquisition checkpoints before request and retries only after cooldown",async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),"aiml-discovery-consume-"));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const day="2099-10-04",nowMs=Date.parse(day+"T08:00Z");
+  let calls=0;
+  const dependencies={queueRoot:root,fixtures:()=>[],supplement:()=>({assessmentRowsWritten:0}),
+    acquireFixtureDay:async target=>{
+      calls++;assert.equal(target,day);
+      const queue=JSON.parse(fs.readFileSync(path.join(root,"queue.json")));
+      assert.equal(queue.fixtureDiscovery[day].lastAttemptStatus,"STARTED_UNVERIFIED");
+      if(calls===1)throw Error("PROVIDER_UNAVAILABLE");
+      return {ok:true};
+    }};
+  const run=(time,research=true)=>runValueDataAlarmDay(day,{write:true,research,lookAheadDays:0,nowMs:time,dependencies});
+  const first=await run(nowMs);
+  assert.equal(first.report.fixtureDiscoveryAttempts[0].status,"REQUEST_FAILED");
+  assert.deepEqual(first.report.durableFixtureDiscoveryPendingDays,[day]);
+  await run(nowMs+1000);assert.equal(calls,1);
+  await run(nowMs+900000,false);assert.equal(calls,1);
+  const retry=await run(nowMs+900000);
+  assert.equal(calls,2);
+  assert.equal(retry.report.fixtureDiscoveryAttempts[0].status,"REQUEST_COMPLETED_UNVERIFIED");
+  assert.deepEqual(retry.report.durableFixtureDiscoveryPendingDays,[day]);
+  assert.equal(retry.report.fullValueInputCoverageCertified,false);
+});
