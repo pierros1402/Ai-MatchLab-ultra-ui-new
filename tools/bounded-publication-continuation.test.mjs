@@ -32,6 +32,7 @@ set -euo pipefail
 printf '%s\\n' "$2" >> "$TEST_CALLS"
 if [[ "$TEST_MODE" == unavailable ]]; then exit 1; fi
 printf '%s' "$2" > "$TEST_SERVED"
+if [[ "$TEST_MODE" == crash ]]; then kill -KILL "$PPID"; fi
 exit 1
 `);
  write(path.join(bin,'curl'),`#!/usr/bin/env bash
@@ -74,13 +75,17 @@ esac
  assert.equal(result.status,1,result.stdout+result.stderr);assert.equal(count(),2);
  assert.equal(git(root,'--git-dir='+remote,'rev-parse','main'),pending);
  fs.rmSync(c,{recursive:true,force:true});
+ c=clone('crashed-cycle');result=run(c,'crash');
+ assert.equal(result.signal,'SIGKILL',result.stdout+result.stderr);
+ assert.equal(count(),3);
+ assert.equal(git(root,'--git-dir='+remote,'rev-parse','main'),pending);
+ fs.rmSync(c,{recursive:true,force:true});
  c=clone('cycle2');result=run(c,'lostack','lost');
  assert.match(result.stderr,/PUBLICATION_RECEIPT_PUSH_UNCERTAIN/);
  assert.equal(result.status,0,result.stdout+result.stderr);assert.equal(count(),3);
  const receipt=JSON.parse(fs.readFileSync(path.join(c,'data/bounded-publication-intents',day+'.json')));
  assert.equal(receipt.state,'COMPLETED');assert.equal(receipt.verifiedRef,pending);assert.equal(receipt.manifestHash,m.hash);
  const closed=git(c,'rev-parse','HEAD');assert.notEqual(closed,pending);
- assert.match(result.stderr,/PUBLICATION_RECEIPT_PUSH_UNCERTAIN/);
  assert.equal(git(c,'diff','--name-only',pending,closed),'data/bounded-publication-intents/'+day+'.json');
  assert.equal(git(root,'--git-dir='+remote,'rev-parse','main'),closed);
  fs.rmSync(c,{recursive:true,force:true});
@@ -101,6 +106,6 @@ esac
  }
  assert.equal(git(root,'--git-dir='+remote,'rev-parse','main'),closed);
  assert.equal(count(),3);
- console.log(JSON.stringify({status:'PASS_PRIVATE_GIT_CROSS_CYCLE',cycles:3,failedCalls:2,lostAckCalls:1,replayCalls:0,remoteAdvancement:true,lostGitPushAckRecovered:true,forgedReceiptsRejected:2,productionWrites:0}));
+ console.log(JSON.stringify({status:'PASS_PRIVATE_GIT_CROSS_CYCLE',cycles:4,failedCalls:2,crashAfterExternalWrite:true,lostAckCalls:1,replayCalls:0,remoteAdvancement:true,lostGitPushAckRecovered:true,forgedReceiptsRejected:2,productionWrites:0}));
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
