@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {execFileSync,spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {computeDeploySnapshotManifestHash,canonicalBufferSha256} from '../engine-v1/core/deploy-snapshot-release-contract.js';
+const source=fileURLToPath(new URL('../',import.meta.url));
+test('private Git cross-cycle publication: failed transport, fresh checkout, lost ACK, durable closure, no replay',()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'bounded-publication-'));
+ try{
+ const remote=path.join(root,'remote.git'), writer=path.join(root,'writer'), bin=path.join(root,'bin');
+ const day='2026-12-09',active='2026-12-10',calls=path.join(root,'calls'),served=path.join(root,'served');
+ const git=(cwd,...args)=>execFileSync('git',args,{cwd,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+ const write=(p,s)=>{fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,s);};
+ git(root,'init','--bare',remote);fs.mkdirSync(writer);git(writer,'init','-b','main');
+ const configure=c=>{git(c,'config','user.name','qualification');git(c,'config','user.email','qualification@invalid');};
+ configure(writer);
+ for(const p of ['tools/bounded-publication-intent.mjs','tools/retry-bounded-value-publication.sh','tools/resume-bounded-publications.sh','engine-v1/core/deploy-snapshot-release-contract.js'])write(path.join(writer,p),fs.readFileSync(path.join(source,p)));
+ write(path.join(writer,'engine-v1/package.json'),'{"type":"module"}');
+ const dir='data/deploy-snapshots/'+day+'/';
+ const m={ok:true,date:day,version:'deploy-snapshot-v2',generatedAt:day+'T12:00:00Z',counts:{details:0},details:[],fileHashes:{}};
+ for(const n of ['fixtures.json','value.json']){const b=Buffer.from('{}');write(path.join(writer,dir,n),b);m.fileHashes[n]=canonicalBufferSha256(b);}
+ m.hash=computeDeploySnapshotManifestHash(m);
+ write(path.join(writer,dir,'manifest.json'),JSON.stringify(m));
+ write(path.join(writer,'data/deploy-snapshots/latest.json'),JSON.stringify({ok:true,date:active}));
+ // Only external side effects are substituted. The real driver, intent CLI,
+ // verification client, commit and push run in distinct disposable processes.
+ write(path.join(writer,'tools/sync-public-snapshot.sh'),`#!/usr/bin/env bash
+set -euo pipefail
+printf '%s\\n' "$2" >> "$TEST_CALLS"
+if [[ "$TEST_MODE" == unavailable ]]; then exit 1; fi
+printf '%s' "$2" > "$TEST_SERVED"
+exit 1
+`);
+ write(path.join(bin,'curl'),`#!/usr/bin/env bash
+set -euo pipefail
+case "\${@: -1}" in
+ */health) echo '{"ok":true}' ;;
+ */deploy-snapshot?date=*)
+  test -s "$TEST_SERVED"
+  printf '{"ok":true,"date":"%s","manifest":{"hash":"%s"},"runtimeGeneration":{"generation":"fixture","ref":"%s"}}\\n' "$TEST_DAY" "$TEST_HASH" "$(cat "$TEST_SERVED")" ;;
+ *) exit 99 ;;
+esac
+`);
+ write(path.join(bin,'sleep'),'#!/bin/sh\nexit 0\n');
+ fs.chmodSync(path.join(bin,'curl'),0o755);fs.chmodSync(path.join(bin,'sleep'),0o755);
+ git(writer,'add','.');git(writer,'commit','-m','baseline');git(writer,'remote','add','origin',remote);
+ execFileSync(process.execPath,['tools/bounded-publication-intent.mjs','record',day],{cwd:writer});
+ git(writer,'commit','-m','repair and pending');git(writer,'push','origin','HEAD:main');
+ const pending=git(writer,'rev-parse','HEAD');
+ const clone=n=>{const c=path.join(root,n);git(root,'clone','-b','main',remote,c);configure(c);return c;};
+ const run=(c,mode)=>spawnSync('bash',['tools/resume-bounded-publications.sh'],{cwd:c,encoding:'utf8',timeout:60000,env:{...process.env,GITHUB_REF:'refs/heads/main',ENGINE_BASE:'https://qualification.invalid',PATH:bin+path.delimiter+process.env.PATH,TEST_MODE:mode,TEST_CALLS:calls,TEST_SERVED:served,TEST_DAY:day,TEST_HASH:m.hash}});
+ const count=()=>fs.readFileSync(calls,'utf8').trim().split('\n').filter(Boolean).length;
+ let c=clone('cycle1'),result=run(c,'unavailable');
+ assert.equal(result.status,1,result.stdout+result.stderr);assert.equal(count(),2);
+ assert.equal(git(root,'--git-dir='+remote,'rev-parse','main'),pending);
+ fs.rmSync(c,{recursive:true,force:true});
+ c=clone('cycle2');result=run(c,'lostack');
+ assert.equal(result.status,0,result.stdout+result.stderr);assert.equal(count(),3);
+ const receipt=JSON.parse(fs.readFileSync(path.join(c,'data/bounded-publication-intents',day+'.json')));
+ assert.equal(receipt.state,'COMPLETED');assert.equal(receipt.verifiedRef,pending);assert.equal(receipt.manifestHash,m.hash);
+ const closed=git(c,'rev-parse','HEAD');assert.notEqual(closed,pending);
+ assert.equal(git(c,'diff','--name-only',pending,closed),'data/bounded-publication-intents/'+day+'.json');
+ assert.equal(git(root,'--git-dir='+remote,'rev-parse','main'),closed);
+ fs.rmSync(c,{recursive:true,force:true});
+ c=clone('cycle3');result=run(c,'lostack');assert.equal(result.status,0,result.stdout+result.stderr);assert.equal(count(),3);assert.equal(git(c,'rev-parse','HEAD'),closed);
+ console.log(JSON.stringify({status:'PASS_PRIVATE_GIT_CROSS_CYCLE',cycles:3,failedCalls:2,lostAckCalls:1,replayCalls:0,productionWrites:0}));
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
