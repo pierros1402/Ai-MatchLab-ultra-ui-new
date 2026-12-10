@@ -1,0 +1,57 @@
+import {execFileSync} from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {validateDeploySnapshotManifest,canonicalBufferSha256,canonicalTextBuffer} from '../engine-v1/core/deploy-snapshot-release-contract.js';
+const dayValid=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+const shaValid=s=>typeof s==='string'&&/^[a-f0-9]{40}$/.test(s);
+const hashValid=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
+export const intentPath=d=>{if(!dayValid(d))throw Error('invalid_publication_day');return 'data/bounded-publication-intents/'+d+'.json';};
+export function readRelease(read,day){
+ intentPath(day);
+ const root='data/deploy-snapshots/'+day+'/';
+ const m=JSON.parse(read(root+'manifest.json'));
+ const v=validateDeploySnapshotManifest(m,day);
+ if(!v.ok||m.version!=='deploy-snapshot-v2'||!Number.isFinite(Date.parse(m.generatedAt)))throw Error('invalid_publication_manifest');
+ for(const [name,digest] of Object.entries(m.fileHashes))if(canonicalBufferSha256(read(root+name))!==digest)throw Error('publication_payload_mismatch:'+name);
+ for(const d of m.details){const b=read(root+'details/'+d.file);if(canonicalTextBuffer(b).length!==d.bytes||canonicalBufferSha256(b)!==d.sha256)throw Error('publication_detail_mismatch:'+d.file);}
+ return {hash:m.hash,generatedAt:m.generatedAt};
+}
+export function validateIntent(p,day){
+ if(!p||Object.keys(p).sort().join(',')!=='day,generatedAt,manifestHash,schema,sourceSha,state'||p.schema!=='ai-matchlab.bounded-publication-intent.v1'||p.day!==day||!dayValid(day)||!shaValid(p.sourceSha)||!hashValid(p.manifestHash)||!Number.isFinite(Date.parse(p.generatedAt))||p.state!=='PENDING')throw Error('invalid_publication_intent');
+ return p;
+}
+export function reconcileIntent({intent,current,ancestor}){
+ validateIntent(intent,intent.day);
+ if(ancestor!==true)throw Error('publication_source_ancestry_unproven');
+ if(!hashValid(current?.hash)||!Number.isFinite(Date.parse(current.generatedAt)))throw Error('invalid_current_release');
+ const old=Date.parse(intent.generatedAt),next=Date.parse(current.generatedAt);
+ if(next<old||(next===old&&current.hash!==intent.manifestHash))throw Error('publication_release_regression_or_conflict');
+ return {state:'PENDING',superseded:current.hash!==intent.manifestHash,manifestHash:current.hash,generatedAt:current.generatedAt};
+}
+export function recordIntent({day,sourceSha,read,previous=null}){
+ if(!shaValid(sourceSha))throw Error('invalid_publication_source');
+ const release=readRelease(read,day);
+ if(previous){validateIntent(previous,day);if(Date.parse(release.generatedAt)<Date.parse(previous.generatedAt)||(Date.parse(release.generatedAt)===Date.parse(previous.generatedAt)&&release.hash!==previous.manifestHash))throw Error('publication_intent_regression_or_conflict');}
+ return {schema:'ai-matchlab.bounded-publication-intent.v1',day,sourceSha,manifestHash:release.hash,generatedAt:release.generatedAt,state:'PENDING'};
+}
+// Stage the intent in the same commit as the verified repair; never in a later
+// job. SourceSha is the repair parent, not the self-referential commit SHA.
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ const [action,day]=process.argv.slice(2);
+ if(action!=='record')throw Error('invalid_publication_intent_action');
+ const git=args=>execFileSync('git',args,{maxBuffer:64*1024*1024});
+ const file=intentPath(day);
+ const sourceSha=git(['rev-parse','HEAD']).toString().trim();
+ const tracked=git(['ls-files','--',file]).toString().trim();
+ const previous=tracked?JSON.parse(git(['show','HEAD:'+file])):null;
+ if(tracked&&!fs.readFileSync(file).equals(git(['show','HEAD:'+file])))throw Error('publication_intent_worktree_drift');
+ if(!tracked&&fs.existsSync(file))throw Error('publication_intent_untracked_collision');
+ const next=recordIntent({day,sourceSha,previous,read:p=>git(['show',':'+p])});
+ fs.mkdirSync(path.dirname(file),{recursive:true});
+ const temp=file+'.tmp-'+process.pid;
+ try{fs.writeFileSync(temp,JSON.stringify(next,null,2)+'\n',{flag:'wx'});fs.renameSync(temp,file);}finally{if(fs.existsSync(temp))fs.unlinkSync(temp);}
+ git(['add','--',file]);
+ if(!git(['show',':'+file]).equals(fs.readFileSync(file)))throw Error('publication_intent_index_mismatch');
+ console.log(JSON.stringify(next));
+}
