@@ -14,6 +14,8 @@ on:
       - 'assets/js/ui/value-picks.js'
       - 'index.html'
       - 'engine-v1/value/three-plan-prospective-ui.test.js'
+      - 'engine-v1/value/write-research-workbook*'
+      - 'engine-v1/value/three-plan-research-report-export.js'
       - 'engine-v1/package*.json'
       - '.github/workflows/consolidated-release-targeted.yml'
 permissions:
@@ -30,7 +32,7 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --ignore-scripts --prefix engine-v1
-      - run: node --test engine-v1/jobs/runtime-publication-order.test.js engine-v1/jobs/sync-deploy-snapshot-from-github.test.js engine-v1/jobs/runtime-immutable-generation.test.js engine-v1/value/three-plan-prospective-projection.test.js engine-v1/value/three-plan-prospective-custody.test.js engine-v1/jobs/run-three-plan-prospective-recovery.test.js engine-v1/jobs/run-three-plan-prospective-recovery-state.test.js engine-v1/api/three-plan-prospective-preview.test.js engine-v1/value/three-plan-prospective-ui.test.js
+      - run: node --test engine-v1/jobs/runtime-publication-order.test.js engine-v1/jobs/sync-deploy-snapshot-from-github.test.js engine-v1/jobs/runtime-immutable-generation.test.js engine-v1/value/three-plan-prospective-projection.test.js engine-v1/value/three-plan-prospective-custody.test.js engine-v1/jobs/run-three-plan-prospective-recovery.test.js engine-v1/jobs/run-three-plan-prospective-recovery-state.test.js engine-v1/api/three-plan-prospective-preview.test.js engine-v1/value/three-plan-prospective-ui.test.js engine-v1/value/write-research-workbook.test.js
       - name: Capture actual production dependency advisories
         working-directory: engine-v1
         run: |
@@ -74,7 +76,7 @@ jobs:
           echo "NPM_POST_FIX_AUDIT_EXIT=$rc"
           echo "ISOLATED_CANDIDATE_NOT_COMMITTED"
       - name: Check existing export and runtime compatibility
-        run: node --test engine-v1/value/three-plan-research-report.test.js engine-v1/value/three-plan-prospective-projection.test.js engine-v1/value/three-plan-prospective-custody.test.js engine-v1/jobs/run-three-plan-prospective-recovery.test.js engine-v1/jobs/run-three-plan-prospective-recovery-state.test.js engine-v1/api/three-plan-prospective-preview.test.js engine-v1/value/three-plan-prospective-ui.test.js engine-v1/jobs/sync-deploy-snapshot-from-github.test.js
+        run: node --test engine-v1/value/three-plan-research-report.test.js engine-v1/value/three-plan-prospective-projection.test.js engine-v1/value/three-plan-prospective-custody.test.js engine-v1/jobs/run-three-plan-prospective-recovery.test.js engine-v1/jobs/run-three-plan-prospective-recovery-state.test.js engine-v1/api/three-plan-prospective-preview.test.js engine-v1/value/three-plan-prospective-ui.test.js engine-v1/jobs/sync-deploy-snapshot-from-github.test.js engine-v1/value/write-research-workbook.test.js
       - uses: actions/upload-artifact@v7
         if: always()
         with:
