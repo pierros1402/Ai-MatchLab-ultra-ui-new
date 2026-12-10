@@ -36,7 +36,12 @@ export function applyPreparedHistoryEvidence(report,{root,writeFn=writeHistoryJs
       if(!Array.isArray(old.fixtures)||!Array.isArray(payload.fixtures))throw Error('ARCHIVED_IMPORT_CANONICAL_SHAPE_INVALID');
       const ids=new Set(old.fixtures.map(r=>r.canonicalId));
       if(payload.fixtures.some(r=>ids.has(r.canonicalId)))throw Error('ARCHIVED_IMPORT_EXISTING_CANONICAL_CONFLICT');
-      payload={...old,fixtures:[...old.fixtures,...payload.fixtures]};
+      const fixtures=[...old.fixtures,...payload.fixtures];
+      payload={...old,count:fixtures.length,fixtures};
+    }
+    if(entry.mode===mergeMode){
+      if(!Array.isArray(payload.fixtures))throw Error('ARCHIVED_IMPORT_CANONICAL_SHAPE_INVALID');
+      payload={...payload,count:payload.fixtures.length};
     }
     operations.push({path:entry.path,target,before,payload});
   }
