@@ -21,6 +21,12 @@ export function validateIntent(p,day){
  if(!p||Object.keys(p).sort().join(',')!=='day,generatedAt,manifestHash,schema,sourceSha,state'||p.schema!=='ai-matchlab.bounded-publication-intent.v1'||p.day!==day||!dayValid(day)||!shaValid(p.sourceSha)||!hashValid(p.manifestHash)||!Number.isFinite(Date.parse(p.generatedAt))||p.state!=='PENDING')throw Error('invalid_publication_intent');
  return p;
 }
+export function validateReceipt(p,day){
+ if(!p||Object.keys(p).sort().join(',')!=='day,generatedAt,intent,manifestHash,schema,state,verifiedRef'||p.schema!=='ai-matchlab.bounded-publication-receipt.v1'||p.day!==day||p.state!=='COMPLETED'||!shaValid(p.verifiedRef))throw Error('invalid_publication_receipt');
+ validateIntent(p.intent,day);
+ reconcileIntent({intent:p.intent,current:{hash:p.manifestHash,generatedAt:p.generatedAt},ancestor:true});
+ return p;
+}
 export function reconcileIntent({intent,current,ancestor}){
  validateIntent(intent,intent.day);
  if(ancestor!==true)throw Error('publication_source_ancestry_unproven');
@@ -47,11 +53,33 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   git(['merge-base','--is-ancestor',intent.sourceSha,ref]);
   const current=readRelease(p=>git(['show',ref+':'+p]),day);
   console.log(JSON.stringify({day,ref,...reconcileIntent({intent,current,ancestor:true})}));
+ }else if(action==='complete'){
+  const git=args=>execFileSync('git',args,{maxBuffer:64*1024*1024});
+  const ref=git(['rev-parse','HEAD']).toString().trim();
+  const file=intentPath(day);
+  if(git(['status','--porcelain','--untracked-files=all']).length)throw Error('publication_completion_dirty_checkout');
+  const intent=validateIntent(JSON.parse(git(['show',ref+':'+file])),day);
+  git(['merge-base','--is-ancestor',intent.sourceSha,ref]);
+  const current=readRelease(p=>git(['show',ref+':'+p]),day);
+  reconcileIntent({intent,current,ancestor:true});
+  // Completion independently repeats the public proof, not a caller-supplied boolean.
+  execFileSync('bash',['tools/retry-bounded-value-publication.sh',day,ref,'--verify-only'],{stdio:'inherit',timeout:180000});
+  if(git(['ls-remote','origin','refs/heads/main']).toString().trim()!==ref+'\\trefs/heads/main')throw Error('publication_completion_remote_drift');
+  if(!fs.readFileSync(file).equals(git(['show',ref+':'+file])))throw Error('publication_completion_intent_drift');
+  const receipt={schema:'ai-matchlab.bounded-publication-receipt.v1',day,intent,verifiedRef:ref,manifestHash:current.hash,generatedAt:current.generatedAt,state:'COMPLETED'};
+  const receiptFile='data/bounded-publication-intents/'+day+'.json';
+  const temp=receiptFile+'.tmp-'+process.pid;
+  try{fs.writeFileSync(temp,JSON.stringify(receipt,null,2)+'\\n',{flag:'wx'});fs.renameSync(temp,receiptFile);}finally{if(fs.existsSync(temp))fs.unlinkSync(temp);}
+  git(['add','--',receiptFile]);
+  console.log(JSON.stringify(receipt));
  }else if(action==='list'){
   const files=execFileSync('git',['ls-tree','-r','--name-only','-z','HEAD','--','data/bounded-publication-intents/'],{maxBuffer:16*1024*1024}).toString().split('\0').filter(Boolean);
   for(const file of files.sort()){
    const m=/^data\/bounded-publication-intents\/(\d{4}-\d{2}-\d{2})\.json$/.exec(file);
    if(!m||!dayValid(m[1]))throw Error('invalid_publication_intent_inventory');
+   const p=JSON.parse(execFileSync('git',['show','HEAD:'+file]));
+   if(p.state==='COMPLETED'){validateReceipt(p,m[1]);continue;}
+   validateIntent(p,m[1]);
    console.log(m[1]);
   }
  }else if(action==='record'){
@@ -59,7 +87,8 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  const file=intentPath(day);
  const sourceSha=git(['rev-parse','HEAD']).toString().trim();
  const tracked=git(['ls-files','--',file]).toString().trim();
- const previous=tracked?JSON.parse(git(['show','HEAD:'+file])):null;
+ const stored=tracked?JSON.parse(git(['show','HEAD:'+file])):null;
+ const previous=stored?.state==='COMPLETED'?validateReceipt(stored,day).intent:stored;
  if(tracked&&!fs.readFileSync(file).equals(git(['show','HEAD:'+file])))throw Error('publication_intent_worktree_drift');
  if(!tracked&&fs.existsSync(file))throw Error('publication_intent_untracked_collision');
  if(previous){
