@@ -78,11 +78,24 @@ jobs:
             const results=rows.filter(r=>r.playedFinal&&r.statusDetailCode==='3'&&Date.parse(r.kickoffUtc)<now&&Date.parse(r.kickoffUtc)>=now-180*86400000&&Number.isInteger(r.scoreHome)&&Number.isInteger(r.scoreAway));
             const fixtures=rows.filter(r=>r.statusCode==='1'&&r.statusDetailCode==='1'&&Date.parse(r.kickoffUtc)>now&&Date.parse(r.kickoffUtc)<=now+7*86400000);
             const nativeTeamIds=new Set(results.flatMap(r=>[r.homeProviderTeamId,r.awayProviderTeamId]).filter(x=>/^[A-Za-z0-9]{6,16}$/.test(x||'')));
-            const mapping=resolveFlashscoreCompetitionIdentity({country:t.providerCountry,leagueName:t.providerName,leaguePath:t.providerPath,providerCompetitionId:t.providerCompetitionId});
-            const evidence={target:t,boundId,observedNativeIds,mapping,pages,exactPathRows:pathRows.length,exactNativeRows:exact.length,otherNativeCompetitions,stageIds,conflicts:[...conflicts],results,fixtures,distinctNativeTeams:nativeTeamIds.size,
+            // Diagnostic only: exact native teams, same stage, strict as-of
+            // kickoff cutoff. Never count future or cross-stage observations.
+            const teamSampleDiagnostics=fixtures.map(f=>{
+              const cutoff=Date.parse(f.kickoffUtc);
+              const sides=['home','away'].map(side=>{
+                const id=f[side+'ProviderTeamId'];
+                const eligible=results.filter(r=>id&&[r.homeProviderTeamId,r.awayProviderTeamId].includes(id)
+                  &&r.stageId===f.stageId&&Date.parse(r.kickoffUtc)<cutoff&&Date.parse(r.kickoffUtc)>=cutoff-35*86400000);
+                return {side,providerTeamId:id||null,stageId:f.stageId||null,sample:eligible.length,matchIds:eligible.map(r=>r.matchId).sort(),
+                  status:!id||!f.stageId?'HOLD_IDENTITY_OR_STAGE':eligible.length>=3?'RAW_SAMPLE_AT_LEAST_THREE':'HOLD_RAW_SAMPLE_BELOW_THREE'};
+              });
+              return {matchId:f.matchId,kickoffUtc:f.kickoffUtc,sides,rawSampleAdequate:sides.every(x=>x.status==='RAW_SAMPLE_AT_LEAST_THREE'),verifiedModelReadiness:false};
+            });
+            const mapping=resolveFlashscoreCompetitionIdentity({country:t.providerCountry,leagueName:t.providerName,leaguePath:t.providerPath,providerCompetitionId:boundId});
+            const evidence={target:t,boundId,observedNativeIds,mapping,pages,exactPathRows:pathRows.length,exactNativeRows:exact.length,otherNativeCompetitions,stageIds,conflicts:[...conflicts],results,fixtures,distinctNativeTeams:nativeTeamIds.size,teamSampleDiagnostics,
               status:results.length?'RAW_RESULTS_OBSERVED_NOT_VERIFIED':'HOLD_NO_EXACT_RESULTS',standingsQualified:false,historyDepthQualified:false,divisionAuthorityQualified:false,productionAdmissionAuthorized:false};
             save((t.providerCompetitionId||t.candidateSlug)+'.json',evidence);
-            return {id:boundId,observedNativeIds,candidateSlug:t.candidateSlug,country:t.providerCountry,path:t.providerPath,mapping:mapping.status,results:results.length,fixtures:fixtures.length,teams:nativeTeamIds.size,conflicts:conflicts.size,stageIds,otherNativeCompetitions,exactNativeRows:exact.length,pageStatuses:pages.map(p=>p.status),status:evidence.status};
+            return {id:boundId,observedNativeIds,candidateSlug:t.candidateSlug,country:t.providerCountry,path:t.providerPath,mapping:mapping.status,results:results.length,fixtures:fixtures.length,teams:nativeTeamIds.size,conflicts:conflicts.size,stageIds,otherNativeCompetitions,exactNativeRows:exact.length,rawSampleAdequateFixtures:teamSampleDiagnostics.filter(x=>x.rawSampleAdequate).length,rawSampleInsufficientFixtures:teamSampleDiagnostics.filter(x=>!x.rawSampleAdequate).length,pageStatuses:pages.map(p=>p.status),status:evidence.status};
           }
           const results=[];
           for(let i=0;i<targets.length;i+=3)results.push(...await Promise.all(targets.slice(i,i+3).map(inspect)));
