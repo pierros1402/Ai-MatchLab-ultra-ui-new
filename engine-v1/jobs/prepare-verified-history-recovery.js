@@ -19,7 +19,7 @@ const nativeId = row => {
 export function selectVerifiedHistoryRecovery(bindings,{fixtures,canonicalRows=[],finalRows=null,nowMs,maxCandidates=40,resolveProviderIdentity=null}={}) {
   if(!Number.isInteger(maxCandidates)||maxCandidates<1||maxCandidates>40)throw Error('INVALID_HISTORY_RECOVERY_LIMIT');
   const existing=new Set(canonicalRows.map(nativeId).filter(Boolean));
-  const pool=new Map(),conflicts=new Set(),rejected=[],reconciled=new Map();
+  const pool=new Map(),conflicts=new Set(),rejected=[],reconciled=new Map(),observations=new Map();
   for(const {target,documents=[]} of bindings){
     const matches=fixtures.filter(f=>f.canonicalId===target?.canonicalId);
     if(matches.length!==1||isDisabledLeague(target?.leagueSlug)||!target?.nativeAnchor){rejected.push({canonicalId:target?.canonicalId,reason:'FUTURE_NATIVE_BINDING_REQUIRED'});continue;}
@@ -40,10 +40,17 @@ export function selectVerifiedHistoryRecovery(bindings,{fixtures,canonicalRows=[
     let selected=0;
     for(const row of eligible){
       if(selected>=6)break;
+      // Conflicting observations must invalidate either branch of preparation,
+      // including a previously proven overlap followed by an invalid variant.
+      const signature=identity(row);
+      const observed=observations.get(row.providerMatchId);
+      if(observed!==undefined&&observed!==signature)conflicts.add(row.providerMatchId);
+      observations.set(row.providerMatchId,signature);
       // A different spelling under an ESPN-only canonical record must not
       // become a second event. Equal time alone is NOT an identity proof:
       // quarantine the overlap for explicit provider reconciliation instead.
-      const overlap=canonicalRows.find(old=>old.leagueSlug===row.leagueSlug&&Date.parse(old.kickoffUtc)===Date.parse(row.kickoffUtc)&&!nativeId(old));
+      const overlaps=canonicalRows.filter(old=>old.leagueSlug===row.leagueSlug&&Date.parse(old.kickoffUtc)===Date.parse(row.kickoffUtc)&&!nativeId(old));
+      const overlap=overlaps.find(old=>Array.isArray(finalRows)&&finalRows.some(f=>f.matchId===old.canonicalId&&f.sources?.some(s=>s.provider==='flashscore'&&s.providerMatchId===row.providerMatchId)))||overlaps[0];
       if(overlap){
         // A proven existing event is not a new historical result. Keep its
         // read-only identity evidence separate from additive import proposals.
