@@ -21,6 +21,7 @@ const STORES = new Set([
   "coverage-reports", "build-reports", "system-health", "day-truth-ledger", "football-truth",
   "verification", "foundation-integrity", "identity-decisions", "identity-recovery",
   "ingest-state", "snapshot-integrity-archive", "snapshot-integrity-diagnostics",
+  "bounded-publication-intents", "bounded-value-recovery-attempts",
   "value-data-acquisition", "quarantine", "team-aliases", "team-foundation", "officiating",
   "reference", "research-cache", "plan-c-shadow"
 ]);
@@ -32,6 +33,7 @@ const ROOT_FILES = new Set([
 
 export function isHistoryEvidencePath(value) {
   const parts = String(value).split("/");
+  if(parts[1]==="bounded-publication-intents"||parts[1]==="bounded-value-recovery-attempts")return /^data\/(bounded-publication-intents|bounded-value-recovery-attempts)\/\d{4}-\d{2}-\d{2}\.json$/u.test(value);
   if(parts[1]==="value-unified"&&parts.includes("scratch"))return false;
   if(parts[1]==="value-autonomous-research")return /^data\/value-autonomous-research\/\d{4}-\d{2}-\d{2}\/observations\/[a-f0-9]{64}\.json$/u.test(value);
   if(parts[1]==="market-selected-plan-a-candidates")return /^data\/market-selected-plan-a-candidates\/\d{4}-\d{2}-\d{2}\/[a-f0-9]{64}\.json$/u.test(value);
