@@ -58,6 +58,9 @@ jobs:
           }
           const canonicalRows=canonicalRowsInCheckout(process.cwd());
           const finalRows=verifiedFinalRowsInCheckout(process.cwd());
+          const legacy=finalRows.find(r=>r.canonicalId==='cid_bol1_realoruro_independientepetrolero_20260801');
+          assert.equal(legacy?.matchId,'401873326','legacy native identity must remain intact');
+          assert.equal(legacy?.scoreAway,3);
           const prepared=await prepareVerifiedHistoryRecovery(bindings,{fixtures:[fixture],canonicalRows,finalRows,pathExists:p=>fs.existsSync(p),maxCandidates:12});
           save('prepared.json',prepared);
           const changed=execFileSync('git',['status','--porcelain'],{encoding:'utf8'}).trim();
