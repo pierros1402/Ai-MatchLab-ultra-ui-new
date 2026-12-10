@@ -307,7 +307,7 @@ test("discovery cursor persists across retry without using global acquisition st
   const dependencies={queueRoot:root,fixtures:()=>[],supplement:()=>({assessmentRowsWritten:0}),
     acquireFixtureDay:async(target,cursor)=>{
       assert.equal(target,day);cursors.push(cursor);
-      return {ok:true,discoveryOnly:true,nextCursor:cursor+4};
+      return {ok:true,discoveryOnly:true,nextCursor:cursor+4,summary:{failedFetches:0,noAdapter:0}};
     }};
   const run=time=>runValueDataAlarmDay(day,{write:true,research:true,lookAheadDays:0,nowMs:time,dependencies});
   await run(nowMs);await run(nowMs+900000);
@@ -315,4 +315,23 @@ test("discovery cursor persists across retry without using global acquisition st
   const queue=JSON.parse(fs.readFileSync(path.join(root,"queue.json")));
   assert.equal(queue.fixtureDiscovery[day].discoveryCursor,8);
   assert.equal(queue.fixtureDiscovery[day].status,"FIXTURE_DISCOVERY_PENDING");
+});
+
+test("discovery cannot advance past a partially failed provider chunk",async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),"aiml-discovery-partial-"));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const day="2099-10-04",nowMs=Date.parse(day+"T08:00Z");
+  const cursors=[];
+  const dependencies={queueRoot:root,fixtures:()=>[],supplement:()=>({assessmentRowsWritten:0}),
+    acquireFixtureDay:async(target,cursor)=>{
+      assert.equal(target,day);cursors.push(cursor);
+      return {ok:true,discoveryOnly:true,nextCursor:cursor+4,summary:{failedFetches:cursors.length===1?1:0,noAdapter:0}};
+    }};
+  const run=time=>runValueDataAlarmDay(day,{write:true,research:true,lookAheadDays:0,nowMs:time,dependencies});
+  const first=await run(nowMs);
+  assert.equal(first.report.fixtureDiscoveryAttempts[0].status,"REQUEST_FAILED");
+  const second=await run(nowMs+900000);
+  assert.deepEqual(cursors,[0,0]);
+  assert.equal(second.queue.fixtureDiscovery[day].discoveryCursor,4);
+  assert.equal(second.queue.fixtureDiscovery[day].status,"FIXTURE_DISCOVERY_PENDING");
 });
