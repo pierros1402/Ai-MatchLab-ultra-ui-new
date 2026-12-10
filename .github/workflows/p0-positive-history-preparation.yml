@@ -28,6 +28,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/native-history"
           node --input-type=module <<'JS'
           import fs from 'node:fs';
+          import os from 'node:os';
           import path from 'node:path';
           import assert from 'node:assert/strict';
           import {execFileSync} from 'node:child_process';
@@ -35,6 +36,8 @@ jobs:
           import {researchRecentResults} from './engine-v1/source-discovery/recent-results-researcher.js';
           import {selectTeamHistoryTargets,researchTeamHistory} from './engine-v1/source-discovery/team-history-researcher.js';
           import {prepareVerifiedHistoryRecovery} from './engine-v1/jobs/prepare-verified-history-recovery.js';
+          import {applyVerifiedHistoryRecovery} from './engine-v1/jobs/apply-verified-history-recovery.js';
+          import {selectPrematchResearchEvidence,collectPrematchFinalForm} from './engine-v1/core/prematch-verified-final-form.js';
           import {canonicalRowsInCheckout} from './engine-v1/jobs/apply-reviewed-archived-match-import.js';
           const out=path.join(process.env.RUNNER_TEMP,'native-history');
           const save=(name,value)=>fs.writeFileSync(path.join(out,name),JSON.stringify(value,null,2)+'\n');
@@ -67,11 +70,53 @@ jobs:
           assert.equal(prepared.frozenPredictionsRegenerated,false);
           assert.equal(prepared.authorityPromoted,false);
           assert.equal(prepared.batch.ok,true);
-          const receipt={status:prepared.accepted>0?'PASS_REAL_MISSING_HISTORY_PREPARATION':'HOLD_NO_ACCEPTED_MISSING_HISTORY',day,attempted:prepared.attempted,accepted:prepared.accepted,productionWrites:0,applicationQualified:false,fullCoverageCertified:false};
+          // Natural deficits and deliberate withholding are different evidence.
+          save('natural-deficit-receipt.json',{attempted:prepared.attempted,accepted:prepared.accepted,rejected:prepared.rejected});
+          const candidates=bindings.flatMap(b=>b.documents.flatMap(d=>d.rows));
+          const nativeId=r=>r.providerIds?.flashscore||(r.source==='flashscore'?(r.sourceMatchId||r.sourceId):null);
+          const eligible=candidates.map(row=>({row,matches:canonicalRows.filter(r=>nativeId(r)===row.providerMatchId)}))
+            .filter(x=>x.matches.length===1&&x.matches[0].leagueSlug===x.row.leagueSlug&&Date.parse(x.matches[0].kickoffUtc)===Date.parse(x.row.kickoffUtc)&&x.matches[0].homeTeam===x.row.home&&x.matches[0].awayTeam===x.row.away&&x.matches[0].scoreHome===x.row.scoreHome&&x.matches[0].scoreAway===x.row.scoreAway);
+          let positive=null;
+          for(const {row,matches:[withheld]} of eligible.slice(0,6)){
+            const reduced=canonicalRows.filter(r=>r!==withheld);
+            const scoped=bindings.map(b=>({...b,documents:b.documents.map(d=>({...d,rows:d.rows.filter(r=>r.providerMatchId===row.providerMatchId)}))}));
+            const proposal=await prepareVerifiedHistoryRecovery(scoped,{fixtures,canonicalRows:reduced,maxCandidates:1});
+            save('withheld-'+row.providerMatchId+'.json',{withheld,proposal});
+            if(!proposal.batch.ok||proposal.accepted!==1)continue;
+            const recovered=proposal.proposals[0].canonicalProposal;
+            if(recovered.canonicalId!==withheld.canonicalId)continue;
+            const root=fs.mkdtempSync(path.join(os.tmpdir(),'native-history-qualification-'));
+            try{
+              const partition=proposal.batch.files.find(f=>f.path.startsWith('data/canonical-fixtures/')).path;
+              const original=JSON.parse(fs.readFileSync(partition,'utf8'));
+              assert.equal(original.fixtures.filter(r=>r.canonicalId===withheld.canonicalId).length,1);
+              const retained=original.fixtures.filter(r=>r.canonicalId!==withheld.canonicalId);
+              const target=path.join(root,partition);
+              fs.mkdirSync(path.dirname(target),{recursive:true});
+              fs.writeFileSync(target,JSON.stringify({...original,fixtures:retained}));
+              const checkpoints=[];
+              const applied=applyVerifiedHistoryRecovery(proposal,{root,dayKey:day,sourcePolicy:proposal.sourcePolicy,checkpoint:(_day,stage)=>checkpoints.push(stage)});
+              assert.equal(applied.canonicalAdditions,1);
+              const read=p=>JSON.parse(fs.readFileSync(path.join(root,p),'utf8'));
+              const after=read(partition).fixtures;
+              assert.equal(after.length,original.fixtures.length);
+              for(const r of retained)assert.deepEqual(after.filter(x=>x.canonicalId===r.canonicalId),[r]);
+              const docs=proposal.batch.files.filter(f=>f.path.startsWith('data/value-data-acquisition/')).map(f=>read(f.path));
+              const selected=selectPrematchResearchEvidence(docs,Date.now());
+              const consumed=collectPrematchFinalForm({},selected.candidates,Date.now(),{fixturesForDay:d=>after.filter(f=>f.dayKey===d),finalForFixture:(d,id)=>read('data/final-results/'+d+'/'+id+'.json')});
+              assert.equal(consumed.summary.accepted,1);
+              assert.deepEqual(consumed.summary.rejected,{});
+              assert.deepEqual(checkpoints,['before-automatic-verified-history','after-automatic-verified-history']);
+              positive={native:row.providerMatchId,canonicalId:withheld.canonicalId,preserved:retained.length,applied,consumer:consumed.summary};
+              save('positive-application.json',positive);
+            }finally{fs.rmSync(root,{recursive:true,force:true});}
+            break;
+          }
+          assert.equal(git(['status','--porcelain']),'');
+          const receipt={status:positive?'PASS_WITHHELD_REAL_HISTORY_ISOLATED_APPLICATION':'HOLD_NO_POSITIVE_WITHHELD_HISTORY',day,naturalAccepted:prepared.accepted,eligibleWithheld:eligible.length,positive,productionWrites:0,durableCheckpointQualified:false,fullCoverageCertified:false};
           save('receipt.json',receipt);
           console.log(JSON.stringify(receipt));
-          assert(prepared.accepted>0,'positive recovery preparation not exercised; inspect rejection evidence, never count no-op as PASS');
-          assert(prepared.proposals.every(p=>p.ok&&p.consumerValidation==='PASSED'));
+          assert(positive,'no exact withheld native history recovered');
           JS
       - uses: actions/upload-artifact@v4
         if: always()
