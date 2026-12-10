@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/p0-approved-league-native-evidence.yml'
+      - 'docs/history-coverage/20261210-second-tier-official-structure-review.json'
 permissions:
   contents: read
 jobs:
@@ -37,9 +38,10 @@ jobs:
           const out=path.join(process.env.RUNNER_TEMP,'league-evidence');
           const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
           const scope=JSON.parse(fs.readFileSync('docs/history-coverage/20261210-league-expansion-qualification.json','utf8'));
-          const targets=scope.approvedObservedCompetitions;
-          assert.equal(targets.length,16);
-          assert.equal(new Set(targets.map(t=>t.providerCompetitionId)).size,16);
+          const tierReview=JSON.parse(fs.readFileSync('docs/history-coverage/20261210-second-tier-official-structure-review.json','utf8'));
+          const targets=[...scope.approvedObservedCompetitions,...tierReview.targets.map(t=>({providerCountry:t.country,providerPath:t.providerPath,providerName:t.officialName,providerCompetitionId:null,candidateSlug:t.candidateSlug,officialStructure:t}))];
+          assert.equal(targets.length,18);
+          assert.equal(new Set(targets.map(t=>t.providerPath)).size,18);
           const now=Date.now();
           async function fetchPage(route,kind){
             const url='https://www.flashscore.com'+route+kind+'/';
@@ -55,12 +57,14 @@ jobs:
           }
           async function inspect(t){
             assert(/^\/football\/[a-z0-9-]+\/[a-z0-9-]+\/$/.test(t.providerPath));
-            assert(/^[A-Za-z0-9]{6,16}$/.test(t.providerCompetitionId));
+            assert(t.providerCompetitionId===null||/^[A-Za-z0-9]{6,16}$/.test(t.providerCompetitionId));
             const pages=await Promise.all(['results','fixtures','standings'].map(k=>fetchPage(t.providerPath,k)));
             const records=pages.flatMap(p=>p.rows||[]);
             const pathRows=records.filter(r=>r.leaguePath===t.providerPath);
-            const exact=pathRows.filter(r=>r.tournamentId===t.providerCompetitionId);
-            const otherNativeCompetitions=[...new Set(pathRows.filter(r=>r.tournamentId!==t.providerCompetitionId).map(r=>r.tournamentId||null))];
+            const observedNativeIds=[...new Set(pathRows.map(r=>r.tournamentId).filter(x=>/^[A-Za-z0-9]{6,16}$/.test(x||'')))].sort();
+            const boundId=t.providerCompetitionId||(observedNativeIds.length===1?observedNativeIds[0]:null);
+            const exact=boundId?pathRows.filter(r=>r.tournamentId===boundId):[];
+            const otherNativeCompetitions=[...new Set(pathRows.filter(r=>r.tournamentId!==boundId).map(r=>r.tournamentId||null))];
             const stageIds=[...new Set(exact.map(r=>r.stageId).filter(Boolean))].sort();
             const byId=new Map(),conflicts=new Set();
             for(const r of exact){
@@ -75,14 +79,14 @@ jobs:
             const fixtures=rows.filter(r=>r.statusCode==='1'&&r.statusDetailCode==='1'&&Date.parse(r.kickoffUtc)>now&&Date.parse(r.kickoffUtc)<=now+7*86400000);
             const nativeTeamIds=new Set(results.flatMap(r=>[r.homeProviderTeamId,r.awayProviderTeamId]).filter(x=>/^[A-Za-z0-9]{6,16}$/.test(x||'')));
             const mapping=resolveFlashscoreCompetitionIdentity({country:t.providerCountry,leagueName:t.providerName,leaguePath:t.providerPath,providerCompetitionId:t.providerCompetitionId});
-            const evidence={target:t,mapping,pages,exactPathRows:pathRows.length,exactNativeRows:exact.length,otherNativeCompetitions,stageIds,conflicts:[...conflicts],results,fixtures,distinctNativeTeams:nativeTeamIds.size,
+            const evidence={target:t,boundId,observedNativeIds,mapping,pages,exactPathRows:pathRows.length,exactNativeRows:exact.length,otherNativeCompetitions,stageIds,conflicts:[...conflicts],results,fixtures,distinctNativeTeams:nativeTeamIds.size,
               status:results.length?'RAW_RESULTS_OBSERVED_NOT_VERIFIED':'HOLD_NO_EXACT_RESULTS',standingsQualified:false,historyDepthQualified:false,divisionAuthorityQualified:false,productionAdmissionAuthorized:false};
-            save(t.providerCompetitionId+'.json',evidence);
-            return {id:t.providerCompetitionId,country:t.providerCountry,path:t.providerPath,mapping:mapping.status,results:results.length,fixtures:fixtures.length,teams:nativeTeamIds.size,conflicts:conflicts.size,stageIds,otherNativeCompetitions,exactNativeRows:exact.length,pageStatuses:pages.map(p=>p.status),status:evidence.status};
+            save((t.providerCompetitionId||t.candidateSlug)+'.json',evidence);
+            return {id:boundId,observedNativeIds,candidateSlug:t.candidateSlug,country:t.providerCountry,path:t.providerPath,mapping:mapping.status,results:results.length,fixtures:fixtures.length,teams:nativeTeamIds.size,conflicts:conflicts.size,stageIds,otherNativeCompetitions,exactNativeRows:exact.length,pageStatuses:pages.map(p=>p.status),status:evidence.status};
           }
           const results=[];
           for(let i=0;i<targets.length;i+=3)results.push(...await Promise.all(targets.slice(i,i+3).map(inspect)));
-          assert.equal(results.length,16);
+          assert.equal(results.length,18);
           assert.equal(execFileSync('git',['status','--porcelain'],{encoding:'utf8'}).trim(),'');
           const receipt={status:'APPROVED_SCOPE_NATIVE_EVIDENCE_COLLECTION_COMPLETE_NOT_ADMISSION',targets:results.length,withRawResults:results.filter(r=>r.results>0).length,rawResults:results.reduce((n,r)=>n+r.results,0),futureFixtures:results.reduce((n,r)=>n+r.fixtures,0),results,additionalTargets:scope.approvedAdditionalTargets,productionWrites:0,productionAdmissionAuthorized:false};
           save('receipt.json',receipt);console.log(JSON.stringify(receipt));
