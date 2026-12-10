@@ -27,6 +27,12 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
   if (!Number.isFinite(researchBudgetMs) || researchBudgetMs < 0 || researchBudgetMs > 1200000) throw new Error("invalid_research_budget");
   if(verifiedHistoryPolicy&&verifiedHistoryPolicy!==VERIFIED_HISTORY_POLICY)throw Error('invalid_verified_history_policy');
   const researchStarted = Date.now();
+  // Each evaluation pass starts with a fresh history-index read boundary.
+  // In particular, the recursive post-research pass must not reuse old indexes.
+  if (!dependencies.fixtures || dependencies.invalidateHistoryIndexes) {
+    const invalidate = dependencies.invalidateHistoryIndexes || (await import("../core/value-engine-v1.js")).invalidateValueIndexes;
+    await invalidate();
+  }
   const attemptedResearchTasks = [];
   const root = dependencies.queueRoot || resolveDataPath("value-data-acquisition");
   const queueFile = path.join(root, "queue.json");
