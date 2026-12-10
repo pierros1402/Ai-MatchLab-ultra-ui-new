@@ -21,7 +21,7 @@ verify_existing_publication() {
   printf '%s' "$snapshot" | node -e '
     let s="";process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>{
       const p=JSON.parse(s);const [d,r,h]=process.argv.slice(1);
-      if(p.ok!==true||p.date!==d||p.manifest?.hash!==h||p.runtimeGeneration?.ref!==r||p.runtimeGeneration?.day!==d)process.exit(1)
+      if(p.ok!==true||p.date!==d||p.manifest?.hash!==h||p.runtimeGeneration?.ref!==r||typeof p.runtimeGeneration?.generation!=="string"||!p.runtimeGeneration.generation)process.exit(1)
     })' "$DAY_KEY" "$REF" "$expected_hash" || return 1
   local active_day
   active_day="$(printf '%s' "$latest" | node -e 'let s="";process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>{const p=JSON.parse(s);if(p.ok!==true||!/^\d{4}-\d{2}-\d{2}$/.test(p.date))process.exit(1);process.stdout.write(p.date)})')" || return 1
