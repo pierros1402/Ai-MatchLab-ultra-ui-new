@@ -75,6 +75,9 @@ jobs:
           node -e 'const p=require(process.env.RUNNER_TEMP+"/npm-after.json");if(p.error||!p.metadata?.vulnerabilities)process.exit(2);console.log("COMPATIBLE_AUDIT_COUNTS="+JSON.stringify(p.metadata.vulnerabilities));console.log("REMAINING="+JSON.stringify(Object.keys(p.vulnerabilities||{})))'
           echo "NPM_POST_FIX_AUDIT_EXIT=$rc"
           echo "ISOLATED_CANDIDATE_NOT_COMMITTED"
+      - name: Restore test-only reader for independent compatibility checks
+        working-directory: engine-v1
+        run: npm ci --ignore-scripts --include=dev
       - name: Check existing export and runtime compatibility
         run: node --test engine-v1/value/three-plan-research-report.test.js engine-v1/value/three-plan-prospective-projection.test.js engine-v1/value/three-plan-prospective-custody.test.js engine-v1/jobs/run-three-plan-prospective-recovery.test.js engine-v1/jobs/run-three-plan-prospective-recovery-state.test.js engine-v1/api/three-plan-prospective-preview.test.js engine-v1/value/three-plan-prospective-ui.test.js engine-v1/jobs/sync-deploy-snapshot-from-github.test.js engine-v1/value/write-research-workbook.test.js
       - uses: actions/upload-artifact@v7
@@ -86,3 +89,30 @@ jobs:
             ${{ runner.temp }}/compatible-lock.patch
             ${{ runner.temp }}/npm-fix.json
             ${{ runner.temp }}/npm-after.json
+  production-install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Verify production excludes test reader and obsolete dependency chain
+        working-directory: engine-v1
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --omit=dev
+          node --input-type=module -e 'import fs from "node:fs";for(const n of ["exceljs","rimraf","unzipper","archiver","uuid"]){if(fs.existsSync("node_modules/"+n))throw Error("unexpected production package "+n)};const {writeResearchWorkbook}=await import("./value/write-research-workbook.js");const b=await writeResearchWorkbook(["Metadata","Statistics","Picks","Match Results"].map(n=>[n,["key"],[{key:"test"}]]));if(b.readUInt32LE(0)!==0x04034b50)throw Error("invalid ZIP");console.log("PRODUCTION_XLSX_WITHOUT_EXCELJS_PASS")'
+          if git grep -n -i exceljs -- '*.js' '*.mjs' '*.cjs' ':!*.test.js' ':!*.test.mjs' ':!*.test.cjs'; then echo "Unexpected non-test ExcelJS reference; review required"; exit 1; fi
+          npm ls --omit=dev --all
+          rc=0
+          npm audit --omit=dev --json > "$RUNNER_TEMP/production-only-audit.json" || rc=$?
+          node -e 'const p=require(process.env.RUNNER_TEMP+"/production-only-audit.json");if(p.error||!p.metadata?.vulnerabilities)process.exit(2);console.log("PRODUCTION_ONLY_COUNTS="+JSON.stringify(p.metadata.vulnerabilities));console.log("PRODUCTION_ONLY_REMAINING="+JSON.stringify(Object.keys(p.vulnerabilities||{})))'
+          echo "PRODUCTION_ONLY_AUDIT_EXIT=$rc"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: production-only-audit
+          path: ${{ runner.temp }}/production-only-audit.json
