@@ -178,3 +178,26 @@ test('daily batch gives current-season gaps priority and keeps one older slot',(
   const next=selectHistoryCoverageRepairs(report,ledger,{nowMs:101,maxTasks:3});
   assert.deepEqual(next.selected.map(task=>task.dayKey),['2026-08-03','2026-05-09']);
 });
+
+
+test('prospective coverage runner uses the same seven-day horizon in both audits',async()=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'aiml-history-horizon-'));
+  const calls=[];
+  const dependencies={audit:options=>{
+    calls.push({phase:options.phase,lookAheadDays:options.lookAheadDays});
+    return {dayKey:options.dayKey,gaps:[],metrics:{gaps:0}};
+  }};
+  try{
+    const report=await runGlobalHistoryCoverageDay('2026-12-10',{root,dependencies});
+    assert.deepEqual(calls,[{phase:'before',lookAheadDays:7},{phase:'after',lookAheadDays:7}]);
+    assert.equal(report.lookAheadDays,7);
+    calls.length=0;
+    const narrow=await runGlobalHistoryCoverageDay('2026-12-10',{root,dependencies,lookAheadDays:0});
+    assert.equal(narrow.lookAheadDays,0);
+    assert.deepEqual(calls,[{phase:'before',lookAheadDays:0},{phase:'after',lookAheadDays:0}]);
+    for(const invalid of [-1,15,1.5,NaN,'7']){
+      await assert.rejects(runGlobalHistoryCoverageDay('2026-12-10',{root,dependencies,lookAheadDays:invalid}),/INVALID_GLOBAL_COVERAGE_SCOPE/);
+    }
+    assert.equal(calls.length,2);
+  }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
