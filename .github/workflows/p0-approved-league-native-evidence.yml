@@ -155,11 +155,38 @@ jobs:
             const attemptedProfileKeys=new Set(profileEvidence.map(r=>JSON.stringify([r.providerTeamId,r.stageId])));
             const deferredProfileCandidates=recoveryCandidates.filter(r=>!attemptedProfileKeys.has(JSON.stringify([r.providerTeamId,r.stageId])));
 
+            // Reconcile all profile observations together: a conflict in any
+            // profile invalidates that native ID for this diagnostic union.
+            const signature=r=>JSON.stringify([r.tournamentId,r.stageId,r.homeProviderTeamId,r.awayProviderTeamId,r.kickoffUtc,r.scoreHome,r.scoreAway]);
+            const union=new Map(results.map(r=>[r.matchId,r])),badIds=new Set(conflicts);
+            for(const profile of profileEvidence){
+              for(const id of profile.conflicts||[])badIds.add(id);
+              if(profile.status!=='RAW_ADDITIONAL_PROFILE_RESULTS_OBSERVED')continue;
+              for(const row of profile.newRows){
+                const prior=union.get(row.matchId);
+                if(prior&&signature(prior)!==signature(row))badIds.add(row.matchId);
+                else union.set(row.matchId,row);
+              }
+            }
+            for(const id of badIds)union.delete(id);
+            const baseIds=new Set(results.map(r=>r.matchId));
+            const additionalUnique=[...union.values()].filter(r=>!baseIds.has(r.matchId));
+            const postProfileDiagnostics=teamSampleDiagnostics.map(f=>{
+              const cutoff=Date.parse(f.kickoffUtc);
+              const sides=f.sides.map(side=>{
+                const eligible=[...union.values()].filter(r=>side.providerTeamId&&side.stageId&&r.stageId===side.stageId&&[r.homeProviderTeamId,r.awayProviderTeamId].includes(side.providerTeamId)&&Date.parse(r.kickoffUtc)<cutoff&&Date.parse(r.kickoffUtc)>=cutoff-35*86400000);
+                return {...side,sample:eligible.length,matchIds:eligible.map(r=>r.matchId).sort(),status:!side.providerTeamId||!side.stageId?'HOLD_IDENTITY_OR_STAGE':eligible.length>=3?'RAW_SAMPLE_AT_LEAST_THREE':'HOLD_RAW_SAMPLE_BELOW_THREE'};
+              });
+              return {...f,sides,rawSampleAdequate:sides.every(x=>x.status==='RAW_SAMPLE_AT_LEAST_THREE'),verifiedModelReadiness:false};
+            });
+            assert.equal(postProfileDiagnostics.length,fixtures.length);
+            assert.equal(new Set(additionalUnique.map(r=>r.matchId)).size,additionalUnique.length);
+            const remainingGaps=postProfileDiagnostics.filter(r=>!r.rawSampleAdequate);
             const mapping=resolveFlashscoreCompetitionIdentity({country:t.providerCountry,leagueName:t.providerName,leaguePath:t.providerPath,providerCompetitionId:boundId});
-            const evidence={target:t,boundId,observedNativeIds,mapping,pages,exactPathRows:pathRows.length,exactNativeRows:exact.length,otherNativeCompetitions,stageIds,conflicts:[...conflicts],results,fixtures,distinctNativeTeams:nativeTeamIds.size,teamSampleDiagnostics,stageInventory,recoveryCandidates,profileEvidence,deferredProfileCandidates,
+            const evidence={target:t,boundId,observedNativeIds,mapping,pages,exactPathRows:pathRows.length,exactNativeRows:exact.length,otherNativeCompetitions,stageIds,conflicts:[...conflicts],results,fixtures,distinctNativeTeams:nativeTeamIds.size,teamSampleDiagnostics,stageInventory,recoveryCandidates,profileEvidence,deferredProfileCandidates,additionalUnique,profileUnionConflicts:[...badIds].sort(),postProfileDiagnostics,remainingGaps,
               status:results.length?'RAW_RESULTS_OBSERVED_NOT_VERIFIED':'HOLD_NO_EXACT_RESULTS',standingsQualified:false,historyDepthQualified:false,divisionAuthorityQualified:false,productionAdmissionAuthorized:false};
             save((t.candidateSlug||t.providerCompetitionId)+'.json',evidence);
-            return {id:boundId,observedNativeIds,candidateSlug:t.candidateSlug,country:t.providerCountry,path:t.providerPath,mapping:mapping.status,results:results.length,fixtures:fixtures.length,teams:nativeTeamIds.size,conflicts:conflicts.size,stageIds,otherNativeCompetitions,exactNativeRows:exact.length,rawSampleAdequateFixtures:teamSampleDiagnostics.filter(x=>x.rawSampleAdequate).length,rawSampleInsufficientFixtures:teamSampleDiagnostics.filter(x=>!x.rawSampleAdequate).length,recoveryTeamStages:recoveryCandidates.length,profileAttempts:profileEvidence.length,profileDeferred:deferredProfileCandidates.length,rawAdditionalProfileResults:profileEvidence.filter(r=>r.status==='RAW_ADDITIONAL_PROFILE_RESULTS_OBSERVED').reduce((n,r)=>n+r.newRows.length,0),pageStatuses:pages.map(p=>p.status),status:evidence.status};
+            return {id:boundId,observedNativeIds,candidateSlug:t.candidateSlug,country:t.providerCountry,path:t.providerPath,mapping:mapping.status,results:results.length,fixtures:fixtures.length,teams:nativeTeamIds.size,conflicts:conflicts.size,stageIds,otherNativeCompetitions,exactNativeRows:exact.length,rawSampleAdequateFixtures:teamSampleDiagnostics.filter(x=>x.rawSampleAdequate).length,rawSampleInsufficientFixtures:teamSampleDiagnostics.filter(x=>!x.rawSampleAdequate).length,recoveryTeamStages:recoveryCandidates.length,profileAttempts:profileEvidence.length,profileDeferred:deferredProfileCandidates.length,uniqueAdditionalProfileResults:additionalUnique.length,postProfileAdequateFixtures:postProfileDiagnostics.filter(r=>r.rawSampleAdequate).length,postProfileInsufficientFixtures:remainingGaps.length,profileUnionConflicts:badIds.size,rawAdditionalProfileResults:profileEvidence.filter(r=>r.status==='RAW_ADDITIONAL_PROFILE_RESULTS_OBSERVED').reduce((n,r)=>n+r.newRows.length,0),pageStatuses:pages.map(p=>p.status),status:evidence.status};
           }
           const results=[];
           for(let i=0;i<targets.length;i+=3)results.push(...await Promise.all(targets.slice(i,i+3).map(inspect)));
