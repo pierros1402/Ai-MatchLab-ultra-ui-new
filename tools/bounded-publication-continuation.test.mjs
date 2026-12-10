@@ -72,7 +72,7 @@ esac
  fs.chmodSync(path.join(bin,'git'),0o755);
  assert.notEqual(pending,initialPending);
  const clone=n=>{const c=path.join(root,n);git(root,'clone','-b','main',remote,c);configure(c);return c;};
- const run=(c,mode,pushAck='normal')=>spawnSync('bash',['-c','export TEST_DRIVER_PID=$; exec bash tools/resume-bounded-publications.sh'],{cwd:c,encoding:'utf8',timeout:60000,env:{...process.env,GITHUB_REF:'refs/heads/main',ENGINE_BASE:'https://qualification.invalid',PATH:bin+path.delimiter+process.env.PATH,TEST_MODE:mode,TEST_PUSH_ACK:pushAck,TEST_REAL_GIT:realGit,TEST_CALLS:calls,TEST_SERVED:served,TEST_DAY:day,TEST_HASH:m.hash}});
+ const run=(c,mode,pushAck='normal')=>spawnSync('bash',['-c','export TEST_DRIVER_PID=$BASHPID; exec bash tools/resume-bounded-publications.sh'],{cwd:c,encoding:'utf8',timeout:60000,env:{...process.env,GITHUB_REF:'refs/heads/main',ENGINE_BASE:'https://qualification.invalid',PATH:bin+path.delimiter+process.env.PATH,TEST_MODE:mode,TEST_PUSH_ACK:pushAck,TEST_REAL_GIT:realGit,TEST_CALLS:calls,TEST_SERVED:served,TEST_DAY:day,TEST_HASH:m.hash}});
  const count=()=>fs.readFileSync(calls,'utf8').trim().split('\n').filter(Boolean).length;
  let c=clone('cycle1'),result=run(c,'unavailable');
  assert.equal(result.status,1,result.stdout+result.stderr);assert.equal(count(),2);
