@@ -15,14 +15,14 @@ export function verifyPublicationPointer(read,{repairDay=null}={}){
  const manifest=parse(read,root+'manifest.json');
  const check=validateDeploySnapshotManifest(manifest,latest.date);
  if(!check.ok||manifest.version!=='deploy-snapshot-v2'||!Number.isFinite(Date.parse(manifest.generatedAt)))throw Error('publication_manifest_invalid:'+check.errors.join(','));
- if(latest.hash===manifest.hash&&latest.generatedAt===manifest.generatedAt)return {changed:false,latest};
- if(repairDay!==latest.date)throw Error('publication_pointer_mismatch');
- if(Date.parse(manifest.generatedAt)<Date.parse(latest.generatedAt))throw Error('publication_pointer_time_regression');
+ const changed=latest.hash!==manifest.hash||latest.generatedAt!==manifest.generatedAt;
+ if(changed&&repairDay!==latest.date)throw Error('publication_pointer_mismatch');
+ if(changed&&Date.parse(manifest.generatedAt)<Date.parse(latest.generatedAt))throw Error('publication_pointer_time_regression');
  // A pointer repair is not permission to change any data or rebuild frozen picks.
  // Verify every manifest-bound payload before proposing the exact new pointer.
  for(const [name,digest] of Object.entries(manifest.fileHashes))if(canonicalBufferSha256(read(root+name))!==digest)throw Error('publication_payload_hash_mismatch:'+name);
  for(const d of manifest.details){const bytes=read(root+'details/'+d.file);if(canonicalTextBuffer(bytes).length!==d.bytes||canonicalBufferSha256(bytes)!==d.sha256)throw Error('publication_detail_hash_mismatch:'+d.file);}
- return {changed:true,latest:{...latest,hash:manifest.hash,generatedAt:manifest.generatedAt}};
+ return {changed,latest:changed?{...latest,hash:manifest.hash,generatedAt:manifest.generatedAt}:latest};
 }
 export function runPointerGate({repoRoot=process.cwd(),mode,day,ref='HEAD'}){
  const git=args=>execFileSync('git',args,{cwd:repoRoot,maxBuffer:64*1024*1024});
