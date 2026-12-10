@@ -54,8 +54,8 @@ esac
  git(writer,'commit','--allow-empty','-m','independent remote advancement');
  git(writer,'push','origin','HEAD:main');
  const pending=git(writer,'rev-parse','HEAD');
- // A real receive hook runs after the private remote ref is updated.
- // The client-side wrapper below only alters the transport acknowledgement.
+ // The private remote is updated by real Git; only the client return status
+ // is substituted to simulate an acknowledgement lost after the push.
  const realGit=execFileSync('which',['git'],{encoding:'utf8'}).trim();
  write(path.join(bin,'git'),`#!/usr/bin/env bash
  set -euo pipefail
@@ -80,6 +80,7 @@ esac
  const receipt=JSON.parse(fs.readFileSync(path.join(c,'data/bounded-publication-intents',day+'.json')));
  assert.equal(receipt.state,'COMPLETED');assert.equal(receipt.verifiedRef,pending);assert.equal(receipt.manifestHash,m.hash);
  const closed=git(c,'rev-parse','HEAD');assert.notEqual(closed,pending);
+ assert.match(result.stderr,/PUBLICATION_RECEIPT_PUSH_UNCERTAIN/);
  assert.equal(git(c,'diff','--name-only',pending,closed),'data/bounded-publication-intents/'+day+'.json');
  assert.equal(git(root,'--git-dir='+remote,'rev-parse','main'),closed);
  fs.rmSync(c,{recursive:true,force:true});
