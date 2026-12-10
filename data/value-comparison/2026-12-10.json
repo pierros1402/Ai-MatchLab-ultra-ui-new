@@ -2,7 +2,7 @@
   "ok": true,
   "schema": "ai-matchlab.value-plan-comparison.v1",
   "date": "2026-12-10",
-  "generatedAt": "2026-12-10T07:13:26.445Z",
+  "generatedAt": "2026-12-10T07:29:08.974Z",
   "sourceContract": {
     "planA": "immutable_plan_a_observation_artifact",
     "planAObservationStartDate": "2026-07-05",
@@ -190,15 +190,16 @@
     "upstreamCoverage": "INCOMPLETE",
     "zeroPicksCertified": false,
     "dataReadiness": {
-      "status": "PARTIAL",
+      "status": "INSUFFICIENT_DATA",
       "complete": false,
-      "checkedAt": "2026-12-10T07:13:27.788Z",
+      "checkedAt": "2026-12-10T07:29:10.200Z",
       "fixtures": 68,
       "applicable": 68,
-      "ready": 51,
-      "insufficient": 17,
+      "ready": 0,
+      "insufficient": 68,
       "byReason": {
-        "minimum_recent_sample": 11,
+        "coverage_missing_or_wrong_universe": 68,
+        "minimum_recent_sample": 13,
         "missing_model_assessment": 7
       }
     },
@@ -230,17 +231,17 @@
       "unresolved": 0,
       "hitRate": null
     },
-    "projectionSignature": "c2e4f60748eb42c431b38d6be4792ae579aeabbea832e3cf4cdacc8064df9f7c"
+    "projectionSignature": "edb06642eb722a13e868a38dbd86c10ddd6038aa4bdc34cf399186f430d55c4f"
   },
   "dataReadiness": {
     "schema": "ai-matchlab.value-data-readiness.v1",
     "date": "2026-12-10",
-    "generatedAt": "2026-12-10T07:13:27.788Z",
+    "generatedAt": "2026-12-10T07:29:10.200Z",
     "fixtureUniverse": {
       "schema": "ai-matchlab.value-fixture-universe.v1",
       "source": "canonical_fixtures",
       "count": 68,
-      "hash": "10d4c82adf5060b9aeb6dfcb7b3ad721d3aa43d9361433332a52829b0a16f870",
+      "hash": "c0efc0f589aa791321214a4198b7bcf4eb6037a812ff3baf8796f06472734355",
       "canonicalIds": [
         "cid_aze2_khankendi_gancabasar_20261210",
         "cid_aze2_shimal_moikbaku_20261210",
@@ -315,14 +316,15 @@
     "certifies": "configured_statistical_value_required_inputs_only",
     "allLeagueDataCertified": false,
     "complete": false,
-    "status": "PARTIAL",
+    "status": "INSUFFICIENT_DATA",
     "summary": {
       "fixtures": 68,
       "applicable": 68,
-      "ready": 51,
-      "insufficient": 17,
+      "ready": 0,
+      "insufficient": 68,
       "byReason": {
-        "minimum_recent_sample": 11,
+        "coverage_missing_or_wrong_universe": 68,
+        "minimum_recent_sample": 13,
         "missing_model_assessment": 7
       }
     },
@@ -333,6 +335,7 @@
         "kickoffUtc": "2026-12-09T23:00:00.000Z",
         "status": "INSUFFICIENT_DATA",
         "reasons": [
+          "coverage_missing_or_wrong_universe",
           "minimum_recent_sample"
         ],
         "modelAssessmentAvailable": true,
@@ -376,116 +379,94 @@
         "canonicalId": "cid_col1_atleticonacional_oncecaldas_20261210",
         "leagueSlug": "col.1",
         "kickoffUtc": "2026-12-10T00:30Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe",
+          "minimum_recent_sample"
+        ],
         "modelAssessmentAvailable": true,
-        "recentHistory": null,
+        "recentHistory": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "Atlético Nacional",
+          "awayTeam": "Once Caldas",
+          "leagueSlug": "col.1",
+          "fixtureDate": "2026-12-10T00:30:00.000Z",
+          "homeResolvedKey": "Atlético Nacional",
+          "awayResolvedKey": "Once Caldas",
+          "homeRawSample": 1,
+          "awayRawSample": 2,
+          "homeBlendedSample": 4,
+          "awayBlendedSample": 5,
+          "homeSideRawSample": 0,
+          "awaySideRawSample": 0,
+          "homeSideBlendedSample": 3,
+          "awaySideBlendedSample": 3,
+          "homePriorSample": 226,
+          "awayPriorSample": 195,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
         "standings": {
           "usable": true,
           "reasons": []
         },
-        "predictionCreated": false,
-        "readinessBasis": "signed_prematch_observation",
-        "prematchEvidence": {
-          "recordSignature": "00bb2b14bc0e6c1e61231cb179c36b545ce545cffcc7203d85e214c719f0d5f1",
-          "observedAt": "2026-12-09T23:41:31.661Z",
-          "kickoffUtc": "2026-12-10T00:30Z",
-          "scope": "diagnostics_only_no_selector_inputs_changed"
-        },
-        "currentDiagnostic": {
-          "generatedAt": "2026-12-10T07:13:27.788Z",
-          "status": "INSUFFICIENT_DATA",
-          "reasons": [
-            "minimum_recent_sample"
-          ],
-          "recentHistory": {
-            "minRequiredRecentMatches": 3,
-            "sampleBasis": "current_season_raw",
-            "formMaxAgeDays": 35,
-            "formWindow": 5,
-            "homeTeam": "Atlético Nacional",
-            "awayTeam": "Once Caldas",
-            "leagueSlug": "col.1",
-            "fixtureDate": "2026-12-10T00:30:00.000Z",
-            "homeResolvedKey": "Atlético Nacional",
-            "awayResolvedKey": "Once Caldas",
-            "homeRawSample": 1,
-            "awayRawSample": 2,
-            "homeBlendedSample": 4,
-            "awayBlendedSample": 5,
-            "homeSideRawSample": 0,
-            "awaySideRawSample": 0,
-            "homeSideBlendedSample": 3,
-            "awaySideBlendedSample": 3,
-            "homePriorSample": 226,
-            "awayPriorSample": 195,
-            "homeRecentSelected": null,
-            "awayRecentSelected": null,
-            "homeSideSelected": null,
-            "awaySideSelected": null
-          }
-        }
+        "predictionCreated": false
       },
       {
         "canonicalId": "cid_col1_independientesantafe_independientemedellin_20261210",
         "leagueSlug": "col.1",
         "kickoffUtc": "2026-12-10T00:30Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe",
+          "minimum_recent_sample"
+        ],
         "modelAssessmentAvailable": true,
-        "recentHistory": null,
+        "recentHistory": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "Independiente Santa Fe",
+          "awayTeam": "Independiente Medellín",
+          "leagueSlug": "col.1",
+          "fixtureDate": "2026-12-10T00:30:00.000Z",
+          "homeResolvedKey": "Independiente Santa Fe",
+          "awayResolvedKey": "Independiente Medellín",
+          "homeRawSample": 3,
+          "awayRawSample": 2,
+          "homeBlendedSample": 6,
+          "awayBlendedSample": 5,
+          "homeSideRawSample": 0,
+          "awaySideRawSample": 1,
+          "homeSideBlendedSample": 3,
+          "awaySideBlendedSample": 4,
+          "homePriorSample": 212,
+          "awayPriorSample": 220,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
         "standings": {
           "usable": true,
           "reasons": []
         },
-        "predictionCreated": false,
-        "readinessBasis": "signed_prematch_observation",
-        "prematchEvidence": {
-          "recordSignature": "00bb2b14bc0e6c1e61231cb179c36b545ce545cffcc7203d85e214c719f0d5f1",
-          "observedAt": "2026-12-09T23:41:31.661Z",
-          "kickoffUtc": "2026-12-10T00:30Z",
-          "scope": "diagnostics_only_no_selector_inputs_changed"
-        },
-        "currentDiagnostic": {
-          "generatedAt": "2026-12-10T07:13:27.788Z",
-          "status": "INSUFFICIENT_DATA",
-          "reasons": [
-            "minimum_recent_sample"
-          ],
-          "recentHistory": {
-            "minRequiredRecentMatches": 3,
-            "sampleBasis": "current_season_raw",
-            "formMaxAgeDays": 35,
-            "formWindow": 5,
-            "homeTeam": "Independiente Santa Fe",
-            "awayTeam": "Independiente Medellín",
-            "leagueSlug": "col.1",
-            "fixtureDate": "2026-12-10T00:30:00.000Z",
-            "homeResolvedKey": "Independiente Santa Fe",
-            "awayResolvedKey": "Independiente Medellín",
-            "homeRawSample": 3,
-            "awayRawSample": 2,
-            "homeBlendedSample": 6,
-            "awayBlendedSample": 5,
-            "homeSideRawSample": 0,
-            "awaySideRawSample": 1,
-            "homeSideBlendedSample": 3,
-            "awaySideBlendedSample": 4,
-            "homePriorSample": 212,
-            "awayPriorSample": 220,
-            "homeRecentSelected": null,
-            "awayRecentSelected": null,
-            "homeSideSelected": null,
-            "awaySideSelected": null
-          }
-        }
+        "predictionCreated": false
       },
       {
         "canonicalId": "cid_aze2_shimal_moikbaku_20261210",
         "leagueSlug": "aze.2",
         "kickoffUtc": "2026-12-10T10:00:00.000Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -502,8 +483,30 @@
         "canonicalId": "cid_syr1_aljaish_damascusalahli_20261210",
         "leagueSlug": "syr.1",
         "kickoffUtc": "2026-12-10T11:00:00.000Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
+        "modelAssessmentAvailable": true,
+        "recentHistory": null,
+        "standings": {
+          "usable": false,
+          "reasons": [
+            "CONSUMER_TABLE_EMPTY",
+            "CONTRACT_NOT_PASS",
+            "FOUNDATION_NOT_PASS"
+          ]
+        },
+        "predictionCreated": false
+      },
+      {
+        "canonicalId": "cid_syr1_qamishli_homsalfidaa_20261210",
+        "leagueSlug": "syr.1",
+        "kickoffUtc": "2026-12-10T11:00:00.000Z",
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -520,8 +523,10 @@
         "canonicalId": "cid_idn1_persijapjepara_persita_20261210",
         "leagueSlug": "idn.1",
         "kickoffUtc": "2026-12-10T12:00:00.000Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -538,8 +543,10 @@
         "canonicalId": "cid_srb1_radnicki1923_partizan_20261210",
         "leagueSlug": "srb.1",
         "kickoffUtc": "2026-12-10T12:00:00.000Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -556,8 +563,10 @@
         "canonicalId": "cid_srb2_borac1926_dubocica_20261210",
         "leagueSlug": "srb.2",
         "kickoffUtc": "2026-12-10T12:00:00.000Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -574,8 +583,10 @@
         "canonicalId": "cid_srb2_graficarbeograd_proleter023_20261210",
         "leagueSlug": "srb.2",
         "kickoffUtc": "2026-12-10T12:00:00.000Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -592,8 +603,10 @@
         "canonicalId": "cid_srb2_metalac_vozdovac_20261210",
         "leagueSlug": "srb.2",
         "kickoffUtc": "2026-12-10T12:00:00.000Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -610,8 +623,10 @@
         "canonicalId": "cid_egy2_alnasr_maleyeitkafrelzayiat_20261210",
         "leagueSlug": "egy.2",
         "kickoffUtc": "2026-12-10T12:30:00.000Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -628,8 +643,10 @@
         "canonicalId": "cid_egy2_dayrout_pharco_20261210",
         "leagueSlug": "egy.2",
         "kickoffUtc": "2026-12-10T12:30:00.000Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -646,8 +663,10 @@
         "canonicalId": "cid_egy2_deltaunited_proxy_20261210",
         "leagueSlug": "egy.2",
         "kickoffUtc": "2026-12-10T12:30:00.000Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -664,8 +683,10 @@
         "canonicalId": "cid_egy2_elentagelharby_team_20261210",
         "leagueSlug": "egy.2",
         "kickoffUtc": "2026-12-10T12:30:00.000Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -682,8 +703,10 @@
         "canonicalId": "cid_egy2_haraselhodood_tersana_20261210",
         "leagueSlug": "egy.2",
         "kickoffUtc": "2026-12-10T12:30:00.000Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -700,8 +723,10 @@
         "canonicalId": "cid_tur2_umraniyespor_boluspor_20261210",
         "leagueSlug": "tur.2",
         "kickoffUtc": "2026-12-10T12:30:00.000Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -720,6 +745,7 @@
         "kickoffUtc": "2026-12-10T12:30Z",
         "status": "INSUFFICIENT_DATA",
         "reasons": [
+          "coverage_missing_or_wrong_universe",
           "minimum_recent_sample"
         ],
         "modelAssessmentAvailable": true,
@@ -763,8 +789,10 @@
         "canonicalId": "cid_mne1_decic_arsenaltivat_20261210",
         "leagueSlug": "mne.1",
         "kickoffUtc": "2026-12-10T13:00:00.000Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -781,26 +809,10 @@
         "canonicalId": "cid_mne1_jezero_mornarbar_20261210",
         "leagueSlug": "mne.1",
         "kickoffUtc": "2026-12-10T13:00:00.000Z",
-        "status": "READY",
-        "reasons": [],
-        "modelAssessmentAvailable": true,
-        "recentHistory": null,
-        "standings": {
-          "usable": false,
-          "reasons": [
-            "CONSUMER_TABLE_EMPTY",
-            "CONTRACT_NOT_PASS",
-            "FOUNDATION_NOT_PASS"
-          ]
-        },
-        "predictionCreated": false
-      },
-      {
-        "canonicalId": "cid_syr1_qamishli_homsalfidaa_20261210",
-        "leagueSlug": "syr.1",
-        "kickoffUtc": "2026-12-10T13:00:00.000Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -819,6 +831,7 @@
         "kickoffUtc": "2026-12-10T13:00:00.000Z",
         "status": "INSUFFICIENT_DATA",
         "reasons": [
+          "coverage_missing_or_wrong_universe",
           "minimum_recent_sample"
         ],
         "modelAssessmentAvailable": true,
@@ -862,8 +875,10 @@
         "canonicalId": "cid_uga1_blackspower_kataka_20261210",
         "leagueSlug": "uga.1",
         "kickoffUtc": "2026-12-10T13:00:00.000Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -880,8 +895,10 @@
         "canonicalId": "cid_uga1_lugazi_updf_20261210",
         "leagueSlug": "uga.1",
         "kickoffUtc": "2026-12-10T13:00:00.000Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -898,8 +915,10 @@
         "canonicalId": "cid_aze2_khankendi_gancabasar_20261210",
         "leagueSlug": "aze.2",
         "kickoffUtc": "2026-12-10T14:30:00.000Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -918,6 +937,7 @@
         "kickoffUtc": "2026-12-10T14:45Z",
         "status": "INSUFFICIENT_DATA",
         "reasons": [
+          "coverage_missing_or_wrong_universe",
           "minimum_recent_sample"
         ],
         "modelAssessmentAvailable": true,
@@ -963,6 +983,7 @@
         "kickoffUtc": "2026-12-10T15:00:00.000Z",
         "status": "INSUFFICIENT_DATA",
         "reasons": [
+          "coverage_missing_or_wrong_universe",
           "minimum_recent_sample"
         ],
         "modelAssessmentAvailable": true,
@@ -1008,6 +1029,7 @@
         "kickoffUtc": "2026-12-10T15:00:00.000Z",
         "status": "INSUFFICIENT_DATA",
         "reasons": [
+          "coverage_missing_or_wrong_universe",
           "minimum_recent_sample"
         ],
         "modelAssessmentAvailable": true,
@@ -1053,6 +1075,7 @@
         "kickoffUtc": "2026-12-10T15:30Z",
         "status": "INSUFFICIENT_DATA",
         "reasons": [
+          "coverage_missing_or_wrong_universe",
           "minimum_recent_sample",
           "missing_model_assessment"
         ],
@@ -1097,8 +1120,10 @@
         "canonicalId": "cid_uga1_vipers_kampalacity_20261210",
         "leagueSlug": "uga.1",
         "kickoffUtc": "2026-12-10T17:00:00.000Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1117,6 +1142,7 @@
         "kickoffUtc": "2026-12-10T17:30Z",
         "status": "INSUFFICIENT_DATA",
         "reasons": [
+          "coverage_missing_or_wrong_universe",
           "minimum_recent_sample"
         ],
         "modelAssessmentAvailable": true,
@@ -1160,8 +1186,10 @@
         "canonicalId": "cid_uefaeuropa_anderlecht_tsghoffenheim_20261210",
         "leagueSlug": "uefa.europa",
         "kickoffUtc": "2026-12-10T17:45Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1178,8 +1206,10 @@
         "canonicalId": "cid_uefaeuropa_araratarmenia_necnijmegen_20261210",
         "leagueSlug": "uefa.europa",
         "kickoffUtc": "2026-12-10T17:45Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1196,8 +1226,10 @@
         "canonicalId": "cid_uefaeuropa_azalkmaar_sksturmgraz_20261210",
         "leagueSlug": "uefa.europa",
         "kickoffUtc": "2026-12-10T17:45Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1216,6 +1248,7 @@
         "kickoffUtc": "2026-12-10T17:45Z",
         "status": "INSUFFICIENT_DATA",
         "reasons": [
+          "coverage_missing_or_wrong_universe",
           "missing_model_assessment"
         ],
         "modelAssessmentAvailable": false,
@@ -1234,8 +1267,10 @@
         "canonicalId": "cid_uefaeuropa_jagielloniabialystok_crystalpalace_20261210",
         "leagueSlug": "uefa.europa",
         "kickoffUtc": "2026-12-10T17:45Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1252,8 +1287,10 @@
         "canonicalId": "cid_uefaeuropa_marseille_celtavigo_20261210",
         "leagueSlug": "uefa.europa",
         "kickoffUtc": "2026-12-10T17:45Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1272,6 +1309,7 @@
         "kickoffUtc": "2026-12-10T17:45Z",
         "status": "INSUFFICIENT_DATA",
         "reasons": [
+          "coverage_missing_or_wrong_universe",
           "missing_model_assessment"
         ],
         "modelAssessmentAvailable": false,
@@ -1290,8 +1328,10 @@
         "canonicalId": "cid_uefaeuropa_omonianicosia_celtic_20261210",
         "leagueSlug": "uefa.europa",
         "kickoffUtc": "2026-12-10T17:45Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1310,6 +1350,7 @@
         "kickoffUtc": "2026-12-10T17:45Z",
         "status": "INSUFFICIENT_DATA",
         "reasons": [
+          "coverage_missing_or_wrong_universe",
           "missing_model_assessment"
         ],
         "modelAssessmentAvailable": false,
@@ -1328,8 +1369,10 @@
         "canonicalId": "cid_uefaeuropaconf_freiburg_panathinaikos_20261210",
         "leagueSlug": "uefa.europa.conf",
         "kickoffUtc": "2026-12-10T17:45Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1346,8 +1389,10 @@
         "canonicalId": "cid_uefaeuropaconf_getafe_interdescaldes_20261210",
         "leagueSlug": "uefa.europa.conf",
         "kickoffUtc": "2026-12-10T17:45Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1366,6 +1411,7 @@
         "kickoffUtc": "2026-12-10T17:45Z",
         "status": "INSUFFICIENT_DATA",
         "reasons": [
+          "coverage_missing_or_wrong_universe",
           "missing_model_assessment"
         ],
         "modelAssessmentAvailable": false,
@@ -1384,8 +1430,10 @@
         "canonicalId": "cid_uefaeuropaconf_kbenhavn_lugano_20261210",
         "leagueSlug": "uefa.europa.conf",
         "kickoffUtc": "2026-12-10T17:45Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1404,6 +1452,7 @@
         "kickoffUtc": "2026-12-10T17:45Z",
         "status": "INSUFFICIENT_DATA",
         "reasons": [
+          "coverage_missing_or_wrong_universe",
           "missing_model_assessment"
         ],
         "modelAssessmentAvailable": false,
@@ -1422,8 +1471,10 @@
         "canonicalId": "cid_uefaeuropaconf_lincolnredimps_midtjylland_20261210",
         "leagueSlug": "uefa.europa.conf",
         "kickoffUtc": "2026-12-10T17:45Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1440,8 +1491,10 @@
         "canonicalId": "cid_uefaeuropaconf_riga_atalanta_20261210",
         "leagueSlug": "uefa.europa.conf",
         "kickoffUtc": "2026-12-10T17:45Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1458,8 +1511,10 @@
         "canonicalId": "cid_uefaeuropaconf_skbrann_braga_20261210",
         "leagueSlug": "uefa.europa.conf",
         "kickoffUtc": "2026-12-10T17:45Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1476,8 +1531,10 @@
         "canonicalId": "cid_uefaeuropaconf_trabzonspor_jablonec_20261210",
         "leagueSlug": "uefa.europa.conf",
         "kickoffUtc": "2026-12-10T17:45Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1496,6 +1553,7 @@
         "kickoffUtc": "2026-12-10T18:00:00.000Z",
         "status": "INSUFFICIENT_DATA",
         "reasons": [
+          "coverage_missing_or_wrong_universe",
           "minimum_recent_sample"
         ],
         "modelAssessmentAvailable": true,
@@ -1541,6 +1599,7 @@
         "kickoffUtc": "2026-12-10T18:00:00.000Z",
         "status": "INSUFFICIENT_DATA",
         "reasons": [
+          "coverage_missing_or_wrong_universe",
           "minimum_recent_sample"
         ],
         "modelAssessmentAvailable": true,
@@ -1586,6 +1645,7 @@
         "kickoffUtc": "2026-12-10T20:00Z",
         "status": "INSUFFICIENT_DATA",
         "reasons": [
+          "coverage_missing_or_wrong_universe",
           "minimum_recent_sample"
         ],
         "modelAssessmentAvailable": true,
@@ -1629,8 +1689,10 @@
         "canonicalId": "cid_uefaeuropa_bayerleverkusen_besiktas_20261210",
         "leagueSlug": "uefa.europa",
         "kickoffUtc": "2026-12-10T20:00Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1647,8 +1709,10 @@
         "canonicalId": "cid_uefaeuropa_benfica_oficrete_20261210",
         "leagueSlug": "uefa.europa",
         "kickoffUtc": "2026-12-10T20:00Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1665,8 +1729,10 @@
         "canonicalId": "cid_uefaeuropa_bournemouth_viktoriaplzen_20261210",
         "leagueSlug": "uefa.europa",
         "kickoffUtc": "2026-12-10T20:00Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1683,8 +1749,10 @@
         "canonicalId": "cid_uefaeuropa_lechpoznan_ferencvaros_20261210",
         "leagueSlug": "uefa.europa",
         "kickoffUtc": "2026-12-10T20:00Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1701,8 +1769,10 @@
         "canonicalId": "cid_uefaeuropa_levskisofia_lillestrom_20261210",
         "leagueSlug": "uefa.europa",
         "kickoffUtc": "2026-12-10T20:00Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1719,8 +1789,10 @@
         "canonicalId": "cid_uefaeuropa_lyon_unionstgilloise_20261210",
         "leagueSlug": "uefa.europa",
         "kickoffUtc": "2026-12-10T20:00Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1737,8 +1809,10 @@
         "canonicalId": "cid_uefaeuropa_milan_sunderland_20261210",
         "leagueSlug": "uefa.europa",
         "kickoffUtc": "2026-12-10T20:00Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1755,8 +1829,10 @@
         "canonicalId": "cid_uefaeuropa_rbsalzburg_spartaprague_20261210",
         "leagueSlug": "uefa.europa",
         "kickoffUtc": "2026-12-10T20:00Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1773,8 +1849,10 @@
         "canonicalId": "cid_uefaeuropa_realsociedad_torreense_20261210",
         "leagueSlug": "uefa.europa",
         "kickoffUtc": "2026-12-10T20:00Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1791,8 +1869,10 @@
         "canonicalId": "cid_uefaeuropaconf_agf_twente_20261210",
         "leagueSlug": "uefa.europa.conf",
         "kickoffUtc": "2026-12-10T20:00Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1809,8 +1889,10 @@
         "canonicalId": "cid_uefaeuropaconf_brightonandhovealbion_asmonaco_20261210",
         "leagueSlug": "uefa.europa.conf",
         "kickoffUtc": "2026-12-10T20:00Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1827,8 +1909,10 @@
         "canonicalId": "cid_uefaeuropaconf_egnatia_kaunozalgiris_20261210",
         "leagueSlug": "uefa.europa.conf",
         "kickoffUtc": "2026-12-10T20:00Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1845,8 +1929,10 @@
         "canonicalId": "cid_uefaeuropaconf_hajduksplit_nordsjlland_20261210",
         "leagueSlug": "uefa.europa.conf",
         "kickoffUtc": "2026-12-10T20:00Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1863,8 +1949,10 @@
         "canonicalId": "cid_uefaeuropaconf_heartofmidlothian_boracbanjaluka_20261210",
         "leagueSlug": "uefa.europa.conf",
         "kickoffUtc": "2026-12-10T20:00Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1881,8 +1969,10 @@
         "canonicalId": "cid_uefaeuropaconf_mjallby_pafos_20261210",
         "leagueSlug": "uefa.europa.conf",
         "kickoffUtc": "2026-12-10T20:00Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1899,8 +1989,10 @@
         "canonicalId": "cid_uefaeuropaconf_sinttruidense_ajaxamsterdam_20261210",
         "leagueSlug": "uefa.europa.conf",
         "kickoffUtc": "2026-12-10T20:00Z",
-        "status": "READY",
-        "reasons": [],
+        "status": "INSUFFICIENT_DATA",
+        "reasons": [
+          "coverage_missing_or_wrong_universe"
+        ],
         "modelAssessmentAvailable": true,
         "recentHistory": null,
         "standings": {
@@ -1919,6 +2011,7 @@
         "kickoffUtc": "2026-12-10T20:00Z",
         "status": "INSUFFICIENT_DATA",
         "reasons": [
+          "coverage_missing_or_wrong_universe",
           "missing_model_assessment"
         ],
         "modelAssessmentAvailable": false,
@@ -1940,19 +2033,13 @@
       "realOddsRequiredForStatisticalSelection": false,
       "unverifiedStandingsNeverPromoted": true,
       "thresholdsChanged": false
-    },
-    "readinessTimeBasis": "signed_prematch_evidence_for_started_fixtures_current_diagnostics_for_future_fixtures",
-    "prematchEvidence": {
-      "preservedRows": 2,
-      "invalidRecords": 0,
-      "predictionCreated": false
     }
   },
   "readinessEvidence": {
     "schema": "ai-matchlab.value-readiness-evidence.v1",
     "date": "2026-12-10",
-    "fixtureUniverseHash": "10d4c82adf5060b9aeb6dfcb7b3ad721d3aa43d9361433332a52829b0a16f870",
-    "sha256": "edebd6c358cbf36621d1d56d2f22a32bb136c509e3e7d6691a375b12e4cfc775",
-    "json": "{\"schema\":\"ai-matchlab.value-data-readiness.v1\",\"date\":\"2026-12-10\",\"generatedAt\":\"2026-12-10T07:13:27.788Z\",\"fixtureUniverse\":{\"schema\":\"ai-matchlab.value-fixture-universe.v1\",\"source\":\"canonical_fixtures\",\"count\":68,\"hash\":\"10d4c82adf5060b9aeb6dfcb7b3ad721d3aa43d9361433332a52829b0a16f870\",\"canonicalIds\":[\"cid_aze2_khankendi_gancabasar_20261210\",\"cid_aze2_shimal_moikbaku_20261210\",\"cid_chi2_antofagasta_sanluis_20261210\",\"cid_col1_atleticonacional_oncecaldas_20261210\",\"cid_col1_independientesantafe_independientemedellin_20261210\",\"cid_egy1_abuqirsemad_smouha_20261210\",\"cid_egy1_asyutpetroleum_zed_20261210\",\"cid_egy1_ghazlelmahallah_alahly_20261210\",\"cid_egy1_petrojet_pyramids_20261210\",\"cid_egy2_alnasr_maleyeitkafrelzayiat_20261210\",\"cid_egy2_dayrout_pharco_20261210\",\"cid_egy2_deltaunited_proxy_20261210\",\"cid_egy2_elentagelharby_team_20261210\",\"cid_egy2_haraselhodood_tersana_20261210\",\"cid_eng3_leicestercity_sheffieldwednesday_20261210\",\"cid_idn1_persijapjepara_persita_20261210\",\"cid_ksa1_abha_alriyadh_20261210\",\"cid_ksa1_aldiriyah_alfayha_20261210\",\"cid_ksa1_alfaisaly_alkhaleej_20261210\",\"cid_mne1_decic_arsenaltivat_20261210\",\"cid_mne1_jezero_mornarbar_20261210\",\"cid_srb1_radnicki1923_partizan_20261210\",\"cid_srb2_borac1926_dubocica_20261210\",\"cid_srb2_graficarbeograd_proleter023_20261210\",\"cid_srb2_metalac_vozdovac_20261210\",\"cid_syr1_aljaish_damascusalahli_20261210\",\"cid_syr1_qamishli_homsalfidaa_20261210\",\"cid_tun1_asmarsa_cssfaxien_20261210\",\"cid_tur2_umraniyespor_boluspor_20261210\",\"cid_uefaeuropa_anderlecht_tsghoffenheim_20261210\",\"cid_uefaeuropa_araratarmenia_necnijmegen_20261210\",\"cid_uefaeuropa_azalkmaar_sksturmgraz_20261210\",\"cid_uefaeuropa_bayerleverkusen_besiktas_20261210\",\"cid_uefaeuropa_benfica_oficrete_20261210\",\"cid_uefaeuropa_bournemouth_viktoriaplzen_20261210\",\"cid_uefaeuropa_hapoelbeer_juventus_20261210\",\"cid_uefaeuropa_jagielloniabialystok_crystalpalace_20261210\",\"cid_uefaeuropa_lechpoznan_ferencvaros_20261210\",\"cid_uefaeuropa_levskisofia_lillestrom_20261210\",\"cid_uefaeuropa_lyon_unionstgilloise_20261210\",\"cid_uefaeuropa_marseille_celtavigo_20261210\",\"cid_uefaeuropa_milan_sunderland_20261210\",\"cid_uefaeuropa_nkcelje_olympiacos_20261210\",\"cid_uefaeuropa_omonianicosia_celtic_20261210\",\"cid_uefaeuropa_rbsalzburg_spartaprague_20261210\",\"cid_uefaeuropa_realsociedad_torreense_20261210\",\"cid_uefaeuropa_staderennais_dinamozagreb_20261210\",\"cid_uefaeuropaconf_agf_twente_20261210\",\"cid_uefaeuropaconf_brightonandhovealbion_asmonaco_20261210\",\"cid_uefaeuropaconf_egnatia_kaunozalgiris_20261210\",\"cid_uefaeuropaconf_freiburg_panathinaikos_20261210\",\"cid_uefaeuropaconf_getafe_interdescaldes_20261210\",\"cid_uefaeuropaconf_hajduksplit_nordsjlland_20261210\",\"cid_uefaeuropaconf_heartofmidlothian_boracbanjaluka_20261210\",\"cid_uefaeuropaconf_iberia1999_redstarbelgrade_20261210\",\"cid_uefaeuropaconf_kairatalmaty_universitateacraiova_20261210\",\"cid_uefaeuropaconf_kbenhavn_lugano_20261210\",\"cid_uefaeuropaconf_kupskuopio_cskasofia_20261210\",\"cid_uefaeuropaconf_lincolnredimps_midtjylland_20261210\",\"cid_uefaeuropaconf_mjallby_pafos_20261210\",\"cid_uefaeuropaconf_riga_atalanta_20261210\",\"cid_uefaeuropaconf_sinttruidense_ajaxamsterdam_20261210\",\"cid_uefaeuropaconf_skbrann_braga_20261210\",\"cid_uefaeuropaconf_thun_kaagent_20261210\",\"cid_uefaeuropaconf_trabzonspor_jablonec_20261210\",\"cid_uga1_blackspower_kataka_20261210\",\"cid_uga1_lugazi_updf_20261210\",\"cid_uga1_vipers_kampalacity_20261210\"]},\"certifies\":\"configured_statistical_value_required_inputs_only\",\"allLeagueDataCertified\":false,\"complete\":false,\"status\":\"PARTIAL\",\"summary\":{\"fixtures\":68,\"applicable\":68,\"ready\":51,\"insufficient\":17,\"byReason\":{\"minimum_recent_sample\":11,\"missing_model_assessment\":7}},\"rows\":[{\"canonicalId\":\"cid_chi2_antofagasta_sanluis_20261210\",\"leagueSlug\":\"chi.2\",\"kickoffUtc\":\"2026-12-09T23:00:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"minimum_recent_sample\"],\"modelAssessmentAvailable\":true,\"recentHistory\":{\"minRequiredRecentMatches\":3,\"sampleBasis\":\"current_season_raw\",\"formMaxAgeDays\":35,\"formWindow\":5,\"homeTeam\":\"Antofagasta\",\"awayTeam\":\"San Luis\",\"leagueSlug\":\"chi.2\",\"fixtureDate\":\"2026-12-09T23:00:00.000Z\",\"homeResolvedKey\":\"Antofagasta\",\"awayResolvedKey\":\"San Luis\",\"homeRawSample\":1,\"awayRawSample\":0,\"homeBlendedSample\":4,\"awayBlendedSample\":3,\"homeSideRawSample\":0,\"awaySideRawSample\":0,\"homeSideBlendedSample\":3,\"awaySideBlendedSample\":3,\"homePriorSample\":98,\"awayPriorSample\":146,\"homeRecentSelected\":null,\"awayRecentSelected\":null,\"homeSideSelected\":null,\"awaySideSelected\":null},\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_col1_atleticonacional_oncecaldas_20261210\",\"leagueSlug\":\"col.1\",\"kickoffUtc\":\"2026-12-10T00:30Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":true,\"reasons\":[]},\"predictionCreated\":false,\"readinessBasis\":\"signed_prematch_observation\",\"prematchEvidence\":{\"recordSignature\":\"00bb2b14bc0e6c1e61231cb179c36b545ce545cffcc7203d85e214c719f0d5f1\",\"observedAt\":\"2026-12-09T23:41:31.661Z\",\"kickoffUtc\":\"2026-12-10T00:30Z\",\"scope\":\"diagnostics_only_no_selector_inputs_changed\"},\"currentDiagnostic\":{\"generatedAt\":\"2026-12-10T07:13:27.788Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"minimum_recent_sample\"],\"recentHistory\":{\"minRequiredRecentMatches\":3,\"sampleBasis\":\"current_season_raw\",\"formMaxAgeDays\":35,\"formWindow\":5,\"homeTeam\":\"Atlético Nacional\",\"awayTeam\":\"Once Caldas\",\"leagueSlug\":\"col.1\",\"fixtureDate\":\"2026-12-10T00:30:00.000Z\",\"homeResolvedKey\":\"Atlético Nacional\",\"awayResolvedKey\":\"Once Caldas\",\"homeRawSample\":1,\"awayRawSample\":2,\"homeBlendedSample\":4,\"awayBlendedSample\":5,\"homeSideRawSample\":0,\"awaySideRawSample\":0,\"homeSideBlendedSample\":3,\"awaySideBlendedSample\":3,\"homePriorSample\":226,\"awayPriorSample\":195,\"homeRecentSelected\":null,\"awayRecentSelected\":null,\"homeSideSelected\":null,\"awaySideSelected\":null}}},{\"canonicalId\":\"cid_col1_independientesantafe_independientemedellin_20261210\",\"leagueSlug\":\"col.1\",\"kickoffUtc\":\"2026-12-10T00:30Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":true,\"reasons\":[]},\"predictionCreated\":false,\"readinessBasis\":\"signed_prematch_observation\",\"prematchEvidence\":{\"recordSignature\":\"00bb2b14bc0e6c1e61231cb179c36b545ce545cffcc7203d85e214c719f0d5f1\",\"observedAt\":\"2026-12-09T23:41:31.661Z\",\"kickoffUtc\":\"2026-12-10T00:30Z\",\"scope\":\"diagnostics_only_no_selector_inputs_changed\"},\"currentDiagnostic\":{\"generatedAt\":\"2026-12-10T07:13:27.788Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"minimum_recent_sample\"],\"recentHistory\":{\"minRequiredRecentMatches\":3,\"sampleBasis\":\"current_season_raw\",\"formMaxAgeDays\":35,\"formWindow\":5,\"homeTeam\":\"Independiente Santa Fe\",\"awayTeam\":\"Independiente Medellín\",\"leagueSlug\":\"col.1\",\"fixtureDate\":\"2026-12-10T00:30:00.000Z\",\"homeResolvedKey\":\"Independiente Santa Fe\",\"awayResolvedKey\":\"Independiente Medellín\",\"homeRawSample\":3,\"awayRawSample\":2,\"homeBlendedSample\":6,\"awayBlendedSample\":5,\"homeSideRawSample\":0,\"awaySideRawSample\":1,\"homeSideBlendedSample\":3,\"awaySideBlendedSample\":4,\"homePriorSample\":212,\"awayPriorSample\":220,\"homeRecentSelected\":null,\"awayRecentSelected\":null,\"homeSideSelected\":null,\"awaySideSelected\":null}}},{\"canonicalId\":\"cid_aze2_shimal_moikbaku_20261210\",\"leagueSlug\":\"aze.2\",\"kickoffUtc\":\"2026-12-10T10:00:00.000Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_syr1_aljaish_damascusalahli_20261210\",\"leagueSlug\":\"syr.1\",\"kickoffUtc\":\"2026-12-10T11:00:00.000Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_idn1_persijapjepara_persita_20261210\",\"leagueSlug\":\"idn.1\",\"kickoffUtc\":\"2026-12-10T12:00:00.000Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_srb1_radnicki1923_partizan_20261210\",\"leagueSlug\":\"srb.1\",\"kickoffUtc\":\"2026-12-10T12:00:00.000Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_srb2_borac1926_dubocica_20261210\",\"leagueSlug\":\"srb.2\",\"kickoffUtc\":\"2026-12-10T12:00:00.000Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_srb2_graficarbeograd_proleter023_20261210\",\"leagueSlug\":\"srb.2\",\"kickoffUtc\":\"2026-12-10T12:00:00.000Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_srb2_metalac_vozdovac_20261210\",\"leagueSlug\":\"srb.2\",\"kickoffUtc\":\"2026-12-10T12:00:00.000Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_egy2_alnasr_maleyeitkafrelzayiat_20261210\",\"leagueSlug\":\"egy.2\",\"kickoffUtc\":\"2026-12-10T12:30:00.000Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_egy2_dayrout_pharco_20261210\",\"leagueSlug\":\"egy.2\",\"kickoffUtc\":\"2026-12-10T12:30:00.000Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_egy2_deltaunited_proxy_20261210\",\"leagueSlug\":\"egy.2\",\"kickoffUtc\":\"2026-12-10T12:30:00.000Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_egy2_elentagelharby_team_20261210\",\"leagueSlug\":\"egy.2\",\"kickoffUtc\":\"2026-12-10T12:30:00.000Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_egy2_haraselhodood_tersana_20261210\",\"leagueSlug\":\"egy.2\",\"kickoffUtc\":\"2026-12-10T12:30:00.000Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_tur2_umraniyespor_boluspor_20261210\",\"leagueSlug\":\"tur.2\",\"kickoffUtc\":\"2026-12-10T12:30:00.000Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_ksa1_abha_alriyadh_20261210\",\"leagueSlug\":\"ksa.1\",\"kickoffUtc\":\"2026-12-10T12:30Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"minimum_recent_sample\"],\"modelAssessmentAvailable\":true,\"recentHistory\":{\"minRequiredRecentMatches\":3,\"sampleBasis\":\"current_season_raw\",\"formMaxAgeDays\":35,\"formWindow\":5,\"homeTeam\":\"Abha\",\"awayTeam\":\"Al Riyadh\",\"leagueSlug\":\"ksa.1\",\"fixtureDate\":\"2026-12-10T12:30:00.000Z\",\"homeResolvedKey\":\"Abha\",\"awayResolvedKey\":\"Al Riyadh\",\"homeRawSample\":3,\"awayRawSample\":1,\"homeBlendedSample\":6,\"awayBlendedSample\":4,\"homeSideRawSample\":2,\"awaySideRawSample\":1,\"homeSideBlendedSample\":5,\"awaySideBlendedSample\":4,\"homePriorSample\":94,\"awayPriorSample\":102,\"homeRecentSelected\":null,\"awayRecentSelected\":null,\"homeSideSelected\":null,\"awaySideSelected\":null},\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_mne1_decic_arsenaltivat_20261210\",\"leagueSlug\":\"mne.1\",\"kickoffUtc\":\"2026-12-10T13:00:00.000Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_mne1_jezero_mornarbar_20261210\",\"leagueSlug\":\"mne.1\",\"kickoffUtc\":\"2026-12-10T13:00:00.000Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_syr1_qamishli_homsalfidaa_20261210\",\"leagueSlug\":\"syr.1\",\"kickoffUtc\":\"2026-12-10T13:00:00.000Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_tun1_asmarsa_cssfaxien_20261210\",\"leagueSlug\":\"tun.1\",\"kickoffUtc\":\"2026-12-10T13:00:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"minimum_recent_sample\"],\"modelAssessmentAvailable\":true,\"recentHistory\":{\"minRequiredRecentMatches\":3,\"sampleBasis\":\"current_season_raw\",\"formMaxAgeDays\":35,\"formWindow\":5,\"homeTeam\":\"AS Marsa\",\"awayTeam\":\"CS Sfaxien\",\"leagueSlug\":\"tun.1\",\"fixtureDate\":\"2026-12-10T13:00:00.000Z\",\"homeResolvedKey\":\"AS Marsa\",\"awayResolvedKey\":\"CS Sfaxien\",\"homeRawSample\":2,\"awayRawSample\":2,\"homeBlendedSample\":2,\"awayBlendedSample\":5,\"homeSideRawSample\":0,\"awaySideRawSample\":1,\"homeSideBlendedSample\":0,\"awaySideBlendedSample\":4,\"homePriorSample\":null,\"awayPriorSample\":134,\"homeRecentSelected\":null,\"awayRecentSelected\":null,\"homeSideSelected\":null,\"awaySideSelected\":null},\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uga1_blackspower_kataka_20261210\",\"leagueSlug\":\"uga.1\",\"kickoffUtc\":\"2026-12-10T13:00:00.000Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uga1_lugazi_updf_20261210\",\"leagueSlug\":\"uga.1\",\"kickoffUtc\":\"2026-12-10T13:00:00.000Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_aze2_khankendi_gancabasar_20261210\",\"leagueSlug\":\"aze.2\",\"kickoffUtc\":\"2026-12-10T14:30:00.000Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_ksa1_alfaisaly_alkhaleej_20261210\",\"leagueSlug\":\"ksa.1\",\"kickoffUtc\":\"2026-12-10T14:45Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"minimum_recent_sample\"],\"modelAssessmentAvailable\":true,\"recentHistory\":{\"minRequiredRecentMatches\":3,\"sampleBasis\":\"current_season_raw\",\"formMaxAgeDays\":35,\"formWindow\":5,\"homeTeam\":\"Al Faisaly\",\"awayTeam\":\"Al Khaleej\",\"leagueSlug\":\"ksa.1\",\"fixtureDate\":\"2026-12-10T14:45:00.000Z\",\"homeResolvedKey\":\"Al-Faisaly\",\"awayResolvedKey\":\"Al Khaleej\",\"homeRawSample\":2,\"awayRawSample\":2,\"homeBlendedSample\":5,\"awayBlendedSample\":5,\"homeSideRawSample\":1,\"awaySideRawSample\":1,\"homeSideBlendedSample\":4,\"awaySideBlendedSample\":4,\"homePriorSample\":30,\"awayPriorSample\":132,\"homeRecentSelected\":null,\"awayRecentSelected\":null,\"homeSideSelected\":null,\"awaySideSelected\":null},\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_egy1_asyutpetroleum_zed_20261210\",\"leagueSlug\":\"egy.1\",\"kickoffUtc\":\"2026-12-10T15:00:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"minimum_recent_sample\"],\"modelAssessmentAvailable\":true,\"recentHistory\":{\"minRequiredRecentMatches\":3,\"sampleBasis\":\"current_season_raw\",\"formMaxAgeDays\":35,\"formWindow\":5,\"homeTeam\":\"Asyut Petroleum\",\"awayTeam\":\"ZED\",\"leagueSlug\":\"egy.1\",\"fixtureDate\":\"2026-12-10T15:00:00.000Z\",\"homeResolvedKey\":\"Asyut Petroleum\",\"awayResolvedKey\":\"ZED\",\"homeRawSample\":1,\"awayRawSample\":1,\"homeBlendedSample\":1,\"awayBlendedSample\":4,\"homeSideRawSample\":0,\"awaySideRawSample\":0,\"homeSideBlendedSample\":0,\"awaySideBlendedSample\":3,\"homePriorSample\":null,\"awayPriorSample\":92,\"homeRecentSelected\":null,\"awayRecentSelected\":null,\"homeSideSelected\":null,\"awaySideSelected\":null},\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_egy1_petrojet_pyramids_20261210\",\"leagueSlug\":\"egy.1\",\"kickoffUtc\":\"2026-12-10T15:00:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"minimum_recent_sample\"],\"modelAssessmentAvailable\":true,\"recentHistory\":{\"minRequiredRecentMatches\":3,\"sampleBasis\":\"current_season_raw\",\"formMaxAgeDays\":35,\"formWindow\":5,\"homeTeam\":\"Petrojet\",\"awayTeam\":\"Pyramids\",\"leagueSlug\":\"egy.1\",\"fixtureDate\":\"2026-12-10T15:00:00.000Z\",\"homeResolvedKey\":\"Petrojet\",\"awayResolvedKey\":\"Pyramids\",\"homeRawSample\":1,\"awayRawSample\":1,\"homeBlendedSample\":4,\"awayBlendedSample\":4,\"homeSideRawSample\":0,\"awaySideRawSample\":1,\"homeSideBlendedSample\":3,\"awaySideBlendedSample\":4,\"homePriorSample\":58,\"awayPriorSample\":163,\"homeRecentSelected\":null,\"awayRecentSelected\":null,\"homeSideSelected\":null,\"awaySideSelected\":null},\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_kairatalmaty_universitateacraiova_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T15:30Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"minimum_recent_sample\",\"missing_model_assessment\"],\"modelAssessmentAvailable\":false,\"recentHistory\":{\"minRequiredRecentMatches\":3,\"sampleBasis\":\"current_season_raw\",\"formMaxAgeDays\":null,\"formWindow\":5,\"homeTeam\":\"Kairat Almaty\",\"awayTeam\":\"Universitatea Craiova\",\"leagueSlug\":\"uefa.europa.conf\",\"fixtureDate\":\"2026-12-10T15:30:00.000Z\",\"homeResolvedKey\":\"Kairat Almaty\",\"awayResolvedKey\":\"Universitatea Craiova\",\"homeRawSample\":5,\"awayRawSample\":1,\"homeBlendedSample\":8,\"awayBlendedSample\":1,\"homeSideRawSample\":5,\"awaySideRawSample\":1,\"homeSideBlendedSample\":8,\"awaySideBlendedSample\":1,\"homePriorSample\":6,\"awayPriorSample\":null,\"homeRecentSelected\":null,\"awayRecentSelected\":null,\"homeSideSelected\":null,\"awaySideSelected\":null},\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uga1_vipers_kampalacity_20261210\",\"leagueSlug\":\"uga.1\",\"kickoffUtc\":\"2026-12-10T17:00:00.000Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_ksa1_aldiriyah_alfayha_20261210\",\"leagueSlug\":\"ksa.1\",\"kickoffUtc\":\"2026-12-10T17:30Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"minimum_recent_sample\"],\"modelAssessmentAvailable\":true,\"recentHistory\":{\"minRequiredRecentMatches\":3,\"sampleBasis\":\"current_season_raw\",\"formMaxAgeDays\":35,\"formWindow\":5,\"homeTeam\":\"Al Diriyah\",\"awayTeam\":\"Al Fayha\",\"leagueSlug\":\"ksa.1\",\"fixtureDate\":\"2026-12-10T17:30:00.000Z\",\"homeResolvedKey\":\"Al Diriyah\",\"awayResolvedKey\":\"Al Fayha\",\"homeRawSample\":2,\"awayRawSample\":1,\"homeBlendedSample\":2,\"awayBlendedSample\":4,\"homeSideRawSample\":0,\"awaySideRawSample\":1,\"homeSideBlendedSample\":0,\"awaySideBlendedSample\":4,\"homePriorSample\":null,\"awayPriorSample\":162,\"homeRecentSelected\":null,\"awayRecentSelected\":null,\"homeSideSelected\":null,\"awaySideSelected\":null},\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_anderlecht_tsghoffenheim_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_araratarmenia_necnijmegen_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_azalkmaar_sksturmgraz_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_hapoelbeer_juventus_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"missing_model_assessment\"],\"modelAssessmentAvailable\":false,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_jagielloniabialystok_crystalpalace_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_marseille_celtavigo_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_nkcelje_olympiacos_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"missing_model_assessment\"],\"modelAssessmentAvailable\":false,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_omonianicosia_celtic_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_staderennais_dinamozagreb_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"missing_model_assessment\"],\"modelAssessmentAvailable\":false,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_freiburg_panathinaikos_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_getafe_interdescaldes_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_iberia1999_redstarbelgrade_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"missing_model_assessment\"],\"modelAssessmentAvailable\":false,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_kbenhavn_lugano_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_kupskuopio_cskasofia_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"missing_model_assessment\"],\"modelAssessmentAvailable\":false,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_lincolnredimps_midtjylland_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_riga_atalanta_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_skbrann_braga_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_trabzonspor_jablonec_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_egy1_abuqirsemad_smouha_20261210\",\"leagueSlug\":\"egy.1\",\"kickoffUtc\":\"2026-12-10T18:00:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"minimum_recent_sample\"],\"modelAssessmentAvailable\":true,\"recentHistory\":{\"minRequiredRecentMatches\":3,\"sampleBasis\":\"current_season_raw\",\"formMaxAgeDays\":35,\"formWindow\":5,\"homeTeam\":\"Abu Qir Semad\",\"awayTeam\":\"Smouha\",\"leagueSlug\":\"egy.1\",\"fixtureDate\":\"2026-12-10T18:00:00.000Z\",\"homeResolvedKey\":\"Abu Qir Semad\",\"awayResolvedKey\":\"Smouha\",\"homeRawSample\":1,\"awayRawSample\":1,\"homeBlendedSample\":1,\"awayBlendedSample\":4,\"homeSideRawSample\":0,\"awaySideRawSample\":0,\"homeSideBlendedSample\":0,\"awaySideBlendedSample\":3,\"homePriorSample\":null,\"awayPriorSample\":159,\"homeRecentSelected\":null,\"awayRecentSelected\":null,\"homeSideSelected\":null,\"awaySideSelected\":null},\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_egy1_ghazlelmahallah_alahly_20261210\",\"leagueSlug\":\"egy.1\",\"kickoffUtc\":\"2026-12-10T18:00:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"minimum_recent_sample\"],\"modelAssessmentAvailable\":true,\"recentHistory\":{\"minRequiredRecentMatches\":3,\"sampleBasis\":\"current_season_raw\",\"formMaxAgeDays\":35,\"formWindow\":5,\"homeTeam\":\"Ghazl El Mahallah\",\"awayTeam\":\"Al Ahly\",\"leagueSlug\":\"egy.1\",\"fixtureDate\":\"2026-12-10T18:00:00.000Z\",\"homeResolvedKey\":\"Ghazl El Mahallah\",\"awayResolvedKey\":\"Al Ahly\",\"homeRawSample\":1,\"awayRawSample\":1,\"homeBlendedSample\":1,\"awayBlendedSample\":4,\"homeSideRawSample\":1,\"awaySideRawSample\":0,\"homeSideBlendedSample\":1,\"awaySideBlendedSample\":3,\"homePriorSample\":null,\"awayPriorSample\":166,\"homeRecentSelected\":null,\"awayRecentSelected\":null,\"homeSideSelected\":null,\"awaySideSelected\":null},\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_eng3_leicestercity_sheffieldwednesday_20261210\",\"leagueSlug\":\"eng.3\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"minimum_recent_sample\"],\"modelAssessmentAvailable\":true,\"recentHistory\":{\"minRequiredRecentMatches\":3,\"sampleBasis\":\"current_season_raw\",\"formMaxAgeDays\":35,\"formWindow\":5,\"homeTeam\":\"Leicester City\",\"awayTeam\":\"Sheffield Wednesday\",\"leagueSlug\":\"eng.3\",\"fixtureDate\":\"2026-12-10T20:00:00.000Z\",\"homeResolvedKey\":\"Leicester\",\"awayResolvedKey\":\"Sheffield Wednesday\",\"homeRawSample\":1,\"awayRawSample\":5,\"homeBlendedSample\":1,\"awayBlendedSample\":8,\"homeSideRawSample\":0,\"awaySideRawSample\":4,\"homeSideBlendedSample\":0,\"awaySideBlendedSample\":7,\"homePriorSample\":null,\"awayPriorSample\":97,\"homeRecentSelected\":null,\"awayRecentSelected\":null,\"homeSideSelected\":null,\"awaySideSelected\":null},\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_bayerleverkusen_besiktas_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_benfica_oficrete_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_bournemouth_viktoriaplzen_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_lechpoznan_ferencvaros_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_levskisofia_lillestrom_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_lyon_unionstgilloise_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_milan_sunderland_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_rbsalzburg_spartaprague_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_realsociedad_torreense_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_agf_twente_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_brightonandhovealbion_asmonaco_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_egnatia_kaunozalgiris_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_hajduksplit_nordsjlland_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_heartofmidlothian_boracbanjaluka_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_mjallby_pafos_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_sinttruidense_ajaxamsterdam_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"READY\",\"reasons\":[],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_thun_kaagent_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"missing_model_assessment\"],\"modelAssessmentAvailable\":false,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false}],\"integrityIsNotCoverage\":true,\"missingInputsAreNotZeroValue\":true,\"sourcePolicy\":{\"realOddsRequiredForStatisticalSelection\":false,\"unverifiedStandingsNeverPromoted\":true,\"thresholdsChanged\":false},\"readinessTimeBasis\":\"signed_prematch_evidence_for_started_fixtures_current_diagnostics_for_future_fixtures\",\"prematchEvidence\":{\"preservedRows\":2,\"invalidRecords\":0,\"predictionCreated\":false}}"
+    "fixtureUniverseHash": "c0efc0f589aa791321214a4198b7bcf4eb6037a812ff3baf8796f06472734355",
+    "sha256": "48cc9bf1e1d84f73f1ac8cc79a409f2ec13e09fc04fc804c15cefbf18e757294",
+    "json": "{\"schema\":\"ai-matchlab.value-data-readiness.v1\",\"date\":\"2026-12-10\",\"generatedAt\":\"2026-12-10T07:29:10.200Z\",\"fixtureUniverse\":{\"schema\":\"ai-matchlab.value-fixture-universe.v1\",\"source\":\"canonical_fixtures\",\"count\":68,\"hash\":\"c0efc0f589aa791321214a4198b7bcf4eb6037a812ff3baf8796f06472734355\",\"canonicalIds\":[\"cid_aze2_khankendi_gancabasar_20261210\",\"cid_aze2_shimal_moikbaku_20261210\",\"cid_chi2_antofagasta_sanluis_20261210\",\"cid_col1_atleticonacional_oncecaldas_20261210\",\"cid_col1_independientesantafe_independientemedellin_20261210\",\"cid_egy1_abuqirsemad_smouha_20261210\",\"cid_egy1_asyutpetroleum_zed_20261210\",\"cid_egy1_ghazlelmahallah_alahly_20261210\",\"cid_egy1_petrojet_pyramids_20261210\",\"cid_egy2_alnasr_maleyeitkafrelzayiat_20261210\",\"cid_egy2_dayrout_pharco_20261210\",\"cid_egy2_deltaunited_proxy_20261210\",\"cid_egy2_elentagelharby_team_20261210\",\"cid_egy2_haraselhodood_tersana_20261210\",\"cid_eng3_leicestercity_sheffieldwednesday_20261210\",\"cid_idn1_persijapjepara_persita_20261210\",\"cid_ksa1_abha_alriyadh_20261210\",\"cid_ksa1_aldiriyah_alfayha_20261210\",\"cid_ksa1_alfaisaly_alkhaleej_20261210\",\"cid_mne1_decic_arsenaltivat_20261210\",\"cid_mne1_jezero_mornarbar_20261210\",\"cid_srb1_radnicki1923_partizan_20261210\",\"cid_srb2_borac1926_dubocica_20261210\",\"cid_srb2_graficarbeograd_proleter023_20261210\",\"cid_srb2_metalac_vozdovac_20261210\",\"cid_syr1_aljaish_damascusalahli_20261210\",\"cid_syr1_qamishli_homsalfidaa_20261210\",\"cid_tun1_asmarsa_cssfaxien_20261210\",\"cid_tur2_umraniyespor_boluspor_20261210\",\"cid_uefaeuropa_anderlecht_tsghoffenheim_20261210\",\"cid_uefaeuropa_araratarmenia_necnijmegen_20261210\",\"cid_uefaeuropa_azalkmaar_sksturmgraz_20261210\",\"cid_uefaeuropa_bayerleverkusen_besiktas_20261210\",\"cid_uefaeuropa_benfica_oficrete_20261210\",\"cid_uefaeuropa_bournemouth_viktoriaplzen_20261210\",\"cid_uefaeuropa_hapoelbeer_juventus_20261210\",\"cid_uefaeuropa_jagielloniabialystok_crystalpalace_20261210\",\"cid_uefaeuropa_lechpoznan_ferencvaros_20261210\",\"cid_uefaeuropa_levskisofia_lillestrom_20261210\",\"cid_uefaeuropa_lyon_unionstgilloise_20261210\",\"cid_uefaeuropa_marseille_celtavigo_20261210\",\"cid_uefaeuropa_milan_sunderland_20261210\",\"cid_uefaeuropa_nkcelje_olympiacos_20261210\",\"cid_uefaeuropa_omonianicosia_celtic_20261210\",\"cid_uefaeuropa_rbsalzburg_spartaprague_20261210\",\"cid_uefaeuropa_realsociedad_torreense_20261210\",\"cid_uefaeuropa_staderennais_dinamozagreb_20261210\",\"cid_uefaeuropaconf_agf_twente_20261210\",\"cid_uefaeuropaconf_brightonandhovealbion_asmonaco_20261210\",\"cid_uefaeuropaconf_egnatia_kaunozalgiris_20261210\",\"cid_uefaeuropaconf_freiburg_panathinaikos_20261210\",\"cid_uefaeuropaconf_getafe_interdescaldes_20261210\",\"cid_uefaeuropaconf_hajduksplit_nordsjlland_20261210\",\"cid_uefaeuropaconf_heartofmidlothian_boracbanjaluka_20261210\",\"cid_uefaeuropaconf_iberia1999_redstarbelgrade_20261210\",\"cid_uefaeuropaconf_kairatalmaty_universitateacraiova_20261210\",\"cid_uefaeuropaconf_kbenhavn_lugano_20261210\",\"cid_uefaeuropaconf_kupskuopio_cskasofia_20261210\",\"cid_uefaeuropaconf_lincolnredimps_midtjylland_20261210\",\"cid_uefaeuropaconf_mjallby_pafos_20261210\",\"cid_uefaeuropaconf_riga_atalanta_20261210\",\"cid_uefaeuropaconf_sinttruidense_ajaxamsterdam_20261210\",\"cid_uefaeuropaconf_skbrann_braga_20261210\",\"cid_uefaeuropaconf_thun_kaagent_20261210\",\"cid_uefaeuropaconf_trabzonspor_jablonec_20261210\",\"cid_uga1_blackspower_kataka_20261210\",\"cid_uga1_lugazi_updf_20261210\",\"cid_uga1_vipers_kampalacity_20261210\"]},\"certifies\":\"configured_statistical_value_required_inputs_only\",\"allLeagueDataCertified\":false,\"complete\":false,\"status\":\"INSUFFICIENT_DATA\",\"summary\":{\"fixtures\":68,\"applicable\":68,\"ready\":0,\"insufficient\":68,\"byReason\":{\"coverage_missing_or_wrong_universe\":68,\"minimum_recent_sample\":13,\"missing_model_assessment\":7}},\"rows\":[{\"canonicalId\":\"cid_chi2_antofagasta_sanluis_20261210\",\"leagueSlug\":\"chi.2\",\"kickoffUtc\":\"2026-12-09T23:00:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\",\"minimum_recent_sample\"],\"modelAssessmentAvailable\":true,\"recentHistory\":{\"minRequiredRecentMatches\":3,\"sampleBasis\":\"current_season_raw\",\"formMaxAgeDays\":35,\"formWindow\":5,\"homeTeam\":\"Antofagasta\",\"awayTeam\":\"San Luis\",\"leagueSlug\":\"chi.2\",\"fixtureDate\":\"2026-12-09T23:00:00.000Z\",\"homeResolvedKey\":\"Antofagasta\",\"awayResolvedKey\":\"San Luis\",\"homeRawSample\":1,\"awayRawSample\":0,\"homeBlendedSample\":4,\"awayBlendedSample\":3,\"homeSideRawSample\":0,\"awaySideRawSample\":0,\"homeSideBlendedSample\":3,\"awaySideBlendedSample\":3,\"homePriorSample\":98,\"awayPriorSample\":146,\"homeRecentSelected\":null,\"awayRecentSelected\":null,\"homeSideSelected\":null,\"awaySideSelected\":null},\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_col1_atleticonacional_oncecaldas_20261210\",\"leagueSlug\":\"col.1\",\"kickoffUtc\":\"2026-12-10T00:30Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\",\"minimum_recent_sample\"],\"modelAssessmentAvailable\":true,\"recentHistory\":{\"minRequiredRecentMatches\":3,\"sampleBasis\":\"current_season_raw\",\"formMaxAgeDays\":35,\"formWindow\":5,\"homeTeam\":\"Atlético Nacional\",\"awayTeam\":\"Once Caldas\",\"leagueSlug\":\"col.1\",\"fixtureDate\":\"2026-12-10T00:30:00.000Z\",\"homeResolvedKey\":\"Atlético Nacional\",\"awayResolvedKey\":\"Once Caldas\",\"homeRawSample\":1,\"awayRawSample\":2,\"homeBlendedSample\":4,\"awayBlendedSample\":5,\"homeSideRawSample\":0,\"awaySideRawSample\":0,\"homeSideBlendedSample\":3,\"awaySideBlendedSample\":3,\"homePriorSample\":226,\"awayPriorSample\":195,\"homeRecentSelected\":null,\"awayRecentSelected\":null,\"homeSideSelected\":null,\"awaySideSelected\":null},\"standings\":{\"usable\":true,\"reasons\":[]},\"predictionCreated\":false},{\"canonicalId\":\"cid_col1_independientesantafe_independientemedellin_20261210\",\"leagueSlug\":\"col.1\",\"kickoffUtc\":\"2026-12-10T00:30Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\",\"minimum_recent_sample\"],\"modelAssessmentAvailable\":true,\"recentHistory\":{\"minRequiredRecentMatches\":3,\"sampleBasis\":\"current_season_raw\",\"formMaxAgeDays\":35,\"formWindow\":5,\"homeTeam\":\"Independiente Santa Fe\",\"awayTeam\":\"Independiente Medellín\",\"leagueSlug\":\"col.1\",\"fixtureDate\":\"2026-12-10T00:30:00.000Z\",\"homeResolvedKey\":\"Independiente Santa Fe\",\"awayResolvedKey\":\"Independiente Medellín\",\"homeRawSample\":3,\"awayRawSample\":2,\"homeBlendedSample\":6,\"awayBlendedSample\":5,\"homeSideRawSample\":0,\"awaySideRawSample\":1,\"homeSideBlendedSample\":3,\"awaySideBlendedSample\":4,\"homePriorSample\":212,\"awayPriorSample\":220,\"homeRecentSelected\":null,\"awayRecentSelected\":null,\"homeSideSelected\":null,\"awaySideSelected\":null},\"standings\":{\"usable\":true,\"reasons\":[]},\"predictionCreated\":false},{\"canonicalId\":\"cid_aze2_shimal_moikbaku_20261210\",\"leagueSlug\":\"aze.2\",\"kickoffUtc\":\"2026-12-10T10:00:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_syr1_aljaish_damascusalahli_20261210\",\"leagueSlug\":\"syr.1\",\"kickoffUtc\":\"2026-12-10T11:00:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_syr1_qamishli_homsalfidaa_20261210\",\"leagueSlug\":\"syr.1\",\"kickoffUtc\":\"2026-12-10T11:00:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_idn1_persijapjepara_persita_20261210\",\"leagueSlug\":\"idn.1\",\"kickoffUtc\":\"2026-12-10T12:00:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_srb1_radnicki1923_partizan_20261210\",\"leagueSlug\":\"srb.1\",\"kickoffUtc\":\"2026-12-10T12:00:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_srb2_borac1926_dubocica_20261210\",\"leagueSlug\":\"srb.2\",\"kickoffUtc\":\"2026-12-10T12:00:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_srb2_graficarbeograd_proleter023_20261210\",\"leagueSlug\":\"srb.2\",\"kickoffUtc\":\"2026-12-10T12:00:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_srb2_metalac_vozdovac_20261210\",\"leagueSlug\":\"srb.2\",\"kickoffUtc\":\"2026-12-10T12:00:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_egy2_alnasr_maleyeitkafrelzayiat_20261210\",\"leagueSlug\":\"egy.2\",\"kickoffUtc\":\"2026-12-10T12:30:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_egy2_dayrout_pharco_20261210\",\"leagueSlug\":\"egy.2\",\"kickoffUtc\":\"2026-12-10T12:30:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_egy2_deltaunited_proxy_20261210\",\"leagueSlug\":\"egy.2\",\"kickoffUtc\":\"2026-12-10T12:30:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_egy2_elentagelharby_team_20261210\",\"leagueSlug\":\"egy.2\",\"kickoffUtc\":\"2026-12-10T12:30:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_egy2_haraselhodood_tersana_20261210\",\"leagueSlug\":\"egy.2\",\"kickoffUtc\":\"2026-12-10T12:30:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_tur2_umraniyespor_boluspor_20261210\",\"leagueSlug\":\"tur.2\",\"kickoffUtc\":\"2026-12-10T12:30:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_ksa1_abha_alriyadh_20261210\",\"leagueSlug\":\"ksa.1\",\"kickoffUtc\":\"2026-12-10T12:30Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\",\"minimum_recent_sample\"],\"modelAssessmentAvailable\":true,\"recentHistory\":{\"minRequiredRecentMatches\":3,\"sampleBasis\":\"current_season_raw\",\"formMaxAgeDays\":35,\"formWindow\":5,\"homeTeam\":\"Abha\",\"awayTeam\":\"Al Riyadh\",\"leagueSlug\":\"ksa.1\",\"fixtureDate\":\"2026-12-10T12:30:00.000Z\",\"homeResolvedKey\":\"Abha\",\"awayResolvedKey\":\"Al Riyadh\",\"homeRawSample\":3,\"awayRawSample\":1,\"homeBlendedSample\":6,\"awayBlendedSample\":4,\"homeSideRawSample\":2,\"awaySideRawSample\":1,\"homeSideBlendedSample\":5,\"awaySideBlendedSample\":4,\"homePriorSample\":94,\"awayPriorSample\":102,\"homeRecentSelected\":null,\"awayRecentSelected\":null,\"homeSideSelected\":null,\"awaySideSelected\":null},\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_mne1_decic_arsenaltivat_20261210\",\"leagueSlug\":\"mne.1\",\"kickoffUtc\":\"2026-12-10T13:00:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_mne1_jezero_mornarbar_20261210\",\"leagueSlug\":\"mne.1\",\"kickoffUtc\":\"2026-12-10T13:00:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_tun1_asmarsa_cssfaxien_20261210\",\"leagueSlug\":\"tun.1\",\"kickoffUtc\":\"2026-12-10T13:00:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\",\"minimum_recent_sample\"],\"modelAssessmentAvailable\":true,\"recentHistory\":{\"minRequiredRecentMatches\":3,\"sampleBasis\":\"current_season_raw\",\"formMaxAgeDays\":35,\"formWindow\":5,\"homeTeam\":\"AS Marsa\",\"awayTeam\":\"CS Sfaxien\",\"leagueSlug\":\"tun.1\",\"fixtureDate\":\"2026-12-10T13:00:00.000Z\",\"homeResolvedKey\":\"AS Marsa\",\"awayResolvedKey\":\"CS Sfaxien\",\"homeRawSample\":2,\"awayRawSample\":2,\"homeBlendedSample\":2,\"awayBlendedSample\":5,\"homeSideRawSample\":0,\"awaySideRawSample\":1,\"homeSideBlendedSample\":0,\"awaySideBlendedSample\":4,\"homePriorSample\":null,\"awayPriorSample\":134,\"homeRecentSelected\":null,\"awayRecentSelected\":null,\"homeSideSelected\":null,\"awaySideSelected\":null},\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uga1_blackspower_kataka_20261210\",\"leagueSlug\":\"uga.1\",\"kickoffUtc\":\"2026-12-10T13:00:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uga1_lugazi_updf_20261210\",\"leagueSlug\":\"uga.1\",\"kickoffUtc\":\"2026-12-10T13:00:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_aze2_khankendi_gancabasar_20261210\",\"leagueSlug\":\"aze.2\",\"kickoffUtc\":\"2026-12-10T14:30:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_ksa1_alfaisaly_alkhaleej_20261210\",\"leagueSlug\":\"ksa.1\",\"kickoffUtc\":\"2026-12-10T14:45Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\",\"minimum_recent_sample\"],\"modelAssessmentAvailable\":true,\"recentHistory\":{\"minRequiredRecentMatches\":3,\"sampleBasis\":\"current_season_raw\",\"formMaxAgeDays\":35,\"formWindow\":5,\"homeTeam\":\"Al Faisaly\",\"awayTeam\":\"Al Khaleej\",\"leagueSlug\":\"ksa.1\",\"fixtureDate\":\"2026-12-10T14:45:00.000Z\",\"homeResolvedKey\":\"Al-Faisaly\",\"awayResolvedKey\":\"Al Khaleej\",\"homeRawSample\":2,\"awayRawSample\":2,\"homeBlendedSample\":5,\"awayBlendedSample\":5,\"homeSideRawSample\":1,\"awaySideRawSample\":1,\"homeSideBlendedSample\":4,\"awaySideBlendedSample\":4,\"homePriorSample\":30,\"awayPriorSample\":132,\"homeRecentSelected\":null,\"awayRecentSelected\":null,\"homeSideSelected\":null,\"awaySideSelected\":null},\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_egy1_asyutpetroleum_zed_20261210\",\"leagueSlug\":\"egy.1\",\"kickoffUtc\":\"2026-12-10T15:00:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\",\"minimum_recent_sample\"],\"modelAssessmentAvailable\":true,\"recentHistory\":{\"minRequiredRecentMatches\":3,\"sampleBasis\":\"current_season_raw\",\"formMaxAgeDays\":35,\"formWindow\":5,\"homeTeam\":\"Asyut Petroleum\",\"awayTeam\":\"ZED\",\"leagueSlug\":\"egy.1\",\"fixtureDate\":\"2026-12-10T15:00:00.000Z\",\"homeResolvedKey\":\"Asyut Petroleum\",\"awayResolvedKey\":\"ZED\",\"homeRawSample\":1,\"awayRawSample\":1,\"homeBlendedSample\":1,\"awayBlendedSample\":4,\"homeSideRawSample\":0,\"awaySideRawSample\":0,\"homeSideBlendedSample\":0,\"awaySideBlendedSample\":3,\"homePriorSample\":null,\"awayPriorSample\":92,\"homeRecentSelected\":null,\"awayRecentSelected\":null,\"homeSideSelected\":null,\"awaySideSelected\":null},\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_egy1_petrojet_pyramids_20261210\",\"leagueSlug\":\"egy.1\",\"kickoffUtc\":\"2026-12-10T15:00:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\",\"minimum_recent_sample\"],\"modelAssessmentAvailable\":true,\"recentHistory\":{\"minRequiredRecentMatches\":3,\"sampleBasis\":\"current_season_raw\",\"formMaxAgeDays\":35,\"formWindow\":5,\"homeTeam\":\"Petrojet\",\"awayTeam\":\"Pyramids\",\"leagueSlug\":\"egy.1\",\"fixtureDate\":\"2026-12-10T15:00:00.000Z\",\"homeResolvedKey\":\"Petrojet\",\"awayResolvedKey\":\"Pyramids\",\"homeRawSample\":1,\"awayRawSample\":1,\"homeBlendedSample\":4,\"awayBlendedSample\":4,\"homeSideRawSample\":0,\"awaySideRawSample\":1,\"homeSideBlendedSample\":3,\"awaySideBlendedSample\":4,\"homePriorSample\":58,\"awayPriorSample\":163,\"homeRecentSelected\":null,\"awayRecentSelected\":null,\"homeSideSelected\":null,\"awaySideSelected\":null},\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_kairatalmaty_universitateacraiova_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T15:30Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\",\"minimum_recent_sample\",\"missing_model_assessment\"],\"modelAssessmentAvailable\":false,\"recentHistory\":{\"minRequiredRecentMatches\":3,\"sampleBasis\":\"current_season_raw\",\"formMaxAgeDays\":null,\"formWindow\":5,\"homeTeam\":\"Kairat Almaty\",\"awayTeam\":\"Universitatea Craiova\",\"leagueSlug\":\"uefa.europa.conf\",\"fixtureDate\":\"2026-12-10T15:30:00.000Z\",\"homeResolvedKey\":\"Kairat Almaty\",\"awayResolvedKey\":\"Universitatea Craiova\",\"homeRawSample\":5,\"awayRawSample\":1,\"homeBlendedSample\":8,\"awayBlendedSample\":1,\"homeSideRawSample\":5,\"awaySideRawSample\":1,\"homeSideBlendedSample\":8,\"awaySideBlendedSample\":1,\"homePriorSample\":6,\"awayPriorSample\":null,\"homeRecentSelected\":null,\"awayRecentSelected\":null,\"homeSideSelected\":null,\"awaySideSelected\":null},\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uga1_vipers_kampalacity_20261210\",\"leagueSlug\":\"uga.1\",\"kickoffUtc\":\"2026-12-10T17:00:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_ksa1_aldiriyah_alfayha_20261210\",\"leagueSlug\":\"ksa.1\",\"kickoffUtc\":\"2026-12-10T17:30Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\",\"minimum_recent_sample\"],\"modelAssessmentAvailable\":true,\"recentHistory\":{\"minRequiredRecentMatches\":3,\"sampleBasis\":\"current_season_raw\",\"formMaxAgeDays\":35,\"formWindow\":5,\"homeTeam\":\"Al Diriyah\",\"awayTeam\":\"Al Fayha\",\"leagueSlug\":\"ksa.1\",\"fixtureDate\":\"2026-12-10T17:30:00.000Z\",\"homeResolvedKey\":\"Al Diriyah\",\"awayResolvedKey\":\"Al Fayha\",\"homeRawSample\":2,\"awayRawSample\":1,\"homeBlendedSample\":2,\"awayBlendedSample\":4,\"homeSideRawSample\":0,\"awaySideRawSample\":1,\"homeSideBlendedSample\":0,\"awaySideBlendedSample\":4,\"homePriorSample\":null,\"awayPriorSample\":162,\"homeRecentSelected\":null,\"awayRecentSelected\":null,\"homeSideSelected\":null,\"awaySideSelected\":null},\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_anderlecht_tsghoffenheim_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_araratarmenia_necnijmegen_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_azalkmaar_sksturmgraz_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_hapoelbeer_juventus_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\",\"missing_model_assessment\"],\"modelAssessmentAvailable\":false,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_jagielloniabialystok_crystalpalace_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_marseille_celtavigo_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_nkcelje_olympiacos_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\",\"missing_model_assessment\"],\"modelAssessmentAvailable\":false,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_omonianicosia_celtic_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_staderennais_dinamozagreb_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\",\"missing_model_assessment\"],\"modelAssessmentAvailable\":false,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_freiburg_panathinaikos_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_getafe_interdescaldes_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_iberia1999_redstarbelgrade_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\",\"missing_model_assessment\"],\"modelAssessmentAvailable\":false,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_kbenhavn_lugano_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_kupskuopio_cskasofia_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\",\"missing_model_assessment\"],\"modelAssessmentAvailable\":false,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_lincolnredimps_midtjylland_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_riga_atalanta_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_skbrann_braga_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_trabzonspor_jablonec_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T17:45Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_egy1_abuqirsemad_smouha_20261210\",\"leagueSlug\":\"egy.1\",\"kickoffUtc\":\"2026-12-10T18:00:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\",\"minimum_recent_sample\"],\"modelAssessmentAvailable\":true,\"recentHistory\":{\"minRequiredRecentMatches\":3,\"sampleBasis\":\"current_season_raw\",\"formMaxAgeDays\":35,\"formWindow\":5,\"homeTeam\":\"Abu Qir Semad\",\"awayTeam\":\"Smouha\",\"leagueSlug\":\"egy.1\",\"fixtureDate\":\"2026-12-10T18:00:00.000Z\",\"homeResolvedKey\":\"Abu Qir Semad\",\"awayResolvedKey\":\"Smouha\",\"homeRawSample\":1,\"awayRawSample\":1,\"homeBlendedSample\":1,\"awayBlendedSample\":4,\"homeSideRawSample\":0,\"awaySideRawSample\":0,\"homeSideBlendedSample\":0,\"awaySideBlendedSample\":3,\"homePriorSample\":null,\"awayPriorSample\":159,\"homeRecentSelected\":null,\"awayRecentSelected\":null,\"homeSideSelected\":null,\"awaySideSelected\":null},\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_egy1_ghazlelmahallah_alahly_20261210\",\"leagueSlug\":\"egy.1\",\"kickoffUtc\":\"2026-12-10T18:00:00.000Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\",\"minimum_recent_sample\"],\"modelAssessmentAvailable\":true,\"recentHistory\":{\"minRequiredRecentMatches\":3,\"sampleBasis\":\"current_season_raw\",\"formMaxAgeDays\":35,\"formWindow\":5,\"homeTeam\":\"Ghazl El Mahallah\",\"awayTeam\":\"Al Ahly\",\"leagueSlug\":\"egy.1\",\"fixtureDate\":\"2026-12-10T18:00:00.000Z\",\"homeResolvedKey\":\"Ghazl El Mahallah\",\"awayResolvedKey\":\"Al Ahly\",\"homeRawSample\":1,\"awayRawSample\":1,\"homeBlendedSample\":1,\"awayBlendedSample\":4,\"homeSideRawSample\":1,\"awaySideRawSample\":0,\"homeSideBlendedSample\":1,\"awaySideBlendedSample\":3,\"homePriorSample\":null,\"awayPriorSample\":166,\"homeRecentSelected\":null,\"awayRecentSelected\":null,\"homeSideSelected\":null,\"awaySideSelected\":null},\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_eng3_leicestercity_sheffieldwednesday_20261210\",\"leagueSlug\":\"eng.3\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\",\"minimum_recent_sample\"],\"modelAssessmentAvailable\":true,\"recentHistory\":{\"minRequiredRecentMatches\":3,\"sampleBasis\":\"current_season_raw\",\"formMaxAgeDays\":35,\"formWindow\":5,\"homeTeam\":\"Leicester City\",\"awayTeam\":\"Sheffield Wednesday\",\"leagueSlug\":\"eng.3\",\"fixtureDate\":\"2026-12-10T20:00:00.000Z\",\"homeResolvedKey\":\"Leicester\",\"awayResolvedKey\":\"Sheffield Wednesday\",\"homeRawSample\":1,\"awayRawSample\":5,\"homeBlendedSample\":1,\"awayBlendedSample\":8,\"homeSideRawSample\":0,\"awaySideRawSample\":4,\"homeSideBlendedSample\":0,\"awaySideBlendedSample\":7,\"homePriorSample\":null,\"awayPriorSample\":97,\"homeRecentSelected\":null,\"awayRecentSelected\":null,\"homeSideSelected\":null,\"awaySideSelected\":null},\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_bayerleverkusen_besiktas_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_benfica_oficrete_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_bournemouth_viktoriaplzen_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_lechpoznan_ferencvaros_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_levskisofia_lillestrom_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_lyon_unionstgilloise_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_milan_sunderland_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_rbsalzburg_spartaprague_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropa_realsociedad_torreense_20261210\",\"leagueSlug\":\"uefa.europa\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_agf_twente_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_brightonandhovealbion_asmonaco_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_egnatia_kaunozalgiris_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_hajduksplit_nordsjlland_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_heartofmidlothian_boracbanjaluka_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_mjallby_pafos_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_sinttruidense_ajaxamsterdam_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\"],\"modelAssessmentAvailable\":true,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false},{\"canonicalId\":\"cid_uefaeuropaconf_thun_kaagent_20261210\",\"leagueSlug\":\"uefa.europa.conf\",\"kickoffUtc\":\"2026-12-10T20:00Z\",\"status\":\"INSUFFICIENT_DATA\",\"reasons\":[\"coverage_missing_or_wrong_universe\",\"missing_model_assessment\"],\"modelAssessmentAvailable\":false,\"recentHistory\":null,\"standings\":{\"usable\":false,\"reasons\":[\"CONSUMER_TABLE_EMPTY\",\"CONTRACT_NOT_PASS\",\"FOUNDATION_NOT_PASS\"]},\"predictionCreated\":false}],\"integrityIsNotCoverage\":true,\"missingInputsAreNotZeroValue\":true,\"sourcePolicy\":{\"realOddsRequiredForStatisticalSelection\":false,\"unverifiedStandingsNeverPromoted\":true,\"thresholdsChanged\":false}}"
   }
 }
