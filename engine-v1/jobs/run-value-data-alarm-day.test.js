@@ -335,3 +335,24 @@ test("discovery cannot advance past a partially failed provider chunk",async t=>
   assert.equal(second.queue.fixtureDiscovery[day].discoveryCursor,4);
   assert.equal(second.queue.fixtureDiscovery[day].status,"FIXTURE_DISCOVERY_PENDING");
 });
+
+test("partial fixture rows cannot close a failed discovery obligation on reevaluation",async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),"aiml-discovery-partial-rows-"));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const day="2099-10-04",nowMs=Date.parse(day+"T08:00Z");
+  const fixture={canonicalId:"cid_partial_rows",leagueSlug:"eng.1",homeTeam:"H",awayTeam:"A",kickoffUtc:day+"T18:00Z"};
+  let acquired=false,calls=0;
+  const dependencies={queueRoot:root,fixtures:()=>acquired?[fixture]:[],
+    standings:()=>({ok:true}),assessments:()=>[],valueCoverage:()=>null,
+    supplement:()=>({assessmentRowsWritten:0}),primarySearch:async()=>({ok:true}),
+    search:async()=>({status:"NO_SOURCE"}),resultsSearch:async()=>({rows:[]}),
+    acquireFixtureDay:async()=>{calls++;acquired=true;return {ok:true,discoveryOnly:true,nextCursor:4,summary:{failedFetches:1,noAdapter:0}};}};
+  const first=await runValueDataAlarmDay(day,{write:true,research:true,lookAheadDays:0,nowMs,dependencies});
+  assert.equal(first.report.postResearchReevaluation,true);
+  assert.deepEqual(first.report.durableFixtureDiscoveryPendingDays,[day]);
+  assert.equal(first.queue.fixtureDiscovery[day].observedRows,1);
+  assert.equal(first.queue.fixtureDiscovery[day].discoveryCursor,undefined);
+  const second=await runValueDataAlarmDay(day,{write:true,research:false,lookAheadDays:0,nowMs:nowMs+1000,dependencies});
+  assert.deepEqual(second.report.durableFixtureDiscoveryPendingDays,[day]);
+  assert.equal(calls,1);
+});
