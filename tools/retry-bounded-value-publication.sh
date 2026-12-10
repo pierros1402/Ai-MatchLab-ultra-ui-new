@@ -35,6 +35,14 @@ verify_existing_publication() {
     return 1
   fi
 }
+# Read-only completion gate: never issue a POST on this path.
+if [[ "${3:-}" == "--verify-only" ]]; then
+  test "$(git rev-parse HEAD)" = "$REF"
+  test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$REF"
+  verify_existing_publication
+  exit $?
+fi
+test "$#" -eq 2
 # Retry only the existing verified synchronization protocol, never the repair.
 # Each invocation is bounded by the underlying sync client and job timeout.
 for attempt in 1 2; do
