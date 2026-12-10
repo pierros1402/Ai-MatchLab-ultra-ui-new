@@ -74,7 +74,7 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
     queue.fixtureDiscovery ||= {};
     if (!fixtures.length) {
       const previous=queue.fixtureDiscovery[day];
-      queue.fixtureDiscovery[day]={dayKey:day,status:"FIXTURE_DISCOVERY_PENDING",
+      queue.fixtureDiscovery[day]={...previous,dayKey:day,status:"FIXTURE_DISCOVERY_PENDING",
         firstSeenAt:previous?.firstSeenAt||new Date(nowMs).toISOString(),
         lastObservedAt:new Date(nowMs).toISOString()};
       if(write)save(queueFile,queue);
