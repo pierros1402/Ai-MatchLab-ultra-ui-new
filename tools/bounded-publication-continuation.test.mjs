@@ -54,15 +54,28 @@ esac
  git(writer,'commit','--allow-empty','-m','independent remote advancement');
  git(writer,'push','origin','HEAD:main');
  const pending=git(writer,'rev-parse','HEAD');
+ // A real receive hook runs after the private remote ref is updated.
+ // The client-side wrapper below only alters the transport acknowledgement.
+ const realGit=execFileSync('which',['git'],{encoding:'utf8'}).trim();
+ write(path.join(bin,'git'),`#!/usr/bin/env bash
+ set -euo pipefail
+ if [[ "\${1:-}" == push && "\${TEST_PUSH_ACK:-}" == lost ]]; then
+   "$TEST_REAL_GIT" "$@"
+   exit 1
+ fi
+ exec "$TEST_REAL_GIT" "$@"
+ `);
+ fs.chmodSync(path.join(bin,'git'),0o755);
  assert.notEqual(pending,initialPending);
  const clone=n=>{const c=path.join(root,n);git(root,'clone','-b','main',remote,c);configure(c);return c;};
- const run=(c,mode)=>spawnSync('bash',['tools/resume-bounded-publications.sh'],{cwd:c,encoding:'utf8',timeout:60000,env:{...process.env,GITHUB_REF:'refs/heads/main',ENGINE_BASE:'https://qualification.invalid',PATH:bin+path.delimiter+process.env.PATH,TEST_MODE:mode,TEST_CALLS:calls,TEST_SERVED:served,TEST_DAY:day,TEST_HASH:m.hash}});
+ const run=(c,mode,pushAck='normal')=>spawnSync('bash',['tools/resume-bounded-publications.sh'],{cwd:c,encoding:'utf8',timeout:60000,env:{...process.env,GITHUB_REF:'refs/heads/main',ENGINE_BASE:'https://qualification.invalid',PATH:bin+path.delimiter+process.env.PATH,TEST_MODE:mode,TEST_PUSH_ACK:pushAck,TEST_REAL_GIT:realGit,TEST_CALLS:calls,TEST_SERVED:served,TEST_DAY:day,TEST_HASH:m.hash}});
  const count=()=>fs.readFileSync(calls,'utf8').trim().split('\n').filter(Boolean).length;
  let c=clone('cycle1'),result=run(c,'unavailable');
  assert.equal(result.status,1,result.stdout+result.stderr);assert.equal(count(),2);
  assert.equal(git(root,'--git-dir='+remote,'rev-parse','main'),pending);
  fs.rmSync(c,{recursive:true,force:true});
- c=clone('cycle2');result=run(c,'lostack');
+ c=clone('cycle2');result=run(c,'lostack','lost');
+ assert.match(result.stderr,/PUBLICATION_RECEIPT_PUSH_UNCERTAIN/);
  assert.equal(result.status,0,result.stdout+result.stderr);assert.equal(count(),3);
  const receipt=JSON.parse(fs.readFileSync(path.join(c,'data/bounded-publication-intents',day+'.json')));
  assert.equal(receipt.state,'COMPLETED');assert.equal(receipt.verifiedRef,pending);assert.equal(receipt.manifestHash,m.hash);
@@ -87,6 +100,6 @@ esac
  }
  assert.equal(git(root,'--git-dir='+remote,'rev-parse','main'),closed);
  assert.equal(count(),3);
- console.log(JSON.stringify({status:'PASS_PRIVATE_GIT_CROSS_CYCLE',cycles:3,failedCalls:2,lostAckCalls:1,replayCalls:0,remoteAdvancement:true,forgedReceiptsRejected:2,productionWrites:0}));
+ console.log(JSON.stringify({status:'PASS_PRIVATE_GIT_CROSS_CYCLE',cycles:3,failedCalls:2,lostAckCalls:1,replayCalls:0,remoteAdvancement:true,lostGitPushAckRecovered:true,forgedReceiptsRejected:2,productionWrites:0}));
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
