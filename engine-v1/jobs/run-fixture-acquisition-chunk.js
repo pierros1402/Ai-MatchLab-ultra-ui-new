@@ -1605,7 +1605,11 @@ export async function runFixtureAcquisitionChunk
     ...options
   };
 
-  const state = readState();
+  const discoveryOnly = opts.discoveryCursor !== undefined;
+  if (discoveryOnly && (!Number.isSafeInteger(opts.discoveryCursor) || opts.discoveryCursor < 0 || opts.fullPass || opts.reset || opts.explicitLeagues || opts.daysBack !== 0 || opts.daysForward !== 0 || opts.writeLeagueAdmission !== false || opts.refreshDownstreamAfterCanonicalChange !== false || opts.chunkSize > 4 || !Number.isInteger(opts.chunkSize) || opts.chunkSize < 1)) {
+    throw new Error('INVALID_DISCOVERY_ACQUISITION_SCOPE');
+  }
+  const state = discoveryOnly ? { cursor: opts.discoveryCursor } : readState();
 
   if (opts.reset) {
     state.cursor = 0;
@@ -1842,7 +1846,7 @@ export async function runFixtureAcquisitionChunk
       : report.type;
 
   // Recovery runs must not clobber the day's main coverage report.
-  if (!isExplicit) {
+  if (!isExplicit && !discoveryOnly) {
     // Persist first-pass evidence so today's observation can satisfy the
     // multi-day admission threshold during this same acquisition run.
     writeCoverageReport(
@@ -2008,7 +2012,7 @@ export async function runFixtureAcquisitionChunk
     // incorrectly regress a same-day admission back to pending.
   }
 
-  if (!opts.fullPass && !isExplicit) {
+  if (!opts.fullPass && !isExplicit && !discoveryOnly) {
     state.cursor = chunk.nextCursor;
     state.updatedAt = report.finishedAt;
     state.lastRun = {
@@ -2052,6 +2056,12 @@ export async function runFixtureAcquisitionChunk
         ? "no_canonical_rows_accepted"
         : "refresh_downstream_disabled"
     };
+  }
+
+  if (discoveryOnly) {
+    report.discoveryOnly = true;
+    report.type = 'fixture_acquisition_discovery_chunk';
+    report.primaryCoverageReportWriteSkipped = true;
   }
 
   // Persist explicit recovery evidence only after state/update and
