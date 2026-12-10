@@ -8,7 +8,12 @@ test('independent ExcelJS reader preserves strings, values, missing cells and fo
  const b=await writeResearchWorkbook(specs()),wb=new ExcelJS.Workbook();await wb.xlsx.load(b);
  assert.deepEqual(wb.worksheets.map(s=>s.name),['Metadata','Statistics','Picks','Match Results']);
  assert.equal(wb.getWorksheet('Metadata').getCell('B2').value,'=1+1');
- assert.equal(wb.getWorksheet('Metadata').getCell('B3').value,specs()[0][2][1].value);
+ // ExcelJS 4.4.0 does not decode ST_Xstring escapes in inline text.
+ // Check its actual readback and separately decode the OOXML escape once,
+ // without recursively interpreting the newly exposed literal token.
+ const literal=wb.getWorksheet('Metadata').getCell('B3').value;
+ assert.equal(literal,specs()[0][2][1].value.replace('_x0041_','_x005F_x0041_'));
+ assert.equal(literal.replace(/_x([0-9a-fA-F]{4})_/g,(_,hex)=>String.fromCharCode(parseInt(hex,16))),specs()[0][2][1].value);
  assert.equal(wb.getWorksheet('Statistics').getCell('A2').value,.75);
  assert.equal(wb.getWorksheet('Statistics').getCell('A2').numFmt,'0.00%');
  assert.equal(wb.getWorksheet('Statistics').getCell('B2').value,0);
@@ -21,7 +26,7 @@ test('write-only workbook contains no formulas or external links',async()=>{
  const z=await JSZip.loadAsync(await writeResearchWorkbook(specs()));
  assert(!Object.keys(z.files).some(x=>/externalLink|vbaProject/.test(x)));
  const sheet=await z.file('xl/worksheets/sheet1.xml').async('string');
- assert(!/<f[ >]/.test(sheet));assert(sheet.includes('t="inlineStr"'));assert(sheet.includes('autoFilter'));
+ assert(!/<f[ >]/.test(sheet));assert(sheet.includes('t="inlineStr"'));assert(sheet.includes('autoFilter'));assert(sheet.includes('_x005F_x0041_'));
 });
 test('invalid input fails closed',async()=>{
  const x=specs();x[0][2][0].value='bad\u0000';await assert.rejects(writeResearchWorkbook(x),/xlsx_invalid_xml_character/);
