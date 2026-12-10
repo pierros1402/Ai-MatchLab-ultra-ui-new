@@ -86,9 +86,45 @@ jobs:
               return {...base,...observed,status,independentProviderCorroborationRequired:true};
             }catch(e){return hold('HOLD_SOURCE_REQUEST_OR_PARSE_FAILED',{native:chosen,url,error:e.message});}
           }
+          // Independently reacquire ESPN only when an exact native ID is
+          // already documented. No scoreboard name search or guessed IDs.
+          async function corroborate(item,first){
+            const {id,c,f}=item;
+            const hold=(status,extra={})=>({status,...extra});
+            if(!['SOURCE_SUPPORTS_STORED_FINAL','SOURCE_SUPPORTS_CANONICAL','SOURCE_SUPPORTS_NEITHER'].includes(first.status))return hold('HOLD_PRIMARY_SOURCE_NOT_BOUND');
+            const claims=[...new Set([c.providerIds?.espn,c.source==='espn'?(c.sourceMatchId||c.sourceId):null,...(f.sources||[]).filter(s=>s.provider==='espn').map(s=>s.providerMatchId)].filter(Boolean).map(String))];
+            if(claims.length!==1||!/^\d+$/.test(claims[0]))return hold('HOLD_NO_EXACT_ESPN_ID');
+            const native=claims[0];
+            const owners=canonical.filter(r=>String(r.providerIds?.espn||(r.source==='espn'?(r.sourceMatchId||r.sourceId):''))===native);
+            const finalOwners=finals.filter(r=>r.sources?.some(s=>s.provider==='espn'&&String(s.providerMatchId)===native));
+            if(owners.some(r=>r.canonicalId!==id)||finalOwners.some(r=>(r.canonicalId||r.matchId)!==id))return hold('HOLD_ESPN_ID_COLLISION',{native});
+            const route=c.providerLeagueSlug||c.leagueSlug;
+            if(!/^[a-z0-9_.-]+$/.test(route))return hold('HOLD_ESPN_COMPETITION_ROUTE');
+            const url='https://site.api.espn.com/apis/site/v2/sports/soccer/'+route+'/summary?event='+native;
+            try{
+              const response=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{accept:'application/json','user-agent':'Mozilla/5.0'}});
+              if(!response.ok)return hold('HOLD_ESPN_HTTP_ERROR',{native,url,httpStatus:response.status});
+              const raw=await response.text();
+              if(Buffer.byteLength(raw)>8*1024*1024)return hold('HOLD_ESPN_RESPONSE_SIZE',{native,url});
+              const d=JSON.parse(raw),h=d.header,comps=h?.competitions;
+              const evidence={native,url,sha256:crypto.createHash('sha256').update(raw).digest('hex'),acquiredAt:new Date().toISOString()};
+              if(String(h?.id)!==native||!Array.isArray(comps)||comps.length!==1||String(comps[0].id)!==native)return hold('HOLD_ESPN_EVENT_ID',evidence);
+              const comp=comps[0],home=comp.competitors?.filter(r=>r.homeAway==='home'),away=comp.competitors?.filter(r=>r.homeAway==='away');
+              if(home?.length!==1||away?.length!==1||comp.competitors.length!==2||Date.parse(comp.date)!==Date.parse(c.kickoffUtc))return hold('HOLD_ESPN_EVENT_FACTS',evidence);
+              const leagues=h.league?[h.league]:Array.isArray(h.leagues)?h.leagues:[];
+              if(!leagues.some(l=>l.slug===route||l.abbreviation===route))return hold('HOLD_ESPN_COMPETITION_BINDING',{...evidence,leagues});
+              const names=x=>[x.team?.displayName,x.team?.name,x.team?.shortDisplayName,x.team?.location].filter(Boolean).map(norm);
+              if(!names(home[0]).includes(norm(c.homeTeam))||!names(away[0]).includes(norm(c.awayTeam)))return hold('HOLD_ESPN_ORDERED_TEAMS',{...evidence,home:home[0].team,away:away[0].team});
+              const status=comp.status?.type;
+              if(status?.completed!==true||status.name!=='STATUS_FULL_TIME'||![home[0].score,away[0].score].every(x=>/^\d+$/.test(String(x))))return hold('HOLD_ESPN_REGULATION_FINAL',{...evidence,status});
+              const observed=[Number(home[0].score),Number(away[0].score)];
+              if(!observed.every(x=>Number.isSafeInteger(x)&&x>=0))return hold('HOLD_ESPN_SCORE_INVALID',evidence);
+              return {...evidence,status:eq(observed,first.score)?'TWO_PROVIDER_SCORE_AGREEMENT':'HOLD_TWO_PROVIDER_SCORE_DISAGREEMENT',score:observed,home:home[0].team,away:away[0].team,league:route,kickoffUtc:comp.date,applicationAuthorized:false};
+            }catch(e){return hold('HOLD_ESPN_REQUEST_OR_PARSE_FAILED',{native,url,error:e.message});}
+          }
           const results=[];
           for(let i=0;i<cases.length;i+=4){
-            const batch=await Promise.all(cases.slice(i,i+4).map(inspect));
+            const batch=await Promise.all(cases.slice(i,i+4).map(async item=>{const primary=await inspect(item);return {...primary,independentCorroboration:await corroborate(item,primary)};}));
             for(const r of batch)save(r.id+'.json',r);
             results.push(...batch);
           }
@@ -96,7 +132,8 @@ jobs:
           for(const r of results)counts[r.status]=(counts[r.status]||0)+1;
           assert.equal(results.length,cases.length);
           assert.equal(execFileSync('git',['status','--porcelain'],{encoding:'utf8'}).trim(),'');
-          const receipt={status:'BULK_SOURCE_RECHECK_COMPLETE_NOT_TRUTH_AUTHORIZATION',cases:cases.length,counts,productionWrites:0,applicationAuthorized:false};
+          const independentCounts={};for(const r of results){const k=r.independentCorroboration.status;independentCounts[k]=(independentCounts[k]||0)+1;}
+          const receipt={status:'BULK_SOURCE_RECHECK_COMPLETE_NOT_TRUTH_AUTHORIZATION',cases:cases.length,counts,independentCounts,productionWrites:0,applicationAuthorized:false};
           save('results.json',results);save('receipt.json',receipt);console.log(JSON.stringify(receipt));
           JS
       - uses: actions/upload-artifact@v4
