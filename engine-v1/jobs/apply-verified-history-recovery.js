@@ -23,16 +23,32 @@ export function applyVerifiedHistoryRecovery(prepared,{root,sourcePolicy,nowFn=(
   return {...applied,authorization:sourcePolicy,individualRowsHumanReviewed:false,frozenPredictionsRegenerated:false};
 }
 
+// Load the verified-final inventory once for the existing shared writer.
+// An unreadable or malformed file cannot silently become absence of evidence.
+export function verifiedFinalRowsInCheckout(root) {
+  const dir=path.join(root,'data','final-results');
+  if(!fs.existsSync(dir))throw Error('VERIFIED_FINAL_INVENTORY_REQUIRED');
+  const rows=[];
+  for(const day of fs.readdirSync(dir).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)).sort()){
+    for(const file of fs.readdirSync(path.join(dir,day)).filter(x=>/^cid_[a-zA-Z0-9_]+\.json$/.test(x)).sort()){
+      const doc=JSON.parse(fs.readFileSync(path.join(dir,day,file),'utf8'));
+      if(doc?.schema!=='ai-matchlab.verified-final-result.v1'||doc.matchId!==file.slice(0,-5))throw Error('VERIFIED_FINAL_INVENTORY_INVALID:'+day+'/'+file);
+      rows.push(doc);
+    }
+  }
+  return rows;
+}
+
 export async function recoverVerifiedHistory(dayKey,bindings,{fixtures,sourcePolicy,nowFn=()=>Date.now(),resolveProviderIdentity=null}={}) {
   if(sourcePolicy!==VERIFIED_HISTORY_POLICY||process.env.GITHUB_ACTIONS!=='true'||process.env.GITHUB_REPOSITORY!=='pierros1402/Ai-MatchLab-ultra-ui-new'
     ||!['Autonomous Value data preparation','Intraday deploy snapshot refresh'].includes(process.env.GITHUB_WORKFLOW)||process.env.HISTORY_PRESERVATION_REQUIRED!=='1'){
     throw Error('VERIFIED_HISTORY_SHARED_WRITER_REQUIRED');
   }
   const root=getProjectRoot();
-  const prepared=await prepareVerifiedHistoryRecovery(bindings,{fixtures,canonicalRows:canonicalRowsInCheckout(root),nowFn,resolveProviderIdentity,
+  const prepared=await prepareVerifiedHistoryRecovery(bindings,{fixtures,canonicalRows:canonicalRowsInCheckout(root),finalRows:verifiedFinalRowsInCheckout(root),nowFn,resolveProviderIdentity,
     pathExists:file=>fs.existsSync(path.join(root,file))});
   const summary={sourcePolicy,attempted:prepared.attempted,verified:prepared.accepted,deferred:prepared.deferred,rejected:prepared.rejected,
-    conflicts:prepared.batch.conflicts,sourceBindings:prepared.scope,individualRowsHumanReviewed:false,
+    conflicts:prepared.batch.conflicts,sourceBindings:prepared.scope,reconciledExisting:prepared.reconciledExisting,individualRowsHumanReviewed:false,
     appliedMatches:0,writePaths:[],frozenPredictionsRegenerated:false,fullCoverageCertified:false};
   if(!prepared.batch.ok||!prepared.accepted)return summary;
   const applied=applyVerifiedHistoryRecovery(prepared,{root,sourcePolicy,nowFn,dayKey});
