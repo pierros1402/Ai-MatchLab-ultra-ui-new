@@ -292,7 +292,27 @@ test("opt-in discovery caller uses existing bounded canonical acquisition withou
     await assert.rejects(acquire(invalid),/FIXTURE_DISCOVERY_TARGET_OUTSIDE_PROSPECTIVE_SCOPE/);
   }
   assert.equal(calls.length,0);
-  await acquire("2026-12-10");await acquire("2026-12-24");
+  await assert.rejects(acquire("2026-12-10",-1),/INVALID_DISCOVERY_CURSOR/);
+  await acquire("2026-12-10");await acquire("2026-12-24",4);
   assert.deepEqual(calls.map(x=>x.dayKey),["2026-12-10","2026-12-24"]);
-  for(const opts of calls)assert.deepEqual({...opts,dayKey:null},{dayKey:null,daysBack:0,daysForward:0,chunkSize:4,fullPass:false,reset:false,writeLeagueAdmission:false,refreshDownstreamAfterCanonicalChange:false});
+  assert.deepEqual(calls.map(x=>x.discoveryCursor),[0,4]);
+  for(const opts of calls)assert.deepEqual({...opts,dayKey:null,discoveryCursor:null},{dayKey:null,daysBack:0,daysForward:0,chunkSize:4,discoveryCursor:null,fullPass:false,reset:false,writeLeagueAdmission:false,refreshDownstreamAfterCanonicalChange:false});
+});
+
+test("discovery cursor persists across retry without using global acquisition state",async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),"aiml-discovery-cursor-"));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const day="2099-10-04",nowMs=Date.parse(day+"T08:00Z");
+  const cursors=[];
+  const dependencies={queueRoot:root,fixtures:()=>[],supplement:()=>({assessmentRowsWritten:0}),
+    acquireFixtureDay:async(target,cursor)=>{
+      assert.equal(target,day);cursors.push(cursor);
+      return {ok:true,discoveryOnly:true,nextCursor:cursor+4};
+    }};
+  const run=time=>runValueDataAlarmDay(day,{write:true,research:true,lookAheadDays:0,nowMs:time,dependencies});
+  await run(nowMs);await run(nowMs+900000);
+  assert.deepEqual(cursors,[0,4]);
+  const queue=JSON.parse(fs.readFileSync(path.join(root,"queue.json")));
+  assert.equal(queue.fixtureDiscovery[day].discoveryCursor,8);
+  assert.equal(queue.fixtureDiscovery[day].status,"FIXTURE_DISCOVERY_PENDING");
 });
