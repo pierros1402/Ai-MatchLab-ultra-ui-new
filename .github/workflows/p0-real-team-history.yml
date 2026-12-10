@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/p0-real-team-history.yml'
+      - 'engine-v1/jobs/prepare-verified-history-recovery.js'
+      - 'engine-v1/core/verified-final-provider-identity.js'
 permissions:
   contents: read
 jobs:
@@ -53,13 +55,23 @@ jobs:
             bindings.push({target,documents:result.documents});
           }
           const canonicalRows=canonicalRowsInCheckout(process.cwd());
-          const prepared=await prepareVerifiedHistoryRecovery(bindings,{fixtures:[fixture],canonicalRows,pathExists:p=>fs.existsSync(p),maxCandidates:12});
+          const finalRows=[];
+          for(const d of fs.readdirSync('data/final-results').filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x))){
+            for(const f of fs.readdirSync('data/final-results/'+d).filter(x=>x.endsWith('.json'))){
+              const value=JSON.parse(fs.readFileSync('data/final-results/'+d+'/'+f,'utf8'));
+              if(value.schema==='ai-matchlab.verified-final-result.v1')finalRows.push(value);
+            }
+          }
+          const prepared=await prepareVerifiedHistoryRecovery(bindings,{fixtures:[fixture],canonicalRows,finalRows,pathExists:p=>fs.existsSync(p),maxCandidates:12});
           save('prepared.json',prepared);
           const changed=execFileSync('git',['status','--porcelain'],{encoding:'utf8'}).trim();
           assert.equal(changed,'','read-only qualification altered checkout');
           assert(Date.parse(fixture.kickoffUtc)>Date.now(),'prematch scope expired');
           const receipt={status:prepared.batch.ok&&prepared.accepted>0?'PASS_NEW_HISTORY_EVIDENCE_VERIFIED':'HOLD_NO_NEW_VERIFIED_HISTORY',day,slug,native,targets:selection.targets.length,profileRows:bindings.map(b=>({team:b.target.team,rows:b.documents.reduce((n,d)=>n+d.rows.length,0)})),attempted:prepared.attempted,accepted:prepared.accepted,rejected:prepared.rejected,productionWrites:0,appliedMatches:0,fullCoverageCertified:false};
+          receipt.reconciledExisting=prepared.reconciledExisting.map(r=>({providerMatchId:r.providerMatchId,existingCanonicalId:r.existingCanonicalId,consumerValidation:r.consumerValidation}));
           save('receipt.json',receipt);console.log(JSON.stringify(receipt));
+          assert(receipt.reconciledExisting.some(r=>r.providerMatchId==='pQdA3Xh2'&&r.existingCanonicalId==='cid_cafconfed_azam_zed_20261024'&&r.consumerValidation==='PASSED'),'proven existing identity not reconciled');
+          assert(!receipt.reconciledExisting.some(r=>r.providerMatchId==='CCb25gOk'),'unproven identity must remain held');
           assert.equal(receipt.status,'PASS_NEW_HISTORY_EVIDENCE_VERIFIED');
           JS
       - uses: actions/upload-artifact@v4
