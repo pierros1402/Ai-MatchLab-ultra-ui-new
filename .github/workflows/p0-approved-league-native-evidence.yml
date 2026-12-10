@@ -58,7 +58,10 @@ jobs:
             assert(/^[A-Za-z0-9]{6,16}$/.test(t.providerCompetitionId));
             const pages=await Promise.all(['results','fixtures','standings'].map(k=>fetchPage(t.providerPath,k)));
             const records=pages.flatMap(p=>p.rows||[]);
-            const exact=records.filter(r=>r.leaguePath===t.providerPath);
+            const pathRows=records.filter(r=>r.leaguePath===t.providerPath);
+            const exact=pathRows.filter(r=>r.tournamentId===t.providerCompetitionId);
+            const otherNativeCompetitions=[...new Set(pathRows.filter(r=>r.tournamentId!==t.providerCompetitionId).map(r=>r.tournamentId||null))];
+            const stageIds=[...new Set(exact.map(r=>r.stageId).filter(Boolean))].sort();
             const byId=new Map(),conflicts=new Set();
             for(const r of exact){
               if(!/^[A-Za-z0-9]{6,16}$/.test(r.matchId||''))continue;
@@ -72,10 +75,10 @@ jobs:
             const fixtures=rows.filter(r=>r.statusCode==='1'&&r.statusDetailCode==='1'&&Date.parse(r.kickoffUtc)>now&&Date.parse(r.kickoffUtc)<=now+7*86400000);
             const nativeTeamIds=new Set(results.flatMap(r=>[r.homeProviderTeamId,r.awayProviderTeamId]).filter(x=>/^[A-Za-z0-9]{6,16}$/.test(x||'')));
             const mapping=resolveFlashscoreCompetitionIdentity({country:t.providerCountry,leagueName:t.providerName,leaguePath:t.providerPath,providerCompetitionId:t.providerCompetitionId});
-            const evidence={target:t,mapping,pages,exactPathRows:exact.length,conflicts:[...conflicts],results,fixtures,distinctNativeTeams:nativeTeamIds.size,
+            const evidence={target:t,mapping,pages,exactPathRows:pathRows.length,exactNativeRows:exact.length,otherNativeCompetitions,stageIds,conflicts:[...conflicts],results,fixtures,distinctNativeTeams:nativeTeamIds.size,
               status:results.length?'RAW_RESULTS_OBSERVED_NOT_VERIFIED':'HOLD_NO_EXACT_RESULTS',standingsQualified:false,historyDepthQualified:false,divisionAuthorityQualified:false,productionAdmissionAuthorized:false};
             save(t.providerCompetitionId+'.json',evidence);
-            return {id:t.providerCompetitionId,country:t.providerCountry,path:t.providerPath,mapping:mapping.status,results:results.length,fixtures:fixtures.length,teams:nativeTeamIds.size,conflicts:conflicts.size,pageStatuses:pages.map(p=>p.status),status:evidence.status};
+            return {id:t.providerCompetitionId,country:t.providerCountry,path:t.providerPath,mapping:mapping.status,results:results.length,fixtures:fixtures.length,teams:nativeTeamIds.size,conflicts:conflicts.size,stageIds,otherNativeCompetitions,exactNativeRows:exact.length,pageStatuses:pages.map(p=>p.status),status:evidence.status};
           }
           const results=[];
           for(let i=0;i<targets.length;i+=3)results.push(...await Promise.all(targets.slice(i,i+3).map(inspect)));
