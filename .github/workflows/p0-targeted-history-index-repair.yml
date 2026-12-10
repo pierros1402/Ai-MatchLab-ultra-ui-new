@@ -53,9 +53,19 @@ jobs:
           const writes=[...new Set([...execFileSync('git',['diff','--name-only','HEAD'],{encoding:'utf8'}).trim().split('\n'),...execFileSync('git',['ls-files','--others','--exclude-standard'],{encoding:'utf8'}).trim().split('\n')])].filter(Boolean).sort();
           save('write-set.json',writes);
           assert(writes.every(p=>/^data\/(history\/|history-index\/|history-coverage\/|history-recovery-journal\/|history-foundation\/)/.test(p)),'unexpected write set '+writes.join(','));
+          const season='2026-2027';
+          const teamForm=JSON.parse(fs.readFileSync('data/history-index/team-form/'+season+'.json','utf8'));
+          const matchups=JSON.parse(fs.readFileSync('data/history-index/matchups/'+season+'.json','utf8'));
+          const rowId=r=>r.canonicalId||r.matchId||r.id;
+          const allTeamRows=Object.values(teamForm).flatMap(e=>e.matches||[]);
+          const allMatchups=Object.values(matchups).flatMap(e=>e.matches||e.lastMatches||[]);
+          const membership=ids.map(id=>({id,teamFormEntries:allTeamRows.filter(r=>rowId(r)===id).length,matchupEntries:allMatchups.filter(r=>rowId(r)===id).length}));
+          save('index-membership.json',membership);
+          console.log(JSON.stringify({status:'TARGET_INDEX_MEMBERSHIP',membership}));
+          assert(membership.every(r=>r.teamFormEntries>=2&&r.matchupEntries>=1),'exact target index membership incomplete');
           const remaining=after.flatMap(r=>r.gaps.filter(g=>g.reason==='VERIFIED_CANONICAL_RESULT_NOT_IN_HISTORY'));
           const receipt={status:'ISOLATED_TARGETED_REPAIR_EXECUTED',targets:ids.length,repairable:repairable.size,remainingAcquiredNotStored:remaining.length,attempts:result.attempts,rebuilds:result.rebuilds,pending:result.pendingRebuildSeasons,productionWrites:0,fullCoverageCertified:false};
-          save('receipt.json',receipt);console.log(JSON.stringify(receipt));
+          save('receipt.json',receipt);console.log(JSON.stringify({...receipt,attempts:receipt.attempts.map(a=>({dayKey:a.dayKey,ok:a.ok,reason:a.reason,errorCount:a.errors?.length||0})),rebuilds:receipt.rebuilds.map(a=>({ok:a.ok,season:a.season,teamCount:a.teamCount,leagueCount:a.leagueCount,matchupCount:a.matchupCount}))}));
           assert.equal(remaining.length,0,'targeted history append remains incomplete');
           assert.equal(result.pendingRebuildSeasons.length,0,'index rebuild remains pending');
           JS
