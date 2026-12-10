@@ -1,0 +1,93 @@
+name: P0 approved league native data evidence
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-approved-league-native-evidence.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.number == 417 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Acquire actual candidate competition evidence without admission
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/league-evidence"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import crypto from 'node:crypto';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {parseFlashscoreFeed} from './engine-v1/odds/flashscore-fixtures-source.js';
+          import {resolveFlashscoreCompetitionIdentity} from './engine-v1/core/flashscore-competition-identity.js';
+          const out=path.join(process.env.RUNNER_TEMP,'league-evidence');
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
+          const scope=JSON.parse(fs.readFileSync('docs/history-coverage/20261210-league-expansion-qualification.json','utf8'));
+          const targets=scope.approvedObservedCompetitions;
+          assert.equal(targets.length,16);
+          assert.equal(new Set(targets.map(t=>t.providerCompetitionId)).size,16);
+          const now=Date.now();
+          async function fetchPage(route,kind){
+            const url='https://www.flashscore.com'+route+kind+'/';
+            try{
+              const response=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{'user-agent':'Mozilla/5.0',accept:'text/html'}});
+              if(!response.ok)return {url,status:'HTTP_ERROR',httpStatus:response.status};
+              const html=await response.text();
+              if(Buffer.byteLength(html)>5*1024*1024)return {url,status:'RESPONSE_TOO_LARGE'};
+              const feeds=[...html.matchAll(/initialFeeds\[['"](?:summary-results|results|summary-fixtures|fixtures)['"]\]\s*=\s*\{\s*data:\s*`([^`]*)`/g)];
+              const rows=feeds.flatMap(f=>parseFlashscoreFeed(f[1]));
+              return {url,status:'FETCHED',sha256:crypto.createHash('sha256').update(html).digest('hex'),bytes:Buffer.byteLength(html),feedCount:feeds.length,rows};
+            }catch(e){return {url,status:'REQUEST_FAILED',error:e.message};}
+          }
+          async function inspect(t){
+            assert(/^\/football\/[a-z0-9-]+\/[a-z0-9-]+\/$/.test(t.providerPath));
+            assert(/^[A-Za-z0-9]{6,16}$/.test(t.providerCompetitionId));
+            const pages=await Promise.all(['results','fixtures','standings'].map(k=>fetchPage(t.providerPath,k)));
+            const records=pages.flatMap(p=>p.rows||[]);
+            const exact=records.filter(r=>r.leaguePath===t.providerPath);
+            const byId=new Map(),conflicts=new Set();
+            for(const r of exact){
+              if(!/^[A-Za-z0-9]{6,16}$/.test(r.matchId||''))continue;
+              const old=byId.get(r.matchId);
+              if(old&&(old.kickoffUtc!==r.kickoffUtc||old.home!==r.home||old.away!==r.away||old.playedFinal&&r.playedFinal&&(old.scoreHome!==r.scoreHome||old.scoreAway!==r.scoreAway)))conflicts.add(r.matchId);
+              else byId.set(r.matchId,r);
+            }
+            for(const id of conflicts)byId.delete(id);
+            const rows=[...byId.values()];
+            const results=rows.filter(r=>r.playedFinal&&r.statusDetailCode==='3'&&Date.parse(r.kickoffUtc)<now&&Date.parse(r.kickoffUtc)>=now-180*86400000&&Number.isInteger(r.scoreHome)&&Number.isInteger(r.scoreAway));
+            const fixtures=rows.filter(r=>r.statusCode==='1'&&r.statusDetailCode==='1'&&Date.parse(r.kickoffUtc)>now&&Date.parse(r.kickoffUtc)<=now+7*86400000);
+            const nativeTeamIds=new Set(results.flatMap(r=>[r.homeProviderTeamId,r.awayProviderTeamId]).filter(x=>/^[A-Za-z0-9]{6,16}$/.test(x||'')));
+            const mapping=resolveFlashscoreCompetitionIdentity({country:t.providerCountry,leagueName:t.providerName,leaguePath:t.providerPath,providerCompetitionId:t.providerCompetitionId});
+            const evidence={target:t,mapping,pages,exactPathRows:exact.length,conflicts:[...conflicts],results,fixtures,distinctNativeTeams:nativeTeamIds.size,
+              status:results.length?'RAW_RESULTS_OBSERVED_NOT_VERIFIED':'HOLD_NO_EXACT_RESULTS',standingsQualified:false,historyDepthQualified:false,divisionAuthorityQualified:false,productionAdmissionAuthorized:false};
+            save(t.providerCompetitionId+'.json',evidence);
+            return {id:t.providerCompetitionId,country:t.providerCountry,path:t.providerPath,mapping:mapping.status,results:results.length,fixtures:fixtures.length,teams:nativeTeamIds.size,conflicts:conflicts.size,pageStatuses:pages.map(p=>p.status),status:evidence.status};
+          }
+          const results=[];
+          for(let i=0;i<targets.length;i+=3)results.push(...await Promise.all(targets.slice(i,i+3).map(inspect)));
+          assert.equal(results.length,16);
+          assert.equal(execFileSync('git',['status','--porcelain'],{encoding:'utf8'}).trim(),'');
+          const receipt={status:'APPROVED_SCOPE_NATIVE_EVIDENCE_COLLECTION_COMPLETE_NOT_ADMISSION',targets:results.length,withRawResults:results.filter(r=>r.results>0).length,rawResults:results.reduce((n,r)=>n+r.results,0),futureFixtures:results.reduce((n,r)=>n+r.fixtures,0),results,additionalTargets:scope.approvedAdditionalTargets,productionWrites:0,productionAdmissionAuthorized:false};
+          save('receipt.json',receipt);console.log(JSON.stringify(receipt));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: approved-league-native-evidence
+          path: ${{ runner.temp }}/league-evidence
+          if-no-files-found: warn
+          retention-days: 14
