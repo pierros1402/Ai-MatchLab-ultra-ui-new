@@ -99,7 +99,7 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
     if(queue.fixtureDiscovery[day]){
       // Fixture presence is not proof of provider inventory completeness.
       queue.fixtureDiscovery[day]={...queue.fixtureDiscovery[day],
-        status:"CANONICAL_ROWS_OBSERVED_COMPLETENESS_UNVERIFIED",
+        status:queue.fixtureDiscovery[day].lastAttemptStatus==="REQUEST_FAILED"||queue.fixtureDiscovery[day].lastAttemptStatus==="STARTED_UNVERIFIED"?"FIXTURE_DISCOVERY_PENDING":"CANONICAL_ROWS_OBSERVED_COMPLETENESS_UNVERIFIED",
         lastObservedAt:new Date(nowMs).toISOString(),observedRows:fixtures.length};
       if(write)save(queueFile,queue);
     }
@@ -231,9 +231,9 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
         row.lastAttemptStatus=result?.ok===true&&(!result.discoveryOnly||chunkComplete)?"REQUEST_COMPLETED_UNVERIFIED":"REQUEST_FAILED";
         const observed=await (dependencies.fixtures||canonicalFixturesForDay)(row.dayKey);
         if(Array.isArray(observed)&&observed.length){
-          row.status="CANONICAL_ROWS_OBSERVED_COMPLETENESS_UNVERIFIED";
+          if(row.lastAttemptStatus==="REQUEST_COMPLETED_UNVERIFIED")row.status="CANONICAL_ROWS_OBSERVED_COMPLETENESS_UNVERIFIED";
+          if(row.observedRows!==observed.length)researchDocumentsWritten++;
           row.observedRows=observed.length;
-          researchDocumentsWritten++;
         }
       }catch(error){
         row.lastAttemptStatus="REQUEST_FAILED";
