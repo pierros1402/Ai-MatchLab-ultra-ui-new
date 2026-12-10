@@ -111,6 +111,38 @@ export async function finishPublication(dataRoot, ticket) {
 // A lease is visible across independent Engine/writer processes sharing dataRoot.
 // Readers create the lease BEFORE a second marker check; after marker creation
 // the writer waits for all earlier leases to drain before mutating data.
+// Linux process identity is bound to the kernel boot ID and process start
+// ticks, not PID alone. Unsupported/ambiguous environments retain HOLD.
+export function readLinuxProcessIdentity(pid) {
+  if (process.platform !== 'linux' || !Number.isSafeInteger(pid) || pid < 1) return null;
+  try {
+    const bootId = fs.readFileSync('/proc/sys/kernel/random/boot_id','utf8').trim();
+    const namespace = fs.readlinkSync('/proc/self/ns/pid');
+    if (!/^[a-f0-9-]{36}$/i.test(bootId) || !/^pid:\[\d+\]$/.test(namespace)) return null;
+    const raw = fs.readFileSync('/proc/'+pid+'/stat','utf8');
+    const fields = raw.slice(raw.lastIndexOf(')')+2).trim().split(/\s+/);
+    const startTicks = fields[19];
+    if (!/^\d+$/.test(startTicks)) return null;
+    return {pid,bootId,namespace,startTicks};
+  } catch { return null; }
+}
+
+export function classifyPublicationLeaseOwner(owner) {
+  if (!owner || !Number.isSafeInteger(owner.pid) || owner.pid < 1 ||
+      !/^[a-f0-9-]{36}$/i.test(owner.bootId || '') ||
+      !/^pid:\[\d+\]$/.test(owner.namespace || '') ||
+      !/^\d+$/.test(owner.startTicks || '')) return 'UNKNOWN';
+  const self = readLinuxProcessIdentity(process.pid);
+  if (!self || self.bootId !== owner.bootId || self.namespace !== owner.namespace) return 'UNKNOWN';
+  const actual = readLinuxProcessIdentity(owner.pid);
+  if (actual) return actual.startTicks === owner.startTicks ? 'LIVE' : 'GONE';
+  // Distinguish ESRCH from permission, parsing or other observation failures.
+  try { process.kill(owner.pid,0); } catch (error) {
+    if (error?.code === 'ESRCH') return 'GONE';
+  }
+  return 'UNKNOWN';
+}
+
 export function publicationReadLeaseDir(dataRoot) {
   return path.join(dataRoot, '.snapshot-sync', 'publication-read-leases');
 }
@@ -125,7 +157,8 @@ export function acquirePublicationReadLease(dataRoot) {
   let fd;
   try {
     fd = fs.openSync(file, 'wx', 0o600);
-    fs.writeSync(fd, String(process.pid) + '\n');
+    const identity = readLinuxProcessIdentity(process.pid);
+    fs.writeSync(fd, JSON.stringify({schema:'aiml.publication-read-lease.v2',owner:identity}) + '\n');
     fs.fsyncSync(fd);
   } catch (error) {
     if (fd !== undefined) { try { fs.closeSync(fd); } catch {} }
