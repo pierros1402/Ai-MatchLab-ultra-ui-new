@@ -71,7 +71,9 @@ jobs:
           receipt.reconciledExisting=prepared.reconciledExisting.map(r=>({providerMatchId:r.providerMatchId,existingCanonicalId:r.existingCanonicalId,consumerValidation:r.consumerValidation}));
           save('receipt.json',receipt);console.log(JSON.stringify(receipt));
           assert(receipt.reconciledExisting.some(r=>r.providerMatchId==='pQdA3Xh2'&&r.existingCanonicalId==='cid_cafconfed_azam_zed_20261024'&&r.consumerValidation==='PASSED'),'proven existing identity not reconciled');
-          assert(!receipt.reconciledExisting.some(r=>r.providerMatchId==='CCb25gOk'),'unproven identity must remain held');
+          assert(receipt.reconciledExisting.some(r=>r.providerMatchId==='CCb25gOk'&&r.existingCanonicalId==='cid_cafconfed_zed_azam_20261016'&&r.consumerValidation==='PASSED'),'second proven existing identity not reconciled');
+          assert(!receipt.reconciledExisting.some(r=>r.existingCanonicalId==='cid_cafconfed_welwaloadigrat_alahlitripoli_20261016'),'unrelated simultaneous event must never be linked');
+          assert.equal(new Set(receipt.reconciledExisting.map(r=>r.providerMatchId)).size,receipt.reconciledExisting.length,'duplicate native reconciliation');
           assert.equal(receipt.status,'PASS_NEW_HISTORY_EVIDENCE_VERIFIED');
           JS
       - uses: actions/upload-artifact@v4
