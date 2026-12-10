@@ -90,7 +90,9 @@ jobs:
               const applied=applyPreparedArchivedImport(report,{root});
               assert.equal(applied.canonicalAdditions,1);
               const c=proposal.canonicalProposal;
-              const after=read(path.join(root,'data/canonical-fixtures',c.dayKey,c.leagueSlug+'.json')).fixtures;
+              const afterDoc=read(path.join(root,'data/canonical-fixtures',c.dayKey,c.leagueSlug+'.json'));
+              const after=afterDoc.fixtures;
+              assert.equal(afterDoc.count,after.length,'canonical partition count parity');
               const partition='data/canonical-fixtures/'+c.dayKey+'/'+c.leagueSlug+'.json';
               const original=before.get(partition);
               const retained=original?JSON.parse(original.toString('utf8')).fixtures:[];
