@@ -23,13 +23,14 @@ function save(file, data) {
 // Production binding is opt-in until the shared writer orchestration is qualified.
 export function createFixtureDayAcquisitionCaller(acquire, operationalDay) {
   if(typeof acquire!=="function"||!/^\d{4}-\d{2}-\d{2}$/.test(operationalDay))throw Error("INVALID_FIXTURE_DISCOVERY_CALLER");
-  return async target=>{
+  return async (target, discoveryCursor=0)=>{
     if(!/^\d{4}-\d{2}-\d{2}$/.test(target)||target<operationalDay||
       !Number.isFinite(Date.parse(target+"T12:00Z"))||
       new Date(target+"T12:00Z").toISOString().slice(0,10)!==target||
       Date.parse(target+"T12:00Z")-Date.parse(operationalDay+"T12:00Z")>14*86400000)
       throw Error("FIXTURE_DISCOVERY_TARGET_OUTSIDE_PROSPECTIVE_SCOPE");
-    return acquire({dayKey:target,daysBack:0,daysForward:0,chunkSize:4,
+    if(!Number.isSafeInteger(discoveryCursor)||discoveryCursor<0)throw Error('INVALID_DISCOVERY_CURSOR');
+    return acquire({dayKey:target,daysBack:0,daysForward:0,chunkSize:4,discoveryCursor,
       fullPass:false,reset:false,writeLeagueAdmission:false,
       refreshDownstreamAfterCanonicalChange:false});
   };
@@ -221,7 +222,8 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
         nextAttemptAt:new Date(nowMs+delay).toISOString(),lastAttemptStatus:"STARTED_UNVERIFIED"});
       save(queueFile,queue);
       try{
-        const result=await acquireFixtureDay(row.dayKey);
+        const result=await acquireFixtureDay(row.dayKey,row.discoveryCursor??0);
+        if(result?.discoveryOnly===true&&result?.ok===true&&Number.isSafeInteger(result.nextCursor)&&result.nextCursor>=0)row.discoveryCursor=result.nextCursor;
         row.lastAttemptStatus=result?.ok===true?"REQUEST_COMPLETED_UNVERIFIED":"REQUEST_FAILED";
         const observed=await (dependencies.fixtures||canonicalFixturesForDay)(row.dayKey);
         if(Array.isArray(observed)&&observed.length){
