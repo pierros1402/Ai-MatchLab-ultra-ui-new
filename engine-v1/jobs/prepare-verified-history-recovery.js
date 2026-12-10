@@ -1,6 +1,8 @@
 import {isDisabledLeague} from '../source-discovery/disabled-leagues.js';
 import {selectTeamHistoryTargets} from '../source-discovery/team-history-researcher.js';
 import {prepareArchivedMatchImport} from './prepare-archived-match-import.js';
+import {reconcileVerifiedFinalProviderIdentity} from '../core/verified-final-provider-identity.js';
+import {validatePrematchFinalForm} from '../core/prematch-verified-final-form.js';
 import {planArchivedMatchImportBatch} from '../core/archived-match-page-import.js';
 
 export {VERIFIED_HISTORY_POLICY} from '../core/verified-history-recovery-boundary.js';
@@ -14,10 +16,10 @@ const nativeId = row => {
 // Select only profile results tied to an independently bound future fixture.
 // No names-only links, disabled competitions, global result harvesting or expiry
 // of unresolved incidents are introduced by this preparation.
-export function selectVerifiedHistoryRecovery(bindings,{fixtures,canonicalRows=[],nowMs,maxCandidates=40,resolveProviderIdentity=null}={}) {
+export function selectVerifiedHistoryRecovery(bindings,{fixtures,canonicalRows=[],finalRows=null,nowMs,maxCandidates=40,resolveProviderIdentity=null}={}) {
   if(!Number.isInteger(maxCandidates)||maxCandidates<1||maxCandidates>40)throw Error('INVALID_HISTORY_RECOVERY_LIMIT');
   const existing=new Set(canonicalRows.map(nativeId).filter(Boolean));
-  const pool=new Map(),conflicts=new Set(),rejected=[];
+  const pool=new Map(),conflicts=new Set(),rejected=[],reconciled=new Map();
   for(const {target,documents=[]} of bindings){
     const matches=fixtures.filter(f=>f.canonicalId===target?.canonicalId);
     if(matches.length!==1||isDisabledLeague(target?.leagueSlug)||!target?.nativeAnchor){rejected.push({canonicalId:target?.canonicalId,reason:'FUTURE_NATIVE_BINDING_REQUIRED'});continue;}
@@ -42,7 +44,21 @@ export function selectVerifiedHistoryRecovery(bindings,{fixtures,canonicalRows=[
       // become a second event. Equal time alone is NOT an identity proof:
       // quarantine the overlap for explicit provider reconciliation instead.
       const overlap=canonicalRows.find(old=>old.leagueSlug===row.leagueSlug&&Date.parse(old.kickoffUtc)===Date.parse(row.kickoffUtc)&&!nativeId(old));
-      if(overlap){rejected.push({canonicalId:target.canonicalId,providerMatchId:row.providerMatchId,existingCanonicalId:overlap.canonicalId,reason:'CROSS_PROVIDER_EVENT_RECONCILIATION_REQUIRED'});continue;}
+      if(overlap){
+        // A proven existing event is not a new historical result. Keep its
+        // read-only identity evidence separate from additive import proposals.
+        const finals=Array.isArray(finalRows)?finalRows.filter(f=>f.matchId===overlap.canonicalId):[];
+        const proof=finals.length===1?reconcileVerifiedFinalProviderIdentity(overlap,finals[0],row.providerMatchId,canonicalRows,finalRows):null;
+        const source=proof?.evidence?.flashscore;
+        const checked=proof?.ok&&source.home===row.home&&source.away===row.away
+          ?validatePrematchFinalForm(row,{...overlap,providerIds:proof.providerIds},finals[0],nowMs):null;
+        if(checked?.ok){
+          const prior=reconciled.get(row.providerMatchId);
+          if(prior&&prior.signature!==identity(row))conflicts.add(row.providerMatchId);
+          else reconciled.set(row.providerMatchId,{signature:identity(row),providerMatchId:row.providerMatchId,existingCanonicalId:overlap.canonicalId,proof,consumerValidation:'PASSED',targetCanonicalId:target.canonicalId,canonicalWrites:0});
+        }else rejected.push({canonicalId:target.canonicalId,providerMatchId:row.providerMatchId,existingCanonicalId:overlap.canonicalId,reason:'CROSS_PROVIDER_EVENT_RECONCILIATION_REQUIRED'});
+        continue;
+      }
       const old=pool.get(row.providerMatchId);
       if(old&&identity(old.candidate)!==identity(row)){conflicts.add(row.providerMatchId);continue;}
       const binding={canonicalId:fixture.canonicalId,kickoffUtc:fixture.kickoffUtc,providerTeamId:target.providerTeamId};
@@ -51,16 +67,16 @@ export function selectVerifiedHistoryRecovery(bindings,{fixtures,canonicalRows=[
       selected++;
     }
   }
-  for(const id of conflicts){pool.delete(id);rejected.push({providerMatchId:id,reason:'PROFILE_RESULT_CONFLICT'});}
+  for(const id of conflicts){pool.delete(id);reconciled.delete(id);rejected.push({providerMatchId:id,reason:'PROFILE_RESULT_CONFLICT'});}
   const ordered=[...pool.values()].sort((a,b)=>Math.min(...a.bindings.map(x=>Date.parse(x.kickoffUtc)))-Math.min(...b.bindings.map(x=>Date.parse(x.kickoffUtc)))||Date.parse(b.candidate.kickoffUtc)-Date.parse(a.candidate.kickoffUtc));
-  return {selected:ordered.slice(0,maxCandidates),deferred:Math.max(0,ordered.length-maxCandidates),rejected,productionWrites:0};
+  return {selected:ordered.slice(0,maxCandidates),deferred:Math.max(0,ordered.length-maxCandidates),rejected,reconciledExisting:[...reconciled.values()],productionWrites:0};
 }
 
 // This remains a read-only proposal. Activation and the shared writer transaction
 // are separate from acquisition. Every native match page is freshly rechecked.
-export async function prepareVerifiedHistoryRecovery(bindings,{fixtures,canonicalRows=[],nowFn=()=>Date.now(),fetchFn=fetch,resolveProviderIdentity=null,maxCandidates=40,budgetMs=120000,pathExists=()=>false}={}) {
+export async function prepareVerifiedHistoryRecovery(bindings,{fixtures,canonicalRows=[],finalRows=null,nowFn=()=>Date.now(),fetchFn=fetch,resolveProviderIdentity=null,maxCandidates=40,budgetMs=120000,pathExists=()=>false}={}) {
   if(!Number.isInteger(budgetMs)||budgetMs<0||budgetMs>120000)throw Error('INVALID_HISTORY_RECOVERY_BUDGET');
-  const selection=selectVerifiedHistoryRecovery(bindings,{fixtures,canonicalRows,nowMs:nowFn(),maxCandidates,resolveProviderIdentity});
+  const selection=selectVerifiedHistoryRecovery(bindings,{fixtures,canonicalRows,finalRows,nowMs:nowFn(),maxCandidates,resolveProviderIdentity});
   const start=Date.now(),accepted=[],rejected=[...selection.rejected];
   let attempted=0;
   for(let offset=0;offset<selection.selected.length;offset+=4){
@@ -88,6 +104,6 @@ export async function prepareVerifiedHistoryRecovery(bindings,{fixtures,canonica
   return {schema:'ai-matchlab.verified-history-recovery-preparation.v1',generatedAt:new Date(nowFn()).toISOString(),sourcePolicy:VERIFIED_HISTORY_POLICY,
     productionWrites:0,authorityPromoted:false,reviewRequired:true,proposals,batch,
     scope:accepted.map(x=>({providerMatchId:x.item.candidate.providerMatchId,bindings:x.item.bindings})),
-    attempted,accepted:accepted.length,deferred:selection.deferred+selection.selected.length-attempted,rejected,
+    reconciledExisting:selection.reconciledExisting,attempted,accepted:accepted.length,deferred:selection.deferred+selection.selected.length-attempted,rejected,
     frozenPredictionsRegenerated:false};
 }
