@@ -78,7 +78,12 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
    const m=/^data\/bounded-publication-intents\/(\d{4}-\d{2}-\d{2})\.json$/.exec(file);
    if(!m||!dayValid(m[1]))throw Error('invalid_publication_intent_inventory');
    const p=JSON.parse(execFileSync('git',['show','HEAD:'+file]));
-   if(p.state==='COMPLETED'){validateReceipt(p,m[1]);continue;}
+   if(p.state==='COMPLETED'){
+    validateReceipt(p,m[1]);
+    execFileSync('git',['merge-base','--is-ancestor',p.verifiedRef,'HEAD']);
+    execFileSync('git',['merge-base','--is-ancestor',p.intent.sourceSha,p.verifiedRef]);
+    continue;
+   }
    validateIntent(p,m[1]);
    console.log(m[1]);
   }
@@ -89,6 +94,11 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  const tracked=git(['ls-files','--',file]).toString().trim();
  const stored=tracked?JSON.parse(git(['show','HEAD:'+file])):null;
  const previous=stored?.state==='COMPLETED'?validateReceipt(stored,day).intent:stored;
+ if(stored?.state==='COMPLETED'){
+  git(['merge-base','--is-ancestor',stored.verifiedRef,sourceSha]);
+  const release=readRelease(p=>git(['show',':'+p]),day);
+  if(Date.parse(release.generatedAt)<Date.parse(stored.generatedAt)||(Date.parse(release.generatedAt)===Date.parse(stored.generatedAt)&&release.hash!==stored.manifestHash))throw Error('publication_completed_release_regression_or_conflict');
+ }
  if(tracked&&!fs.readFileSync(file).equals(git(['show','HEAD:'+file])))throw Error('publication_intent_worktree_drift');
  if(!tracked&&fs.existsSync(file))throw Error('publication_intent_untracked_collision');
  if(previous){
