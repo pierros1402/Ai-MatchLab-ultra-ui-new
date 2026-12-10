@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'engine-v1/jobs/runtime-publication-order*'
+      - 'engine-v1/jobs/verify-snapshot-publication-pointer*'
+      - '.github/workflows/intraday-deploy-snapshot-refresh.yml'
+      - 'tools/git-push-rebase-retry.sh'
       - 'engine-v1/value/three-plan-prospective-projection*'
       - 'engine-v1/value/three-plan-prospective-custody*'
       - 'engine-v1/jobs/build-three-plan-prospective-artifact.mjs'
@@ -32,7 +35,7 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --ignore-scripts --prefix engine-v1
-      - run: node --test engine-v1/jobs/runtime-publication-order.test.js engine-v1/jobs/sync-deploy-snapshot-from-github.test.js engine-v1/jobs/runtime-immutable-generation.test.js engine-v1/value/three-plan-prospective-projection.test.js engine-v1/value/three-plan-prospective-custody.test.js engine-v1/jobs/run-three-plan-prospective-recovery.test.js engine-v1/jobs/run-three-plan-prospective-recovery-state.test.js engine-v1/api/three-plan-prospective-preview.test.js engine-v1/value/three-plan-prospective-ui.test.js engine-v1/value/write-research-workbook.test.js
+      - run: node --test engine-v1/jobs/verify-snapshot-publication-pointer.test.js engine-v1/jobs/runtime-publication-order.test.js engine-v1/jobs/sync-deploy-snapshot-from-github.test.js engine-v1/jobs/runtime-immutable-generation.test.js engine-v1/value/three-plan-prospective-projection.test.js engine-v1/value/three-plan-prospective-custody.test.js engine-v1/jobs/run-three-plan-prospective-recovery.test.js engine-v1/jobs/run-three-plan-prospective-recovery-state.test.js engine-v1/api/three-plan-prospective-preview.test.js engine-v1/value/three-plan-prospective-ui.test.js engine-v1/value/write-research-workbook.test.js
       - name: Capture actual production dependency advisories
         working-directory: engine-v1
         run: |
@@ -137,7 +140,9 @@ jobs:
           test "$ready" -eq 1
           node -e 'const p=require(process.env.RUNNER_TEMP+"/production-engine-health.json");if(p.ok!==true||p.service!=="engine-v1")process.exit(1)'
           grep -F 'boot sync disabled' "$RUNNER_TEMP/production-engine-boot.log"
-          curl --silent --fail --max-time 30 http://127.0.0.1:19371/ready > "$RUNNER_TEMP/production-engine-ready.json"
+          status="$(curl --silent --show-error --max-time 30 --write-out "%{http_code}" --output "$RUNNER_TEMP/production-engine-ready.json" http://127.0.0.1:19371/ready)"
+          cat "$RUNNER_TEMP/production-engine-ready.json"
+          test "$status" = 200
           node -e 'const p=require(process.env.RUNNER_TEMP+"/production-engine-ready.json");if(p.ok!==true)process.exit(1)'
           kill -0 "$pid"
           echo "PRODUCTION_ONLY_ENGINE_HTTP_BOOT_PASS"
