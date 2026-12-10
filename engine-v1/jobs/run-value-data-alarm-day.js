@@ -187,6 +187,40 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
     days.push({ day, fixtures: fixtures.length, joined: persistedJoined, joinedBefore: join.summary.joinedMatches, supplement });
   }
   queue ||= { schema: "ai-matchlab.value-data-alarm.v1", incidents: {}, research: {} };
+  // A separately bound acquisition caller can consume the existing durable
+  // day obligations. Never treat a successful request as verified coverage.
+  const fixtureDiscoveryAttempts=[];
+  if(write&&research&&dependencies.acquireFixtureDay){
+    const due=Object.values(queue.fixtureDiscovery||{})
+      .filter(row=>row.status==="FIXTURE_DISCOVERY_PENDING"&&
+        /^\d{4}-\d{2}-\d{2}$/.test(row.dayKey)&&
+        (!row.nextAttemptAt||Date.parse(row.nextAttemptAt)<=nowMs))
+      .sort((a,b)=>a.dayKey.localeCompare(b.dayKey));
+    // Reserve most of the existing research budget for team/league history.
+    for(const row of due.slice(0,2)){
+      if(Date.now()-researchStarted>=researchBudgetMs/4)break;
+      const attempts=(row.attempts||0)+1;
+      const delay=Math.min(24*3600000,15*60000*2**Math.min(attempts-1,7));
+      Object.assign(row,{attempts,lastAttemptAt:new Date(nowMs).toISOString(),
+        nextAttemptAt:new Date(nowMs+delay).toISOString(),lastAttemptStatus:"STARTED_UNVERIFIED"});
+      save(queueFile,queue);
+      try{
+        const result=await dependencies.acquireFixtureDay(row.dayKey);
+        row.lastAttemptStatus=result?.ok===true?"REQUEST_COMPLETED_UNVERIFIED":"REQUEST_FAILED";
+        const observed=await (dependencies.fixtures||canonicalFixturesForDay)(row.dayKey);
+        if(Array.isArray(observed)&&observed.length){
+          row.status="CANONICAL_ROWS_OBSERVED_COMPLETENESS_UNVERIFIED";
+          row.observedRows=observed.length;
+          researchDocumentsWritten++;
+        }
+      }catch(error){
+        row.lastAttemptStatus="REQUEST_FAILED";
+        acquisitionErrors.push({day:row.dayKey,stage:"fixture_discovery_recovery",error:error.message});
+      }
+      fixtureDiscoveryAttempts.push({dayKey:row.dayKey,status:row.lastAttemptStatus,attempts});
+      save(queueFile,queue);
+    }
+  }
   const researchPlan = planValueDataResearch(queue, nowMs, maxResearchLeagues);
   const researchTasks = researchPlan.selected;
   if (research && researchTasks.length && Date.now()-researchStarted<researchBudgetMs) {
@@ -285,6 +319,7 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
       deferredByBudget:researchTasks.filter(task=>!attemptedResearchTasks.includes(task.key)).map(task=>task.key)},
     researchBudgetMs,
     fixtureDiscoveryPendingDays: days.filter(row => row.status === "FIXTURE_DISCOVERY_PENDING").map(row => row.day),
+    fixtureDiscoveryAttempts,
     durableFixtureDiscoveryPendingDays: Object.values(queue.fixtureDiscovery||{}).filter(row=>row.status==="FIXTURE_DISCOVERY_PENDING").map(row=>row.dayKey).sort(),
     fullValueInputCoverageCertified: false,
     readinessCompleteScope: "assessment_join_and_known_recent_history_gaps; not all optional data",
@@ -300,7 +335,7 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
     const consumed = await runValueDataAlarmDay(dayKey, { write, research: false, nowMs: Math.max(nowMs, Date.now()),
       lookAheadDays, maxResearchLeagues, verifiedHistoryPolicy, dependencies });
     Object.assign(consumed.report, { research: true, researchTasks: report.researchTasks, attemptedResearchTasks, deferredResearchTasks: report.deferredResearchTasks, researchBacklog:report.researchBacklog, researchBudgetMs, teamHistoryResearch,
-      postResearchReevaluation: true, oddsWrittenDays: [...new Set([...oddsWrittenDays, ...consumed.report.oddsWrittenDays])],
+      postResearchReevaluation: true, fixtureDiscoveryAttempts, oddsWrittenDays: [...new Set([...oddsWrittenDays, ...consumed.report.oddsWrittenDays])],
       acquisitionErrors: [...acquisitionErrors, ...consumed.report.acquisitionErrors], competitionContractPreparation,verifiedHistoryRecovery,
       historicalFormPreparation: historicalFormPreparation?.changed ? historicalFormPreparation : consumed.report.historicalFormPreparation });
     save(path.join(root, `${dayKey}.json`), consumed.report);
