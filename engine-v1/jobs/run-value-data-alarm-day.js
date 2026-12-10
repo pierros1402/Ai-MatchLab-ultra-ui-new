@@ -223,8 +223,12 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
       save(queueFile,queue);
       try{
         const result=await acquireFixtureDay(row.dayKey,row.discoveryCursor??0);
-        if(result?.discoveryOnly===true&&result?.ok===true&&Number.isSafeInteger(result.nextCursor)&&result.nextCursor>=0)row.discoveryCursor=result.nextCursor;
-        row.lastAttemptStatus=result?.ok===true?"REQUEST_COMPLETED_UNVERIFIED":"REQUEST_FAILED";
+        // The acquisition report's top-level ok can coexist with failed provider
+        // requests. Do not advance past an incomplete chunk.
+        const chunkComplete=result?.discoveryOnly===true&&result?.ok===true&&
+          result.summary?.failedFetches===0&&result.summary?.noAdapter===0;
+        if(chunkComplete&&Number.isSafeInteger(result.nextCursor)&&result.nextCursor>=0)row.discoveryCursor=result.nextCursor;
+        row.lastAttemptStatus=result?.ok===true&&(!result.discoveryOnly||chunkComplete)?"REQUEST_COMPLETED_UNVERIFIED":"REQUEST_FAILED";
         const observed=await (dependencies.fixtures||canonicalFixturesForDay)(row.dayKey);
         if(Array.isArray(observed)&&observed.length){
           row.status="CANONICAL_ROWS_OBSERVED_COMPLETENESS_UNVERIFIED";
