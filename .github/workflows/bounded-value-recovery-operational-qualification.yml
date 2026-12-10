@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 45
     env:
       CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
-      INPUT_SHA: ${{ github.event.pull_request.base.sha }}
+      EVENT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
       HISTORY_PRESERVATION_REQUIRED: '0'
     steps:
       - uses: actions/checkout@v7
@@ -28,7 +28,7 @@ jobs:
           fetch-depth: 1
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: refs/heads/main
           persist-credentials: false
           fetch-depth: 1
           path: qualification-input
@@ -40,7 +40,9 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
-          test "$(git -C qualification-input rev-parse HEAD)" = "$INPUT_SHA"
+          INPUT_SHA="$(git -C qualification-input rev-parse HEAD)"
+          [[ "$INPUT_SHA" =~ ^[0-9a-f]{40}$ ]]
+          echo "INPUT_SHA=$INPUT_SHA" >> "$GITHUB_ENV"
           git fetch --no-tags --no-write-fetch-head --update-shallow --depth=1 ./qualification-input "$INPUT_SHA"
           git restore --source="$INPUT_SHA" --staged --worktree -- data
           TREE="$(git write-tree)"
@@ -51,9 +53,16 @@ jobs:
           test -z "$(git status --porcelain --untracked-files=all)"
           mkdir -p "$RUNNER_TEMP/bounded-recovery-evidence"
           DAY_KEY="$(TZ=Europe/Athens date +%F)"
-          test -d "data/canonical-fixtures/$DAY_KEY"
           echo "DAY_KEY=$DAY_KEY" >> "$GITHUB_ENV"
-          printf '%s\n' "candidate=$CANDIDATE_SHA" "production_input=$INPUT_SHA" "data_tree=$(git rev-parse HEAD:data)" "day=$DAY_KEY" > "$RUNNER_TEMP/bounded-recovery-evidence/binding.txt"
+          printf '%s\n' "candidate=$CANDIDATE_SHA" "event_base=$EVENT_BASE_SHA" "production_input=$INPUT_SHA" "data_tree=$(git rev-parse HEAD:data)" "day=$DAY_KEY" > "$RUNNER_TEMP/bounded-recovery-evidence/binding.txt"
+          # A current canonical directory alone does not establish a published snapshot.
+          for file in "data/deploy-snapshots/$DAY_KEY/fixtures.json" "data/deploy-snapshots/$DAY_KEY/manifest.json" "data/deploy-snapshots/$DAY_KEY/value.json"; do
+            if ! git cat-file -e "HEAD:$file"; then
+              printf 'MISSING_PRODUCTION_INPUT=%s\n' "$file" | tee -a "$RUNNER_TEMP/bounded-recovery-evidence/binding.txt"
+              exit 2
+            fi
+          done
+          test -d "data/canonical-fixtures/$DAY_KEY"
       - name: Install dependencies
         run: |
           npm ci --no-audit --no-fund --ignore-scripts
