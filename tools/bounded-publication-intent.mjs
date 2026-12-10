@@ -39,7 +39,22 @@ export function recordIntent({day,sourceSha,read,previous=null}){
 // job. SourceSha is the repair parent, not the self-referential commit SHA.
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const [action,day]=process.argv.slice(2);
- if(action!=='record')throw Error('invalid_publication_intent_action');
+ if(action==='inspect'){
+  const git=args=>execFileSync('git',args,{maxBuffer:64*1024*1024});
+  const ref=git(['rev-parse','HEAD']).toString().trim();
+  const file=intentPath(day);
+  const intent=validateIntent(JSON.parse(git(['show',ref+':'+file])),day);
+  git(['merge-base','--is-ancestor',intent.sourceSha,ref]);
+  const current=readRelease(p=>git(['show',ref+':'+p]),day);
+  console.log(JSON.stringify({day,ref,...reconcileIntent({intent,current,ancestor:true})}));
+ }else if(action==='list'){
+  const files=execFileSync('git',['ls-tree','-r','--name-only','-z','HEAD','--','data/bounded-publication-intents/'],{maxBuffer:16*1024*1024}).toString().split('\0').filter(Boolean);
+  for(const file of files.sort()){
+   const m=/^data\/bounded-publication-intents\/(\d{4}-\d{2}-\d{2})\.json$/.exec(file);
+   if(!m||!dayValid(m[1]))throw Error('invalid_publication_intent_inventory');
+   console.log(m[1]);
+  }
+ }else if(action==='record'){
  const git=args=>execFileSync('git',args,{maxBuffer:64*1024*1024});
  const file=intentPath(day);
  const sourceSha=git(['rev-parse','HEAD']).toString().trim();
@@ -59,4 +74,5 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  git(['add','--',file]);
  if(!git(['show',':'+file]).equals(fs.readFileSync(file)))throw Error('publication_intent_index_mismatch');
  console.log(JSON.stringify(next));
+ }else throw Error('invalid_publication_intent_action');
 }
