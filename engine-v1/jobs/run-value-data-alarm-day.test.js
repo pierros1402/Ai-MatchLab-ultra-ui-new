@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { runValueDataAlarmDay } from "./run-value-data-alarm-day.js";
+import { runValueDataAlarmDay, createFixtureDayAcquisitionCaller } from "./run-value-data-alarm-day.js";
 test("catch-up research rejects invalid or unbounded league limits before work", async () => {
   for (const maxResearchLeagues of [0, -1, 13, 1.5, NaN]) {
     await assert.rejects(runValueDataAlarmDay("2099-10-04", { maxResearchLeagues }), /invalid_research_league_limit/);
@@ -283,4 +283,16 @@ test("fixture day acquisition checkpoints before request and retries only after 
   assert.equal(retry.report.fixtureDiscoveryAttempts[0].status,"REQUEST_COMPLETED_UNVERIFIED");
   assert.deepEqual(retry.report.durableFixtureDiscoveryPendingDays,[day]);
   assert.equal(retry.report.fullValueInputCoverageCertified,false);
+});
+
+test("opt-in discovery caller uses existing bounded canonical acquisition without downstream publication",async()=>{
+  const calls=[];
+  const acquire=createFixtureDayAcquisitionCaller(async opts=>{calls.push(opts);return {ok:true};},"2026-12-10");
+  for(const invalid of ["2026-12-09","2026-12-25","2026-12-32","bad"]){
+    await assert.rejects(acquire(invalid),/FIXTURE_DISCOVERY_TARGET_OUTSIDE_PROSPECTIVE_SCOPE/);
+  }
+  assert.equal(calls.length,0);
+  await acquire("2026-12-10");await acquire("2026-12-24");
+  assert.deepEqual(calls.map(x=>x.dayKey),["2026-12-10","2026-12-24"]);
+  for(const opts of calls)assert.deepEqual({...opts,dayKey:null},{dayKey:null,daysBack:0,daysForward:0,chunkSize:4,fullPass:false,reset:false,writeLeagueAdmission:false,refreshDownstreamAfterCanonicalChange:false});
 });
