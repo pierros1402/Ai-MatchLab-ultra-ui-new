@@ -170,6 +170,36 @@ jobs:
           fs.writeFileSync(p+'/bounded-recovery-evidence/receipt.json',JSON.stringify(receipt,null,2)+'\n');
           console.log(JSON.stringify(receipt));
           NODE
+      - name: Qualify committed publication pointer and idempotent replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {runPointerGate} from './engine-v1/jobs/verify-snapshot-publication-pointer.mjs';
+          const git=args=>execFileSync('git',args,{encoding:'utf8'}).trim();
+          const staged=()=>git(['diff','--cached','--name-only']).split('\n').filter(Boolean).sort();
+          const before=staged();
+          const pointer='data/deploy-snapshots/latest.json';
+          const latest=JSON.parse(git(['show',':'+pointer]));
+          assert.equal(latest.date,process.env.DAY_KEY,'positive active-day pointer qualification required');
+          assert(!before.includes(pointer),'pointer must be admitted separately');
+          const result=runPointerGate({mode:'repair-index',day:process.env.DAY_KEY});
+          assert.equal(result.changed,true,'positive pointer mutation required');
+          assert.deepEqual(staged(),[...before,pointer].sort());
+          assert.equal(runPointerGate({mode:'verify-index'}).changed,false);
+          const tree=git(['write-tree']);
+          assert.equal(runPointerGate({mode:'repair-index',day:process.env.DAY_KEY}).changed,false);
+          assert.equal(git(['write-tree']),tree,'replay changed index');
+          git(['-c','user.name=qualification','-c','user.email=qualification@invalid','-c','core.hooksPath=/dev/null','commit','--no-gpg-sign','-m','Private verified recovery publication']);
+          const committed=git(['rev-parse','HEAD']);
+          assert.equal(runPointerGate({mode:'verify-commit',ref:committed}).changed,false);
+          const receipt={status:'PASS_ACTIVE_POINTER_COMMIT_AND_IDEMPOTENT_REPLAY',commit:committed,tree,day:latest.date,addedPointerOnly:true,replayChanged:false,productionWrites:0,externalPublicationPerformed:false};
+          fs.writeFileSync(process.env.RUNNER_TEMP+'/bounded-recovery-evidence/pointer-receipt.json',JSON.stringify(receipt,null,2)+'\n');
+          console.log(JSON.stringify(receipt));
+          NODE
       - name: Preserve qualification evidence
         if: always()
         uses: actions/upload-artifact@v4
