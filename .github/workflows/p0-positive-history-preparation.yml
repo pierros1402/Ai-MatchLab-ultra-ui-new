@@ -1,0 +1,82 @@
+name: P0 positive native history preparation qualification (isolated)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-positive-history-preparation.yml'
+permissions:
+  contents: read
+jobs:
+  qualify-native-history:
+    if: github.event.pull_request.number == 417 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Acquire native history and independently verify missing results
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/native-history"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {athensDayKey} from './engine-v1/core/daykey.js';
+          import {researchRecentResults} from './engine-v1/source-discovery/recent-results-researcher.js';
+          import {selectTeamHistoryTargets,researchTeamHistory} from './engine-v1/source-discovery/team-history-researcher.js';
+          import {prepareVerifiedHistoryRecovery} from './engine-v1/jobs/prepare-verified-history-recovery.js';
+          import {canonicalRowsInCheckout} from './engine-v1/jobs/apply-reviewed-archived-match-import.js';
+          const out=path.join(process.env.RUNNER_TEMP,'native-history');
+          const save=(name,value)=>fs.writeFileSync(path.join(out,name),JSON.stringify(value,null,2)+'\n');
+          const git=args=>execFileSync('git',args,{encoding:'utf8'}).trim();
+          assert.equal(git(['status','--porcelain']),'');
+          const day=athensDayKey(),slug='egy.1',native='0Ql0J5pS';
+          assert.equal(day,'2026-12-10','expired qualification input');
+          const fixtures=JSON.parse(fs.readFileSync('data/canonical-fixtures/'+day+'/'+slug+'.json','utf8')).fixtures;
+          const matches=fixtures.filter(f=>f.providerIds?.flashscore===native);
+          assert.equal(matches.length,1);
+          const fixture=matches[0];
+          assert(Date.parse(fixture.kickoffUtc)>Date.now());
+          const canonicalRows=canonicalRowsInCheckout(process.cwd());
+          save('baseline.json',{head:git(['rev-parse','HEAD']),day,fixture,canonicalRows:canonicalRows.length});
+          const evidence=await researchRecentResults(slug);
+          save('league-results.json',evidence);
+          assert.equal(evidence.status,'RESULTS_AWAIT_IDENTITY_VALIDATION');
+          const selection=selectTeamHistoryTargets(evidence,[{...fixture,modelInputDiagnosis:{homeSample:0,awaySample:0}}],fixtures,{},Date.now(),2);
+          save('native-targets.json',selection);
+          assert.equal(selection.targets.length,2,'two exact native team anchors required');
+          const bindings=await Promise.all(selection.targets.map(t=>researchTeamHistory(t)));
+          save('team-profiles.json',bindings);
+          assert(bindings.every(b=>b.status==='TEAM_RESULTS_AWAIT_CANONICAL_FINAL_VALIDATION'&&b.documents.length>0),'both actual team profiles must provide results');
+          const prepared=await prepareVerifiedHistoryRecovery(bindings,{fixtures,canonicalRows,pathExists:p=>fs.existsSync(p),maxCandidates:12});
+          save('prepared.json',prepared);
+          assert.equal(athensDayKey(),day);
+          assert(Date.parse(fixture.kickoffUtc)>Date.now());
+          assert.equal(git(['status','--porcelain']),'','read-only qualification changed checkout');
+          assert.equal(prepared.productionWrites,0);
+          assert.equal(prepared.frozenPredictionsRegenerated,false);
+          assert.equal(prepared.authorityPromoted,false);
+          assert.equal(prepared.batch.ok,true);
+          const receipt={status:prepared.accepted>0?'PASS_REAL_MISSING_HISTORY_PREPARATION':'HOLD_NO_ACCEPTED_MISSING_HISTORY',day,attempted:prepared.attempted,accepted:prepared.accepted,productionWrites:0,applicationQualified:false,fullCoverageCertified:false};
+          save('receipt.json',receipt);
+          console.log(JSON.stringify(receipt));
+          assert(prepared.accepted>0,'positive recovery preparation not exercised; inspect rejection evidence, never count no-op as PASS');
+          assert(prepared.proposals.every(p=>p.ok&&p.consumerValidation==='PASSED'));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-history-preparation
+          path: ${{ runner.temp }}/native-history
+          if-no-files-found: error
+          retention-days: 14
