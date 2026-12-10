@@ -62,3 +62,57 @@ test('incomplete committed inventory, repository overlap and late capture hold',
  assert.equal(buildProspectiveArtifact({...args,head:git('rev-parse','HEAD')}).reason,'complete_shared_capture_missing');
  assert.equal(buildProspectiveArtifact(repo(t,kickoffUtc).args).status,'HOLD');
 });
+
+import {runProspectiveRecoveryWithState} from '../jobs/run-three-plan-prospective-recovery-state.mjs';
+import {packProspectiveCheckpoint,restoreProspectiveCheckpoint} from '../jobs/three-plan-prospective-checkpoint-store.mjs';
+function checkpointFixture(t){
+ const {args}=repo(t);
+ const base=fs.mkdtempSync(path.join(os.tmpdir(),'abc-portable-'));t.after(()=>fs.rmSync(base,{recursive:true,force:true}));
+ const dirs=Object.fromEntries(['state','out','store','restoreState','restoreOut'].map(k=>{const d=path.join(base,k);fs.mkdirSync(d);return [k,fs.realpathSync(d)];}));
+ const env={AIML_THREE_PLAN_PROSPECTIVE_STATE_ENABLED:'1',AIML_THREE_PLAN_PROSPECTIVE_RECOVERY_ENABLED:'1',AIML_THREE_PLAN_PROSPECTIVE_PRODUCER_ENABLED:'1',AIML_THREE_PLAN_PROSPECTIVE_MATERIALIZE_ENABLED:'1',AIML_THREE_PLAN_PROSPECTIVE_START_DAY:day,AIML_THREE_PLAN_PROSPECTIVE_REPO_ROOT:args.repoRoot,AIML_THREE_PLAN_PROSPECTIVE_HEAD:args.head,AIML_THREE_PLAN_PROSPECTIVE_OUTPUT_BASE:dirs.out,AIML_THREE_PLAN_PROSPECTIVE_STATE_BASE:dirs.state};
+ const batch=runProspectiveRecoveryWithState({env,clock:()=>new Date(day+'T10:00:00Z')});
+ assert.equal(batch.status,'RECOVERY_BATCH_VERIFIED');assert.equal(batch.stateCheckpointVerified,true);
+ const packArgs={stateBase:dirs.state,outputBase:dirs.out,storeBase:dirs.store};
+ const restoreArgs={stateBase:dirs.restoreState,outputBase:dirs.restoreOut,storeBase:dirs.store};
+ return {dirs,env,packArgs,restoreArgs,batch};
+}
+test('portable checkpoint preserves real committed candidate artifacts and state across fresh worker',t=>{
+ const {dirs,env,packArgs,restoreArgs}=checkpointFixture(t);
+ const first=packProspectiveCheckpoint(packArgs);
+ assert.equal(first.status,'PACKED');assert.equal(first.artifactCount,1);
+ assert.equal(packProspectiveCheckpoint(packArgs).status,'UNCHANGED');
+ const r=restoreProspectiveCheckpoint({...restoreArgs,manifestSha256:first.manifestSha256});
+ assert.equal(r.status,'RESTORED');assert.equal(r.sequence,1);assert.equal(r.artifactCount,1);
+ assert(fs.readFileSync(path.join(dirs.state,'recovery-state.json')).equals(fs.readFileSync(path.join(dirs.restoreState,'recovery-state.json'))));
+ assert.equal(restoreProspectiveCheckpoint({...restoreArgs,manifestSha256:first.manifestSha256}).status,'UNCHANGED');
+ const resumed=runProspectiveRecoveryWithState({env:{...env,AIML_THREE_PLAN_PROSPECTIVE_OUTPUT_BASE:dirs.restoreOut,AIML_THREE_PLAN_PROSPECTIVE_STATE_BASE:dirs.restoreState},clock:()=>new Date(day+'T11:00:00Z')});
+ assert.equal(resumed.stateSequence,2);assert.equal(resumed.results[0].status,'UNCHANGED');
+});
+test('tampered or missing checkpoint object rejected before restore writes',t=>{
+ const {dirs,packArgs,restoreArgs,batch}=checkpointFixture(t),p=packProspectiveCheckpoint(packArgs);
+ const object=path.join(dirs.store,'object-'+batch.results[0].sha256+'.json');
+ const original=fs.readFileSync(object);fs.writeFileSync(object,'tampered');
+ assert.throws(()=>restoreProspectiveCheckpoint({...restoreArgs,manifestSha256:p.manifestSha256}),/checkpoint_object_hash_mismatch/);
+ assert.equal(fs.readdirSync(dirs.restoreOut).length,0);assert.equal(fs.readdirSync(dirs.restoreState).length,0);
+ fs.writeFileSync(object,original);fs.unlinkSync(object);
+ assert.throws(()=>restoreProspectiveCheckpoint({...restoreArgs,manifestSha256:p.manifestSha256}),/ENOENT/);
+});
+test('missing completed artifact blocks manifest and conflicting destination never overwritten',t=>{
+ const {dirs,packArgs,restoreArgs,batch}=checkpointFixture(t);
+ const file=batch.results[0].file,bytes=fs.readFileSync(file);fs.unlinkSync(file);
+ assert.throws(()=>packProspectiveCheckpoint(packArgs),/checkpoint_completed_artifact_missing/);assert.equal(fs.readdirSync(dirs.store).length,0);
+ fs.writeFileSync(file,bytes);const p=packProspectiveCheckpoint(packArgs);
+ const target=path.join(dirs.restoreOut,path.basename(file));fs.writeFileSync(target,'conflict');
+ assert.throws(()=>restoreProspectiveCheckpoint({...restoreArgs,manifestSha256:p.manifestSha256}),/checkpoint_restore_artifact_conflict/);
+ assert.equal(fs.readFileSync(target,'utf8'),'conflict');assert.equal(fs.readdirSync(dirs.restoreState).length,0);
+});
+test('interrupted restore resumes exact artifact subset; different state and absent pin rejected',t=>{
+ const {dirs,packArgs,restoreArgs,batch}=checkpointFixture(t),p=packProspectiveCheckpoint(packArgs);
+ fs.copyFileSync(batch.results[0].file,path.join(dirs.restoreOut,path.basename(batch.results[0].file)));
+ assert.throws(()=>restoreProspectiveCheckpoint(restoreArgs),/checkpoint_manifest_pin_required/);
+ const r=restoreProspectiveCheckpoint({...restoreArgs,manifestSha256:p.manifestSha256});
+ assert.equal(r.status,'RESTORED');assert.equal(r.artifactsCreated,0);
+ const state=path.join(dirs.restoreState,'recovery-state.json');fs.writeFileSync(state,'newer-or-conflicting');
+ assert.throws(()=>restoreProspectiveCheckpoint({...restoreArgs,manifestSha256:p.manifestSha256}),/checkpoint_restore_state_conflict/);
+ assert.equal(fs.readFileSync(state,'utf8'),'newer-or-conflicting');
+});
