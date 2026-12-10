@@ -1,0 +1,98 @@
+name: P0 verified final provider identity reconciliation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-verified-final-provider-identity.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.number == 417 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Reconcile exact converged provider identities without modifying canonical truth
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/identity-reconciliation"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {canonicalRowsInCheckout} from './engine-v1/jobs/apply-reviewed-archived-match-import.js';
+          import {validatePrematchFinalForm} from './engine-v1/core/prematch-verified-final-form.js';
+          const out=path.join(process.env.RUNNER_TEMP,'identity-reconciliation');
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const rows=canonicalRowsInCheckout(process.cwd());
+          const finals=[];
+          for(const d of fs.readdirSync('data/final-results').filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x))){
+            for(const f of fs.readdirSync('data/final-results/'+d).filter(x=>x.endsWith('.json'))){
+              const value=read('data/final-results/'+d+'/'+f);
+              if(value.schema==='ai-matchlab.verified-final-result.v1')finals.push(value);
+            }
+          }
+          function reconcile(c, f, native, universe=rows, finalUniverse=finals){
+            const deny=reason=>({ok:false,reason});
+            if(!c||!f||!/^cid_[a-zA-Z0-9_]+$/.test(c.canonicalId||'')||!(/^[a-zA-Z0-9]{6,16}$/.test(native)))return deny('INVALID_IDENTITY');
+            const t=Date.parse(c.kickoffUtc);
+            if(!Number.isFinite(t)||c.hasConflict===true||f.schema!=='ai-matchlab.verified-final-result.v1'||f.verifiedFinalTruth!==true||f.matchId!==c.canonicalId||f.leagueSlug!==c.leagueSlug||Date.parse(f.kickoffUtc)!==t||f.homeTeam!==c.homeTeam||f.awayTeam!==c.awayTeam)return deny('CANONICAL_FINAL_MISMATCH');
+            if(![c.scoreHome,c.scoreAway].every(x=>Number.isSafeInteger(x)&&x>=0)||f.scoreHome!==c.scoreHome||f.scoreAway!==c.scoreAway)return deny('SCORE_MISMATCH');
+            if(f.verdict!=='verified_final_result'||f.finalTruthVerdict!=='verified_final_result'||f.verification?.method!=='terminal_score_sources_converged'||f.verification?.checks?.terminalScoresConverged!==true||f.independentSourceCount<2)return deny('CONVERGENCE_REQUIRED');
+            const espn=c.providerIds?.espn;
+            if(!espn||c.source!=='espn'||String(c.sourceMatchId)!==String(espn)||c.providerIds?.flashscore&&c.providerIds.flashscore!==native)return deny('CANONICAL_PROVIDER_CONFLICT');
+            const sources=Array.isArray(f.sources)?f.sources:[];
+            const es=sources.filter(s=>s.provider==='espn'),fl=sources.filter(s=>s.provider==='flashscore');
+            if(es.length!==1||fl.length!==1||String(es[0].providerMatchId)!==String(espn)||es[0].canonicalId!==c.canonicalId||fl[0].providerMatchId!==native)return deny('EXACT_SOURCE_ID_REQUIRED');
+            if(es[0].home!==c.homeTeam||es[0].away!==c.awayTeam||!fl[0].home||!fl[0].away||fl[0].home===fl[0].away||fl[0].leaguePath!=='/football/africa/caf-confederation-cup/'||c.leagueSlug!=='caf.confed')return deny('SOURCE_COMPETITION_OR_TEAMS_MISMATCH');
+            if(![...es,...fl].every(s=>Date.parse(s.kickoffUtc)===t&&s.scoreHome===c.scoreHome&&s.scoreAway===c.scoreAway))return deny('SOURCE_FACT_MISMATCH');
+            if(universe.filter(r=>r.canonicalId===c.canonicalId).length!==1||universe.some(r=>r.canonicalId!==c.canonicalId&&(r.providerIds?.flashscore===native||(r.source==='flashscore'&&(r.sourceMatchId||r.sourceId)===native)||String(r.providerIds?.espn||'')===String(espn))))return deny('CANONICAL_IDENTITY_NOT_UNIQUE');
+            const claims=finalUniverse.filter(r=>Array.isArray(r.sources)&&r.sources.some(s=>s.provider==='flashscore'&&s.providerMatchId===native));
+            if(claims.length!==1||claims[0].matchId!==c.canonicalId)return deny('FINAL_PROVIDER_CLAIM_NOT_UNIQUE');
+            return {ok:true,canonicalId:c.canonicalId,providerIds:{...c.providerIds,flashscore:native},evidence:{espn:es[0],flashscore:fl[0]},canonicalTruthUnchanged:true};
+          }
+          const get=id=>rows.find(r=>r.canonicalId===id);
+          const azam=get('cid_cafconfed_azam_zed_20261024'),other=get('cid_cafconfed_welwaloadigrat_alahlitripoli_20261016');
+          const a=read('data/final-results/2026-10-24/'+azam.canonicalId+'.json');
+          const b=read('data/final-results/2026-10-16/'+other.canonicalId+'.json');
+          const positive=reconcile(azam,a,'pQdA3Xh2');
+          const held=reconcile(other,b,'CCb25gOk');
+          save('decisions.json',{positive,held});
+          assert.equal(positive.ok,true);assert.equal(held.ok,false);
+          const view={...azam,providerIds:positive.providerIds};
+          const candidate={providerMatchId:'pQdA3Xh2',leagueSlug:azam.leagueSlug,kickoffUtc:azam.kickoffUtc,scoreHome:1,scoreAway:0};
+          const consumed=validatePrematchFinalForm(candidate,view,a,Date.parse('2026-12-10T12:00Z'));
+          save('consumer.json',consumed);assert.equal(consumed.ok,true);
+          const mutations=[
+            reconcile({...azam,scoreHome:2},a,'pQdA3Xh2'),
+            reconcile({...azam,providerIds:{...azam.providerIds,flashscore:'Conflict123'}},a,'pQdA3Xh2'),
+            reconcile(azam,a,'Different12'),
+            reconcile(azam,a,'pQdA3Xh2',[...rows,{...azam,canonicalId:'cid_other',providerIds:{flashscore:'pQdA3Xh2'}}]),
+            reconcile(azam,a,'pQdA3Xh2',rows,[...finals,{...a,matchId:'cid_other'}]),
+            reconcile(azam,{...a,independentSourceCount:1},'pQdA3Xh2'),
+            reconcile(azam,{...a,kickoffUtc:'2026-10-24T14:00Z'},'pQdA3Xh2')
+          ];
+          save('negative-tests.json',mutations);assert(mutations.every(r=>!r.ok));
+          assert.equal(execFileSync('git',['status','--porcelain'],{encoding:'utf8'}).trim(),'');
+          const receipt={status:'PASS_EXACT_CONVERGED_PROVIDER_IDENTITY_READ_VIEW',bound:1,held:1,negativeTests:mutations.length,consumerAccepted:1,productionWrites:0,canonicalApplicationAuthorized:false,scope:'caf.confed_exact_case_qualification_only'};
+          save('receipt.json',receipt);console.log(JSON.stringify(receipt));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verified-final-provider-identity
+          path: ${{ runner.temp }}/identity-reconciliation
+          if-no-files-found: warn
+          retention-days: 14
