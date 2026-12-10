@@ -127,7 +127,12 @@ export function resolveFlashscoreCompetitionIdentity(
   const countryKey = country.toLowerCase().replace(/[\s-]+/g, "_");
   const pathCountry = leaguePath.split("/")[2]?.replace(/-/g, "_");
   const countryEntries = LEAGUES_COVERAGE.filter(row => row.type === "league" && row.country === countryKey && row.country === pathCountry);
-  if ((configured && isDisabledLeague(configured)) ||
+  // Explicit native country aliases for disabled countries absent from the
+  // canonical registry. Require agreement between the path and country.
+  const disabledCountryAlias = {bermuda:"ber",suriname:"sur",mauritius:"mri",trinidad_and_tobago:"tri"}[countryKey];
+  const disabledNativeCountry = countryKey === pathCountry && disabledCountryAlias &&
+    isDisabledLeague(disabledCountryAlias + ".1");
+  if (disabledNativeCountry || (configured && isDisabledLeague(configured)) ||
       (countryEntries.length && countryEntries.every(row => isDisabledLeague(row.slug)))) {
     return {
       ok: true, status: "excluded", reasonCode: "out_of_scope_disabled_competition",
