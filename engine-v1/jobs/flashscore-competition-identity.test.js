@@ -181,3 +181,26 @@ test(
     );
   }
 );
+
+
+test("observed disabled competitions remain excluded from acquisition",()=>{
+ for(const [country,leagueName,leaguePath,providerCompetitionId] of [
+  ["Tanzania","Ligi Kuu Bara","/football/tanzania/ligi-kuu-bara/","UHAsq3CN"],
+  ["Ethiopia","Premier League","/football/ethiopia/premier-league/","ncesw88j"],
+  ["Bermuda","Premier League","/football/bermuda/premier-league/","xjthQLy1"]
+ ]){
+  const result=resolveFlashscoreCompetitionIdentity({country,leagueName,leaguePath,providerCompetitionId});
+  assert.equal(result.status,"excluded");
+  assert.equal(result.reasonCode,"out_of_scope_disabled_competition");
+  assert.equal(result.canonicalSlug,null);
+ }
+});
+
+test("modern Conference League path requires the actual stage",()=>{
+ const base={country:"Europe",leaguePath:"/football/europe/conference-league/",providerCompetitionId:"zcdxsAHq"};
+ assert.equal(resolveFlashscoreCompetitionIdentity({...base,leagueName:"Conference League - League phase"}).canonicalSlug,"uefa.europa.conf");
+ assert.equal(resolveFlashscoreCompetitionIdentity({...base,leagueName:"Conference League - Qualification"}).canonicalSlug,"uecl.q");
+ assert.equal(resolveFlashscoreCompetitionIdentity({...base,leagueName:"Conference League Women"}).status,"excluded");
+ assert.equal(resolveFlashscoreCompetitionIdentity({...base,leagueName:"Unknown stage"}).status,"quarantined");
+ assert.equal(resolveFlashscoreCompetitionIdentity({...base,leaguePath:"/football/europe/europa-conference-league-qualification/",leagueName:"Conference League - League phase"}).status,"quarantined");
+});
