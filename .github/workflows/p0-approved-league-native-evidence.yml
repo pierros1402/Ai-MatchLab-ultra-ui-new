@@ -42,6 +42,12 @@ jobs:
           const targets=[...scope.approvedObservedCompetitions,...tierReview.targets.map(t=>({providerCountry:t.country,providerPath:t.providerPath,providerName:t.officialName,providerCompetitionId:null,candidateSlug:t.candidateSlug,officialStructure:t}))];
           assert.equal(targets.length,18);
           assert.equal(new Set(targets.map(t=>t.providerPath)).size,18);
+          // Previously observed IDs are evidence pins, not production admission.
+          const tierPins={'aus.2':'Gz0DiT1E','bol.2':'tK1nS6Lk'};
+          for(const t of targets)if(t.candidateSlug){
+            assert(tierPins[t.candidateSlug]);
+            t.providerCompetitionId=tierPins[t.candidateSlug];
+          }
           const now=Date.now();
           async function fetchPage(route,kind){
             const url='https://www.flashscore.com'+route+kind+'/';
@@ -91,17 +97,34 @@ jobs:
               });
               return {matchId:f.matchId,kickoffUtc:f.kickoffUtc,sides,rawSampleAdequate:sides.every(x=>x.status==='RAW_SAMPLE_AT_LEAST_THREE'),verifiedModelReadiness:false};
             });
+            const stageInventory=stageIds.map(stageId=>{
+              const stageResults=results.filter(r=>r.stageId===stageId);
+              const stageFixtures=fixtures.filter(r=>r.stageId===stageId);
+              const teams=[...new Set([...stageResults,...stageFixtures].flatMap(r=>[r.homeProviderTeamId,r.awayProviderTeamId]).filter(Boolean))].sort();
+              const pairKeys=new Set(stageResults.filter(r=>r.homeProviderTeamId&&r.awayProviderTeamId).map(r=>[r.homeProviderTeamId,r.awayProviderTeamId].sort().join('|')));
+              return {stageId,results:stageResults.length,fixtures:stageFixtures.length,teamIds:teams,observedUnorderedPairs:pairKeys.size,completeRoundRobinClaim:false};
+            });
+            const gapTeams=new Map();
+            for(const f of teamSampleDiagnostics)for(const side of f.sides){
+              if(side.status==='RAW_SAMPLE_AT_LEAST_THREE')continue;
+              const key=JSON.stringify([side.providerTeamId,side.stageId]);
+              const old=gapTeams.get(key)||{providerTeamId:side.providerTeamId,stageId:side.stageId,fixtures:[],maxMissingSample:0};
+              old.fixtures.push({matchId:f.matchId,kickoffUtc:f.kickoffUtc,sample:side.sample,status:side.status});
+              old.maxMissingSample=Math.max(old.maxMissingSample,Math.max(0,3-side.sample));
+              gapTeams.set(key,old);
+            }
+            const recoveryCandidates=[...gapTeams.values()].sort((a,b)=>a.fixtures[0].kickoffUtc.localeCompare(b.fixtures[0].kickoffUtc));
             const mapping=resolveFlashscoreCompetitionIdentity({country:t.providerCountry,leagueName:t.providerName,leaguePath:t.providerPath,providerCompetitionId:boundId});
-            const evidence={target:t,boundId,observedNativeIds,mapping,pages,exactPathRows:pathRows.length,exactNativeRows:exact.length,otherNativeCompetitions,stageIds,conflicts:[...conflicts],results,fixtures,distinctNativeTeams:nativeTeamIds.size,teamSampleDiagnostics,
+            const evidence={target:t,boundId,observedNativeIds,mapping,pages,exactPathRows:pathRows.length,exactNativeRows:exact.length,otherNativeCompetitions,stageIds,conflicts:[...conflicts],results,fixtures,distinctNativeTeams:nativeTeamIds.size,teamSampleDiagnostics,stageInventory,recoveryCandidates,
               status:results.length?'RAW_RESULTS_OBSERVED_NOT_VERIFIED':'HOLD_NO_EXACT_RESULTS',standingsQualified:false,historyDepthQualified:false,divisionAuthorityQualified:false,productionAdmissionAuthorized:false};
-            save((t.providerCompetitionId||t.candidateSlug)+'.json',evidence);
-            return {id:boundId,observedNativeIds,candidateSlug:t.candidateSlug,country:t.providerCountry,path:t.providerPath,mapping:mapping.status,results:results.length,fixtures:fixtures.length,teams:nativeTeamIds.size,conflicts:conflicts.size,stageIds,otherNativeCompetitions,exactNativeRows:exact.length,rawSampleAdequateFixtures:teamSampleDiagnostics.filter(x=>x.rawSampleAdequate).length,rawSampleInsufficientFixtures:teamSampleDiagnostics.filter(x=>!x.rawSampleAdequate).length,pageStatuses:pages.map(p=>p.status),status:evidence.status};
+            save((t.candidateSlug||t.providerCompetitionId)+'.json',evidence);
+            return {id:boundId,observedNativeIds,candidateSlug:t.candidateSlug,country:t.providerCountry,path:t.providerPath,mapping:mapping.status,results:results.length,fixtures:fixtures.length,teams:nativeTeamIds.size,conflicts:conflicts.size,stageIds,otherNativeCompetitions,exactNativeRows:exact.length,rawSampleAdequateFixtures:teamSampleDiagnostics.filter(x=>x.rawSampleAdequate).length,rawSampleInsufficientFixtures:teamSampleDiagnostics.filter(x=>!x.rawSampleAdequate).length,recoveryTeamStages:recoveryCandidates.length,pageStatuses:pages.map(p=>p.status),status:evidence.status};
           }
           const results=[];
           for(let i=0;i<targets.length;i+=3)results.push(...await Promise.all(targets.slice(i,i+3).map(inspect)));
           assert.equal(results.length,18);
           assert.equal(execFileSync('git',['status','--porcelain'],{encoding:'utf8'}).trim(),'');
-          const receipt={status:'APPROVED_SCOPE_NATIVE_EVIDENCE_COLLECTION_COMPLETE_NOT_ADMISSION',targets:results.length,withRawResults:results.filter(r=>r.results>0).length,rawResults:results.reduce((n,r)=>n+r.results,0),futureFixtures:results.reduce((n,r)=>n+r.fixtures,0),results,additionalTargets:scope.approvedAdditionalTargets,productionWrites:0,productionAdmissionAuthorized:false};
+          const receipt={status:'APPROVED_SCOPE_NATIVE_EVIDENCE_COLLECTION_COMPLETE_NOT_ADMISSION',targets:results.length,withRawResults:results.filter(r=>r.results>0).length,rawResults:results.reduce((n,r)=>n+r.results,0),futureFixtures:results.reduce((n,r)=>n+r.fixtures,0),results,additionalTargets:results.filter(r=>r.candidateSlug).map(r=>({candidateSlug:r.candidateSlug,nativeId:r.id,nativeRows:r.exactNativeRows,status:r.exactNativeRows>0?'NATIVE_ID_OBSERVED_ADMISSION_HOLD':'HOLD_PINNED_NATIVE_ID_NOT_OBSERVED'})),productionWrites:0,productionAdmissionAuthorized:false};
           save('receipt.json',receipt);console.log(JSON.stringify(receipt));
           JS
       - uses: actions/upload-artifact@v4
