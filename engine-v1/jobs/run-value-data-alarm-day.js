@@ -69,7 +69,24 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
     const day = new Date(Date.parse(`${dayKey}T12:00:00Z`) + offset * 86400000).toISOString().slice(0, 10);
     const fixtures = (dependencies.fixtures || canonicalFixturesForDay)(day);
     researchFixtures.push(...fixtures);
-    if (!fixtures.length) { days.push({ day, fixtures: 0, status: "FIXTURE_DISCOVERY_PENDING" }); continue; }
+    // Retain day-level discovery obligations in the existing alarm queue,
+    // even when there are no canonical match IDs to create incidents for.
+    queue.fixtureDiscovery ||= {};
+    if (!fixtures.length) {
+      const previous=queue.fixtureDiscovery[day];
+      queue.fixtureDiscovery[day]={dayKey:day,status:"FIXTURE_DISCOVERY_PENDING",
+        firstSeenAt:previous?.firstSeenAt||new Date(nowMs).toISOString(),
+        lastObservedAt:new Date(nowMs).toISOString()};
+      if(write)save(queueFile,queue);
+      days.push({ day, fixtures: 0, status: "FIXTURE_DISCOVERY_PENDING" }); continue;
+    }
+    if(queue.fixtureDiscovery[day]){
+      // Fixture presence is not proof of provider inventory completeness.
+      queue.fixtureDiscovery[day]={...queue.fixtureDiscovery[day],
+        status:"CANONICAL_ROWS_OBSERVED_COMPLETENESS_UNVERIFIED",
+        lastObservedAt:new Date(nowMs).toISOString(),observedRows:fixtures.length};
+      if(write)save(queueFile,queue);
+    }
     for (const row of fixtures) {
       const slug = row.leagueSlug;
       const researchSeason = currentSeasonLabel(slug, getLeagueMeta(slug), new Date(row.kickoffUtc || `${day}T12:00Z`));
@@ -268,6 +285,7 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
       deferredByBudget:researchTasks.filter(task=>!attemptedResearchTasks.includes(task.key)).map(task=>task.key)},
     researchBudgetMs,
     fixtureDiscoveryPendingDays: days.filter(row => row.status === "FIXTURE_DISCOVERY_PENDING").map(row => row.day),
+    durableFixtureDiscoveryPendingDays: Object.values(queue.fixtureDiscovery||{}).filter(row=>row.status==="FIXTURE_DISCOVERY_PENDING").map(row=>row.dayKey).sort(),
     fullValueInputCoverageCertified: false,
     readinessCompleteScope: "assessment_join_and_known_recent_history_gaps; not all optional data",
     readinessComplete: open.length === 0 && days.every(row => row.status !== "FIXTURE_DISCOVERY_PENDING"),
