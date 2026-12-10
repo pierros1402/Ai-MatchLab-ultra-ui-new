@@ -20,6 +20,21 @@ function save(file, data) {
   const temporary = `${file}.tmp`; fs.writeFileSync(temporary, bytes); fs.renameSync(temporary, file);
 }
 
+// Production binding is opt-in until the shared writer orchestration is qualified.
+export function createFixtureDayAcquisitionCaller(acquire, operationalDay) {
+  if(typeof acquire!=="function"||!/^\d{4}-\d{2}-\d{2}$/.test(operationalDay))throw Error("INVALID_FIXTURE_DISCOVERY_CALLER");
+  return async target=>{
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(target)||target<operationalDay||
+      !Number.isFinite(Date.parse(target+"T12:00Z"))||
+      new Date(target+"T12:00Z").toISOString().slice(0,10)!==target||
+      Date.parse(target+"T12:00Z")-Date.parse(operationalDay+"T12:00Z")>14*86400000)
+      throw Error("FIXTURE_DISCOVERY_TARGET_OUTSIDE_PROSPECTIVE_SCOPE");
+    return acquire({dayKey:target,daysBack:0,daysForward:0,chunkSize:4,
+      fullPass:false,reset:false,writeLeagueAdmission:false,
+      refreshDownstreamAfterCanonicalChange:false});
+  };
+}
+
 export async function runValueDataAlarmDay(dayKey, { write = false, research = false, applyVerifiedContracts = false, verifiedHistoryPolicy = null, nowMs = Date.now(), lookAheadDays = 7, maxResearchLeagues = 12, researchBudgetMs = 600000, dependencies = {} } = {}) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dayKey) || lookAheadDays < 0 || lookAheadDays > 14) throw new Error("invalid_alarm_window");
   if (!Number.isInteger(maxResearchLeagues) || maxResearchLeagues < 1 || maxResearchLeagues > 12) throw new Error("invalid_research_league_limit");
@@ -190,12 +205,13 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
   // A separately bound acquisition caller can consume the existing durable
   // day obligations. Never treat a successful request as verified coverage.
   const fixtureDiscoveryAttempts=[];
-  if(write&&research&&dependencies.acquireFixtureDay){
+  const acquireFixtureDay=dependencies.acquireFixtureDay;
+  if(write&&research&&acquireFixtureDay){
     const due=Object.values(queue.fixtureDiscovery||{})
       .filter(row=>row.status==="FIXTURE_DISCOVERY_PENDING"&&
         /^\d{4}-\d{2}-\d{2}$/.test(row.dayKey)&&
         (!row.nextAttemptAt||Date.parse(row.nextAttemptAt)<=nowMs))
-      .sort((a,b)=>a.dayKey.localeCompare(b.dayKey));
+      .sort((a,b)=>Number(a.dayKey<dayKey)-Number(b.dayKey<dayKey)||a.dayKey.localeCompare(b.dayKey));
     // Reserve most of the existing research budget for team/league history.
     for(const row of due.slice(0,2)){
       if(Date.now()-researchStarted>=researchBudgetMs/4)break;
@@ -205,7 +221,7 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
         nextAttemptAt:new Date(nowMs+delay).toISOString(),lastAttemptStatus:"STARTED_UNVERIFIED"});
       save(queueFile,queue);
       try{
-        const result=await dependencies.acquireFixtureDay(row.dayKey);
+        const result=await acquireFixtureDay(row.dayKey);
         row.lastAttemptStatus=result?.ok===true?"REQUEST_COMPLETED_UNVERIFIED":"REQUEST_FAILED";
         const observed=await (dependencies.fixtures||canonicalFixturesForDay)(row.dayKey);
         if(Array.isArray(observed)&&observed.length){
@@ -346,7 +362,13 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const limitIndex = process.argv.indexOf("--max-research-leagues");
-  const { report } = await runValueDataAlarmDay(process.argv[2], { write: process.argv.includes("--write"), research: process.argv.includes("--research"), applyVerifiedContracts: process.argv.includes("--apply-verified-contracts"),
+  const cliDay=process.argv[2];
+  const enableDiscovery=process.argv.includes("--recover-fixture-days");
+  if(enableDiscovery&&(!process.argv.includes("--write")||!process.argv.includes("--research")))
+    throw Error("FIXTURE_DISCOVERY_REQUIRES_WRITE_AND_RESEARCH");
+  const dependencies=enableDiscovery?{acquireFixtureDay:createFixtureDayAcquisitionCaller(
+    (await import("./run-fixture-acquisition-chunk.js")).runFixtureAcquisitionChunk,cliDay)}:{};
+  const { report } = await runValueDataAlarmDay(cliDay, { dependencies, write: process.argv.includes("--write"), research: process.argv.includes("--research"), applyVerifiedContracts: process.argv.includes("--apply-verified-contracts"),
     verifiedHistoryPolicy:process.env.VALUE_VERIFIED_HISTORY_POLICY||null,
     maxResearchLeagues: limitIndex < 0 ? 12 : Number(process.argv[limitIndex + 1]) });
   console.log(JSON.stringify(report, null, 2));
