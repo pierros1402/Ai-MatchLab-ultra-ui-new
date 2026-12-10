@@ -47,6 +47,11 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  const previous=tracked?JSON.parse(git(['show','HEAD:'+file])):null;
  if(tracked&&!fs.readFileSync(file).equals(git(['show','HEAD:'+file])))throw Error('publication_intent_worktree_drift');
  if(!tracked&&fs.existsSync(file))throw Error('publication_intent_untracked_collision');
+ if(previous){
+  validateIntent(previous,day);
+  git(['merge-base','--is-ancestor',previous.sourceSha,sourceSha]);
+ }
+ if(git(['diff','--cached','--name-only','--',file]).length)throw Error('publication_intent_preexisting_index_change');
  const next=recordIntent({day,sourceSha,previous,read:p=>git(['show',':'+p])});
  fs.mkdirSync(path.dirname(file),{recursive:true});
  const temp=file+'.tmp-'+process.pid;
