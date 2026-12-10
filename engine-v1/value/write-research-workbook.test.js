@@ -32,3 +32,5 @@ test('invalid input fails closed',async()=>{
  const x=specs();x[0][2][0].value='bad\u0000';await assert.rejects(writeResearchWorkbook(x),/xlsx_invalid_xml_character/);
  await assert.rejects(writeResearchWorkbook([]),/xlsx_invalid_sheets/);
 });
+
+test('single assessment worksheet preserves labels and width',async()=>{const wb=new ExcelJS.Workbook();await wb.xlsx.load(await writeResearchWorkbook([['AI Assessment',['date','odds'],[{date:'2026-12-10',odds:2.5}],{labels:{date:'Date',odds:'Odds'},widths:{date:14,odds:10}}]]));assert.equal(wb.worksheets.length,1);const s=wb.worksheets[0];assert.equal(s.getCell('A1').value,'Date');assert.equal(s.getCell('B2').value,2.5);assert.equal(s.getColumn(1).width,14);});

@@ -18,6 +18,7 @@ import { spawn } from "child_process";
 import path from "path";
 import { fileURLToPath } from "url";
 import ExcelJS from "exceljs";
+import {writeResearchWorkbook} from "./value/write-research-workbook.js";
 import { athensDayKey, shiftDay, athensDayFromKickoff } from "./core/daykey.js";
 import { ingestDay } from "./jobs/ingest-day.js";
 import { finalizeDayIfSafe } from "./jobs/finalize-day.js";
@@ -3989,9 +3990,7 @@ app.get("/assessment-export/range", async (req, res) => {
   }
 
   if (format === "xlsx") {
-    const workbook = new ExcelJS.Workbook();
-    const sheet = workbook.addWorksheet("AI Assessment");
-    sheet.columns = [
+    const columns = [
       { header: "Date", key: "date", width: 14 },
       { header: "Kickoff", key: "kickoff", width: 22 },
       { header: "League", key: "league", width: 14 },
@@ -4004,22 +4003,20 @@ app.get("/assessment-export/range", async (req, res) => {
       { header: "Actual", key: "actual", width: 10 },
       { header: "Verified", key: "verified", width: 10 }
     ];
-    for (const row of rows) {
-      sheet.addRow({
+    try {
+      const bytes = await writeResearchWorkbook([["AI Assessment",columns.map(c=>c.key),rows.map(row=>({
         date: row.date, kickoff: row.kickoff, league: row.league,
         home: row.home, away: row.away, market: row.market, pick: row.pick,
         odds: row.odds != null ? Number(row.odds) : "",
         prob: row.prob != null ? Number(row.prob) : "",
         actual: row.actual || "", verified: row.verified || ""
-      });
+      })),{labels:Object.fromEntries(columns.map(c=>[c.key,c.header])),widths:Object.fromEntries(columns.map(c=>[c.key,c.width]))}]]);
+      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      res.setHeader("Content-Disposition", `attachment; filename="ai-assessment-${from}_to_${to}.xlsx"`);
+      return res.send(bytes);
+    } catch {
+      return res.status(503).json({ok:false,reason:"assessment_xlsx_unavailable"});
     }
-    sheet.getRow(1).font = { bold: true };
-    sheet.views = [{ state: "frozen", ySplit: 1 }];
-    sheet.autoFilter = { from: "A1", to: "K1" };
-    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    res.setHeader("Content-Disposition", `attachment; filename="ai-assessment-${from}_to_${to}.xlsx"`);
-    await workbook.xlsx.write(res);
-    return res.end();
   }
 
   const header = ["date", "kickoff", "league", "home", "away", "market", "pick", "odds", "prob", "actual", "verified"];
