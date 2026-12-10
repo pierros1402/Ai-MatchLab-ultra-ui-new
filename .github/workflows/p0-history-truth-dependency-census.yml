@@ -61,18 +61,27 @@ jobs:
           }
           save('identity-bindings.json',bindings);save('issues.json',issues);
           const focus=['cid_cafconfed_alahly_kitara_20261025','cid_cafconfed_askokara_alahly_20261206','cid_cafconfed_realbamako_sportifsfaxien_20261206','cid_cafchampions_horoya_pyramids_20261206','cid_chi2_sanmarcosarica_antofagasta_20261203','cid_chi2_recoleta_sanluis_20261203'];
+          const scoreIds=[...new Set(issues.filter(x=>x.reason==='SCORE_PARITY_CONFLICT').map(x=>x.id))].sort();
+          const affectedIds=[...new Set([...focus,...scoreIds])].sort();
           const tracked=execFileSync('git',['ls-files','-z','data'],{encoding:'utf8',maxBuffer:128*1024*1024}).split('\0').filter(p=>/\.(json|jsonl)$/.test(p));
           const dependencies=[];
           for(const file of tracked){
             const raw=fs.readFileSync(file),str=raw.toString('utf8');
-            const ids=focus.filter(id=>str.includes(id));
+            const ids=affectedIds.filter(id=>str.includes(id));
             if(ids.length)dependencies.push({path:file,sha256:crypto.createHash('sha256').update(raw).digest('hex'),ids});
           }
           save('dependency-inventory.json',dependencies);
+          const scoreCases=scoreIds.map(id=>{
+            const c=byId.get(id)||[],f=finals.filter(r=>(r.canonicalId||r.matchId)===id);
+            return {id,canonical:c,verifiedFinal:f,dependencies:dependencies.filter(d=>d.ids.includes(id)),status:'HOLD_SOURCE_TRUTH_REVIEW',applicationAuthorized:false};
+          });
+          save('all-score-conflict-cases.json',scoreCases);
+          assert.equal(scoreCases.length,scoreIds.length);
+          assert(scoreCases.every(c=>c.canonical.length===1&&c.verifiedFinal.length>=1&&c.dependencies.length>0));
           const readiness=JSON.parse(fs.readFileSync('data/value-data-readiness/2026-12-10.json','utf8'));
           save('readiness-source.json',readiness);
           assert.equal(execFileSync('git',['status','--porcelain'],{encoding:'utf8'}).trim(),'');
-          const receipt={status:'READ_ONLY_CENSUS_COMPLETE_NOT_COVERAGE_CERTIFICATION',canonicalRows:canonical.length,finalRows:finals.length,verifiedIdentityBindings:bindings.length,issues:issues.length,denied,scoreConflicts:issues.filter(x=>x.reason==='SCORE_PARITY_CONFLICT').length,dependentPaths:dependencies.length,productionWrites:0,applicationAuthorized:false};
+          const receipt={status:'READ_ONLY_CENSUS_COMPLETE_NOT_COVERAGE_CERTIFICATION',canonicalRows:canonical.length,finalRows:finals.length,verifiedIdentityBindings:bindings.length,issues:issues.length,denied,scoreConflicts:issues.filter(x=>x.reason==='SCORE_PARITY_CONFLICT').length,dependentPaths:dependencies.length,dependencyScope:'all_score_conflicts_plus_exact_history_focus',scoreCaseCount:scoreCases.length,productionWrites:0,applicationAuthorized:false};
           save('receipt.json',receipt);console.log(JSON.stringify(receipt));
           assert(issues.some(x=>x.id===focus[0]&&x.reason==='SCORE_PARITY_CONFLICT'));
           assert(bindings.some(x=>x.native==='pQdA3Xh2'));assert(bindings.some(x=>x.native==='CCb25gOk'));
