@@ -32,7 +32,16 @@ export function verifiedFinalRowsInCheckout(root) {
   for(const day of fs.readdirSync(dir).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)).sort()){
     for(const file of fs.readdirSync(path.join(dir,day)).filter(x=>/^cid_[a-zA-Z0-9_]+\.json$/.test(x)).sort()){
       const doc=JSON.parse(fs.readFileSync(path.join(dir,day,file),'utf8'));
-      if(doc?.schema!=='ai-matchlab.verified-final-result.v1'||doc.matchId!==file.slice(0,-5))throw Error('VERIFIED_FINAL_INVENTORY_INVALID:'+day+'/'+file);
+      const id=file.slice(0,-5);
+      if(doc?.schema!=='ai-matchlab.verified-final-result.v1')throw Error('VERIFIED_FINAL_INVENTORY_INVALID:'+day+'/'+file);
+      const direct=doc.matchId===id&&(!doc.canonicalId||doc.canonicalId===id);
+      // Legacy settlement records may retain their native matchId. Require
+      // explicit canonical identity, declared settlement alias and exact
+      // native source membership; preserve original bytes and native ID.
+      const legacy=doc.canonicalId===id&&Array.isArray(doc.settlementIdentityAliases)&&doc.settlementIdentityAliases.includes(id)
+        &&typeof doc.matchId==='string'&&doc.matchId===doc.providerMatchId
+        &&Array.isArray(doc.sources)&&doc.sources.some(source=>source.provider&&String(source.providerMatchId)===doc.matchId);
+      if(!direct&&!legacy)throw Error('VERIFIED_FINAL_INVENTORY_INVALID:'+day+'/'+file);
       rows.push(doc);
     }
   }
