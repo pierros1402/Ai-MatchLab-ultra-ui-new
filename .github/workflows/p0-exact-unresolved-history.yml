@@ -73,18 +73,38 @@ jobs:
               results.push({native,day,status:'HOLD_ADDITIVE_RECOVERY_UNVERIFIED',reason:proposal?.reason||report.batch.conflicts,overlaps:overlaps.map(c=>c.canonicalId),nativeFinalClaims:claims.map(f=>f.matchId)});
               continue;
             }
-            assert(report.batch.files.every(e=>!fs.existsSync(e.path)),'existing artifact must be reconciled, not overwritten');
+            assert(report.batch.files.every(e=>!fs.existsSync(e.path)||e.mode==='MERGE_ADDITIVE_ONLY_AFTER_REVIEW'),'existing create-only artifact must be reconciled, not overwritten');
             const root=fs.mkdtempSync(path.join(os.tmpdir(),'exact-history-'));
             try{
+              // Exercise the real partition boundary, not just an empty tree.
+              // Copy every proposed target that exists; create-only occupancy
+              // remains prohibited by the earlier gate.
+              for(const entry of report.batch.files){
+                if(fs.existsSync(entry.path)){
+                  const target=path.join(root,entry.path);
+                  fs.mkdirSync(path.dirname(target),{recursive:true});
+                  fs.copyFileSync(entry.path,target);
+                }
+              }
+              const before=new Map(report.batch.files.map(e=>[e.path,fs.existsSync(path.join(root,e.path))?fs.readFileSync(path.join(root,e.path)):null]));
               const applied=applyPreparedArchivedImport(report,{root});
               assert.equal(applied.canonicalAdditions,1);
               const c=proposal.canonicalProposal;
               const after=read(path.join(root,'data/canonical-fixtures',c.dayKey,c.leagueSlug+'.json')).fixtures;
-              assert.equal(after.length,1);assert.equal(after[0].canonicalId,c.canonicalId);
+              const partition='data/canonical-fixtures/'+c.dayKey+'/'+c.leagueSlug+'.json';
+              const original=before.get(partition);
+              const retained=original?JSON.parse(original.toString('utf8')).fixtures:[];
+              assert.equal(after.length,retained.length+1);
+              for(const row of retained)assert.deepEqual(after.filter(r=>r.canonicalId===row.canonicalId),[row]);
+              assert.equal(after.filter(r=>r.canonicalId===c.canonicalId).length,1);
+              const recovered=after.find(r=>r.canonicalId===c.canonicalId);
               const final=read(path.join(root,'data/final-results',c.dayKey,c.canonicalId+'.json'));
-              const checked=validatePrematchFinalForm(row,after[0],final,Date.now());
+              const checked=validatePrematchFinalForm(row,recovered,final,Date.now());
               assert.equal(checked.ok,true);
-              results.push({native,day,status:'PASS_ISOLATED_NEW_HISTORICAL_FACT',canonicalId:c.canonicalId,applied,consumerValidation:checked.ok});
+              const appliedBytes=new Map(applied.writtenPaths.map(p=>[p,fs.readFileSync(path.join(root,p))]));
+              assert.throws(()=>applyPreparedArchivedImport(report,{root}),/ARCHIVED_IMPORT_EXISTING/,'replay must not duplicate a result');
+              for(const [p,bytes] of appliedBytes)assert.deepEqual(fs.readFileSync(path.join(root,p)),bytes);
+              results.push({native,day,status:'PASS_ISOLATED_NEW_HISTORICAL_FACT',canonicalId:c.canonicalId,applied,consumerValidation:checked.ok,preservedRows:retained.length,duplicateReplayRejected:true});
             }finally{fs.rmSync(root,{recursive:true,force:true});}
           }
           assert.equal(execFileSync('git',['status','--porcelain'],{encoding:'utf8'}).trim(),'');
