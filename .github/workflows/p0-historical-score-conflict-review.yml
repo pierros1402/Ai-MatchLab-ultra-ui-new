@@ -1,0 +1,88 @@
+name: P0 exact historical score and source conflict review
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-historical-score-conflict-review.yml'
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.event.pull_request.number == 417 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Review actual conflicting terminal facts without overwriting existing truth
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/score-conflicts"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {researchTeamHistory} from './engine-v1/source-discovery/team-history-researcher.js';
+          import {prepareArchivedMatchImport} from './engine-v1/jobs/prepare-archived-match-import.js';
+          import {canonicalRowsInCheckout} from './engine-v1/jobs/apply-reviewed-archived-match-import.js';
+          import {verifiedFinalRowsInCheckout} from './engine-v1/jobs/apply-verified-history-recovery.js';
+          const out=path.join(process.env.RUNNER_TEMP,'score-conflicts');
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const canonical=canonicalRowsInCheckout(process.cwd()),finals=verifiedFinalRowsInCheckout(process.cwd());
+          const specs=[
+            {native:'CUBCy17C',id:'cid_cafconfed_askokara_alahly_20261206',day:'2026-12-06'},
+            {native:'GrQXrdIl',id:'cid_cafconfed_alahly_kitara_20261025',day:'2026-10-25'}
+          ];
+          // Use the committed source-native team profile, not a reconstructed
+          // score or a new guessed identity. The old anchor identifies the
+          // profile only; this is retrospective truth review, not prematch.
+          const evidence=read('data/value-data-acquisition/2026-12-10/egy.1.results.research.json');
+          const anchor=evidence.upcomingAnchors.find(r=>r.providerMatchId==='ddzWDq8k');
+          assert(anchor&&anchor.awayProviderTeamId==='EPsYDm4A');
+          const target={canonicalId:'cid_egy1_ghazlelmahallah_alahly_20261210',leagueSlug:'egy.1',team:anchor.away,providerTeamId:anchor.awayProviderTeamId,providerTeamSlug:anchor.awayProviderTeamSlug,nativeAnchor:anchor};
+          const stored=read('data/value-data-acquisition/2026-12-10/egy.1.team-EPsYDm4A.caf.confed.results.research.json');
+          // Source observation must be preserved even if the current profile
+          // has paginated the event away.
+          let fresh=null;
+          try{fresh=await researchTeamHistory(target);save('fresh-profile.json',fresh);}catch(error){save('profile-error.json',{error:error.message});}
+          const results=[];
+          for(const spec of specs){
+            const c=canonical.filter(r=>r.canonicalId===spec.id),f=finals.filter(r=>r.matchId===spec.id);
+            assert.equal(c.length,1);assert.equal(f.length,1);
+            const observations=[...(stored.rows||[]),...(fresh?.documents||[]).flatMap(d=>d.rows||[])].filter(r=>r.providerMatchId===spec.native);
+            const distinct=new Map(observations.map(r=>[JSON.stringify([r.leagueSlug,Date.parse(r.kickoffUtc),r.homeProviderTeamId,r.awayProviderTeamId,r.scoreHome,r.scoreAway,r.status]),r]));
+            if(distinct.size!==1){results.push({...spec,status:'HOLD_PROFILE_MISSING_OR_CONFLICT',observedVariants:distinct.size});continue;}
+            const row=[...distinct.values()][0];
+            assert.equal(row.leagueSlug,c[0].leagueSlug);assert.equal(Date.parse(row.kickoffUtc),Date.parse(c[0].kickoffUtc));
+            const checked=await prepareArchivedMatchImport({schema:'ai-matchlab.archived-match-review-batch.v1',candidates:[row]},{canonicalRows:canonical,finalRows:finals});
+            save(spec.native+'.proposal.json',checked);
+            const sourceVerified=checked.proposals[0]?.ok===true;
+            const scoreParity=c[0].scoreHome===f[0].scoreHome&&c[0].scoreAway===f[0].scoreAway;
+            const nativeScoreParity=row.scoreHome===c[0].scoreHome&&row.scoreAway===c[0].scoreAway;
+            results.push({...spec,status:!sourceVerified?'HOLD_SOURCE_VERIFICATION_FAILED':!scoreParity?'HOLD_CANONICAL_FINAL_SCORE_CONFLICT':nativeScoreParity?'HOLD_EXISTING_EVENT_IDENTITY_REVIEW':'HOLD_PROVIDER_SCORE_CONFLICT',sourceVerified,canonicalScore:[c[0].scoreHome,c[0].scoreAway],storedFinalScore:[f[0].scoreHome,f[0].scoreAway],providerScore:[row.scoreHome,row.scoreAway],canonical:c[0],verifiedFinal:f[0],row,automaticRepairAuthorized:false});
+          }
+          save('results.json',results);
+          assert.equal(execFileSync('git',['status','--porcelain'],{encoding:'utf8'}).trim(),'');
+          const receipt={status:'READ_ONLY_CONFLICT_REVIEW_COMPLETE',targets:results.length,results:results.map(({canonical,verifiedFinal,row,...r})=>r),productionWrites:0,fullCoverageCertified:false};
+          save('receipt.json',receipt);console.log(JSON.stringify(receipt));
+          assert.equal(results.length,2);
+          assert(results.every(r=>r.sourceVerified===true),'fresh source proof not obtained');
+          assert(results.some(r=>r.native==='GrQXrdIl'&&r.status==='HOLD_CANONICAL_FINAL_SCORE_CONFLICT'),'expected score conflict not reproduced');
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: historical-score-conflict-review
+          path: ${{ runner.temp }}/score-conflicts
+          if-no-files-found: warn
+          retention-days: 14
