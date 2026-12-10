@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-10",
-  "generatedAt": "2026-12-10T15:52:09.394Z",
+  "generatedAt": "2026-12-10T16:52:46.969Z",
   "role": "derived_control_plane",
-  "ledgerState": "OPEN",
-  "truthFingerprint": "fccf9543d0daaa1dcc9451b01b9ccfde867910c048d640c3118cbbc7124348ae",
+  "ledgerState": "CONFLICT",
+  "truthFingerprint": "d325a7a6b519c66055e999af7e771f6e38e42eb8064c9a65671ff7638cd6a4e2",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -19,20 +19,20 @@
     "canonicalRows": 68,
     "playedTerminal": 23,
     "nonPlayedTerminal": 0,
-    "scheduled": 44,
-    "live": 1,
+    "scheduled": 43,
+    "live": 2,
     "interrupted": 0,
     "delayed": 0,
     "operationalConflict": 0,
     "operationalUnresolved": 0,
-    "verifiedFinalArtifacts": 23,
-    "acceptedVerifiedFinalArtifacts": 23,
+    "verifiedFinalArtifacts": 24,
+    "acceptedVerifiedFinalArtifacts": 24,
     "convergedPlayedFinal": 23,
     "convergedNonPlayedTerminal": 0,
     "pendingVerifiedFinal": 0,
-    "openRows": 45,
+    "openRows": 44,
     "unresolvedRows": 0,
-    "conflictRows": 0,
+    "conflictRows": 1,
     "orphanVerifiedFinals": 0,
     "duplicateVerifiedFinalFixtureIds": 0,
     "historyEligible": 23,
@@ -56,18 +56,18 @@
         "scoreAway": null
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-10",
+        "scoreHome": 0,
+        "scoreAway": 1,
         "scoreParity": null
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "status": "CONFLICT",
+        "reason": "verified_final_conflicts_with_open_canonical_state",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -931,11 +931,11 @@
       "baseState": "UNKNOWN",
       "operationalState": "LIVE",
       "canonical": {
-        "status": "FIRST_HALF",
+        "status": "SECOND_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_FIRST_HALF",
-        "scoreHome": 1,
-        "scoreAway": 0
+        "rawStatus": "STATUS_SECOND_HALF",
+        "scoreHome": 3,
+        "scoreAway": 1
       },
       "verifiedFinal": {
         "present": false,
@@ -2741,14 +2741,14 @@
       "homeTeam": "Kairat Almaty",
       "awayTeam": "Universitatea Craiova",
       "kickoffUtc": "2026-12-10T15:30Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "HALF_TIME",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_HALFTIME",
+        "scoreHome": 0,
+        "scoreAway": 2
       },
       "verifiedFinal": {
         "present": false,
@@ -2762,7 +2762,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -3376,7 +3376,9 @@
   "anomalies": {
     "orphanVerifiedFinals": [],
     "duplicateVerifiedFinalFixtureIds": [],
-    "conflictFixtureIds": [],
+    "conflictFixtureIds": [
+      "cid_aze2_khankendi_gancabasar_20261210"
+    ],
     "pendingVerifiedFinalFixtureIds": []
   },
   "downstream": {
@@ -3387,7 +3389,7 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-10",
-      "generatedAt": "2026-12-10T15:52:08.538Z",
+      "generatedAt": "2026-12-10T16:52:46.169Z",
       "severity": "warning",
       "issueCounts": {
         "error": 0,
@@ -3559,7 +3561,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 28588,
+            "count": 28616,
             "informational": true
           }
         },
@@ -5339,7 +5341,7 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "fccf9543d0daaa1dcc9451b01b9ccfde867910c048d640c3118cbbc7124348ae",
+      "truthFingerprint": "d325a7a6b519c66055e999af7e771f6e38e42eb8064c9a65671ff7638cd6a4e2",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
@@ -5430,7 +5432,7 @@
     },
     "verifiedFinal": {
       "source": "data/final-results/2026-12-10",
-      "fileCount": 23,
+      "fileCount": 24,
       "authority": "scored_final_evidence"
     },
     "downstream": {
