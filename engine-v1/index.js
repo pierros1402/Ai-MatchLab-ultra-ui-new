@@ -17,8 +17,7 @@ import fs from "fs";
 import { spawn } from "child_process";
 import path from "path";
 import { fileURLToPath } from "url";
-import ExcelJS from "exceljs";
-import {writeResearchWorkbook} from "./value/write-research-workbook.js";
+import {writeResearchWorkbook,createValueReportSheet} from "./value/write-research-workbook.js";
 import { athensDayKey, shiftDay, athensDayFromKickoff } from "./core/daykey.js";
 import { ingestDay } from "./jobs/ingest-day.js";
 import { finalizeDayIfSafe } from "./jobs/finalize-day.js";
@@ -3903,8 +3902,7 @@ app.get("/value-export/range", async (req, res) => {
   }
 
   if (format === "xlsx") {
-    const workbook = new ExcelJS.Workbook();
-    const sheet = workbook.addWorksheet("Value Report");
+    const sheet = createValueReportSheet();
     const compactDaily = from === to;
 
     if (compactDaily) {
@@ -3944,6 +3942,9 @@ app.get("/value-export/range", async (req, res) => {
       }
     }
 
+    let bytes;
+    try { bytes = await sheet.toBuffer(); }
+    catch { return res.status(503).json({ok:false,reason:"value_xlsx_unavailable"}); }
     res.setHeader(
       "Content-Type",
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -3952,8 +3953,7 @@ app.get("/value-export/range", async (req, res) => {
       "Content-Disposition",
       `attachment; filename="value-picks-${from}_to_${to}.xlsx"`
     );
-    await workbook.xlsx.write(res);
-    return res.end();
+    return res.send(bytes);
   }
 
   if (format !== "csv") {

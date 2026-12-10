@@ -107,7 +107,7 @@ jobs:
           npm install --package-lock-only --ignore-scripts
           npm ci --ignore-scripts --omit=dev
           node --input-type=module -e 'import fs from "node:fs";for(const n of ["exceljs","rimraf","unzipper","archiver","uuid"]){if(fs.existsSync("node_modules/"+n))throw Error("unexpected production package "+n)};const {writeResearchWorkbook}=await import("./value/write-research-workbook.js");const b=await writeResearchWorkbook(["Metadata","Statistics","Picks","Match Results"].map(n=>[n,["key"],[{key:"test"}]]));if(b.readUInt32LE(0)!==0x04034b50)throw Error("invalid ZIP");console.log("PRODUCTION_XLSX_WITHOUT_EXCELJS_PASS")'
-          if git grep -n -i exceljs -- '*.js' '*.mjs' '*.cjs' ':!*.test.js' ':!*.test.mjs' ':!*.test.cjs'; then echo "PRODUCTION_DEPENDENCY_REMOVAL_HOLD_LEGACY_VALUE_EXPORT"; else echo "NON_TEST_EXCELJS_REFERENCES_NONE"; fi
+          if git grep -n -i exceljs -- '*.js' '*.mjs' '*.cjs' ':!*.test.js' ':!*.test.mjs' ':!*.test.cjs'; then echo "Unexpected non-test ExcelJS reference"; exit 1; else echo "NON_TEST_EXCELJS_REFERENCES_NONE"; fi
           npm ls --omit=dev --all
           rc=0
           npm audit --omit=dev --json > "$RUNNER_TEMP/production-only-audit.json" || rc=$?
