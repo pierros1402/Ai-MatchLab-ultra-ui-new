@@ -32,7 +32,10 @@ set -euo pipefail
 printf '%s\\n' "$2" >> "$TEST_CALLS"
 if [[ "$TEST_MODE" == unavailable ]]; then exit 1; fi
 printf '%s' "$2" > "$TEST_SERVED"
-if [[ "$TEST_MODE" == crash ]]; then kill -KILL "$PPID"; fi
+if [[ "$TEST_MODE" == crash ]]; then
+  test "$TEST_DRIVER_PID" -gt 1
+  kill -KILL "$TEST_DRIVER_PID"
+fi
 exit 1
 `);
  write(path.join(bin,'curl'),`#!/usr/bin/env bash
@@ -69,7 +72,7 @@ esac
  fs.chmodSync(path.join(bin,'git'),0o755);
  assert.notEqual(pending,initialPending);
  const clone=n=>{const c=path.join(root,n);git(root,'clone','-b','main',remote,c);configure(c);return c;};
- const run=(c,mode,pushAck='normal')=>spawnSync('bash',['tools/resume-bounded-publications.sh'],{cwd:c,encoding:'utf8',timeout:60000,env:{...process.env,GITHUB_REF:'refs/heads/main',ENGINE_BASE:'https://qualification.invalid',PATH:bin+path.delimiter+process.env.PATH,TEST_MODE:mode,TEST_PUSH_ACK:pushAck,TEST_REAL_GIT:realGit,TEST_CALLS:calls,TEST_SERVED:served,TEST_DAY:day,TEST_HASH:m.hash}});
+ const run=(c,mode,pushAck='normal')=>spawnSync('bash',['-c','export TEST_DRIVER_PID=$; exec bash tools/resume-bounded-publications.sh'],{cwd:c,encoding:'utf8',timeout:60000,env:{...process.env,GITHUB_REF:'refs/heads/main',ENGINE_BASE:'https://qualification.invalid',PATH:bin+path.delimiter+process.env.PATH,TEST_MODE:mode,TEST_PUSH_ACK:pushAck,TEST_REAL_GIT:realGit,TEST_CALLS:calls,TEST_SERVED:served,TEST_DAY:day,TEST_HASH:m.hash}});
  const count=()=>fs.readFileSync(calls,'utf8').trim().split('\n').filter(Boolean).length;
  let c=clone('cycle1'),result=run(c,'unavailable');
  assert.equal(result.status,1,result.stdout+result.stderr);assert.equal(count(),2);
@@ -77,6 +80,9 @@ esac
  fs.rmSync(c,{recursive:true,force:true});
  c=clone('crashed-cycle');result=run(c,'crash');
  assert.equal(result.signal,'SIGKILL',result.stdout+result.stderr);
+ assert.equal(result.status,null);
+ assert.equal(fs.readFileSync(served,'utf8'),pending);
+ assert.equal(JSON.parse(fs.readFileSync(path.join(c,'data/bounded-publication-intents',day+'.json'))).state,'PENDING');
  assert.equal(count(),3);
  assert.equal(git(root,'--git-dir='+remote,'rev-parse','main'),pending);
  fs.rmSync(c,{recursive:true,force:true});
