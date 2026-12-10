@@ -1,4 +1,4 @@
-name: P0 real team history qualification (isolated)
+name: P0 real team history reconciliation qualification (isolated)
 on:
   pull_request:
     branches: [main]
@@ -69,12 +69,33 @@ jobs:
           assert(Date.parse(fixture.kickoffUtc)>Date.now(),'prematch scope expired');
           const receipt={status:prepared.batch.ok&&prepared.accepted>0?'PASS_NEW_HISTORY_EVIDENCE_VERIFIED':'HOLD_NO_NEW_VERIFIED_HISTORY',day,slug,native,targets:selection.targets.length,profileRows:bindings.map(b=>({team:b.target.team,rows:b.documents.reduce((n,d)=>n+d.rows.length,0)})),attempted:prepared.attempted,accepted:prepared.accepted,rejected:prepared.rejected,productionWrites:0,appliedMatches:0,fullCoverageCertified:false};
           receipt.reconciledExisting=prepared.reconciledExisting.map(r=>({providerMatchId:r.providerMatchId,existingCanonicalId:r.existingCanonicalId,consumerValidation:r.consumerValidation}));
+          receipt.naturalAcquisitionStatus=receipt.status;
+          receipt.reconciliationQualification='NOT_QUALIFIED';
+          receipt.deferred=prepared.deferred;
           save('receipt.json',receipt);console.log(JSON.stringify(receipt));
           assert(receipt.reconciledExisting.some(r=>r.providerMatchId==='pQdA3Xh2'&&r.existingCanonicalId==='cid_cafconfed_azam_zed_20261024'&&r.consumerValidation==='PASSED'),'proven existing identity not reconciled');
           assert(receipt.reconciledExisting.some(r=>r.providerMatchId==='CCb25gOk'&&r.existingCanonicalId==='cid_cafconfed_zed_azam_20261016'&&r.consumerValidation==='PASSED'),'second proven existing identity not reconciled');
           assert(!receipt.reconciledExisting.some(r=>r.existingCanonicalId==='cid_cafconfed_welwaloadigrat_alahlitripoli_20261016'),'unrelated simultaneous event must never be linked');
           assert.equal(new Set(receipt.reconciledExisting.map(r=>r.providerMatchId)).size,receipt.reconciledExisting.length,'duplicate native reconciliation');
-          assert.equal(receipt.status,'PASS_NEW_HISTORY_EVIDENCE_VERIFIED');
+          assert.equal(prepared.batch.ok,true,'invalid preparation batch');
+          assert.equal(prepared.rejected.length,0,'unresolved provider evidence');
+          assert.equal(prepared.deferred,0,'unprocessed recovery candidates');
+          assert(receipt.profileRows.every(r=>r.rows>0),'empty provider profile');
+          assert.equal(prepared.productionWrites,0);
+          // A verified existing event is not a new event. Test both outcomes
+          // explicitly; do not require a duplicate import to pass reconciliation.
+          if(prepared.accepted===0){
+            assert.equal(prepared.attempted,0,'attempted import did not produce verified evidence');
+            assert.equal(prepared.proposals.length,0);
+            assert.equal(prepared.batch.files.length,0,'no-op must not propose writes');
+            assert.equal(receipt.naturalAcquisitionStatus,'HOLD_NO_NEW_VERIFIED_HISTORY');
+          }else{
+            assert.equal(receipt.naturalAcquisitionStatus,'PASS_NEW_HISTORY_EVIDENCE_VERIFIED');
+            assert.equal(prepared.proposals.length,prepared.accepted);
+          }
+          receipt.reconciliationQualification='PASS_EXACT_EXISTING_IDENTITY_RECONCILIATION';
+          receipt.fullCoverageCertified=false;
+          save('receipt.json',receipt);console.log(JSON.stringify(receipt));
           JS
       - uses: actions/upload-artifact@v4
         if: always()
