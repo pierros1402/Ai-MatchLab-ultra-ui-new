@@ -201,3 +201,28 @@ test('prospective coverage runner uses the same seven-day horizon in both audits
     assert.equal(calls.length,2);
   }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
+
+test('restart after persisted history append and interrupted index completion repairs without duplicate append',async()=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'aiml-history-restart-'));
+  const dayKey='2026-12-10', stored=path.join(root,'stored-fact.json');
+  const pending=path.join(root,'data/history-coverage/pending-rebuilds.json');
+  let appendCalls=0,rebuildCalls=0;
+  const makeDependencies=()=>({
+    audit:()=>({dayKey,gaps:fs.existsSync(stored)?[]:[{reason:COVERAGE_GAP.acquiredNotStored,dayKey:'2026-12-09',id:'cid_restart'}],metrics:{gaps:fs.existsSync(stored)?0:1}}),
+    append:async()=>{appendCalls++;assert.ok(fs.existsSync(pending));fs.writeFileSync(stored,JSON.stringify({id:'cid_restart'}),{flag:'wx'});return {ok:true,rowsWritten:1};},
+    rebuild:async()=>{rebuildCalls++;if(rebuildCalls===1)throw Error('INTERRUPTED_INDEX_PUBLICATION');return {ok:true};}
+  });
+  try{
+    const first=await runGlobalHistoryCoverageDay(dayKey,{root,recover:true,nowMs:100,dependencies:makeDependencies()});
+    assert.equal(first.afterMetrics.gaps,0);
+    assert.deepEqual(first.pendingRebuildSeasons,['2026-2027']);
+    const bytes=fs.readFileSync(stored);
+    const second=await runGlobalHistoryCoverageDay(dayKey,{root,recover:true,nowMs:101,dependencies:makeDependencies()});
+    assert.equal(appendCalls,1);assert.equal(rebuildCalls,2);
+    assert.deepEqual(fs.readFileSync(stored),bytes);
+    assert.deepEqual(second.pendingRebuildSeasons,[]);
+    const third=await runGlobalHistoryCoverageDay(dayKey,{root,recover:true,nowMs:102,dependencies:makeDependencies()});
+    assert.equal(third.attempts.length,0);assert.equal(third.rebuilds.length,0);
+    assert.equal(appendCalls,1);assert.equal(rebuildCalls,2);
+  }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
