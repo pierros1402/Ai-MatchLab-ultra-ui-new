@@ -81,13 +81,39 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
     const coverageFile=resolveDataPath("value","_coverage-reports",`${day}.json`);
     const valueCoverage=dependencies.valueCoverage ? dependencies.valueCoverage(day) : fs.existsSync(coverageFile) ? load(coverageFile) : null;
     const insufficientHistory=new Map((valueCoverage?.rows||[]).filter(row=>row.nullReason==='minimum_recent_sample').map(row=>[row.matchId,row]));
-    const usableJoinedIds=join.joinedMatches.filter(row=>!insufficientHistory.has(row.canonicalId)).map(row=>row.canonicalId);
+    // Diagnose future fixtures directly at the existing statistical read boundary.
+    // Missing or invalid foundation is a HOLD, never proof of readiness.
+    const diagnostic = dependencies.recentSampleDiagnosis ||
+      (!dependencies.fixtures ? async fixture => {
+        const {diagnoseValueRecentSample,loadValueIndexes}=await import('../core/value-engine-v1.js');
+        const {currentSeason}=await import('../core/season.js');
+        const season=currentSeason(new Date(fixture.kickoffUtc));
+        const indexes=await loadValueIndexes(season);
+        if(indexes.foundationGate)throw Error(indexes.foundationGate);
+        return diagnoseValueRecentSample(fixture,indexes,season);
+      } : null);
+    const prospectiveHolds=new Set();
+    if(diagnostic)for(const fixture of fixtures){
+      if(!(Date.parse(fixture.kickoffUtc)>nowMs)||/POSTPONED|CANCELLED|CANCELED/.test(String(fixture.status||'').toUpperCase()))continue;
+      try{
+        const result=await diagnostic(fixture);
+        if(typeof result?.ok!=='boolean')throw Error('INVALID_RECENT_SAMPLE_DIAGNOSIS');
+        if(!result.ok)insufficientHistory.set(fixture.canonicalId,{minimumSample:result});
+      }catch(error){
+        prospectiveHolds.add(fixture.canonicalId);
+        acquisitionErrors.push({day,canonicalId:fixture.canonicalId,stage:'prospective_history_diagnosis',error:error.message});
+      }
+    }
+    const eligibleJoin=row=>!insufficientHistory.has(row.canonicalId)&&!prospectiveHolds.has(row.canonicalId);
+    const usableJoinedIds=join.joinedMatches.filter(eligibleJoin).map(row=>row.canonicalId);
     queue = updateValueDataAlarm(queue, { dayKey: day, fixtures, joinedIds: usableJoinedIds, nowMs, diagnoses });
     for(const fixture of fixtures){
       const incident=queue.incidents[fixture.canonicalId];
       if(incident&&insufficientHistory.has(fixture.canonicalId)){
         incident.requiredInputs=["model_assessment","recent_team_history"];
         incident.recentHistoryDiagnosis=insufficientHistory.get(fixture.canonicalId).minimumSample||null;
+        const sample=incident.recentHistoryDiagnosis;
+        if(Number.isFinite(sample?.homeRawSample)&&Number.isFinite(sample?.awayRawSample))incident.modelInputDiagnosis={...incident.modelInputDiagnosis,homeSample:sample.homeRawSample,awaySample:sample.awayRawSample};
       }
     }
     if (write) save(queueFile, queue); // Durable alarm is checkpointed before attempting acquisition.
@@ -113,7 +139,7 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
         const persisted = dependencies.persistedOdds ? dependencies.persistedOdds(day) : load(resolveDataPath("deploy-snapshots", day, "odds.json"));
         const verified = joinCanonicalFixturesWithModelAssessments(fixtures, persisted.matches || []);
         persistedJoined = verified.summary.joinedMatches;
-        queue = updateValueDataAlarm(queue, { dayKey: day, fixtures, joinedIds: verified.joinedMatches.filter(row=>!insufficientHistory.has(row.canonicalId)).map(row => row.canonicalId), nowMs, diagnoses });
+        queue = updateValueDataAlarm(queue, { dayKey: day, fixtures, joinedIds: verified.joinedMatches.filter(eligibleJoin).map(row => row.canonicalId), nowMs, diagnoses });
         save(queueFile, queue);
       }
       } catch (error) {
