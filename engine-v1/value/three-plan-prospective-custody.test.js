@@ -41,3 +41,24 @@ test('mutable checkout ignored; committed mutation even if restored is rejected'
  git('add','--',rel);git('commit','-qm','mutate');fs.writeFileSync(file,original);git('add','--',rel);git('commit','-qm','restore');
  assert.equal(buildThreePlanProspectiveCustody({...args,head:git('rev-parse','HEAD')}).status,'HOLD');
 });
+
+import {buildProspectiveArtifact,runProspectiveArtifact} from '../jobs/build-three-plan-prospective-artifact.mjs';
+test('artifact producer is default off and requires explicit write admission',()=>{
+ assert.equal(runProspectiveArtifact({env:{},args:['materialize',day]}).status,'DISABLED');
+ assert.equal(runProspectiveArtifact({env:{AIML_THREE_PLAN_PROSPECTIVE_PRODUCER_ENABLED:'1'},args:['materialize',day]}).reason,'write_not_authorized');
+});
+test('committed inventory materializes immutable bytes and resumes idempotently',t=>{
+ const {args}=repo(t),outputBase=fs.mkdtempSync(path.join(os.tmpdir(),'abc-artifact-'));t.after(()=>fs.rmSync(outputBase,{recursive:true,force:true}));
+ const input={repoRoot:args.repoRoot,head:args.head,day,outputBase};
+ const check=buildProspectiveArtifact(input);assert.equal(check.status,'RESEARCH_CANDIDATE');assert.equal(fs.readdirSync(outputBase).length,0);
+ const first=buildProspectiveArtifact({...input,materialize:true});assert.equal(first.status,'MATERIALIZED');assert.equal(first.sha256,check.sha256);assert.equal(digest(fs.readFileSync(first.file)),first.sha256);
+ assert.equal(buildProspectiveArtifact({...input,materialize:true}).status,'UNCHANGED');
+ fs.writeFileSync(first.file,'corrupt');assert.equal(buildProspectiveArtifact({...input,materialize:true}).status,'HOLD');assert.equal(fs.readFileSync(first.file,'utf8'),'corrupt');
+});
+test('incomplete committed inventory, repository overlap and late capture hold',t=>{
+ const {args,git}=repo(t);
+ assert.equal(buildProspectiveArtifact({...args,outputBase:args.repoRoot,materialize:true}).reason,'output_scope_overlap');
+ git('rm','--',args.anchors[1].repoPath);git('commit','-qm','remove candidate');
+ assert.equal(buildProspectiveArtifact({...args,head:git('rev-parse','HEAD')}).reason,'complete_shared_capture_missing');
+ assert.equal(buildProspectiveArtifact(repo(t,kickoffUtc).args).status,'HOLD');
+});
