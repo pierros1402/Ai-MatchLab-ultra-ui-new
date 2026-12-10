@@ -49,7 +49,12 @@ esac
  git(writer,'add','.');git(writer,'commit','-m','baseline');git(writer,'remote','add','origin',remote);
  execFileSync(process.execPath,['tools/bounded-publication-intent.mjs','record',day],{cwd:writer});
  git(writer,'commit','-m','repair and pending');git(writer,'push','origin','HEAD:main');
+ const initialPending=git(writer,'rev-parse','HEAD');
+ // Advance main in a distinct writer before resuming the pending publication.
+ git(writer,'commit','--allow-empty','-m','independent remote advancement');
+ git(writer,'push','origin','HEAD:main');
  const pending=git(writer,'rev-parse','HEAD');
+ assert.notEqual(pending,initialPending);
  const clone=n=>{const c=path.join(root,n);git(root,'clone','-b','main',remote,c);configure(c);return c;};
  const run=(c,mode)=>spawnSync('bash',['tools/resume-bounded-publications.sh'],{cwd:c,encoding:'utf8',timeout:60000,env:{...process.env,GITHUB_REF:'refs/heads/main',ENGINE_BASE:'https://qualification.invalid',PATH:bin+path.delimiter+process.env.PATH,TEST_MODE:mode,TEST_CALLS:calls,TEST_SERVED:served,TEST_DAY:day,TEST_HASH:m.hash}});
  const count=()=>fs.readFileSync(calls,'utf8').trim().split('\n').filter(Boolean).length;
@@ -66,6 +71,22 @@ esac
  assert.equal(git(root,'--git-dir='+remote,'rev-parse','main'),closed);
  fs.rmSync(c,{recursive:true,force:true});
  c=clone('cycle3');result=run(c,'lostack');assert.equal(result.status,0,result.stdout+result.stderr);assert.equal(count(),3);assert.equal(git(c,'rev-parse','HEAD'),closed);
- console.log(JSON.stringify({status:'PASS_PRIVATE_GIT_CROSS_CYCLE',cycles:3,failedCalls:2,lostAckCalls:1,replayCalls:0,productionWrites:0}));
+ // A syntactically valid forged receipt must not suppress a pending day.
+ const receiptPath='data/bounded-publication-intents/'+day+'.json';
+ const original=JSON.parse(fs.readFileSync(path.join(c,receiptPath)));
+ for(const [name,mutate] of [
+  ['release hash',p=>({...p,manifestHash:'f'.repeat(64),generatedAt:day+'T13:00:00Z'})],
+  ['intent source',p=>({...p,intent:{...p.intent,sourceSha:initialPending}})]
+ ]){
+  write(path.join(c,receiptPath),JSON.stringify(mutate(original)));
+  git(c,'add',receiptPath);git(c,'commit','-m','corrupt receipt '+name);
+  const check=spawnSync(process.execPath,['tools/bounded-publication-intent.mjs','list'],{cwd:c,encoding:'utf8'});
+  assert.notEqual(check.status,0,name);
+  assert.match(check.stderr,/publication_receipt_(intent|release)_binding_mismatch/);
+  git(c,'reset','--hard',closed);
+ }
+ assert.equal(git(root,'--git-dir='+remote,'rev-parse','main'),closed);
+ assert.equal(count(),3);
+ console.log(JSON.stringify({status:'PASS_PRIVATE_GIT_CROSS_CYCLE',cycles:3,failedCalls:2,lostAckCalls:1,replayCalls:0,remoteAdvancement:true,forgedReceiptsRejected:2,productionWrites:0}));
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
