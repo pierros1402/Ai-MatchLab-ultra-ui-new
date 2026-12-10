@@ -64,13 +64,15 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   reconcileIntent({intent,current,ancestor:true});
   // Completion independently repeats the public proof, not a caller-supplied boolean.
   execFileSync('bash',['tools/retry-bounded-value-publication.sh',day,ref,'--verify-only'],{stdio:'inherit',timeout:180000});
-  if(git(['ls-remote','origin','refs/heads/main']).toString().trim()!==ref+'\\trefs/heads/main')throw Error('publication_completion_remote_drift');
+  if(git(['ls-remote','origin','refs/heads/main']).toString().trim()!==ref+'\trefs/heads/main')throw Error('publication_completion_remote_drift');
   if(!fs.readFileSync(file).equals(git(['show',ref+':'+file])))throw Error('publication_completion_intent_drift');
   const receipt={schema:'ai-matchlab.bounded-publication-receipt.v1',day,intent,verifiedRef:ref,manifestHash:current.hash,generatedAt:current.generatedAt,state:'COMPLETED'};
   const receiptFile='data/bounded-publication-intents/'+day+'.json';
   const temp=receiptFile+'.tmp-'+process.pid;
-  try{fs.writeFileSync(temp,JSON.stringify(receipt,null,2)+'\\n',{flag:'wx'});fs.renameSync(temp,receiptFile);}finally{if(fs.existsSync(temp))fs.unlinkSync(temp);}
+  try{fs.writeFileSync(temp,JSON.stringify(receipt,null,2)+'\n',{flag:'wx'});fs.renameSync(temp,receiptFile);}finally{if(fs.existsSync(temp))fs.unlinkSync(temp);}
   git(['add','--',receiptFile]);
+  if(!git(['show',':'+receiptFile]).equals(fs.readFileSync(receiptFile)))throw Error('publication_receipt_index_mismatch');
+  validateReceipt(JSON.parse(git(['show',':'+receiptFile])),day);
   console.log(JSON.stringify(receipt));
  }else if(action==='list'){
   const files=execFileSync('git',['ls-tree','-r','--name-only','-z','HEAD','--','data/bounded-publication-intents/'],{maxBuffer:16*1024*1024}).toString().split('\0').filter(Boolean);
