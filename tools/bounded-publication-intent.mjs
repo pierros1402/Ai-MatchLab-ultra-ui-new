@@ -84,6 +84,13 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
     validateReceipt(p,m[1]);
     execFileSync('git',['merge-base','--is-ancestor',p.verifiedRef,'HEAD']);
     execFileSync('git',['merge-base','--is-ancestor',p.intent.sourceSha,p.verifiedRef]);
+    // A structurally valid receipt must also bind to the immutable release
+    // and pending intent that existed at its claimed verification commit.
+    const read=name=>execFileSync('git',['show',p.verifiedRef+':'+name],{maxBuffer:64*1024*1024});
+    const bound=validateIntent(JSON.parse(read(file)),m[1]);
+    if(JSON.stringify(bound)!==JSON.stringify(p.intent))throw Error('publication_receipt_intent_binding_mismatch');
+    const release=readRelease(read,m[1]);
+    if(release.hash!==p.manifestHash||release.generatedAt!==p.generatedAt)throw Error('publication_receipt_release_binding_mismatch');
     continue;
    }
    validateIntent(p,m[1]);
