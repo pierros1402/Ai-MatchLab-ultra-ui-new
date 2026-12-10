@@ -171,3 +171,38 @@ test('source-policy recovery runs after native profile persistence and cannot cl
  assert.equal(recoveryCalls,1);assert.equal(report.postResearchReevaluation,true);assert.equal(report.verifiedHistoryRecovery.appliedMatches,0);
  assert.equal(report.futureOpen,1);assert.notEqual(queue.incidents[fixture.canonicalId].status,'RESOLVED');
 });
+
+
+test('prospective raw history deficit opens an incident without a Value coverage artifact',async t=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'alarm-prospective-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const day='2099-10-04',nowMs=Date.parse(day+'T08:00Z');
+ const fixture={canonicalId:'cid_prospective_history',leagueSlug:'eng.1',homeTeam:'H',awayTeam:'A',kickoffUtc:day+'T18:00Z'};
+ const dependencies={queueRoot:root,fixtures:()=>[fixture],standings:()=>({ok:true}),
+  assessments:()=>[{...fixture,aiAssessment:{markets:{OU25:{probs:{over:.8}}}}}],valueCoverage:()=>null,
+  recentSampleDiagnosis:async()=>({ok:false,homeRawSample:1,awayRawSample:5,minRequiredRecentMatches:3})};
+ const first=await runValueDataAlarmDay(day,{write:true,lookAheadDays:0,nowMs,dependencies});
+ assert.equal(first.report.futureOpen,1);
+ assert.equal(first.queue.incidents[fixture.canonicalId].modelInputDiagnosis.homeSample,1);
+ assert.equal(first.queue.incidents[fixture.canonicalId].modelInputDiagnosis.awaySample,5);
+ const disk=JSON.parse(fs.readFileSync(path.join(root,'queue.json')));
+ assert.notEqual(disk.incidents[fixture.canonicalId].status,'RESOLVED');
+ const second=await runValueDataAlarmDay(day,{write:true,lookAheadDays:0,nowMs:nowMs+1000,dependencies:{...dependencies,recentSampleDiagnosis:async()=>({ok:true})}});
+ assert.equal(second.queue.incidents[fixture.canonicalId].status,'RESOLVED');
+});
+
+test('prospective diagnostic failure holds even an assessment join and skips historical fixtures',async t=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'alarm-prospective-hold-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const day='2099-10-04',nowMs=Date.parse(day+'T08:00Z');
+ const fixtures=[{canonicalId:'cid_future_hold',leagueSlug:'eng.1',homeTeam:'H',awayTeam:'A',kickoffUtc:day+'T18:00Z'},
+ {canonicalId:'cid_past_skip',leagueSlug:'eng.1',homeTeam:'B',awayTeam:'C',kickoffUtc:day+'T06:00Z'}];
+ const calls=[];
+ const result=await runValueDataAlarmDay(day,{write:true,lookAheadDays:0,nowMs,dependencies:{
+ queueRoot:root,fixtures:()=>fixtures,standings:()=>({ok:true}),valueCoverage:()=>null,
+ assessments:()=>fixtures.map(f=>({...f,aiAssessment:{markets:{OU25:{probs:{over:.8}}}}})),
+ recentSampleDiagnosis:async f=>{calls.push(f.canonicalId);throw Error('FOUNDATION_UNAVAILABLE');}}});
+ assert.deepEqual(calls,['cid_future_hold']);
+ assert.equal(result.report.futureOpen,1);
+ assert.equal(result.report.acquisitionErrors[0].stage,'prospective_history_diagnosis');
+ assert.notEqual(result.queue.incidents.cid_future_hold.status,'RESOLVED');
+ assert.equal(result.report.frozenPredictionsRegenerated,false);
+});
