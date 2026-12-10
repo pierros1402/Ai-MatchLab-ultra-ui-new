@@ -62,6 +62,14 @@ export function auditGlobalHistoryCoverage({dayKey,root=getProjectRoot(),write=f
   const canonicalRoot=path.join(root,'data/canonical-fixtures');
   const days=fs.existsSync(canonicalRoot)?fs.readdirSync(canonicalRoot).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort():[];
   const lastDay=new Date(+now+lookAheadDays*86400000).toISOString().slice(0,10);
+  // Absence of a canonical day inventory is not evidence of zero fixtures.
+  const prospectiveInventory=Array.from({length:lookAheadDays+1},(_,offset)=>{
+    const date=new Date(+now+offset*86400000).toISOString().slice(0,10);
+    const present=days.includes(date);
+    const canonicalFiles=present?files(`data/canonical-fixtures/${date}`):[];
+    return {dayKey:date,canonicalFileCount:canonicalFiles.length,
+      status:!present?'DAY_INVENTORY_MISSING':!canonicalFiles.length?'DAY_INVENTORY_EMPTY':'DAY_INVENTORY_PRESENT'};
+  });
   const truthDays=[];
   for(const day of days){
     const relevant=seasons.includes(currentSeason(new Date(`${day}T12:00Z`)));
@@ -92,7 +100,8 @@ export function auditGlobalHistoryCoverage({dayKey,root=getProjectRoot(),write=f
   const identityCache=new Map(),resolver=getProductionIdentityResolver();
   const resolveTeamIdentity=(slug,alias)=>{const key=slug+'\0'+alias;if(!identityCache.has(key)){const r=resolver.resolveTeamReference({leagueSlug:slug,alias});identityCache.set(key,r.ok?'global:'+r.globalClubId:null);}return identityCache.get(key);};
   const report=censusHistoryCoverage({seasons,archive,history,verifiedCanonical,indexes,fixtures,consumerDiagnostics,readErrors,resolveTeamIdentity});
-  Object.assign(report,{dayKey,phase,seasons,truthDays,provenance,
+  Object.assign(report,{dayKey,phase,seasons,truthDays,provenance,lookAheadDays,prospectiveInventory,
+    prospectiveInventoryComplete:prospectiveInventory.every(row=>row.status==='DAY_INVENTORY_PRESENT'),
     requiredArchiveSeasons:Object.fromEntries(LEAGUES_COVERAGE.map(meta=>[meta.slug,archiveSeasonLabels(meta.slug,5,now)])),
     missingRequiredArchiveFiles:LEAGUES_COVERAGE.flatMap(meta=>archiveSeasonLabels(meta.slug,5,now)
       .filter(label=>!archive.some(doc=>doc.slug===meta.slug&&doc.season===label))
