@@ -112,8 +112,41 @@ jobs:
           node -e 'const p=require(process.env.RUNNER_TEMP+"/production-only-audit.json");if(p.error||!p.metadata?.vulnerabilities)process.exit(2);console.log("PRODUCTION_ONLY_COUNTS="+JSON.stringify(p.metadata.vulnerabilities));console.log("PRODUCTION_ONLY_REMAINING="+JSON.stringify(Object.keys(p.vulnerabilities||{})))'
           echo "PRODUCTION_ONLY_AUDIT_EXIT=$rc"
           test "$rc" -eq 0
+      - name: Boot production-only Engine and verify loopback HTTP
+        working-directory: engine-v1
+        env:
+          APP_MODE: SNAPSHOT_ONLY
+          PORT: '19371'
+          ALLOW_RUNTIME_BUILDS: '0'
+          AIML_ALLOW_RUNTIME_BUILDS: '0'
+          ALLOW_SNAPSHOT_SYNC: '0'
+        run: |
+          set -euo pipefail
+          node index.js > "$RUNNER_TEMP/production-engine-boot.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+          ready=0
+          for n in $(seq 1 90); do
+            kill -0 "$pid" || { cat "$RUNNER_TEMP/production-engine-boot.log"; exit 1; }
+            if curl --silent --fail --max-time 2 http://127.0.0.1:19371/health > "$RUNNER_TEMP/production-engine-health.json"; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          test "$ready" -eq 1
+          node -e 'const p=require(process.env.RUNNER_TEMP+"/production-engine-health.json");if(p.ok!==true||p.service!=="engine-v1")process.exit(1)'
+          grep -F 'boot sync disabled' "$RUNNER_TEMP/production-engine-boot.log"
+          curl --silent --fail --max-time 30 http://127.0.0.1:19371/ready > "$RUNNER_TEMP/production-engine-ready.json"
+          node -e 'const p=require(process.env.RUNNER_TEMP+"/production-engine-ready.json");if(p.ok!==true)process.exit(1)'
+          kill -0 "$pid"
+          echo "PRODUCTION_ONLY_ENGINE_HTTP_BOOT_PASS"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: production-only-audit
-          path: ${{ runner.temp }}/production-only-audit.json
+          path: |
+            ${{ runner.temp }}/production-only-audit.json
+            ${{ runner.temp }}/production-engine-boot.log
+            ${{ runner.temp }}/production-engine-health.json
+            ${{ runner.temp }}/production-engine-ready.json
