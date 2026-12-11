@@ -217,6 +217,41 @@ jobs:
           assert.throws(()=>mergeObligationCensus(ledger,[list[0],list[0]],opts),/INVALID_CENSUS_OBLIGATION/);
           await checkpointObligationLedger(file,ledger);
           assert.deepEqual(await readObligationLedger(file),ledger);
+          // Exercise the new coordinator with an actual child-process termination.
+          // The fake handler records a side effect, then dies before receipt.
+          // No native provider or production write is authorized by this test.
+          const {executeObligationCycle,obligationRecoveryRoute}=await import('./engine-v1/core/universal-history-obligations.js');
+          const {spawnSync}=await import('node:child_process');
+          const crashItem=list.find(r=>r.kind==='VERIFIED_EXISTING_IDENTITY_BINDING_REQUIRED');
+          assert(crashItem,'REAL_BINDING_CANDIDATE_REQUIRED');
+          const crashFile=path.join(out,'crash-ledger.json'),marker=path.join(out,'isolated-side-effect.json');
+          await checkpointObligationLedger(crashFile,mergeObligationCensus(emptyObligationLedger(),[crashItem],opts));
+          const moduleUrl=new URL('./engine-v1/core/universal-history-obligations.js',import.meta.url).href;
+          const childSource=[
+            "import fs from 'node:fs';",
+            "import {executeObligationCycle} from "+JSON.stringify(moduleUrl)+";",
+            "const opts="+JSON.stringify({file:crashFile,today,nowMs:now,marker,attemptId:sha(Buffer.from('crash:'+crashItem.key))})+";",
+            "await executeObligationCycle({...opts,budget:1,exclusiveCoordinator:fn=>fn(),attemptIdFor:()=>opts.attemptId,verifyReceipt:()=>false,readback:()=>{throw Error('UNREACHABLE')},handlers:{EXISTING_PROVIDER_IDENTITY_RECONCILIATION:async row=>{fs.writeFileSync(opts.marker,JSON.stringify({key:row.key,attemptId:row.attemptId,revision:row.attemptRevision}),{flag:'wx',flush:true});process.kill(process.pid,'SIGKILL')}}});"
+          ].join('\n');
+          const killed=spawnSync(process.execPath,['--input-type=module','-e',childSource],{encoding:'utf8',timeout:30000});
+          assert.equal(killed.signal,'SIGKILL',killed.stderr||'CHILD_NOT_KILLED');
+          const crashed=await readObligationLedger(crashFile);
+          assert.equal(crashed.entries[crashItem.key].status,'STARTED_UNVERIFIED');
+          const beforeMarker=fs.readFileSync(marker),fact=JSON.parse(beforeMarker);
+          let duplicateCalls=0,readbacks=0;
+          const restarted=await executeObligationCycle({file:crashFile,today,nowMs:now+1,budget:1,
+            exclusiveCoordinator:fn=>fn(),attemptIdFor:()=>{throw Error('NEW_ATTEMPT_FORBIDDEN')},
+            handlers:{EXISTING_PROVIDER_IDENTITY_RECONCILIATION:()=>{duplicateCalls++;throw Error('DUPLICATE_WRITE')}},
+            readback:row=>{readbacks++;return {...fact,evidenceSha256:sha(beforeMarker),readbackCommit:receipt.evidenceCommit,verdict:'VERIFIED_RESOLVED'};},
+            verifyReceipt:(r,row)=>r.evidenceSha256===sha(fs.readFileSync(marker))&&r.key===fact.key&&r.attemptId===fact.attemptId&&r.revision===fact.revision});
+          assert.equal(restarted.results[0].status,'RESOLVED');
+          assert.equal(restarted.remaining,0);assert.equal(duplicateCalls,0);assert.equal(readbacks,1);
+          assert(fs.readFileSync(marker).equals(beforeMarker));
+          assert.equal((await readObligationLedger(crashFile)).entries[crashItem.key].attempts,1);
+          const routes={};
+          for(const row of list){const route=obligationRecoveryRoute(row,today);routes[route]=(routes[route]||0)+1;}
+          assert.equal(Object.values(routes).reduce((a,b)=>a+b,0),list.length);
+          save('obligation-process-interruption-receipt.json',{status:'PASS_REAL_PROCESS_KILL_SYNTHETIC_SIDE_EFFECT_READBACK',signal:killed.signal,duplicateCalls,readbacks,attempts:1,routes,productionWrites:0,realProviderHandlerExecuted:false,productionLockRecoveryQualified:false});
           save('obligation-lifecycle-receipt.json',{status:'PASS_ISOLATED_REAL_CENSUS_LEDGER_AND_SYNTHETIC_READBACK',entries:list.length,selected:initial.selected.length,periods:[...periods],omissionPreserved:true,interruptedAttemptReadbackRequired:true,duplicateStartRejected:true,invalidReceiptRejected:true,cooldownEnforced:true,productionWrites:0,productionCoordinatorIntegrated:false,realRecoveryReceiptVerified:false});
 
           JS
