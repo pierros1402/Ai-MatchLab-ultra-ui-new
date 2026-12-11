@@ -297,3 +297,34 @@ test('actual snapshot writer binds backup before promotion and cleans only after
   const cleanup=writer.indexOf('await fsp.rm(backupDir, { recursive: true, force: true }).catch(error => log("completed publication backup cleanup deferred"',finish);
   assert.ok(begin>=0 && begin<promote && promote<activate && activate<finish && finish<cleanup);
 });
+
+test('snapshot generation identity is recorded and malformed generation evidence stays HOLD', async () => sandbox(async root => {
+  const generation=randomUUID().replaceAll('-','');
+  const backupName='.backup-'+args.day+'-'+process.pid+'-'+randomUUID();
+  const ticket=await beginPublication(root,{...args,backupName,generation});
+  const file=publicationGuardFile(root);
+  const raw=await fs.readFile(file,'utf8');
+  assert.equal(JSON.parse(raw).generation,generation);
+  assert.equal(inspectInterruptedPublication(root).generation,generation);
+  for(const bad of ['../other','a'.repeat(31),'G'.repeat(32),42,{},[]]){
+    await fs.writeFile(file,JSON.stringify({...JSON.parse(raw),generation:bad}));
+    assert.deepEqual(inspectInterruptedPublication(root),{state:'UNKNOWN'});
+    assert.equal(readPublicationGuard(root).pending,true);
+  }
+  await fs.writeFile(file,raw);
+  await finishPublication(root,ticket);
+  for(const bad of ['../other','a'.repeat(31),'G'.repeat(32),42,{},[]]){
+    await assert.rejects(beginPublication(root,{...args,generation:bad}),/generation_invalid/);
+    assert.deepEqual(readPublicationGuard(root),{pending:false});
+  }
+  await assert.rejects(beginPublication(root,{...args,mode:'settlement',generation}),/generation_invalid/);
+}));
+
+test('snapshot writer binds the exact prepared generation before promotion', async () => {
+  const writer=await fs.readFile(new URL('../jobs/sync-deploy-snapshot-from-github.js',import.meta.url),'utf8');
+  const prepared=writer.indexOf('const immutableGeneration = await prepareImmutableGeneration(');
+  const marker=writer.indexOf('generation: immutableGeneration.generation',prepared);
+  const promotion=writer.indexOf('await promoteDirectory(stageDayDir, targetDayDir, backupDir, { retainBackup: true });',marker);
+  const activate=writer.indexOf('await activateImmutableGeneration(resolveDataPath(), immutableGeneration);',promotion);
+  assert.ok(prepared>=0 && prepared<marker && marker<promotion && promotion<activate);
+});
