@@ -201,6 +201,34 @@ export async function waitForPublicationReadersToDrain(dataRoot, options = {}) {
       else throw error; // fail closed
     }
     if (entries.length === 0) return;
+    // Only reap proven-dead owners while the exclusive writer marker is held.
+    // Unknown, legacy, malformed, symlink and cross-namespace leases remain HOLD.
+    for (const entry of entries) {
+      if (!/^[0-9a-f-]{36}\.lease$/i.test(entry)) continue;
+      const file = path.join(dir, entry);
+      try {
+        const before = await fsp.lstat(file);
+        if (!before.isFile() || before.nlink !== 1) continue;
+        const raw = await fsp.readFile(file, 'utf8');
+        const lease = JSON.parse(raw);
+        if (lease?.schema !== 'aiml.publication-read-lease.v2' ||
+            classifyPublicationLeaseOwner(lease.owner) !== 'GONE') continue;
+        const after = await fsp.lstat(file);
+        if (before.ino !== after.ino || before.dev !== after.dev ||
+            before.size !== after.size || before.mtimeMs !== after.mtimeMs ||
+            raw !== await fsp.readFile(file, 'utf8')) continue;
+        if (!readPublicationGuard(dataRoot).pending) throw new Error('publication_drain_without_guard');
+        await fsp.unlink(file);
+      } catch (error) {
+        if (error?.message === 'publication_drain_without_guard') throw error;
+        // A disappearing reader is harmless; all other uncertainty retains HOLD.
+      }
+    }
+    const remaining = await fsp.readdir(dir).catch(error => {
+      if (error?.code === 'ENOENT') return [];
+      throw error;
+    });
+    if (remaining.length === 0) return;
     if (Date.now() - started >= timeoutMs) {
       throw new Error('publication_read_leases_not_drained');
     }
