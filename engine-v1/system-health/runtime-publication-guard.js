@@ -52,6 +52,30 @@ export function readPublicationGuard(dataRoot) {
   }
 }
 
+// Read-only recovery admission: death is evidence, not permission to unlock.
+ // A replay transaction must separately prove its immutable input and writes.
+export function inspectInterruptedPublication(dataRoot) {
+  const marker = readPublicationGuard(dataRoot);
+  if (!marker.pending) return {state:'NONE'};
+  try {
+    const file = publicationGuardFile(dataRoot);
+    const stat = fs.lstatSync(file);
+    if (!stat.isFile() || stat.nlink !== 1) return {state:'UNKNOWN'};
+    const value = JSON.parse(fs.readFileSync(file,'utf8'));
+    if (value.schema !== PUBLICATION_GUARD_SCHEMA ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value.token || '') ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(value.day || '') ||
+        !Number.isFinite(Date.parse(value.day)) ||
+        new Date(value.day).toISOString().slice(0,10) !== value.day ||
+        !/^[a-f0-9]{40}$/.test(value.ref || '') ||
+        !['snapshot','settlement','plan-c-shadow'].includes(value.mode) ||
+        !Number.isFinite(Date.parse(value.startedAt)) ||
+        (value.mode === 'snapshot' && !/^[a-f0-9]{64}$/.test(value.manifestHash || ''))) return {state:'UNKNOWN'};
+    const state = classifyPublicationLeaseOwner(value.owner);
+    return {state,day:value.day,ref:value.ref,mode:value.mode,manifestHash:value.manifestHash,token:value.token};
+  } catch { return {state:'UNKNOWN'}; }
+}
+
 export async function beginPublication(dataRoot, { day, ref, manifestHash = null, mode }) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day || ''))) {
     throw new Error('publication_guard_day_invalid');
@@ -69,7 +93,8 @@ export async function beginPublication(dataRoot, { day, ref, manifestHash = null
     ref: String(ref || ''),
     manifestHash,
     mode,
-    startedAt: new Date().toISOString()
+    startedAt: new Date().toISOString(),
+    owner: readLinuxProcessIdentity(process.pid)
   };
   let handle;
   try {
