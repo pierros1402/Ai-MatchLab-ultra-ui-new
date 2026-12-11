@@ -157,7 +157,7 @@ test('writer must acquire marker, drain readers, then promote release', async ()
   const index=await fs.readFile(new URL('../index.js',import.meta.url),'utf8');
   const a=writer.indexOf('const publication = await beginPublication(resolveDataPath(), {');
   const b=writer.indexOf('await waitForPublicationReadersToDrain(resolveDataPath());', a);
-  const c=writer.indexOf('await promoteDirectory(stageDayDir, targetDayDir, backupDir);',b);
+  const c=writer.indexOf('await promoteDirectory(stageDayDir, targetDayDir, backupDir, { retainBackup: true });',b);
   assert.ok(a>=0 && a<b && b<c);
   assert.ok(index.includes('acquirePublicationReadLease(resolveDataPath())'));
   assert.ok(index.includes('res.once("close", release)'));
