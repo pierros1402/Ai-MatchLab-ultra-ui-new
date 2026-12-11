@@ -1,0 +1,161 @@
+name: P0 universal native fixture and final obligation census
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-universal-native-obligations.yml'
+permissions:
+  contents: read
+jobs:
+  census:
+    if: github.event.pull_request.number == 417 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/heads/main
+          path: .production-evidence
+          persist-credentials: false
+          sparse-checkout: |
+            data/canonical-fixtures
+            data/final-results
+            data/competition-discovery
+            data/competition-admission
+            data/coverage-reports
+          sparse-checkout-cone-mode: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Inventory exact historical current and prospective obligations
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/native-obligations"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import crypto from 'node:crypto';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {athensDayKey,athensDayFromKickoff} from './engine-v1/core/daykey.js';
+          import {isDisabledLeague} from './engine-v1/source-discovery/disabled-leagues.js';
+          import {isPlayedFinal} from './engine-v1/core/non-played-state.js';
+          import {LEAGUE_SEEDS} from './engine-v1/config.js';
+          import {buildDailyLeagueAdmission,effectiveLeagueSeedsForDay} from './engine-v1/core/daily-league-admission.js';
+          import {buildVerifiedHistoryDay} from './engine-v1/jobs/append-finalized-day-to-history.js';
+          const root=path.resolve('.production-evidence'),out=path.join(process.env.RUNNER_TEMP,'native-obligations');
+          const now=Date.now(),today=athensDayKey(new Date(now));
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
+          const sha=raw=>crypto.createHash('sha256').update(raw).digest('hex');
+          const sourceHashes=[],readErrors=[];
+          const read=rel=>{
+            const file=path.join(root,rel);
+            if(!fs.existsSync(file))return null;
+            try{const b=fs.readFileSync(file);sourceHashes.push({path:rel,sha256:sha(b)});return JSON.parse(b);}
+            catch(e){readErrors.push({path:rel,reason:e.message});return null;}
+          };
+          const names=rel=>fs.existsSync(path.join(root,rel))?fs.readdirSync(path.join(root,rel)).sort():[];
+          const dateOk=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T00:00Z'))&&new Date(d+'T00:00Z').toISOString().slice(0,10)===d;
+          const dayFiles=rel=>names(rel).filter(n=>n.endsWith('.json')&&dateOk(n.slice(0,-5))).map(n=>n.slice(0,-5));
+          const days=[...new Set([...names('data/canonical-fixtures').filter(dateOk),...names('data/final-results').filter(dateOk),...dayFiles('data/competition-discovery'),...Array.from({length:15},(_,i)=>athensDayKey(new Date(now+i*86400000)))])].sort();
+          const reports=dayFiles('data/coverage-reports').map(dayKey=>({dayKey,report:read('data/coverage-reports/'+dayKey+'.json')})).filter(x=>x.report);
+          const admissionLatest=read('data/competition-admission/latest.json');
+          const inventories=new Map(),nativeOwners=new Map();
+          const native=c=>{
+            const ids=[c.providerIds?.flashscore,c.source==='flashscore'?(c.sourceMatchId||c.sourceId):null].filter(Boolean);
+            return ids.length&&ids.every(id=>id===ids[0]&&/^[A-Za-z0-9]{6,16}$/.test(id))?ids[0]:null;
+          };
+          for(const day of days){
+            const rows=names('data/canonical-fixtures/'+day).filter(n=>n.endsWith('.json')).flatMap(n=>{
+              const doc=read('data/canonical-fixtures/'+day+'/'+n);
+              if(!Array.isArray(doc?.fixtures)){readErrors.push({path:day+'/'+n,reason:'INVALID_PARTITION'});return [];}
+              return doc.fixtures;
+            });
+            inventories.set(day,rows);
+            for(const c of rows){const id=native(c);if(id){const a=nativeOwners.get(id)||[];a.push({day,slug:c.leagueSlug,id:c.canonicalId});nativeOwners.set(id,a);}}
+          }
+          function exactMembership(day,expected,rows,owners){
+            const matches=rows.filter(c=>native(c)===expected.native);
+            const claims=owners.get(expected.native)||[];
+            if(claims.length>1)return 'NATIVE_GLOBAL_COLLISION';
+            if(!matches.length)return claims.length?'NATIVE_PRESENT_OTHER_DAY':'EXPECTED_NATIVE_NOT_BOUND';
+            const c=matches[0];
+            if(c.dayKey!==day||c.leagueSlug!==expected.slug||c.hasConflict===true)return 'CANONICAL_SCOPE_OR_CONFLICT';
+            try{if(athensDayFromKickoff(c.kickoffUtc)!==day)return 'CANONICAL_KICKOFF_DAY_MISMATCH';}catch{return 'CANONICAL_KICKOFF_INVALID';}
+            return 'EXACT_NATIVE_MEMBERSHIP';
+          }
+          // Independent equal-count wrong-ID and cross-day/collision negatives.
+          const testDay='2026-01-02',testRow={canonicalId:'cid_test',dayKey:testDay,leagueSlug:'eng.1',kickoffUtc:testDay+'T12:00Z',providerIds:{flashscore:'aaaaaa'}};
+          const testOwners=new Map([['aaaaaa',[{day:testDay}]]]);
+          assert.equal(exactMembership(testDay,{native:'bbbbbb',slug:'eng.1'},[testRow],testOwners),'EXPECTED_NATIVE_NOT_BOUND');
+          assert.equal(exactMembership(testDay,{native:'aaaaaa',slug:'eng.1'},[testRow],testOwners),'EXACT_NATIVE_MEMBERSHIP');
+          assert.equal(exactMembership(testDay,{native:'aaaaaa',slug:'eng.2'},[testRow],testOwners),'CANONICAL_SCOPE_OR_CONFLICT');
+          assert.equal(exactMembership(testDay,{native:'aaaaaa',slug:'eng.1'},[],testOwners),'NATIVE_PRESENT_OTHER_DAY');
+          assert.equal(exactMembership(testDay,{native:'aaaaaa',slug:'eng.1'},[testRow],new Map([['aaaaaa',[{},{}]]])),'NATIVE_GLOBAL_COLLISION');
+          const obligations=new Map(),dayReports=[];
+          function add(kind,day,identity,detail){
+            const key=sha(JSON.stringify([kind,day,identity]));
+            const old=obligations.get(key);
+            if(old){assert.deepEqual(old.detail,detail,'DIVERGENT_OBLIGATION_FACT');return;}
+            obligations.set(key,{key,kind,day,period:day<today?'historical':day===today?'current':'prospective',identity,detail,authority:'REVIEW_REQUIRED',productionWrites:0});
+          }
+          for(const day of days){
+            const rows=inventories.get(day),discovery=read('data/competition-discovery/'+day+'.json');
+            const prior=read('data/competition-admission/'+day+'.json')||((admissionLatest?.dayKey||'9999')<=day?admissionLatest:null);
+            const artifact=buildDailyLeagueAdmission({dayKey:day,reports,previousArtifact:prior});
+            const enabled=new Set(effectiveLeagueSeedsForDay(day,{artifact,write:false}).effectiveSeeds);
+            let expected=0,exact=0,finalChecked=0;
+            if(!discovery||discovery.ok!==true||discovery.dayKey!==day||discovery.provider!=='flashscore'||!Array.isArray(discovery.competitions)){
+              add('DISCOVERY_BASELINE_UNAVAILABLE',day,'day',{canonicalRows:rows.length});
+            }else{
+              const claims=new Map();
+              for(const c of discovery.competitions){
+                if(!c.canonicalSlug||!enabled.has(c.canonicalSlug)||isDisabledLeague(c.canonicalSlug)||c.classification!=='known_active'||c.acquisitionEligible!==true||c.publicationEligible!==true)continue;
+                const ids=c.targetDaySourceIds;
+                if(!Array.isArray(ids)||ids.length!==c.targetDayFixtureCount||new Set(ids).size!==ids.length||ids.some(id=>!(/^[A-Za-z0-9]{6,16}$/.test(id)))){
+                  add('DISCOVERY_NATIVE_SET_INVALID',day,c.canonicalSlug,{providerCompetitionId:c.providerCompetitionId||null});continue;
+                }
+                for(const id of ids){const a=claims.get(id)||[];a.push(c.canonicalSlug);claims.set(id,a);}
+              }
+              for(const [id,slugs] of claims){
+                expected++;
+                if(slugs.length!==1){add('DISCOVERY_NATIVE_CLAIM_COLLISION',day,id,{slugs:slugs.sort()});continue;}
+                const status=exactMembership(day,{native:id,slug:slugs[0]},rows,nativeOwners);
+                if(status==='EXACT_NATIVE_MEMBERSHIP')exact++;
+                else add(status,day,id,{slug:slugs[0],native:id});
+              }
+            }
+            const finals=names('data/final-results/'+day).filter(n=>n.endsWith('.json')).map(n=>read('data/final-results/'+day+'/'+n)).filter(Boolean);
+            for(const c of rows.filter(c=>enabled.has(c.leagueSlug)&&!isDisabledLeague(c.leagueSlug)&&isPlayedFinal(c))){
+              const id=c.canonicalId;
+              if(!id){add('FINAL_CANONICAL_ID_MISSING',day,native(c)||JSON.stringify([c.homeTeam,c.awayTeam,c.kickoffUtc]),{slug:c.leagueSlug});continue;}
+              const matches=finals.filter(f=>(f.canonicalId||f.matchId)===id);
+              finalChecked++;
+              if(matches.length!==1){add(matches.length?'FINAL_ID_AMBIGUOUS':'FINAL_ARTIFACT_MISSING',day,id,{slug:c.leagueSlug,native:native(c),claims:matches.length});continue;}
+              const f=matches[0];
+              const result=buildVerifiedHistoryDay({dayKey:day,canonicalRows:[c],finalResultRows:[f]});
+              if(!result.ok||c.homeTeam!==f.homeTeam||c.awayTeam!==f.awayTeam||Date.parse(c.kickoffUtc)!==Date.parse(f.kickoffUtc))add('FINAL_FACT_RECONCILIATION_REQUIRED',day,id,{slug:c.leagueSlug,native:native(c),errors:result.errors||[],metadataExact:c.homeTeam===f.homeTeam&&c.awayTeam===f.awayTeam&&Date.parse(c.kickoffUtc)===Date.parse(f.kickoffUtc)});
+            }
+            dayReports.push({day,canonicalRows:rows.length,expected,exact,finalChecked,enabled:enabled.size});
+          }
+          const list=[...obligations.values()].sort((a,b)=>a.key.localeCompare(b.key));
+          const counts={};for(const o of list){const key=o.period+'/'+o.kind;counts[key]=(counts[key]||0)+1;}
+          assert.equal(new Set(list.map(o=>o.key)).size,list.length);
+          save('obligations.json',list);save('day-inventory.json',dayReports);save('source-hashes.json',sourceHashes);save('read-errors.json',readErrors);
+          assert.equal(execFileSync('git',['-C',root,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
+          const receipt={status:'UNIVERSAL_OBSERVED_NATIVE_OBLIGATION_CENSUS_NOT_FULL_COVERAGE',today,evidenceCommit:execFileSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8'}).trim(),codeCommit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),days:days.length,obligations:list.length,counts,readErrors:readErrors.length,negativeAndPositiveMembershipTests:5,externalCompletenessCertified:false,durableQueueIntegrated:false,productionWrites:0};
+          save('receipt.json',receipt);console.log(JSON.stringify(receipt));assert.equal(readErrors.length,0);
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: universal-native-obligations
+          path: ${{ runner.temp }}/native-obligations
+          retention-days: 30
