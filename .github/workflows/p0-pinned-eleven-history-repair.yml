@@ -127,6 +127,28 @@ jobs:
           assert.equal(receipt.targets,11);
           assert.equal(receipt.repairable,11);
           assert(engineReadback.every(r=>r.status==='PASS_BOTH_TEAM_SAMPLE_SELECTION'),'HOLD_ENGINE_READBACK_NOT_CERTIFIED');
+          // A second invocation must not append the same facts again.
+          // Compare protected inputs and all history/index bytes, excluding
+          // operational receipts whose timestamps can legitimately change.
+          const stable=p=>/^data\/(history\/|history-index\/)/.test(p);
+          const stableBefore=new Map([...actual].filter(([p])=>stable(p)));
+          const repeat=await runGlobalHistoryCoverageDay(dayKey,{recover:true,maxTasks:7,lookAheadDays:0,dependencies:{audit:opts=>{
+            const report=auditGlobalHistoryCoverage(opts);
+            return {...report,gaps:report.gaps.filter(g=>repairable.has(g.id))};
+          }}});
+          const repeated=inventory('data');
+          const stableAfter=new Map([...repeated].filter(([p])=>stable(p)));
+          const repeatChanges=[...new Set([...stableBefore.keys(),...stableAfter.keys()])].filter(p=>stableBefore.get(p)!==stableAfter.get(p));
+          const totalChanges=[...new Set([...original.keys(),...repeated.keys()])].filter(p=>original.get(p)!==repeated.get(p));
+          const protectedChanges=totalChanges.filter(p=>!/^data\/(history\/|history-index\/|history-coverage\/|history-recovery-journal\/|history-foundation\/)/.test(p));
+          save('replay-verification.json',{attempts:repeat.attempts,rebuilds:repeat.rebuilds,pending:repeat.pendingRebuildSeasons,repeatChanges,protectedChanges,productionWrites:0});
+          console.log(JSON.stringify({status:'PINNED_RECOVERY_REPLAY',attempts:repeat.attempts.length,rebuilds:repeat.rebuilds.length,pending:repeat.pendingRebuildSeasons.length,repeatChanges:repeatChanges.length,protectedChanges:protectedChanges.length}));
+          assert.equal(repeat.attempts.length,0,'unexpected repeated recovery');
+          assert.equal(repeat.rebuilds.length,0,'unexpected repeated rebuild');
+          assert.equal(repeat.pendingRebuildSeasons.length,0);
+          assert.deepEqual(repeatChanges,[]);
+          assert.deepEqual(protectedChanges,[]);
+
           JS
       - uses: actions/upload-artifact@v4
         if: always()
