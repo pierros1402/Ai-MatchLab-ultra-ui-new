@@ -22,7 +22,7 @@ jobs:
       - name: Checkout current production data in separate read-only evidence tree
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: refs/heads/main
           path: .production-evidence
           persist-credentials: false
           sparse-checkout: |
@@ -57,6 +57,7 @@ jobs:
           const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
           const evidenceRoot=path.resolve('.production-evidence');
           const evidenceCommit=execFileSync('git',['-C',evidenceRoot,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+          assert(/^[a-f0-9]{40}$/.test(evidenceCommit));
           save('evidence-binding.json',{evidenceCommit,codeCommit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()});
           const chosen=selectHistoryQualificationTarget({root:evidenceRoot,mode:'team'});
           if(chosen.status!=='SELECTED'){save('receipt.json',{...chosen,productionWrites:0,fullCoverageCertified:false});throw Error(chosen.status);}
