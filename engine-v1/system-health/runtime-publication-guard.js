@@ -515,7 +515,7 @@ export function findInterruptedOpsJob(dataRoot,type,dayKey,ref=null,excludeIds=[
 // Non-snapshot write admission evidence. The existing exclusive marker
 // remains the authority; the receipt is not a permission to clear it.
 // Capture exact prior bytes/absence and intended bytes before any mutation.
-export async function recordAuxiliaryPublicationAdmission(dataRoot,ticket,{repo,ref,day,mode,inputs,priorFiles}){
+export async function recordAuxiliaryPublicationAdmission(dataRoot,ticket,{repo,ref,day,mode,inputs,priorFiles,backupName=null}){
   if(!['settlement','plan-c-shadow'].includes(mode)||!claimToken(ticket?.token)||
      ticket.mode!==mode||ticket.day!==day||!/^[a-f0-9]{40}$/.test(ref)||
      typeof repo!=='string'||!repo||!inputs||typeof inputs!=='object'||
@@ -547,7 +547,8 @@ export async function recordAuxiliaryPublicationAdmission(dataRoot,ticket,{repo,
     const bytes=await fsp.readFile(target);
     prior.push({name,present:true,bytes:bytes.length,sha256:hash(bytes)});
   }
-  const receipt={schema:'aiml.auxiliary-publication-admission.v1',token:ticket.token,mode,repo,ref,day,intended,prior};
+  if(backupName!==null&&(mode!=='plan-c-shadow'||!validAuxiliaryBackupName(backupName,day,ticket.token)))throw Error('auxiliary_admission_backup_invalid');
+  const receipt={schema:'aiml.auxiliary-publication-admission.v1',token:ticket.token,mode,repo,ref,day,intended,prior,...(backupName===null?{}:{backupName})};
   const dir=path.join(dataRoot,'.snapshot-sync','auxiliary-admissions');
   await fsp.mkdir(dir,{recursive:true});
   const target=path.join(dir,ticket.token+'.json'),temp=target+'.'+randomUUID()+'.tmp';
@@ -566,6 +567,9 @@ export async function recordAuxiliaryPublicationAdmission(dataRoot,ticket,{repo,
 
 // Readback of an existing admission, with an exact expected inventory.
 // A missing, malformed or differently bound receipt cannot authorize recovery.
+function validAuxiliaryBackupName(name,day,token){
+  return typeof name==='string'&&claimToken(token)&&/^\d{4}-\d{2}-\d{2}$/.test(day)&&name==='.backup-'+day+'-'+token;
+}
 export async function readAuxiliaryPublicationAdmission(dataRoot,proof,{repo,ref,day,mode,inputs,priorFiles}){
   if(!claimToken(proof?.token)||proof.ref!==ref||proof.day!==day||proof.mode!==mode)
     throw Error('auxiliary_recovery_marker_unbound');
@@ -580,6 +584,7 @@ export async function readAuxiliaryPublicationAdmission(dataRoot,proof,{repo,ref
      JSON.stringify(receipt.intended)!==JSON.stringify(intended)||!Array.isArray(receipt.prior)||
      JSON.stringify(receipt.prior.map(x=>x.name))!==JSON.stringify([...priorFiles].sort()))
     throw Error('auxiliary_recovery_receipt_unbound');
+  if(receipt.backupName!==undefined&&(mode!=='plan-c-shadow'||!validAuxiliaryBackupName(receipt.backupName,day,proof.token)))throw Error('auxiliary_recovery_backup_invalid');
   for(const row of receipt.prior){
     if(row.present===false){
       if(Object.keys(row).sort().join(',')!=='name,present')throw Error('auxiliary_recovery_prior_invalid');

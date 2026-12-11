@@ -154,8 +154,10 @@ export async function inspectInterruptedPlanCState({dataRoot,day,inputs,receipt}
     return null;
   }
   if(needsBackup&&!oldAbsent){
-    // Older receipts do not bind a backup locator; HOLD rather than guess.
-    return null;
+    const expected=".backup-"+day+"-"+receipt.token;
+    if(receipt.backupName!==expected||!/^[a-f0-9-]{36}$/.test(receipt.token||""))return null;
+    const backup=await readShadowTree(path.join(base,expected));
+    if(!backup||!shadowNames.every(name=>oldMatches(name,backup[name]??null)))return null;
   }
   return {admitted:true,writes:shadowNames.filter(name=>!target?.[name]?.equals(inputs[name]))};
 }
@@ -219,7 +221,7 @@ export async function syncPlanCShadowFromGithub(dayKey, options = {}) {
   await fsp.mkdir(runtimeBase,{recursive:true});
   const stageDir=await fsp.mkdtemp(path.join(runtimeBase,`.stage-${day}-`));
   const targetDir=path.join(runtimeBase,day);
-  const backupDir=path.join(runtimeBase,`.backup-${day}-${process.pid}-${Date.now()}`);
+  let backupDir=null;
   let publicationComplete = false;
   let replayed=false;
   try {
@@ -232,6 +234,7 @@ export async function syncPlanCShadowFromGithub(dayKey, options = {}) {
     const publication = await beginPublication(resolveDataPath(), {
       day, ref, mode: "plan-c-shadow"
     });
+    backupDir=path.join(runtimeBase,".backup-"+day+"-"+publication.token);
     await waitForPublicationReadersToDrain(resolveDataPath());
     const order=await inspectPlanCShadowPublication(targetDir,day,repo,ref,verified,payloadBuffer,auditBuffer);
     if(order!=='admitted'&&order!=='replayed'){
@@ -245,7 +248,7 @@ export async function syncPlanCShadowFromGithub(dayKey, options = {}) {
       if(!options.runtimeRoot)await recordAuxiliaryPublicationAdmission(resolveDataPath(),publication,{repo,ref,day,mode:"plan-c-shadow",
         inputs:{"plan-c-shadow.json":payloadBuffer,"plan-c-shadow-audit.json":auditBuffer,
           "release.json":Buffer.from(JSON.stringify(release,null,2)+"\n")},
-        priorFiles:["plan-c-shadow.json","plan-c-shadow-audit.json","release.json"].map(name=>"runtime-releases/plan-c-shadow/"+day+"/"+name)});
+        priorFiles:["plan-c-shadow.json","plan-c-shadow-audit.json","release.json"].map(name=>"runtime-releases/plan-c-shadow/"+day+"/"+name),backupName:path.basename(backupDir)});
       await promoteDirectory(stageDir, targetDir, backupDir, { retainBackup: true });
     }
     await finishPublication(resolveDataPath(), publication);
@@ -253,7 +256,7 @@ export async function syncPlanCShadowFromGithub(dayKey, options = {}) {
   } finally {
     await fsp.rm(stageDir, { recursive: true, force: true }).catch(() => {});
     // Keep possible rollback evidence after any failed promotion or completion.
-    if (publicationComplete) {
+    if (publicationComplete && backupDir) {
       await fsp.rm(backupDir, { recursive: true, force: true }).catch(() => {});
     }
   }
