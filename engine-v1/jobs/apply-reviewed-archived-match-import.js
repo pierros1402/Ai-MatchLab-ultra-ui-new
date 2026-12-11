@@ -86,7 +86,8 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   const write=process.argv.includes('--write');
   if(!/^\d{4}-\d{2}-\d{2}$/.test(process.env.DAY_KEY||''))throw Error('EXACT_IMPORT_EXECUTION_DAY_REQUIRED');
   if(write&&(process.env.GITHUB_ACTIONS!=='true'||process.env.GITHUB_REPOSITORY!=='pierros1402/Ai-MatchLab-ultra-ui-new'||process.env.GITHUB_WORKFLOW!=='Autonomous Value data preparation'||process.env.HISTORY_PRESERVATION_REQUIRED!=='1'))throw Error('ARCHIVED_IMPORT_SHARED_WORKFLOW_REQUIRED');
-  const report=await prepareArchivedMatchImport(JSON.parse(normalized),{canonicalRows:canonicalRowsInCheckout(root)});
+  const {verifiedFinalRowsInCheckout}=await import('./apply-verified-history-recovery.js');
+  const report=await prepareArchivedMatchImport(JSON.parse(normalized),{canonicalRows:canonicalRowsInCheckout(root),finalRows:verifiedFinalRowsInCheckout(root)});
   if(!report.batch.ok)throw Error('ARCHIVED_IMPORT_BATCH_REJECTED:'+report.batch.conflicts.join(','));
   if(write){
     checkpointHistoryIfRequired(process.env.DAY_KEY,'before-reviewed-archived-import');
