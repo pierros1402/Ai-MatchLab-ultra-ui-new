@@ -4,7 +4,8 @@ import fs from "node:fs";
 import fsp from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { promoteDirectory } from "./sync-deploy-snapshot-from-github.js";
+import { computeDeploySnapshotManifestHash, canonicalBufferSha256 } from "../core/deploy-snapshot-release-contract.js";
+import { promoteDirectory, recoverSnapshotDirectory } from "./sync-deploy-snapshot-from-github.js";
 
 async function makeFixture() {
   const root = await fsp.mkdtemp(path.join(os.tmpdir(), "aiml-exdev-"));
@@ -207,4 +208,87 @@ test("retainBackup rejects an existing backup without deleting it", async t => {
     await fsp.readFile(path.join(fixture.backup, "evidence.txt"), "utf8"),
     "KEEP"
   );
+});
+
+async function recoveryFixture(t) {
+  const dataRoot=await fsp.mkdtemp(path.join(os.tmpdir(),"aiml-recovery-"));
+  t.after(()=>fsp.rm(dataRoot,{recursive:true,force:true}));
+  const day="2026-08-06";
+  const stageDayDir=path.join(dataRoot,"stage");
+  const targetDayDir=path.join(dataRoot,"deploy-snapshots",day);
+  const priorDir=path.join(dataRoot,"deploy-snapshots",".backup");
+  async function release(dir,generatedAt,label){
+    await fsp.mkdir(dir,{recursive:true});
+    const fixtures=Buffer.from(JSON.stringify([{id:label}]));
+    const value=Buffer.from("[]");
+    await fsp.writeFile(path.join(dir,"fixtures.json"),fixtures);
+    await fsp.writeFile(path.join(dir,"value.json"),value);
+    const m={ok:true,version:"deploy-snapshot-v2",date:day,generatedAt,counts:{fixtures:1,valuePicks:0,details:0},details:[],
+      fileHashes:{"fixtures.json":canonicalBufferSha256(fixtures),"value.json":canonicalBufferSha256(value)}};
+    m.hash=computeDeploySnapshotManifestHash(m);
+    await fsp.writeFile(path.join(dir,"manifest.json"),JSON.stringify(m));
+    return m;
+  }
+  const previous=await release(targetDayDir,day+"T01:00:00Z","old");
+  const manifest=await release(stageDayDir,day+"T02:00:00Z","new");
+  const pointer=path.join(dataRoot,"deploy-snapshots","latest.json");
+  await fsp.writeFile(pointer,JSON.stringify({date:day,hash:previous.hash}));
+  return {dataRoot,day,stageDayDir,targetDayDir,priorDir,manifest,previous,pointer,promoteLatest:true};
+}
+
+test("recovery promotes intact previous directory and retains prior bytes",async t=>{
+  const x=await recoveryFixture(t);
+  const before=await fsp.readFile(path.join(x.targetDayDir,"manifest.json"));
+  assert.equal(await recoverSnapshotDirectory(x),"promoted_from_intact_prior");
+  assert.deepEqual(await fsp.readFile(path.join(x.priorDir,"manifest.json")),before);
+  assert.equal(JSON.parse(await fsp.readFile(path.join(x.targetDayDir,"manifest.json"))).hash,x.manifest.hash);
+});
+test("recovery restores partial target and is idempotent with previous pointer",async t=>{
+  const x=await recoveryFixture(t);
+  await fsp.rename(x.targetDayDir,x.priorDir);
+  await fsp.mkdir(x.targetDayDir);
+  await fsp.writeFile(path.join(x.targetDayDir,"partial.json"),"broken");
+  const before=await fsp.readFile(path.join(x.priorDir,"manifest.json"));
+  assert.equal(await recoverSnapshotDirectory(x),"restored_from_verified_generation");
+  assert.equal(await recoverSnapshotDirectory(x),"already_promoted");
+  assert.deepEqual(await fsp.readFile(path.join(x.priorDir,"manifest.json")),before);
+  assert.equal(fs.existsSync(path.join(x.targetDayDir,"partial.json")),false);
+  assert.deepEqual(await fsp.readdir(x.targetDayDir),await fsp.readdir(x.stageDayDir));
+});
+test("recovery repairs missing target after prior directory rename",async t=>{
+  const x=await recoveryFixture(t);
+  await fsp.rename(x.targetDayDir,x.priorDir);
+  assert.equal(await recoverSnapshotDirectory(x),"restored_from_verified_generation");
+  assert.equal(JSON.parse(await fsp.readFile(path.join(x.targetDayDir,"manifest.json"))).hash,x.manifest.hash);
+});
+test("recovery refuses corrupted prior bytes without altering partial target",async t=>{
+  const x=await recoveryFixture(t);
+  await fsp.rename(x.targetDayDir,x.priorDir);
+  await fsp.writeFile(path.join(x.priorDir,"fixtures.json"),"[]");
+  await fsp.mkdir(x.targetDayDir);
+  await fsp.writeFile(path.join(x.targetDayDir,"partial.json"),"KEEP");
+  await assert.rejects(recoverSnapshotDirectory(x),/staged_fixture_count_mismatch|staged_file_hash_mismatch/);
+  assert.deepEqual(await fsp.readdir(x.targetDayDir),["partial.json"]);
+  assert.equal(await fsp.readFile(path.join(x.targetDayDir,"partial.json"),"utf8"),"KEEP");
+});
+test("recovery refuses newer latest pointer before changing target",async t=>{
+  const x=await recoveryFixture(t);
+  const before=await fsp.readFile(path.join(x.targetDayDir,"manifest.json"));
+  await fsp.writeFile(x.pointer,JSON.stringify({date:"2026-08-07",hash:"a".repeat(64)}));
+  await assert.rejects(recoverSnapshotDirectory(x),/latest_day_regression/);
+  assert.deepEqual(await fsp.readFile(path.join(x.targetDayDir,"manifest.json")),before);
+  assert.equal(fs.existsSync(x.priorDir),false);
+});
+test("recovery refuses missing historical baseline and same-day unbound latest",async t=>{
+  const x=await recoveryFixture(t);
+  await fsp.rm(x.targetDayDir,{recursive:true});
+  await assert.rejects(recoverSnapshotDirectory(x),/active_pointer_unbound/);
+  await assert.rejects(recoverSnapshotDirectory({...x,promoteLatest:false}),/missing_historical_baseline_hold/);
+  assert.equal(fs.existsSync(x.targetDayDir),false);
+});
+test("recovery refuses symlink entry instead of following it", {skip:process.platform==="win32"},async t=>{
+  const x=await recoveryFixture(t);
+  await fsp.symlink(path.join(x.stageDayDir,"fixtures.json"),path.join(x.targetDayDir,"linked.json"));
+  await assert.rejects(recoverSnapshotDirectory(x),/nonregular_entry/);
+  assert.equal(fs.existsSync(x.priorDir),false);
 });
