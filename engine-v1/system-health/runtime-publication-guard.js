@@ -76,12 +76,17 @@ export function inspectInterruptedPublication(dataRoot) {
   } catch { return {state:'UNKNOWN'}; }
 }
 
-export async function beginPublication(dataRoot, { day, ref, manifestHash = null, mode }) {
+export async function beginPublication(dataRoot, { day, ref, manifestHash = null, mode, backupName = null }) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day || ''))) {
     throw new Error('publication_guard_day_invalid');
   }
   if (mode !== 'snapshot' && mode !== 'settlement' && mode !== 'plan-c-shadow') {
     throw new Error('publication_guard_mode_invalid');
+  }
+  if (backupName !== null && (mode !== 'snapshot' || typeof backupName !== 'string' ||
+      !backupName.startsWith('.backup-'+day+'-') ||
+      !/^\.backup-\d{4}-\d{2}-\d{2}-[1-9]\d*-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(backupName))) {
+    throw new Error('publication_guard_backup_name_invalid');
   }
   const file = publicationGuardFile(dataRoot);
   await fsp.mkdir(path.dirname(file), { recursive: true });
@@ -92,6 +97,7 @@ export async function beginPublication(dataRoot, { day, ref, manifestHash = null
     day,
     ref: String(ref || ''),
     manifestHash,
+    backupName,
     mode,
     startedAt: new Date().toISOString(),
     owner: readLinuxProcessIdentity(process.pid)
