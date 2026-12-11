@@ -17,6 +17,18 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
+      - name: Checkout pinned base data separately
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .production-evidence
+          persist-credentials: false
+          sparse-checkout: |
+            data/canonical-fixtures
+            data/canonical-registry
+            data/competition-discovery
+            data/value-data-readiness
+          sparse-checkout-cone-mode: true
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -38,11 +50,14 @@ jobs:
           import {selectHistoryQualificationTarget} from './engine-v1/jobs/select-history-qualification-target.js';
           const out=path.join(process.env.RUNNER_TEMP,'positive-recovery');
           const save=(name,value)=>fs.writeFileSync(path.join(out,name),JSON.stringify(value,null,2)+'\n');
-          const chosen=selectHistoryQualificationTarget({mode:'provider'});
+          const evidenceRoot=path.resolve('.production-evidence');
+          const evidenceCommit=execFileSync('git',['-C',evidenceRoot,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+          save('evidence-binding.json',{evidenceCommit,codeCommit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()});
+          const chosen=selectHistoryQualificationTarget({root:evidenceRoot,mode:'provider'});
           if(chosen.status!=='SELECTED'){save('receipt.json',{...chosen,productionWrite:false,publicationAuthorized:false});throw Error(chosen.status);}
           const {day,slug,native,file}=chosen;
-          const original=JSON.parse(fs.readFileSync(file,'utf8'));
-          const discovery=JSON.parse(fs.readFileSync('data/competition-discovery/'+day+'.json','utf8'));
+          const original=JSON.parse(fs.readFileSync(path.join(evidenceRoot,file),'utf8'));
+          const discovery=JSON.parse(fs.readFileSync(path.join(evidenceRoot,'data/competition-discovery/'+day+'.json'),'utf8'));
           assert(discovery.ok===true&&discovery.dayKey===day&&discovery.provider==='flashscore');
           assert(discovery.competitions.some(r=>r.canonicalSlug===slug&&r.classification==='known_active'&&r.acquisitionEligible===true&&r.publicationEligible===true&&r.targetDaySourceIds.includes(native)));
           const matches=original.fixtures.filter(r=>r.providerIds?.flashscore===native);
@@ -51,16 +66,24 @@ jobs:
           assert(Date.parse(withheld.kickoffUtc)>Date.now(),'test must remain prematch');
           const remaining=original.fixtures.filter(r=>r!==withheld);
           save('baseline.json',{commit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),day,slug,withheld,preserved:remaining});
+          // Seed only exact day inputs in the disposable code checkout.
+          // The source checkout remains untouched; baseline writes are recorded
+          // separately from the acquisition write-set.
+          const seedPaths=[file,'data/competition-discovery/'+day+'.json'];
+          const registry='data/canonical-registry/'+day+'.json';
+          if(fs.existsSync(path.join(evidenceRoot,registry)))seedPaths.push(registry);
+          for(const p of seedPaths){fs.mkdirSync(path.dirname(p),{recursive:true});fs.copyFileSync(path.join(evidenceRoot,p),p);}
+          save('seed-paths.json',seedPaths);
           fs.writeFileSync(file,JSON.stringify({...original,count:remaining.length,fixtures:remaining},null,2)+'\n');
           const result=await runFixtureAcquisitionChunk({dayKey:day,explicitLeagues:[slug],coverageTargets:{[slug]:original.fixtures.length},daysBack:0,daysForward:0,writeLeagueAdmission:false,refreshDownstreamAfterCanonicalChange:false,updateLatest:false});
           save('provider-attempts.json',result);
           const after=JSON.parse(fs.readFileSync(file,'utf8')).fixtures;
           save('after.json',after);
-          const paths=[...new Set([...execFileSync('git',['diff','--name-only','HEAD'],{encoding:'utf8'}).trim().split('\n'),...execFileSync('git',['ls-files','--others','--exclude-standard'],{encoding:'utf8'}).trim().split('\n')])].filter(Boolean).sort();
+          const paths=[...new Set([...execFileSync('git',['diff','--name-only','HEAD'],{encoding:'utf8'}).trim().split('\n'),...execFileSync('git',['ls-files','--others','--exclude-standard'],{encoding:'utf8'}).trim().split('\n')])].filter(p=>p&&p!=='.production-evidence/').sort();
           save('write-set.json',paths);
           assert.equal(athensDayKey(),day);
           assert(Date.parse(withheld.kickoffUtc)>Date.now(),'test crossed kickoff');
-          assert(paths.every(p=>[file,'data/canonical-registry/'+day+'.json','data/coverage-reports/'+day+'.recovery.json'].includes(p)),'unexpected write set');
+          assert(paths.every(p=>[...seedPaths,'data/canonical-registry/'+day+'.json','data/coverage-reports/'+day+'.recovery.json'].includes(p)),'unexpected write set');
           assert.equal(after.length,original.fixtures.length);
           for(const row of remaining)assert.deepEqual(after.filter(r=>r.canonicalId===row.canonicalId),[row]);
           const recovered=after.filter(r=>r.providerIds?.flashscore===native);
@@ -68,7 +91,8 @@ jobs:
           for(const key of ['canonicalId','dayKey','leagueSlug','homeTeam','awayTeam','kickoffUtc'])assert.equal(recovered[0][key],withheld[key],key);
           assert.deepEqual(recovered[0].providerTeamIds?.flashscore,withheld.providerTeamIds.flashscore);
           assert(result.results.some(r=>r.slug===slug&&r.providerAttempts?.some(a=>a.provider==='flashscore'&&a.acceptedTargetRows>0)),'positive live provider attempt missing');
-          const receipt={status:'PASS_EXACT_WITHHELD_PROVIDER_FIXTURE_RECOVERY',day,slug,native,preserved:remaining.length,recovered:1,productionWrite:false,publicationAuthorized:false};
+          assert.equal(execFileSync('git',['-C',evidenceRoot,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
+          const receipt={evidenceCommit,status:'PASS_EXACT_WITHHELD_PROVIDER_FIXTURE_RECOVERY',day,slug,native,preserved:remaining.length,recovered:1,productionWrite:false,publicationAuthorized:false};
           save('receipt.json',receipt);console.log(JSON.stringify(receipt));
           JS
       - uses: actions/upload-artifact@v4
