@@ -6,7 +6,7 @@ import { EventEmitter } from "node:events";
 import { randomUUID } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
-import { persistOpsJob, readDurableOpsJob } from "../system-health/runtime-publication-guard.js";
+import { persistOpsJob, readDurableOpsJob, findInterruptedOpsJob } from "../system-health/runtime-publication-guard.js";
 
 const source = fs.readFileSync(
   new URL("../index.js", import.meta.url), "utf8"
@@ -72,6 +72,7 @@ function harness({
     randomUUID,
     persistOpsJob,
     readDurableOpsJob,
+    findInterruptedOpsJob,
     athensDayKey: () => "2026-11-12",
     boolParam: () => false,
     runtimeBuildsDisabled: () => disabled,
@@ -273,4 +274,27 @@ test("integration qualification scope", () => {
   console.log("REAL_BUILD_PROCESSES_STARTED=ZERO");
   console.log("PARENT_CRASH_RECOVERY=NOT_QUALIFIED");
   console.log("PRODUCTION_ACTIVATION=HOLD");
+});
+
+test("restarted Engine launcher holds unresolved admission only for matching operation scope",()=>{
+  const h=harness();
+  const day="2026-11-12";
+  const old={id:"old-"+randomUUID(),type:"build-details",dayKey:day,ref:null,status:"queued",startedAt:new Date().toISOString(),finishedAt:null};
+  persistOpsJob(h.root,old);
+  const held=h.start("build-details",day);
+  assert.equal(held.created,false);
+  assert.equal(held.job.id,old.id);
+  assert.equal(held.job.status,"interrupted");
+  assert.equal(h.children.length,0);
+  assert.equal(h.leases,0);
+  const independent=h.start("value-build",day);
+  assert.equal(independent.created,true);
+  assert.equal(h.children.length,1);
+  h.children[0].emit("close",0,null);
+  assert.equal(h.leases,0);
+  const otherDay=h.start("build-details","2026-11-13");
+  assert.equal(otherDay.created,true);
+  h.children[1].emit("close",0,null);
+  assert.equal(h.leases,0);
+  assert.equal(readDurableOpsJob(h.root,old.id).status,"interrupted");
 });

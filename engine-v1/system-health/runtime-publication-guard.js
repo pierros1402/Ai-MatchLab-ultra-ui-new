@@ -480,3 +480,30 @@ export function reconcileInterruptedSnapshotOps(dataRoot, completed){
   if(process.platform!=='win32'){const fd=fs.openSync(dir,'r');try{fs.fsyncSync(fd);}finally{fs.closeSync(fd);}}
   return ids;
 }
+
+
+// Prior admission is an uncertainty fence for the same operation. A terminal
+// process observation alone does not establish that an interrupted write is
+// safe to repeat. Unrelated day/type/ref scopes remain independently usable.
+export function findInterruptedOpsJob(dataRoot,type,dayKey,ref=null,excludeIds=[]){
+  const dir=path.join(dataRoot,'.snapshot-sync','ops-journal');
+  let names;
+  try{names=fs.readdirSync(dir).sort();}catch(e){if(e.code==='ENOENT')return null;throw e;}
+  const excluded=new Set(excludeIds);
+  const candidates=[];
+  for(const name of names){
+    if(!/^[a-f0-9]{64}\.json$/.test(name))continue;
+    const file=path.join(dir,name);
+    const st=fs.lstatSync(file);
+    if(!st.isFile()||st.nlink!==1)throw Error('ops_admission_inventory_unverified');
+    const record=JSON.parse(fs.readFileSync(file,'utf8'));
+    const job=validateOpsRecord(record,record.job?.id);
+    if(opsRecordPath(dataRoot,job.id)!==file)throw Error('ops_admission_inventory_unverified');
+    if(excluded.has(job.id)||job.type!==type||job.dayKey!==dayKey||job.ref!==ref||
+       !['queued','running'].includes(job.status))continue;
+    const observed=readDurableOpsJob(dataRoot,job.id);
+    if(!observed?.recovery)candidates.push(observed);
+  }
+  candidates.sort((a,b)=>a.startedAt.localeCompare(b.startedAt)||a.id.localeCompare(b.id));
+  return candidates[0]??null;
+}

@@ -7,7 +7,7 @@ import { readSnapshotManifestGeneration } from "./jobs/runtime-generation-snapsh
 import { qualifyGenerationReadiness } from "./system-health/runtime-generation-readiness.js";
 import { readPinnedRuntimeArtifact } from "./jobs/runtime-generation-artifact-reader.js";
 import { runtimePublicationCoherence } from "./system-health/runtime-publication-coherence.js";
-import { isPublicationProtectedRequest, readPublicationGuard, acquirePublicationReadLease, inspectInterruptedPublication, persistOpsJob, readDurableOpsJob, reconcileInterruptedSnapshotOps } from "./system-health/runtime-publication-guard.js";
+import { isPublicationProtectedRequest, readPublicationGuard, acquirePublicationReadLease, inspectInterruptedPublication, persistOpsJob, readDurableOpsJob, reconcileInterruptedSnapshotOps, findInterruptedOpsJob } from "./system-health/runtime-publication-guard.js";
 import {VALUE_EXPORT_IDENTITY_FIELDS,VALUE_EXPORT_IDENTITY_LABELS,valueExportIdentityValues} from './core/value-export-identity.js';
 import express from "express";
 import {createThreePlanProspectivePreviewHandler} from "./api/three-plan-prospective-preview.js";
@@ -184,7 +184,8 @@ function publicJob(job) {
     stdoutTail: job.stdoutTail || "",
     stderrTail: job.stderrTail || "",
     result: job.result || null,
-    error: job.error || null
+    error: job.error || null,
+    recovery: job.recovery || null
   };
 }
 
@@ -203,7 +204,7 @@ function latestRunningJob(type, dayKey, ref = null) {
   return null;
 }
 
-function startOpsChildJob({ type, dayKey, ref = null, command, args, cwd }) {
+function startOpsChildJob({ type, dayKey, ref = null, command, args, cwd, recoveryOnly = false }) {
   const existing = latestRunningJob(type, dayKey, ref);
 
   if (existing) {
@@ -211,6 +212,13 @@ function startOpsChildJob({ type, dayKey, ref = null, command, args, cwd }) {
       created: false,
       job: existing
     };
+  }
+
+  // A fresh Engine cannot infer that an old admission had no effect.
+  // Recovery-only snapshot launches use the separately verified marker ticket.
+  if(!recoveryOnly){
+    const interrupted=findInterruptedOpsJob(resolveDataPath(),type,dayKey,ref,[...OPS_JOBS.keys()]);
+    if(interrupted)return {created:false,job:interrupted};
   }
 
   const id = `${type}:${dayKey}:${ref ? String(ref).slice(0, 12) + ":" : ""}${Date.now()}:${randomUUID()}`;
@@ -383,7 +391,8 @@ function startSnapshotSyncJob(dayKey, ref, recoveryProof = null) {
     ref,
     command: process.execPath,
     args,
-    cwd: __dirname
+    cwd: __dirname,
+    recoveryOnly: recoveryProof!==null
   });
 }
 
