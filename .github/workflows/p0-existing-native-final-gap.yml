@@ -25,6 +25,15 @@ jobs:
             data/canonical-fixtures
             data/final-results
           sparse-checkout-cone-mode: true
+      - name: Checkout current production for dependency and drift verification
+        uses: actions/checkout@v4
+        with:
+          ref: refs/heads/main
+          path: .current-production
+          persist-credentials: false
+          sparse-checkout: |
+            data
+          sparse-checkout-cone-mode: true
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -155,6 +164,39 @@ jobs:
           assert.deepEqual(hashes(),after);
           save('isolated-application.json',{status:'PASS_FINAL_ONLY_ISOLATED_APPLICATION',paths:proposals.map((p,i)=>({path:p.path,before:baseline[i],after:after[i]})),negativeTests:3,consumerVerified:2,productionWrites:0,durableCrashRecoveryQualified:false,applicationAuthorized:false});
           fs.rmSync(sandbox,{recursive:true,force:true});
+          // The reviewed baseline is not authority to write a newer main.
+          // Bind a handoff to the actual current production tree and report
+          // every explicit reference, including immutable prediction artifacts.
+          const currentRoot=path.resolve('.current-production');
+          const currentCommit=execFileSync('git',['-C',currentRoot,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+          const currentCanonical=canonicalRowsInCheckout(currentRoot),currentFinals=verifiedFinalRowsInCheckout(currentRoot);
+          const drift=[];
+          for(const p of proposals){
+            const native=p.target.providerMatchId,id=p.target.id;
+            const cs=currentCanonical.filter(c=>c.canonicalId===id||(c.providerIds?.flashscore||(c.source==='flashscore'?(c.sourceMatchId||c.sourceId):null))===native);
+            const fsRows=currentFinals.filter(f=>(f.canonicalId||f.matchId)===id||f.sources?.some(x=>x.provider==='flashscore'&&x.providerMatchId===native));
+            const file=path.join(currentRoot,p.path);
+            const actual=fs.existsSync(file)?sha(fs.readFileSync(file)):null;
+            assert.equal(cs.length,1,'CURRENT_CANONICAL_IDENTITY_NOT_UNIQUE');
+            assert.deepEqual(cs[0],p.canonical,'CURRENT_CANONICAL_DRIFT');
+            assert.equal(actual,p.baselineSha256,'CURRENT_FINAL_BASELINE_DRIFT');
+            assert.equal(fsRows.length,p.baselineSha256===null?0:1,'CURRENT_FINAL_CLAIM_DRIFT');
+            drift.push({id,native,path:p.path,baselineSha256:actual,canonicalUnchanged:true,claimCount:fsRows.length});
+          }
+          const tracked=execFileSync('git',['-C',currentRoot,'ls-files','-z','data'],{encoding:'utf8',maxBuffer:128*1024*1024}).split('\0').filter(p=>/\.(json|jsonl)$/.test(p));
+          const dependencies=[];
+          for(const rel of tracked){
+            const raw=fs.readFileSync(path.join(currentRoot,rel)),str=raw.toString('utf8');
+            const matches=proposals.filter(p=>str.includes(p.target.id)||str.includes(p.target.providerMatchId)).map(p=>p.target.id);
+            if(!matches.length)continue;
+            const family=rel.split('/')[1];
+            dependencies.push({path:rel,family,sha256:sha(raw),ids:matches,disposition:rel.startsWith('data/final-results/')&&proposals.some(p=>p.path===rel)?'REVIEWED_FINAL_TARGET':'REVIEW_DEPENDENCY_DO_NOT_MUTATE_AUTOMATICALLY'});
+          }
+          const counts={};for(const d of dependencies)counts[d.family]=(counts[d.family]||0)+1;
+          const handoff={schema:'ai-matchlab.reviewed-final-correction-handoff.v1',currentCommit,evidenceCommit,qualificationCodeCommit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),status:'BASELINE_REVALIDATED_DEPENDENCY_REVIEW_REQUIRED',drift,dependencies,dependencyCounts:counts,proposals:proposals.map(p=>({path:p.path,baselineSha256:p.baselineSha256,mode:p.baselineSha256===null?'CREATE_ONLY_AFTER_REVIEW':'REPLACE_EXACT_BASELINE_AFTER_REVIEW',payload:p.payload,payloadSha256:sha(Buffer.from(JSON.stringify(p.payload,null,2)+'\n'))})),productionWrites:0,applicationAuthorized:false,dependencyClosureCertified:false,frozenPredictionsRegenerationAuthorized:false};
+          save('current-main-handoff.json',handoff);
+          console.log(JSON.stringify({status:handoff.status,currentCommit,targets:drift.length,dependentPaths:dependencies.length,dependencyCounts:counts,productionWrites:0,applicationAuthorized:false}));
+          assert.equal(execFileSync('git',['-C',currentRoot,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
           assert.equal(execFileSync('git',['-C',root,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
           assert.equal(execFileSync('git',['diff','--name-only','HEAD'],{encoding:'utf8'}).trim(),'');
           const receipt={status:'PASS_FINAL_ONLY_CANDIDATE_AND_ISOLATED_APPLICATION_NOT_PRODUCTION',evidenceCommit,targets:receipts,productionWrites:0,applicationAuthorized:false};
