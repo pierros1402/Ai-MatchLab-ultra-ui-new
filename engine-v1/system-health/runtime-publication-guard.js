@@ -103,13 +103,29 @@ function effectivePublicationOwner(dataRoot, marker) {
       if(e.code==='ENOENT') return {token,owner};
       throw e;
     }
-    if(!st.isFile()||st.nlink!==1) throw new Error('publication_claim_file_invalid');
+    if(!st.isFile()||![1,2].includes(st.nlink)) throw new Error('publication_claim_file_invalid');
     const c=JSON.parse(fs.readFileSync(file,'utf8'));
     if(c.schema!=='aiml.publication-recovery-claim.v1'||c.rootToken!==marker.token||
        c.predecessor!==token||!claimToken(c.token)||!c.owner||
        c.day!==marker.day||c.ref!==marker.ref||c.generation!==marker.generation||
        c.manifestHash!==marker.manifestHash||c.backupName!==marker.backupName) {
       throw new Error('publication_claim_binding_invalid');
+    }
+    // A kill immediately after link installation may leave the exact
+    // transaction temporary hardlink behind. It is still one immutable
+    // claim, not two owners. Never accept unrelated aliases or extra links.
+    if(st.nlink===2){
+      const temp=path.join(path.dirname(file),'.'+c.token+'.tmp');
+      let alias;
+      try{alias=fs.lstatSync(temp);}catch(e){
+        // The live claimant may have just removed its temporary name.
+        if(e.code!=='ENOENT')throw e;
+        const after=fs.lstatSync(file);
+        if(!after.isFile()||after.dev!==st.dev||after.ino!==st.ino||after.nlink!==1)
+          throw Error('publication_claim_alias_invalid');
+      }
+      if(alias&&(!alias.isFile()||alias.dev!==st.dev||alias.ino!==st.ino||alias.nlink!==2))
+        throw Error('publication_claim_alias_invalid');
     }
     token=c.token;owner=c.owner;
   }
@@ -118,7 +134,7 @@ function effectivePublicationOwner(dataRoot, marker) {
 
 // Only same-namespace proven-dead owners may be succeeded. The original
 // marker never disappears. Hard-link installation is atomic and exclusive;
-// a temporary second link is conservatively HOLD until its removal.
+// a residual exact temporary hardlink is recognized without unlocking the marker.
 export async function claimInterruptedSnapshot(dataRoot, expected) {
   const proof=inspectInterruptedPublication(dataRoot);
   if(proof.state!=='GONE'||proof.mode!=='snapshot'||!proof.generation||!proof.backupName||

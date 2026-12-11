@@ -415,3 +415,51 @@ test('snapshot recovery binds separate receipt to interrupted OPS without invent
   assert.deepEqual(reconcileInterruptedSnapshotOps(root,completed),[original.id]);
   assert.deepEqual(readDurableOpsJob(root,original.id),observed);
 }));
+
+
+test('SIGKILL at installed recovery hardlink is recoverable without accepting unrelated aliases',{skip:process.platform!=='linux',timeout:15000},async()=>sandbox(async root=>{
+  const url=new URL('./runtime-publication-guard.js',import.meta.url).href;
+  const input={...args,generation:randomUUID().replaceAll('-',''),backupName:'.backup-'+args.day+'-'+process.pid+'-'+randomUUID()};
+  const original=spawn(process.execPath,['--input-type=module','-e',
+    'const m=await import(process.argv[1]);await m.beginPublication(process.argv[2],JSON.parse(process.argv[3]));console.log("READY");setInterval(()=>{},1000);',url,root,JSON.stringify(input)],{stdio:['ignore','pipe','pipe']});
+  const originalClosed=once(original,'close');
+  try{
+    await new Promise((resolve,reject)=>{
+      let output='';const timer=setTimeout(()=>reject(Error('original timeout')),5000);
+      original.stdout.on('data',c=>{output+=c;if(output.includes('READY')){clearTimeout(timer);resolve();}});
+      original.once('error',e=>{clearTimeout(timer);reject(e);});
+      original.once('exit',()=>{clearTimeout(timer);reject(Error('original premature exit'));});
+    });
+    original.kill('SIGKILL');assert.equal((await originalClosed)[1],'SIGKILL');
+    const before=inspectInterruptedPublication(root);
+    assert.equal(before.state,'GONE');
+    const code='const fs=(await import("node:fs/promises")).default;const link=fs.link;fs.link=async(a,b)=>{await link(a,b);process.kill(process.pid,"SIGKILL");};const m=await import(process.argv[1]);await m.claimInterruptedSnapshot(process.argv[2],m.inspectInterruptedPublication(process.argv[2]));';
+    const child=spawn(process.execPath,['--input-type=module','-e',code,url,root],{stdio:['ignore','pipe','pipe']});
+    let stderr='';child.stderr.on('data',c=>stderr+=c);
+    assert.equal((await once(child,'close'))[1],'SIGKILL',stderr);
+    const after=inspectInterruptedPublication(root);
+    assert.equal(after.state,'GONE');
+    assert.notEqual(after.ownerToken,before.ownerToken);
+    assert.equal(after.token,before.token);
+    const dir=path.join(root,'.snapshot-sync','publication-claims',before.token);
+    const claim=path.join(dir,before.ownerToken+'.json');
+    const alias=path.join(dir,'.'+after.ownerToken+'.tmp');
+    assert.equal((await fs.lstat(claim)).nlink,2);
+    assert.equal((await fs.lstat(alias)).ino,(await fs.lstat(claim)).ino);
+    // An arbitrary third link invalidates the proof, and a forged second
+    // name is not accepted even if it has exactly the same bytes.
+    const extra=path.join(dir,'unrelated');
+    await fs.link(claim,extra);
+    assert.equal(inspectInterruptedPublication(root).state,'UNKNOWN');
+    await fs.unlink(extra);
+    await fs.rename(alias,extra);
+    assert.equal(inspectInterruptedPublication(root).state,'UNKNOWN');
+    await fs.rename(extra,alias);
+    assert.deepEqual(inspectInterruptedPublication(root),after);
+    const ticket=await claimInterruptedSnapshot(root,after);
+    assert.equal(inspectInterruptedPublication(root).state,'LIVE');
+    assert.equal(readPublicationGuard(root).pending,true);
+    await finishPublication(root,ticket);
+    assert.equal(readPublicationGuard(root).pending,false);
+  }finally{if(original.exitCode===null&&original.signalCode===null)original.kill('SIGKILL');await originalClosed;}
+}));
