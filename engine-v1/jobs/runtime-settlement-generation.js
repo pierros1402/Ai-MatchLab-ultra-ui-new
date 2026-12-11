@@ -46,3 +46,30 @@ export async function activateSettlementRevision(dataRoot,prepared,options={}){
   if(!prepared||typeof prepared.settlementRef!=='string'||!REF.test(prepared.settlementRef))fail('unprepared_revision');
   return activateImmutableGeneration(dataRoot,prepared,options);
 }
+
+
+// Readback of a completed settlement revision, not a new activation.
+// Require exact pinned provenance and both served mirrors. A legacy day
+// without a verified generation cannot establish an immutable no-op receipt.
+export async function verifyCompletedSettlementRevision({dataRoot,day,settlementRef,comparisonBytes}){
+  if(typeof dataRoot!=='string'||!path.isAbsolute(dataRoot)||!DAY.test(day)||!REF.test(settlementRef)||
+     !Buffer.isBuffer(comparisonBytes))fail('invalid_arguments');
+  try{
+    const pinned=await readPinnedImmutableGeneration(dataRoot,day);
+    const readRegular=async file=>{
+      const st=await fs.lstat(file);
+      if(!st.isFile()||st.nlink!==1)fail('nonregular_readback');
+      return fs.readFile(file);
+    };
+    const source=JSON.parse(await readRegular(path.join(pinned.directory,'runtime','settlement-source.json')));
+    if(source.schema!=='aiml.runtime-settlement-provenance.v35l'||source.day!==day||
+       source.settlementRef!==settlementRef||source.comparisonSha256!==sha(comparisonBytes))return null;
+    const files=[
+      path.join(pinned.directory,'runtime','value-comparison.json'),
+      path.join(dataRoot,'deploy-snapshots',day,'runtime','value-comparison.json'),
+      path.join(dataRoot,'value-comparison',day+'.json')
+    ];
+    for(const file of files)if(!(await readRegular(file)).equals(comparisonBytes))return null;
+    return {generation:pinned.generation,ref:pinned.ref,manifestHash:pinned.manifestHash,settlementRef,comparisonSha256:source.comparisonSha256};
+  }catch{return null;}
+}

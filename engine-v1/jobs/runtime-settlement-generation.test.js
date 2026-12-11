@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { prepareImmutableGeneration,activateImmutableGeneration,readPinnedImmutableGeneration,verifyImmutableGeneration } from './runtime-immutable-generation.js';
-import { prepareSettlementRevision,activateSettlementRevision } from './runtime-settlement-generation.js';
+import { prepareSettlementRevision,activateSettlementRevision,verifyCompletedSettlementRevision } from './runtime-settlement-generation.js';
 const day='2026-11-12',ref='a'.repeat(40),settlementRef='c'.repeat(40),hash='b'.repeat(64);
 async function env(fn){
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'aiml-v35l-'));
@@ -66,6 +66,40 @@ test('actual settlement writer prepares revision after drain and activates after
  const mirror=body.indexOf('await writeFileAtomic(\n      runtimeTarget,');
  const root=body.indexOf('await writeFileAtomic(\n    target,');
  const activate=body.indexOf('await activateSettlementRevision(');
- const unlock=body.indexOf('await finishPublication(');
+ const replay=body.indexOf('const completed=await verifyCompletedSettlementRevision(');
+ const replayUnlock=body.indexOf('await finishPublication(',replay);
+ const unlock=body.indexOf('await finishPublication(',activate);
+ assert.ok(replay>drain&&replayUnlock>replay&&replayUnlock<prepare);
  assert.ok(guard>=0&&drain>guard&&prepare>drain&&mirror>prepare&&root>mirror&&activate>root&&unlock>activate);
 });
+
+
+test('settlement replay requires exact source and both served copies without generating a new revision',()=>env(async({root,stage})=>{
+ await initial(root,stage);
+ const next=await prepare(root);
+ await activateSettlementRevision(root,next);
+ const embedded=path.join(root,'deploy-snapshots',day,'runtime','value-comparison.json');
+ const mirror=path.join(root,'value-comparison',day+'.json');
+ const check=(extra={})=>verifyCompletedSettlementRevision({dataRoot:root,day,settlementRef,comparisonBytes:comparison,...extra});
+ assert.equal(await check(),null);
+ await fs.mkdir(path.dirname(embedded),{recursive:true});
+ await fs.mkdir(path.dirname(mirror),{recursive:true});
+ await fs.writeFile(embedded,comparison);
+ await fs.writeFile(mirror,comparison);
+ const versions=path.join(root,'.snapshot-sync','immutable-generations',day,'versions');
+ const before=(await fs.readdir(versions)).sort();
+ const proved=await check();
+ assert.equal(proved.generation,next.generation);
+ assert.equal(proved.settlementRef,settlementRef);
+ assert.equal(proved.ref,ref);
+ assert.deepEqual(await check(),proved);
+ assert.deepEqual((await fs.readdir(versions)).sort(),before);
+ assert.equal(await check({settlementRef:'d'.repeat(40)}),null);
+ assert.equal(await check({comparisonBytes:Buffer.from('{}')}),null);
+ await fs.writeFile(mirror,'stale');
+ assert.equal(await check(),null);
+ await fs.writeFile(mirror,comparison);
+ await fs.writeFile(embedded,'stale');
+ assert.equal(await check(),null);
+ assert.equal((await readPinnedImmutableGeneration(root,day)).generation,next.generation);
+}));

@@ -27,7 +27,7 @@ import { resolveDataPath } from "../storage/data-root.js";
 import { beginPublication, finishPublication, waitForPublicationReadersToDrain, inspectInterruptedPublication, claimInterruptedSnapshot } from "../system-health/runtime-publication-guard.js";
 import { inspectPublicationOrder, isProvenOrderingConflict } from "./runtime-publication-order.js";
 import { prepareImmutableGeneration, activateImmutableGeneration, verifyImmutableGeneration, readPinnedImmutableGeneration } from "./runtime-immutable-generation.js";
-import { prepareSettlementRevision, activateSettlementRevision } from "./runtime-settlement-generation.js";
+import { prepareSettlementRevision, activateSettlementRevision, verifyCompletedSettlementRevision } from "./runtime-settlement-generation.js";
 import { athensDayKey, shiftDay } from "../core/daykey.js";
 import { validatePlanCShadowExportPayload } from "../value/plan-c-shadow-export.js";
 import { assertArchivedValueRelease } from "../core/archived-value-release.js";
@@ -853,6 +853,15 @@ async function syncValueComparison({
   });
   await waitForPublicationReadersToDrain(resolveDataPath());
 
+  const completed=await verifyCompletedSettlementRevision({
+    dataRoot:resolveDataPath(),day,settlementRef:ref,comparisonBytes:buffer
+  });
+  if(completed){
+    await finishPublication(resolveDataPath(),publication);
+    return {present:true,runtimeReleaseWritten:false,replayed:true,
+      comparisonSha256:canonicalBufferSha256(buffer),generatedAt:payload.generatedAt||null};
+  }
+
   // Preserve snapshot identity and issue a separate immutable settlement revision.
   // The old pointer is not switched until both legacy mirrors have been updated.
   // A failure deliberately leaves the publication marker in HOLD.
@@ -1275,6 +1284,7 @@ export async function syncValueComparisonFromGithub(
       result.present,
     runtimeReleaseWritten:
       result.runtimeReleaseWritten,
+    replayed: result.replayed === true,
     comparisonSha256:
       result.comparisonSha256,
     comparisonGeneratedAt:
