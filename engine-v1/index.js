@@ -7,7 +7,7 @@ import { readSnapshotManifestGeneration } from "./jobs/runtime-generation-snapsh
 import { qualifyGenerationReadiness } from "./system-health/runtime-generation-readiness.js";
 import { readPinnedRuntimeArtifact } from "./jobs/runtime-generation-artifact-reader.js";
 import { runtimePublicationCoherence } from "./system-health/runtime-publication-coherence.js";
-import { isPublicationProtectedRequest, readPublicationGuard, acquirePublicationReadLease } from "./system-health/runtime-publication-guard.js";
+import { isPublicationProtectedRequest, readPublicationGuard, acquirePublicationReadLease, inspectInterruptedPublication } from "./system-health/runtime-publication-guard.js";
 import {VALUE_EXPORT_IDENTITY_FIELDS,VALUE_EXPORT_IDENTITY_LABELS,valueExportIdentityValues} from './core/value-export-identity.js';
 import express from "express";
 import {createThreePlanProspectivePreviewHandler} from "./api/three-plan-prospective-preview.js";
@@ -362,6 +362,25 @@ function startSnapshotSyncJob(dayKey, ref) {
     args,
     cwd: __dirname
   });
+}
+
+// The watchdog resumes only an already admitted immutable snapshot transaction.
+// It cannot originate a new release, change day/ref, or clear an uncertain marker.
+let snapshotRecoveryLastAttempt = 0;
+function resumeInterruptedSnapshotTick() {
+  const proof=inspectInterruptedPublication(resolveDataPath());
+  if(proof.state!=="GONE"||proof.mode!=="snapshot"||!proof.generation||!proof.backupName)return;
+  // Do not start another child while an in-process publication job is staging.
+  if([...OPS_JOBS.values()].some(job=>["snapshot-sync","value-comparison-sync","plan-c-shadow-sync"].includes(job.type)&&["queued","running"].includes(job.status)))return;
+  const now=Date.now();
+  if(now-snapshotRecoveryLastAttempt<60000)return;
+  snapshotRecoveryLastAttempt=now;
+  try {
+    const started=startSnapshotSyncJob(proof.day,proof.ref);
+    console.log("[snapshot-recovery]",JSON.stringify({day:proof.day,ref:proof.ref,created:started.created,jobId:started.job.id}));
+  } catch(error) {
+    console.error("[snapshot-recovery] HOLD",String(error?.message||error));
+  }
 }
 
 function startPlanCShadowSyncJob(dayKey, ref) {
@@ -5137,4 +5156,8 @@ if (runtimeBuildsDisabled() || snapshotOnlyMode()) {
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`engine-v1 listening on ${PORT}`);
   console.log("[snapshot-sync] boot sync disabled; releases are promoted only by authenticated commit-pinned workflow jobs");
+  // No normal boot sync: resume only a previously admitted interrupted writer.
+  const recoveryTimer=setInterval(resumeInterruptedSnapshotTick,30000);
+  recoveryTimer.unref();
+  resumeInterruptedSnapshotTick();
 });
