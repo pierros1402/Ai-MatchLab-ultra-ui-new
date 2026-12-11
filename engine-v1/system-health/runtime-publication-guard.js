@@ -78,12 +78,13 @@ export function inspectInterruptedPublication(dataRoot) {
         !Number.isFinite(Date.parse(value.startedAt)) ||
         (value.mode === 'snapshot' && !/^[a-f0-9]{64}$/.test(value.manifestHash || ''))) return {state:'UNKNOWN'};
     if (!validBackupName(value.backupName ?? null, value.day, value.mode)) return {state:'UNKNOWN'};
+    if (value.generation != null && (value.mode !== 'snapshot' || typeof value.generation !== 'string' || !/^[0-9a-f]{32}$/.test(value.generation))) return {state:'UNKNOWN'};
     const state = classifyPublicationLeaseOwner(value.owner);
-    return {state,day:value.day,ref:value.ref,mode:value.mode,manifestHash:value.manifestHash,token:value.token,backupName:value.backupName ?? null};
+    return {state,day:value.day,ref:value.ref,mode:value.mode,manifestHash:value.manifestHash,token:value.token,backupName:value.backupName ?? null,generation:value.generation ?? null};
   } catch { return {state:'UNKNOWN'}; }
 }
 
-export async function beginPublication(dataRoot, { day, ref, manifestHash = null, mode, backupName = null }) {
+export async function beginPublication(dataRoot, { day, ref, manifestHash = null, mode, backupName = null, generation = null }) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day || ''))) {
     throw new Error('publication_guard_day_invalid');
   }
@@ -91,6 +92,7 @@ export async function beginPublication(dataRoot, { day, ref, manifestHash = null
     throw new Error('publication_guard_mode_invalid');
   }
   if (!validBackupName(backupName, day, mode)) throw new Error('publication_guard_backup_name_invalid');
+  if (generation !== null && (mode !== 'snapshot' || typeof generation !== 'string' || !/^[0-9a-f]{32}$/.test(generation))) throw new Error('publication_guard_generation_invalid');
   const file = publicationGuardFile(dataRoot);
   await fsp.mkdir(path.dirname(file), { recursive: true });
   const token = randomUUID();
@@ -101,6 +103,7 @@ export async function beginPublication(dataRoot, { day, ref, manifestHash = null
     ref: String(ref || ''),
     manifestHash,
     backupName,
+    generation,
     mode,
     startedAt: new Date().toISOString(),
     owner: readLinuxProcessIdentity(process.pid)
