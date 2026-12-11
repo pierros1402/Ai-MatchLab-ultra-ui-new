@@ -8,7 +8,7 @@ import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import {
   beginPublication, finishPublication, readPublicationGuard,
-  publicationGuardFile, claimInterruptedSnapshot, inspectInterruptedPublication, readLinuxProcessIdentity, classifyPublicationLeaseOwner, isPublicationProtectedRequest, acquirePublicationReadLease, publicationReadLeaseDir, waitForPublicationReadersToDrain
+  publicationGuardFile, persistOpsJob, readDurableOpsJob, claimInterruptedSnapshot, inspectInterruptedPublication, readLinuxProcessIdentity, classifyPublicationLeaseOwner, isPublicationProtectedRequest, acquirePublicationReadLease, publicationReadLeaseDir, waitForPublicationReadersToDrain
 } from './runtime-publication-guard.js';
 
 async function sandbox(fn) {
@@ -378,4 +378,21 @@ test('exclusive recovery succession survives real writer and recovery process de
     assert.equal(inspectInterruptedPublication(root).ownerToken,next.token);
     await finishPublication(root,next);
   }finally{for(const p of children){if(p.child.exitCode===null&&p.child.signalCode===null)p.child.kill('SIGKILL');await p.closed;}}
+}));
+
+
+test('durable OPS records distinguish terminal receipt from uncertain interruption',async()=>sandbox(async root=>{
+  const id='snapshot-sync:'+args.day+':'+randomUUID();
+  const job={id,type:'snapshot-sync',dayKey:args.day,ref:args.ref,status:'queued',startedAt:new Date().toISOString(),finishedAt:null};
+  assert.equal(readDurableOpsJob(root,id),null);
+  persistOpsJob(root,job);
+  assert.throws(()=>persistOpsJob(root,job),/EEXIST/);
+  assert.equal(readDurableOpsJob(root,id).status,'interrupted');
+  persistOpsJob(root,{...job,status:'running',pid:process.pid});
+  assert.equal(readDurableOpsJob(root,id).error,'previous_process_outcome_unverified');
+  const done={...job,status:'succeeded',finishedAt:new Date().toISOString(),exitCode:0,result:{ok:true}};
+  persistOpsJob(root,done);
+  assert.deepEqual(readDurableOpsJob(root,id),done);
+  assert.throws(()=>persistOpsJob(root,{...done,exitCode:1}),/ops_record_invalid/);
+  assert.deepEqual(readDurableOpsJob(root,id),done);
 }));

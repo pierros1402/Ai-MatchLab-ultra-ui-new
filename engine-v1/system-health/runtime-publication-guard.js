@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 
 export const PUBLICATION_GUARD_SCHEMA = 'aiml.runtime-publication-guard.v1';
 
@@ -337,4 +337,62 @@ export async function waitForPublicationReadersToDrain(dataRoot, options = {}) {
     }
     await new Promise(resolve => setTimeout(resolve, pollMs));
   }
+}
+
+
+// OPS status custody: the durable record describes observed process state,
+// never constitutes permission to retry a write. Interrupted jobs require
+// authoritative readback by their own transaction coordinator.
+const OPS_RECORD_SCHEMA='aiml.ops-job-record.v1';
+const opsTypes=new Set(['snapshot-sync','value-comparison-sync','plan-c-shadow-sync','build-details','value-build']);
+const opsStates=new Set(['queued','running','succeeded','failed']);
+function opsRecordPath(dataRoot,id){
+  if(typeof id!=='string'||id.length<1||id.length>256)throw Error('ops_record_invalid_id');
+  return path.join(dataRoot,'.snapshot-sync','ops-journal',createHash('sha256').update(id).digest('hex')+'.json');
+}
+function validateOpsRecord(record,id){
+  const job=record?.job;
+  if(record?.schema!==OPS_RECORD_SCHEMA||job?.id!==id||!opsTypes.has(job.type)||
+     !opsStates.has(job.status)||typeof job.dayKey!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(job.dayKey)||
+     !Number.isFinite(Date.parse(job.startedAt))||
+     (job.ref!==null&&!/^[a-f0-9]{40}$/.test(job.ref))||
+     (['succeeded','failed'].includes(job.status)&&!Number.isFinite(Date.parse(job.finishedAt)))||
+     (job.status==='succeeded'&&job.exitCode!==0))throw Error('ops_record_invalid');
+  return job;
+}
+export function readDurableOpsJob(dataRoot,id){
+  const file=opsRecordPath(dataRoot,id);
+  try{
+    const stat=fs.lstatSync(file);
+    if(!stat.isFile()||stat.nlink!==1)throw Error('ops_record_nonregular');
+    const record=JSON.parse(fs.readFileSync(file,'utf8'));
+    const job=validateOpsRecord(record,id);
+    if(job.status==='queued'||job.status==='running'){
+      return {...job,status:'interrupted',finishedAt:null,error:'previous_process_outcome_unverified'};
+    }
+    return job;
+  }catch(e){if(e.code==='ENOENT')return null;throw e;}
+}
+export function persistOpsJob(dataRoot,job){
+  const file=opsRecordPath(dataRoot,job.id);
+  const record={schema:OPS_RECORD_SCHEMA,job:{...job}};
+  validateOpsRecord(record,job.id);
+  const dir=path.dirname(file);
+  fs.mkdirSync(dir,{recursive:true});
+  // Job IDs are random; only their originating Engine updates the record.
+  // Exclusive creation on admission prevents accidental identifier reuse.
+  const temp=path.join(dir,'.'+randomUUID()+'.tmp');
+  let fd;
+  try{
+    fd=fs.openSync(temp,'wx',0o600);
+    fs.writeFileSync(fd,JSON.stringify(record)+'\n');
+    fs.fsyncSync(fd);
+    fs.closeSync(fd);fd=undefined;
+    if(job.status==='queued')fs.linkSync(temp,file);
+    else fs.renameSync(temp,file);
+    fs.unlinkSync(temp);
+    if(process.platform!=='win32'){
+      const d=fs.openSync(dir,'r');try{fs.fsyncSync(d);}finally{fs.closeSync(d);}
+    }
+  }finally{if(fd!==undefined)fs.closeSync(fd);fs.rmSync(temp,{force:true});}
 }

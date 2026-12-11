@@ -7,7 +7,7 @@ import { readSnapshotManifestGeneration } from "./jobs/runtime-generation-snapsh
 import { qualifyGenerationReadiness } from "./system-health/runtime-generation-readiness.js";
 import { readPinnedRuntimeArtifact } from "./jobs/runtime-generation-artifact-reader.js";
 import { runtimePublicationCoherence } from "./system-health/runtime-publication-coherence.js";
-import { isPublicationProtectedRequest, readPublicationGuard, acquirePublicationReadLease, inspectInterruptedPublication } from "./system-health/runtime-publication-guard.js";
+import { isPublicationProtectedRequest, readPublicationGuard, acquirePublicationReadLease, inspectInterruptedPublication, persistOpsJob, readDurableOpsJob } from "./system-health/runtime-publication-guard.js";
 import {VALUE_EXPORT_IDENTITY_FIELDS,VALUE_EXPORT_IDENTITY_LABELS,valueExportIdentityValues} from './core/value-export-identity.js';
 import express from "express";
 import {createThreePlanProspectivePreviewHandler} from "./api/three-plan-prospective-preview.js";
@@ -15,6 +15,7 @@ import {createThreePlanResearchHandler} from "./api/three-plan-research.js";
 import {createThreePlanResearchPreviewHandler,createThreePlanResearchDownloadHandler} from "./api/three-plan-research-preview.js";
 import fs from "fs";
 import { spawn } from "child_process";
+import { randomUUID } from "node:crypto";
 import path from "path";
 import { fileURLToPath } from "url";
 import {writeResearchWorkbook,createValueReportSheet} from "./value/write-research-workbook.js";
@@ -212,7 +213,7 @@ function startOpsChildJob({ type, dayKey, ref = null, command, args, cwd }) {
     };
   }
 
-  const id = `${type}:${dayKey}:${ref ? String(ref).slice(0, 12) + ":" : ""}${Date.now()}`;
+  const id = `${type}:${dayKey}:${ref ? String(ref).slice(0, 12) + ":" : ""}${Date.now()}:${randomUUID()}`;
 
   const job = {
     id,
@@ -240,6 +241,9 @@ function startOpsChildJob({ type, dayKey, ref = null, command, args, cwd }) {
       ? acquirePublicationReadLease(resolveDataPath())
       : null;
 
+  // Persist admission before spawning a potentially mutating process.
+  try { persistOpsJob(resolveDataPath(),job); }
+  catch(error){releaseBuildLease?.();throw error;}
   OPS_JOBS.set(id, job);
 
   let child;
@@ -251,8 +255,11 @@ function startOpsChildJob({ type, dayKey, ref = null, command, args, cwd }) {
     windowsHide: true
     });
   } catch (error) {
-    OPS_JOBS.delete(id);
+    job.status="failed";
+    job.finishedAt=nowIso();
+    job.error=String(error?.message||error);
     releaseBuildLease?.();
+    persistOpsJob(resolveDataPath(),job);
     throw error;
   }
 
@@ -262,6 +269,9 @@ function startOpsChildJob({ type, dayKey, ref = null, command, args, cwd }) {
 
   job.status = "running";
   job.pid = child.pid;
+  // A persistence failure after spawn is uncertain, not a failed child.
+  // Keep the original queued record for conservative restart readback.
+  try{persistOpsJob(resolveDataPath(),job);}catch(error){console.error("ops_running_record_hold",error);}
 
   child.stdout.on("data", chunk => {
     const text = chunk.toString();
@@ -299,6 +309,11 @@ function startOpsChildJob({ type, dayKey, ref = null, command, args, cwd }) {
       } catch {
         // Keep scanning earlier complete lines.
       }
+    }
+    try{persistOpsJob(resolveDataPath(),job);}catch(error){
+      console.error("ops_terminal_record_hold",error);
+      job.status="interrupted";
+      job.error="terminal_record_persistence_failed";
     }
   });
 
@@ -1258,7 +1273,7 @@ app.get("/ops/job-status", (req, res) => {
   const id = String(req.query.id || "");
 
   if (id) {
-    const job = OPS_JOBS.get(id);
+    const job = (OPS_JOBS.get(id) || readDurableOpsJob(resolveDataPath(),id));
 
     if (!job) {
       res.status(404).json({
@@ -1435,7 +1450,7 @@ app.post("/ops/sync-snapshot", (req, res) => {
 app.get("/ops/sync-snapshot/status", (req, res) => {
   if (!authorizeCronRequest(req, res)) return;
   const id = String(req.query.id || "");
-  const job = OPS_JOBS.get(id);
+  const job = (OPS_JOBS.get(id) || readDurableOpsJob(resolveDataPath(),id));
   if (!job || job.type !== "snapshot-sync") {
     return res.status(404).json({ ok: false, error: "snapshot_sync_job_not_found" });
   }
@@ -1471,7 +1486,7 @@ app.post("/ops/sync-plan-c-shadow", (req, res) => {
 app.get("/ops/sync-plan-c-shadow/status", (req, res) => {
   if (!authorizeCronRequest(req, res)) return;
   const id = String(req.query.id || "");
-  const job = OPS_JOBS.get(id);
+  const job = (OPS_JOBS.get(id) || readDurableOpsJob(resolveDataPath(),id));
   if (!job || job.type !== "plan-c-shadow-sync") {
     return res.status(404).json({ ok: false, error: "plan_c_shadow_sync_job_not_found" });
   }
@@ -1541,7 +1556,7 @@ app.get("/ops/sync-value-comparison/status", (req, res) => {
     String(req.query.id || "");
 
   const job =
-    OPS_JOBS.get(id);
+    (OPS_JOBS.get(id) || readDurableOpsJob(resolveDataPath(),id));
 
   if (
     !job ||
