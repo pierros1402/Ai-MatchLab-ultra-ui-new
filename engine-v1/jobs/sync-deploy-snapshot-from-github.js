@@ -521,6 +521,9 @@ async function promoteDirectoryInPlace(stageDayDir, targetDayDir, rollbackDir, o
 }
 
 export async function promoteDirectory(stageDayDir, targetDayDir, backupDir, options = {}) {
+  // Fresh runtime roots have no served directory yet. Create only the parent;
+  // the target itself remains absent until the guarded promotion succeeds.
+  await fsp.mkdir(path.dirname(targetDayDir), { recursive: true });
   const rename = typeof options.rename === "function" ? options.rename : fsp.rename;
   if (options.retainBackup && fs.existsSync(backupDir)) {
     throw new Error("retained_backup_preexisting_hold");

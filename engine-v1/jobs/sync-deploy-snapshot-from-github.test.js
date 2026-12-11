@@ -366,3 +366,11 @@ test("complete writer resumes SIGKILL between directory promotion and runtime mi
   assert.equal(pointer.generation,journal.generation);
   assert.deepEqual(await fsp.readFile(path.join(data,"value-comparison",day+".json")),Buffer.from(remote["data/value-comparison/"+day+".json"]));
 });
+
+test("first promotion creates absent served parent without inventing a backup",async t=>{
+  const x=await makeFixture();
+  t.after(()=>fsp.rm(x.root,{recursive:true,force:true}));
+  await fsp.rm(path.dirname(x.target),{recursive:true});
+  await promoteDirectory(x.stage,x.target,x.backup,{retainBackup:true});
+  await assertPromoted(x);
+});
