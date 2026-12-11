@@ -27,7 +27,7 @@ import { resolveDataPath } from "../storage/data-root.js";
 import { beginPublication, finishPublication, waitForPublicationReadersToDrain, inspectInterruptedPublication, claimInterruptedSnapshot, recordAuxiliaryPublicationAdmission } from "../system-health/runtime-publication-guard.js";
 import { inspectPublicationOrder, isProvenOrderingConflict } from "./runtime-publication-order.js";
 import { prepareImmutableGeneration, activateImmutableGeneration, verifyImmutableGeneration, readPinnedImmutableGeneration } from "./runtime-immutable-generation.js";
-import { prepareSettlementRevision, activateSettlementRevision, verifyCompletedSettlementRevision, inspectSettlementPublicationOrder, finalizeCompletedInterruptedSettlement } from "./runtime-settlement-generation.js";
+import { prepareSettlementRevision, activateSettlementRevision, verifyCompletedSettlementRevision, inspectSettlementPublicationOrder, finalizeCompletedInterruptedSettlement, resumePartialInterruptedSettlement } from "./runtime-settlement-generation.js";
 import { athensDayKey, shiftDay } from "../core/daykey.js";
 import { validatePlanCShadowExportPayload } from "../value/plan-c-shadow-export.js";
 import { assertArchivedValueRelease } from "../core/archived-value-release.js";
@@ -830,9 +830,15 @@ async function syncValueComparison({
 
   if(recoveryTicket!==null){
     if(repo!==DEFAULT_REPO)throw Error('settlement_recovery_repository_hold');
-    await finalizeCompletedInterruptedSettlement({dataRoot:resolveDataPath(),repo,day,settlementRef:ref,
-      comparisonBytes:buffer,expected:recoveryTicket});
-    return {present:true,runtimeReleaseWritten:false,recovered:true,replayed:true,
+    const recoveryInput={dataRoot:resolveDataPath(),repo,day,settlementRef:ref,comparisonBytes:buffer,expected:recoveryTicket};
+    let recovered;
+    try{recovered=await finalizeCompletedInterruptedSettlement(recoveryInput);}
+    catch(error){
+      if(error?.message!=='settlement_completion_readback_hold')throw error;
+      recovered=await resumePartialInterruptedSettlement(recoveryInput);
+    }
+    stats.extraFilesWritten+=recovered.mirrorsWritten||0;
+    return {present:true,runtimeReleaseWritten:(recovered.mirrorsWritten||0)>0,recovered:true,replayed:!recovered.mirrorsWritten,
       comparisonSha256:canonicalBufferSha256(buffer),generatedAt:payload.generatedAt||null};
   }
 

@@ -7,7 +7,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {inspectInterruptedPublication,readPublicationGuard} from '../system-health/runtime-publication-guard.js';
 import { prepareImmutableGeneration,activateImmutableGeneration,readPinnedImmutableGeneration,verifyImmutableGeneration } from './runtime-immutable-generation.js';
-import { prepareSettlementRevision,activateSettlementRevision,verifyCompletedSettlementRevision,inspectSettlementPublicationOrder,finalizeCompletedInterruptedSettlement } from './runtime-settlement-generation.js';
+import { prepareSettlementRevision,activateSettlementRevision,verifyCompletedSettlementRevision,inspectSettlementPublicationOrder,finalizeCompletedInterruptedSettlement,resumePartialInterruptedSettlement } from './runtime-settlement-generation.js';
 const day='2026-11-12',ref='a'.repeat(40),settlementRef='c'.repeat(40),hash='b'.repeat(64);
 async function env(fn){
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'aiml-v35l-'));
@@ -152,4 +152,38 @@ test('actual dead settlement owner is finalized only after exact completed gener
   assert.equal(readPublicationGuard(root).pending,false);
   await assert.rejects(recover(),/ticket_hold/);
  }finally{if(child.exitCode===null&&child.signalCode===null)child.kill('SIGKILL');await closed;}
+}));
+
+
+test('partial settlement recovery preserves foreign bytes and completes only admitted old/new states',{skip:process.platform!=='linux',timeout:15000},()=>env(async({root,stage})=>{
+ const old=await initial(root,stage);
+ const embedded=path.join(root,'deploy-snapshots',day,'runtime','value-comparison.json');
+ const mirror=path.join(root,'value-comparison',day+'.json');
+ const oldBytes=await fs.readFile(path.join(old.directory,'runtime','value-comparison.json'));
+ await fs.mkdir(path.dirname(embedded),{recursive:true});await fs.mkdir(path.dirname(mirror),{recursive:true});
+ await fs.writeFile(embedded,oldBytes);await fs.writeFile(mirror,oldBytes);
+ const repo='pierros1402/Ai-MatchLab-ultra-ui-new';
+ const url=new URL('../system-health/runtime-publication-guard.js',import.meta.url).href;
+ const input={repo,ref:settlementRef,day,mode:'settlement',priorFiles:['value-comparison/'+day+'.json','deploy-snapshots/'+day+'/runtime/value-comparison.json','.snapshot-sync/immutable-generations/'+day+'/current.json']};
+ const code='const m=await import(process.argv[1]);const fs=await import("node:fs/promises");const input=JSON.parse(process.argv[3]);const t=await m.beginPublication(process.argv[2],input);const bytes=Buffer.from(process.argv[4],"base64");await m.recordAuxiliaryPublicationAdmission(process.argv[2],t,{...input,inputs:{"value-comparison.json":bytes}});await fs.writeFile(process.argv[5],bytes);process.kill(process.pid,"SIGKILL");';
+ const child=spawn(process.execPath,['--input-type=module','-e',code,url,root,JSON.stringify(input),comparison.toString('base64'),embedded],{stdio:['ignore','pipe','pipe']});
+ let err='';child.stderr.on('data',c=>err+=c);
+ assert.equal((await once(child,'close'))[1],'SIGKILL',err);
+ const expected=inspectInterruptedPublication(root);
+ assert.equal(expected.state,'GONE');
+ const recover=()=>resumePartialInterruptedSettlement({dataRoot:root,repo,day,settlementRef,comparisonBytes:comparison,expected});
+ await fs.writeFile(mirror,'foreign newer or corrupt bytes');
+ await assert.rejects(recover(),/partial_readback_hold/);
+ assert.equal(await fs.readFile(mirror,'utf8'),'foreign newer or corrupt bytes');
+ assert.equal(readPublicationGuard(root).pending,true);
+ assert.equal((await readPinnedImmutableGeneration(root,day)).generation,old.generation);
+ await fs.writeFile(mirror,oldBytes);
+ const result=await recover();
+ assert.equal(result.mirrorsWritten,1);
+ assert.notEqual(result.generation,old.generation);
+ assert.deepEqual(await fs.readFile(mirror),comparison);
+ assert.deepEqual(await fs.readFile(embedded),comparison);
+ assert.deepEqual(await fs.readFile(path.join(old.directory,'runtime','value-comparison.json')),oldBytes);
+ assert.equal(readPublicationGuard(root).pending,false);
+ await assert.rejects(recover(),/recovery_ticket_hold/);
 }));

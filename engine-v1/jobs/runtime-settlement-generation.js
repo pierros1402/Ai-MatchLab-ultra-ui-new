@@ -2,8 +2,8 @@
 // Caller must already own the exclusive publication marker and have drained readers.
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
-import { inspectInterruptedPublication, claimCompletedSettlementPublication, waitForPublicationReadersToDrain, finishPublication } from '../system-health/runtime-publication-guard.js';
+import { createHash, randomUUID } from 'node:crypto';
+import { inspectInterruptedPublication, claimCompletedSettlementPublication, claimPartialSettlementPublication, waitForPublicationReadersToDrain, finishPublication } from '../system-health/runtime-publication-guard.js';
 import { readPinnedImmutableGeneration, prepareImmutableGeneration, activateImmutableGeneration } from './runtime-immutable-generation.js';
 const DAY=/^\d{4}-\d{2}-\d{2}$/;
 const REF=/^[a-f0-9]{40}$/;
@@ -125,4 +125,78 @@ export async function finalizeCompletedInterruptedSettlement({dataRoot,repo,day,
   if(JSON.stringify(current)!==JSON.stringify(completed))fail('recovery_readback_changed');
   await finishPublication(dataRoot,ticket);
   return completed;
+}
+
+
+// Inspect only the exact old pointer and old/new mirror states recorded by
+// the admitted transaction. Missing or foreign bytes never authorize replay.
+export async function inspectPartialSettlementState({dataRoot,day,comparisonBytes,receipt}){
+  const generic='value-comparison/'+day+'.json';
+  const embedded='deploy-snapshots/'+day+'/runtime/value-comparison.json';
+  const pointer='.snapshot-sync/immutable-generations/'+day+'/current.json';
+  const rows=new Map(receipt.prior.map(x=>[x.name,x]));
+  async function current(name){
+    let target=dataRoot;
+    const parts=name.split('/');
+    for(let n=0;n<parts.length;n++){
+      target=path.join(target,parts[n]);
+      let st;try{st=await fs.lstat(target);}catch(e){if(e.code==='ENOENT')return null;throw e;}
+      if(n<parts.length-1?!st.isDirectory():!st.isFile()||st.nlink!==1)fail('partial_nonregular');
+    }
+    return fs.readFile(target);
+  }
+  const matches=(bytes,row)=>row?.present===false?bytes===null:
+    row?.present===true&&bytes!==null&&bytes.length===row.bytes&&sha(bytes)===row.sha256;
+  // Only immutable-generation days are supported. Legacy pointer absence
+  // is deliberately not enough to prove the base generation.
+  const pointerBytes=await current(pointer);
+  if(!pointerBytes||!matches(pointerBytes,rows.get(pointer)))return null;
+  const pinned=await readPinnedImmutableGeneration(dataRoot,day);
+  const writes=[];
+  for(const name of [embedded,generic]){
+    const bytes=await current(name);
+    if(bytes?.equals(comparisonBytes))continue;
+    if(!matches(bytes,rows.get(name)))return null;
+    // The pinned day must already have an actual served directory.
+    if(name===embedded){
+      const st=await fs.lstat(path.join(dataRoot,'deploy-snapshots',day));
+      if(!st.isDirectory())return null;
+    }
+    writes.push(name);
+  }
+  return {admitted:true,baseGeneration:pinned.generation,baseRef:pinned.ref,
+    baseManifestHash:pinned.manifestHash,writes};
+}
+
+async function writeRecoveryMirror(file,bytes){
+  await fs.mkdir(path.dirname(file),{recursive:true});
+  const temp=file+'.recovery-'+randomUUID()+'.tmp';
+  try{
+    const h=await fs.open(temp,'wx',0o600);
+    try{await h.writeFile(bytes);await h.sync();}finally{await h.close();}
+    await fs.rename(temp,file);
+    if(process.platform!=='win32'){const d=await fs.open(path.dirname(file),'r');try{await d.sync();}finally{await d.close();}}
+  }finally{await fs.rm(temp,{force:true});}
+}
+
+export async function resumePartialInterruptedSettlement({dataRoot,repo,day,settlementRef,comparisonBytes,expected}){
+  const proof=inspectInterruptedPublication(dataRoot);
+  if(!expected||proof.state!=='GONE'||proof.mode!=='settlement'||proof.day!==day||proof.ref!==settlementRef||
+     proof.token!==expected.token||proof.ownerToken!==expected.ownerToken)fail('recovery_ticket_hold');
+  const input={repo,ref:settlementRef,day,mode:'settlement',inputs:{'value-comparison.json':comparisonBytes},
+    priorFiles:['value-comparison/'+day+'.json','deploy-snapshots/'+day+'/runtime/value-comparison.json',
+      '.snapshot-sync/immutable-generations/'+day+'/current.json']};
+  const inspect=receipt=>inspectPartialSettlementState({dataRoot,day,comparisonBytes,receipt});
+  const {ticket,receipt,plan}=await claimPartialSettlementPublication(dataRoot,proof,input,inspect);
+  await waitForPublicationReadersToDrain(dataRoot);
+  const fresh=await inspect(receipt);
+  if(JSON.stringify(fresh)!==JSON.stringify(plan))fail('partial_plan_changed');
+  const prepared=await prepareSettlementRevision({dataRoot,day,settlementRef,comparisonBytes});
+  if(!prepared||prepared.ref!==plan.baseRef||prepared.manifestHash!==plan.baseManifestHash)fail('partial_base_changed');
+  for(const name of plan.writes)await writeRecoveryMirror(path.join(dataRoot,...name.split('/')),comparisonBytes);
+  await activateSettlementRevision(dataRoot,prepared);
+  const completed=await verifyCompletedSettlementRevision({dataRoot,day,settlementRef,comparisonBytes});
+  if(!completed||completed.generation!==prepared.generation)fail('partial_completion_unverified');
+  await finishPublication(dataRoot,ticket);
+  return {...completed,mirrorsWritten:plan.writes.length};
 }

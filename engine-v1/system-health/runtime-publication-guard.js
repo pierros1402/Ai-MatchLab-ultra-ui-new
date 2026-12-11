@@ -600,3 +600,16 @@ export async function claimCompletedSettlementPublication(dataRoot,proof,input,v
   const ticket=await claimInterruptedPublication(dataRoot,proof,'settlement');
   return {ticket,completed};
 }
+
+
+// Partial settlement recovery requires an exact prior-state and intended
+// state proof. No public endpoint grants this internal successor claim.
+export async function claimPartialSettlementPublication(dataRoot,proof,input,inspect){
+  if(proof?.state!=='GONE'||proof.mode!=='settlement'||typeof inspect!=='function')
+    throw Error('settlement_partial_claim_denied');
+  const receipt=await readAuxiliaryPublicationAdmission(dataRoot,proof,input);
+  const plan=await inspect(receipt);
+  if(!plan||plan.admitted!==true)throw Error('settlement_partial_readback_hold');
+  const ticket=await claimInterruptedPublication(dataRoot,proof,'settlement');
+  return {ticket,receipt,plan};
+}
