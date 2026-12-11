@@ -62,6 +62,33 @@ jobs:
           const evidenceCommit=execFileSync('git',['-C',evidenceRoot,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
           assert.equal(evidenceCommit,'420a0fd439df15250d8382a0994f6cb13de2521b');
           save('evidence-binding.json',{evidenceCommit,codeCommit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()});
+          // Historical regression anchors remain obligations after the future
+          // fixture selector moves on. Recover exact original source rows from
+          // pinned acquisition evidence, never turn a different team PASS into
+          // closure of an older rejected native ID.
+          const historicalIds=['OvxR2Du3','bTzf4ZZj','Oj2RRlkC','A9PE0CjD'];
+          const historicalCanonical=canonicalRowsInCheckout(evidenceRoot),historicalFinals=verifiedFinalRowsInCheckout(evidenceRoot);
+          const historicalRows=new Map(historicalIds.map(id=>[id,[]]));
+          const acquisition=path.join(evidenceRoot,'data/value-data-acquisition');
+          for(const date of fs.readdirSync(acquisition).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort()){
+            for(const name of fs.readdirSync(path.join(acquisition,date)).filter(n=>n.includes('aut.2')&&n.endsWith('.results.research.json')).sort()){
+              const file=path.join(acquisition,date,name),bytes=fs.readFileSync(file),doc=JSON.parse(bytes.toString('utf8'));
+              if(doc.source!=='flashscore'||!Array.isArray(doc.rows))continue;
+              for(const row of doc.rows)if(historicalRows.has(row.providerMatchId))historicalRows.get(row.providerMatchId).push({row,file:path.relative(evidenceRoot,file),sha256:crypto.createHash('sha256').update(bytes).digest('hex')});
+            }
+          }
+          const historicalObligations=[];
+          for(const [native,observations] of historicalRows){
+            const cs=historicalCanonical.filter(c=>[c.providerIds?.flashscore,c.source==='flashscore'?c.sourceMatchId||c.sourceId:null].includes(native));
+            const claims=historicalFinals.filter(f=>cs.some(c=>c.canonicalId===(f.canonicalId||f.matchId))||f.sources?.some(x=>x.provider==='flashscore'&&x.providerMatchId===native));
+            const signature=r=>JSON.stringify([r.leagueSlug,r.kickoffUtc,r.homeProviderTeamId,r.awayProviderTeamId,r.scoreHome,r.scoreAway,r.status]);
+            const distinct=new Set(observations.map(o=>signature(o.row)));
+            const check=distinct.size===1&&cs.length===1&&claims.length===1?validatePrematchFinalForm(observations[0].row,cs[0],claims[0],Date.now()):{ok:false,reason:!observations.length?'PINNED_SOURCE_OBSERVATION_MISSING':distinct.size!==1?'SOURCE_OBSERVATION_CONFLICT':cs.length!==1?'CANONICAL_NATIVE_CLAIM_NOT_UNIQUE':'FINAL_CLAIM_NOT_UNIQUE'};
+            historicalObligations.push({native,status:check.ok?'VERIFIED_EXACT_HISTORICAL_FACT':'HOLD',reason:check.reason||null,canonicalIds:cs.map(c=>c.canonicalId),finalIds:claims.map(f=>f.canonicalId||f.matchId),observations,applicationAuthorized:false});
+          }
+          assert.equal(historicalObligations.length,historicalIds.length);
+          save('persistent-historical-obligations.json',{evidenceCommit,obligations:historicalObligations,productionWrites:0,fullCoverageCertified:false});
+          console.log(JSON.stringify({status:'PERSISTENT_HISTORICAL_OBLIGATION_DIAGNOSIS',obligations:historicalObligations.map(({observations,...r})=>({...r,observations:observations.length}))}));
           const chosen=selectHistoryQualificationTarget({root:evidenceRoot,mode:'team'});
           if(chosen.status!=='SELECTED'){save('receipt.json',{...chosen,productionWrites:0,fullCoverageCertified:false});throw Error(chosen.status);}
           const {day,slug,native,fixture,selection}=chosen;
@@ -230,7 +257,11 @@ jobs:
             assert.equal(prepared.proposals.length,prepared.accepted);
           }
           if(receipt.reconciliationQualification!=='PASS_EXACT_EXISTING_NATIVE_NOOP')receipt.reconciliationQualification=receipt.reconciledExisting.length?'PASS_EXACT_EXISTING_IDENTITY_RECONCILIATION':'NOT_EXERCISED_NEW_HISTORY_ONLY';
+          receipt.historicalRegressionObligations=historicalObligations.map(({observations,...r})=>({...r,observations:observations.length}));
+          receipt.historicalRegressionStatus=historicalObligations.every(r=>r.status==='VERIFIED_EXACT_HISTORICAL_FACT')?'PASS':'HOLD';
           receipt.fullCoverageCertified=false;
+          save('receipt.json',receipt);
+          assert.equal(receipt.historicalRegressionStatus,'PASS','HOLD_PERSISTENT_HISTORICAL_REGRESSION_OBLIGATIONS');
           save('receipt.json',receipt);console.log(JSON.stringify(receipt));
           JS
       - uses: actions/upload-artifact@v4
