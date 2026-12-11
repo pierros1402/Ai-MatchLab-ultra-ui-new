@@ -561,6 +561,68 @@ export async function promoteDirectory(stageDayDir, targetDayDir, backupDir, opt
   }
 }
 
+// Called only by the exclusive recovery owner, after reader drain. A partial
+// target can be replaced only if a complete prior release proves ordering.
+// A partial backup is never treated as proof; an intact prior target may
+// independently prove ordering, but its backup must not be overwritten.
+export async function recoverSnapshotDirectory({dataRoot,stageDayDir,targetDayDir,priorDir,day,promoteLatest,manifest}) {
+  async function regularTree(dir) {
+    const st=await fsp.lstat(dir);
+    if(!st.isDirectory()||st.isSymbolicLink())throw new Error('snapshot_recovery_nonregular_directory');
+    for(const entry of await fsp.readdir(dir,{withFileTypes:true})){
+      const p=path.join(dir,entry.name);
+      if(entry.isDirectory())await regularTree(p);
+      else if(!entry.isFile()||(await fsp.lstat(p)).nlink!==1)throw new Error('snapshot_recovery_nonregular_entry');
+    }
+  }
+  async function exists(dir){
+    try{await regularTree(dir);return true;}
+    catch(e){if(e.code==='ENOENT'){try{await fsp.lstat(dir);}catch(x){if(x.code==='ENOENT')return false;throw x;}}throw e;}
+  }
+  async function priorProof(dir){
+    const previous=parseJsonBuffer(await fsp.readFile(path.join(dir,'manifest.json')),'recovery_prior_manifest');
+    if(!validateDeploySnapshotManifest(previous,day).ok)throw new Error('snapshot_recovery_prior_manifest_hold');
+    await validateStagedRelease(dir,previous);
+    const rejection=await inspectPublicationOrder({dataRoot,targetDayDir:dir,day,promoteLatest,manifest});
+    if(rejection)throw new Error(rejection);
+  }
+  await regularTree(stageDayDir);
+  const targetExists=await exists(targetDayDir);
+  const priorExists=await exists(priorDir);
+  let exact=false;
+  if(targetExists){
+    try{await verifyDirectoryCopy(stageDayDir,targetDayDir);exact=true;}
+    catch(e){if(!String(e.message).startsWith('snapshot_promotion_copy_'))throw e;}
+  }
+  if(exact){
+    const rejection=await inspectPublicationOrder({dataRoot,targetDayDir,day,promoteLatest,manifest});
+    if(rejection==='publication_order_active_pointer_unbound'&&priorExists)await priorProof(priorDir);
+    else if(rejection)throw new Error(rejection);
+    return 'already_promoted';
+  }
+  if(priorExists){
+    await priorProof(priorDir);
+    // Keep the original backup intact across another interruption.
+    await syncDirectoryByCopy(stageDayDir,targetDayDir);
+    await verifyDirectoryCopy(stageDayDir,targetDayDir);
+    return 'restored_from_verified_generation';
+  }
+  if(targetExists){
+    await priorProof(targetDayDir);
+    await promoteDirectory(stageDayDir,targetDayDir,priorDir,{retainBackup:true});
+    return 'promoted_from_intact_prior';
+  }
+  // No prior directory: the existing order guard must prove that a new day
+  // is admissible. A same-day latest pointer with no prior bytes stays HOLD.
+  const rejection=await inspectPublicationOrder({dataRoot,targetDayDir,day,promoteLatest,manifest});
+  if(rejection)throw new Error(rejection);
+  // A missing historical target without a backup cannot distinguish a new day
+  // from lost previous data. Keep that ambiguous case on HOLD.
+  if(!promoteLatest)throw new Error('snapshot_recovery_missing_historical_baseline_hold');
+  await promoteDirectory(stageDayDir,targetDayDir,priorDir,{retainBackup:true});
+  return 'promoted_new_latest';
+}
+
 async function updateRuntimeSyncState({ day, ref, manifest, latestPromoted, stats }) {
   const file = resolveDataPath("deploy-snapshots", "runtime-sync-state.json");
   let current = {};
@@ -978,9 +1040,7 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
           repo !== DEFAULT_REPO) throw new Error('snapshot_recovery_admission_hold');
       const verified = await verifyImmutableGeneration(resolveDataPath(), day, interrupted.generation);
       if (verified.receipt.ref !== ref || verified.receipt.manifestHash !== manifest.hash) throw new Error('snapshot_recovery_generation_binding_hold');
-      // Exact fresh pinned bytes and exact promoted directory are necessary.
-      // No partial directory or ambiguous prior latest pointer is accepted.
-      await verifyDirectoryCopy(stageDayDir, targetDayDir);
+      // Fresh pinned bytes must match the immutable generation before any recovery mutation.
       async function inventory(dir,prefix='') {
         const names=[];
         for(const entry of await fsp.readdir(dir,{withFileTypes:true})){
@@ -992,8 +1052,7 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
         return names.sort();
       }
       const expected=verified.receipt.files.map(row=>row.path).sort();
-      if(JSON.stringify(await inventory(stageDayDir))!==JSON.stringify(expected)||
-         JSON.stringify(await inventory(targetDayDir))!==JSON.stringify(expected))
+      if(JSON.stringify(await inventory(stageDayDir))!==JSON.stringify(expected))
         throw new Error('snapshot_recovery_inventory_hold');
       for(const row of verified.receipt.files){
         const fresh=await fsp.readFile(path.join(stageDayDir,...row.path.split('/')));
@@ -1002,19 +1061,8 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
       }
       const publication=await claimInterruptedSnapshot(resolveDataPath(),interrupted);
       await waitForPublicationReadersToDrain(resolveDataPath());
-      await verifyDirectoryCopy(stageDayDir,targetDayDir);
-      const rejection=await inspectPublicationOrder({dataRoot:resolveDataPath(),targetDayDir,day,promoteLatest,manifest});
-      if(rejection === 'publication_order_active_pointer_unbound'){
-        const priorDir=resolveDataPath("deploy-snapshots",interrupted.backupName);
-        const priorStat=await fsp.lstat(priorDir);
-        if(!priorStat.isDirectory()||priorStat.isSymbolicLink()) throw new Error('snapshot_recovery_prior_directory_hold');
-        const priorManifest=parseJsonBuffer(await fsp.readFile(path.join(priorDir,"manifest.json")),"recovery_prior_manifest");
-        const priorValidation=validateDeploySnapshotManifest(priorManifest,day);
-        if(!priorValidation.ok) throw new Error('snapshot_recovery_prior_manifest_hold');
-        await validateStagedRelease(priorDir,priorManifest);
-        const priorRejection=await inspectPublicationOrder({dataRoot:resolveDataPath(),targetDayDir:priorDir,day,promoteLatest,manifest});
-        if(priorRejection) throw new Error(priorRejection);
-      }else if(rejection) throw new Error(rejection);
+      await recoverSnapshotDirectory({dataRoot:resolveDataPath(),stageDayDir,targetDayDir,
+        priorDir:resolveDataPath("deploy-snapshots",interrupted.backupName),day,promoteLatest,manifest});
       await mirrorRuntimeReleaseArtifacts({day,artifacts:runtimeArtifacts,stats,promoteLatestAlerts:promoteLatest});
       const multiOddsDays=shouldSyncRollingOddsForRelease(promoteLatest)?await syncMultiOdds({repo,ref,day,stats}):[];
       if(promoteLatest){await writeFileAtomic(resolveDataPath("deploy-snapshots","latest.json"),latestBuffer);latestPromoted=true;}
