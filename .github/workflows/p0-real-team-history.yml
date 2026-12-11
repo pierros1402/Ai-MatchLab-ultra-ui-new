@@ -52,6 +52,7 @@ jobs:
           import {prepareVerifiedHistoryRecovery} from './engine-v1/jobs/prepare-verified-history-recovery.js';
           import {canonicalRowsInCheckout} from './engine-v1/jobs/apply-reviewed-archived-match-import.js';
           import {verifiedFinalRowsInCheckout} from './engine-v1/jobs/apply-verified-history-recovery.js';
+          import {validatePrematchFinalForm} from './engine-v1/core/prematch-verified-final-form.js';
           import {selectHistoryQualificationTarget} from './engine-v1/jobs/select-history-qualification-target.js';
           const out=path.join(process.env.RUNNER_TEMP,'team-history');
           const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
@@ -88,7 +89,32 @@ jobs:
           receipt.deferred=prepared.deferred;
           save('receipt.json',receipt);console.log(JSON.stringify(receipt));
           assert(receipt.reconciledExisting.every(r=>r.consumerValidation==='PASSED'),'unverified reconciliation');
-          assert(prepared.accepted>0||receipt.reconciledExisting.length>0,'HOLD_NO_POSITIVE_NATURAL_OR_RECONCILIATION_EVIDENCE');
+          // Existing native events are deliberately excluded by preparation.
+          // Qualify a natural no-op only with actual exact consumer validation,
+          // not merely an empty proposal or a successful HTTP response.
+          if(prepared.accepted===0&&receipt.reconciledExisting.length===0){
+            const observations=new Map(),conflicts=new Set();
+            for(const b of bindings)for(const d of b.documents)for(const row of d.rows){
+              if(![row.homeProviderTeamId,row.awayProviderTeamId].includes(b.target.providerTeamId))continue;
+              const sig=JSON.stringify([row.leagueSlug,row.kickoffUtc,row.homeProviderTeamId,row.awayProviderTeamId,row.scoreHome,row.scoreAway,row.status]);
+              const old=observations.get(row.providerMatchId);
+              if(old&&old.sig!==sig)conflicts.add(row.providerMatchId);
+              else observations.set(row.providerMatchId,{row,sig});
+            }
+            const existing=[];
+            for(const [id,{row}] of observations){
+              const cs=canonicalRows.filter(c=>(c.providerIds?.flashscore||(c.source==='flashscore'?(c.sourceMatchId||c.sourceId):null))===id);
+              const fs=cs.length===1?finalRows.filter(f=>(f.canonicalId||f.matchId)===cs[0].canonicalId):[];
+              const result=conflicts.has(id)?{ok:false,reason:'PROFILE_RESULT_CONFLICT'}:cs.length!==1||fs.length!==1?{ok:false,reason:'EXACT_EXISTING_FACT_NOT_UNIQUE_OR_MISSING'}:validatePrematchFinalForm(row,cs[0],fs[0],Date.now());
+              existing.push({native:id,canonicalId:cs.length===1?cs[0].canonicalId:null,...result});
+            }
+            save('existing-native-consumer-validation.json',existing);
+            receipt.existingNativeVerified=existing.filter(r=>r.ok).length;
+            receipt.existingNativeRejected=existing.filter(r=>!r.ok).map(r=>({native:r.native,reason:r.reason}));
+            save('receipt.json',receipt);
+            assert(existing.length>0&&existing.every(r=>r.ok),'HOLD_EXISTING_NATIVE_FACTS_NOT_FULLY_VERIFIED');
+            receipt.reconciliationQualification='PASS_EXACT_EXISTING_NATIVE_NOOP';
+          }
           assert.equal(new Set(receipt.reconciledExisting.map(r=>r.providerMatchId)).size,receipt.reconciledExisting.length,'duplicate native reconciliation');
           assert.equal(prepared.batch.ok,true,'invalid preparation batch');
           assert.equal(prepared.rejected.length,0,'unresolved provider evidence');
@@ -106,7 +132,7 @@ jobs:
             assert.equal(receipt.naturalAcquisitionStatus,'PASS_NEW_HISTORY_EVIDENCE_VERIFIED');
             assert.equal(prepared.proposals.length,prepared.accepted);
           }
-          receipt.reconciliationQualification=receipt.reconciledExisting.length?'PASS_EXACT_EXISTING_IDENTITY_RECONCILIATION':'NOT_EXERCISED_NEW_HISTORY_ONLY';
+          if(receipt.reconciliationQualification!=='PASS_EXACT_EXISTING_NATIVE_NOOP')receipt.reconciliationQualification=receipt.reconciledExisting.length?'PASS_EXACT_EXISTING_IDENTITY_RECONCILIATION':'NOT_EXERCISED_NEW_HISTORY_ONLY';
           receipt.fullCoverageCertified=false;
           save('receipt.json',receipt);console.log(JSON.stringify(receipt));
           JS
