@@ -1004,7 +1004,17 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
       await waitForPublicationReadersToDrain(resolveDataPath());
       await verifyDirectoryCopy(stageDayDir,targetDayDir);
       const rejection=await inspectPublicationOrder({dataRoot:resolveDataPath(),targetDayDir,day,promoteLatest,manifest});
-      if(rejection) throw new Error(rejection);
+      if(rejection === 'publication_order_active_pointer_unbound'){
+        const priorDir=resolveDataPath("deploy-snapshots",interrupted.backupName);
+        const priorStat=await fsp.lstat(priorDir);
+        if(!priorStat.isDirectory()||priorStat.isSymbolicLink()) throw new Error('snapshot_recovery_prior_directory_hold');
+        const priorManifest=parseJsonBuffer(await fsp.readFile(path.join(priorDir,"manifest.json")),"recovery_prior_manifest");
+        const priorValidation=validateDeploySnapshotManifest(priorManifest,day);
+        if(!priorValidation.ok) throw new Error('snapshot_recovery_prior_manifest_hold');
+        await validateStagedRelease(priorDir,priorManifest);
+        const priorRejection=await inspectPublicationOrder({dataRoot:resolveDataPath(),targetDayDir:priorDir,day,promoteLatest,manifest});
+        if(priorRejection) throw new Error(priorRejection);
+      }else if(rejection) throw new Error(rejection);
       await mirrorRuntimeReleaseArtifacts({day,artifacts:runtimeArtifacts,stats,promoteLatestAlerts:promoteLatest});
       const multiOddsDays=shouldSyncRollingOddsForRelease(promoteLatest)?await syncMultiOdds({repo,ref,day,stats}):[];
       if(promoteLatest){await writeFileAtomic(resolveDataPath("deploy-snapshots","latest.json"),latestBuffer);latestPromoted=true;}
