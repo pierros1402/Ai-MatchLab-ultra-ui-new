@@ -6,6 +6,7 @@ import { fileURLToPath } from "url";
 
 import {
   buildCompetitionFormatRegistryIndex,
+  expectedCompetitionPhaseMatches,
   registryAuthoritySummary,
   resolveCompetitionFormatContract,
   validateCompetitionFormatRegistry
@@ -88,4 +89,48 @@ test("TEAM_COUNT authority requires primary official or regulation evidence", ()
   const validation = validateCompetitionFormatRegistry(registry);
   assert.equal(validation.ok, false);
   assert.ok(validation.issues.some(item => item.code === "TEAM_COUNT_PRIMARY_EVIDENCE_REQUIRED"));
+});
+
+
+// Synthetic contracts exercise rule semantics only; no real league authority
+// is promoted by these tests.
+function scheduleFixture(mode="ROUND_ROBIN"){
+  const registry=loadRegistry();
+  const c=registry.contracts.find(x=>x.competition.slug==="eng.1");
+  c.authority.scopes.push("PHASE_STRUCTURE","MATCH_SCHEDULE");
+  c.authority.evidence[0].supports.push("PHASE_STRUCTURE","MATCH_SCHEDULE");
+  const phase=c.tableModel.phases[0];
+  phase.required=true;phase.authority="VERIFIED";
+  phase.matchSchedule=mode==="ROUND_ROBIN"?{mode,meetingsPerPair:2,completedOn:"2027-05-30"}:{mode,matchDates:["2026-08-20","2026-08-20","2026-09-10"],completeThrough:"2026-09-30",completeSeason:false};
+  registry.coverage.phaseAuthorityCount++;
+  return registry;
+}
+test("team count alone never grants an expected schedule denominator",()=>{
+  const r=expectedCompetitionPhaseMatches(loadRegistry(),"eng.1","2026-2027","regular");
+  assert.equal(r.expected,null);assert.equal(r.status,"UNKNOWN");
+});
+test("official round robin derives full season count but not an unverified cutoff",()=>{
+  const r=scheduleFixture();
+  assert.equal(validateCompetitionFormatRegistry(r).ok,true);
+  assert.equal(expectedCompetitionPhaseMatches(r,"eng.1","2026-2027","regular").expected,380);
+  assert.equal(expectedCompetitionPhaseMatches(r,"eng.1","2026-2027","regular",{cutoffDay:"2026-12-11"}).expected,null);
+  assert.equal(expectedCompetitionPhaseMatches(r,"eng.1","2026-2027","regular",{cutoffDay:"2027-05-30"}).expected,380);
+  assert.equal(expectedCompetitionPhaseMatches(r,"eng.1","2025-2026","regular").expected,null);
+  assert.equal(expectedCompetitionPhaseMatches(r,"eng.1","2026-2027","playoff").expected,null);
+});
+test("dated schedule supports exact cutoff but does not extrapolate later fixtures",()=>{
+  const r=scheduleFixture("OFFICIAL_DATED_SCHEDULE");
+  assert.equal(validateCompetitionFormatRegistry(r).ok,true);
+  assert.equal(expectedCompetitionPhaseMatches(r,"eng.1","2026-2027","regular",{cutoffDay:"2026-08-20"}).expected,2);
+  assert.equal(expectedCompetitionPhaseMatches(r,"eng.1","2026-2027","regular",{cutoffDay:"2026-08-19"}).expected,0);
+  assert.equal(expectedCompetitionPhaseMatches(r,"eng.1","2026-2027","regular",{cutoffDay:"2026-10-01"}).expected,null);
+  assert.equal(expectedCompetitionPhaseMatches(r,"eng.1","2026-2027","regular").expected,null);
+});
+test("schedule authority rejects secondary evidence and invalid round counts",()=>{
+  const r=scheduleFixture(),c=r.contracts.find(x=>x.competition.slug==="eng.1");
+  c.authority.evidence[0].sourceClass="AGGREGATOR";
+  assert.equal(validateCompetitionFormatRegistry(r).ok,false);
+  assert.equal(expectedCompetitionPhaseMatches(r,"eng.1","2026-2027","regular").expected,null);
+  const t=scheduleFixture();t.contracts.find(x=>x.competition.slug==="eng.1").tableModel.phases[0].matchSchedule.meetingsPerPair=0;
+  assert.equal(validateCompetitionFormatRegistry(t).ok,false);
 });
