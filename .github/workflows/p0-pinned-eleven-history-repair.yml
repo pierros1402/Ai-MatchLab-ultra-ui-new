@@ -54,6 +54,7 @@ jobs:
           import {execFileSync} from 'node:child_process';
           import {auditGlobalHistoryCoverage} from './engine-v1/jobs/audit-global-history-coverage.js';
           import {runGlobalHistoryCoverageDay} from './engine-v1/jobs/run-global-history-coverage-day.js';
+          import {loadValueIndexes,invalidateValueIndexes,diagnoseValueRecentSample} from './engine-v1/core/value-engine-v1.js';
           const out=path.join(process.env.RUNNER_TEMP,'index-repair');
           const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
           const ids=["cid_mys1_kelantanredwarrior_sabah_20261121","cid_mys1_sabah_selangor_20261128","cid_mys1_starcity_kualalumpurcity_20261129","cid_mys1_johordt_kualalumpurcity_20261206","cid_mys1_negerisembilan_terengganu_20261128","cid_aut2_sturmgrazii_amstetten_20261121","cid_aut2_liefering_amstetten_20261204","cid_aut2_skrapidii_kapfenberg_20261128","cid_mar1_uniontouarga_kawkabmarrakech_20261129","cid_mar1_moghrebtetouan_uniontouarga_20261206","cid_mar1_fusrabat_irtanger_20261206"];
@@ -96,6 +97,28 @@ jobs:
           save('index-membership.json',membership);
           console.log(JSON.stringify({status:'TARGET_INDEX_MEMBERSHIP',membership}));
           assert(membership.every(r=>r.teamFormEntries>=2&&r.matchupEntries>=1),'exact target index membership incomplete');
+          // Exercise the real on-disk loader (including foundation gate and
+          // identity overlay), then the evaluator's existing form selector.
+          // A synthetic as-of probe is not a historical prediction replay.
+          invalidateValueIndexes();
+          const loaded=await loadValueIndexes(season);
+          const loaderRows=Object.values(loaded.teamForm||{}).flatMap(e=>e.lastMatches||e.recentMatches||e.matches||e.form||e.history||[]);
+          const engineReadback=ids.map(id=>{
+            const raw=allTeamRows.find(r=>rowId(r)===id);
+            const kickoff=Number(raw?.kickoff_ms)||Date.parse(raw?.kickoffUtc||raw?.kickoff);
+            if(!raw||!Number.isFinite(kickoff))return {id,status:'HOLD_INVALID_PROBE_FACT'};
+            const probe={leagueSlug:raw.leagueSlug,homeTeam:raw.homeTeam,awayTeam:raw.awayTeam,kickoff:new Date(kickoff+60000).toISOString(),homeGlobalClubId:raw.homeGlobalClubId,awayGlobalClubId:raw.awayGlobalClubId};
+            const matches=loaderRows.filter(r=>rowId(r)===id);
+            if(loaded.foundationGate)return {id,status:'HOLD_ENGINE_FOUNDATION_GATE',reason:loaded.foundationGate};
+            try{
+              const diagnostic=diagnoseValueRecentSample(probe,loaded,season);
+              const homeSelected=diagnostic.homeSelected.some(r=>r.canonicalId===id);
+              const awaySelected=diagnostic.awaySelected.some(r=>r.canonicalId===id);
+              return {id,status:homeSelected&&awaySelected?'PASS_BOTH_TEAM_SAMPLE_SELECTION':'HOLD_SAMPLE_NOT_SELECTED',loaderRows:matches.length,homeSelected,awaySelected,probe,diagnostic};
+            }catch(error){return {id,status:'HOLD_ENGINE_SELECTOR_ERROR',reason:error.message};}
+          });
+          save('engine-readback.json',{scope:'SYNTHETIC_AS_OF_PROBE_REAL_DISK_LOADER_AND_EXISTING_FORM_SELECTOR',productionPredictionReplay:false,foundationGate:loaded.foundationGate||null,rows:engineReadback});
+          console.log(JSON.stringify({status:'ENGINE_LOADER_SELECTOR_READBACK',rows:engineReadback.map(({diagnostic,probe,...r})=>r)}));
           const remaining=after.flatMap(r=>r.gaps.filter(g=>g.reason==='VERIFIED_CANONICAL_RESULT_NOT_IN_HISTORY'));
           const receipt={status:'ISOLATED_TARGETED_REPAIR_EXECUTED',targets:ids.length,repairable:repairable.size,remainingAcquiredNotStored:remaining.length,attempts:result.attempts,rebuilds:result.rebuilds,pending:result.pendingRebuildSeasons,productionWrites:0,fullCoverageCertified:false};
           save('receipt.json',receipt);console.log(JSON.stringify({...receipt,attempts:receipt.attempts.map(a=>({dayKey:a.dayKey,ok:a.ok,reason:a.reason,errorCount:a.errors?.length||0})),rebuilds:receipt.rebuilds.map(a=>({ok:a.ok,season:a.season,teamCount:a.teamCount,leagueCount:a.leagueCount,matchupCount:a.matchupCount}))}));
@@ -103,6 +126,7 @@ jobs:
           assert.equal(result.pendingRebuildSeasons.length,0,'index rebuild remains pending');
           assert.equal(receipt.targets,11);
           assert.equal(receipt.repairable,11);
+          assert(engineReadback.every(r=>r.status==='PASS_BOTH_TEAM_SAMPLE_SELECTION'),'HOLD_ENGINE_READBACK_NOT_CERTIFIED');
           JS
       - uses: actions/upload-artifact@v4
         if: always()
