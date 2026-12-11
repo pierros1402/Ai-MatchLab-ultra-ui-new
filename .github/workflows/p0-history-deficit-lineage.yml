@@ -16,6 +16,19 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
+      - name: Checkout pinned production evidence separately
+        uses: actions/checkout@v4
+        with:
+          ref: 5904617ec84b635302a4a1eb7a55e2262f8ec7ee
+          path: .production-evidence
+          persist-credentials: false
+          sparse-checkout: |
+            data/canonical-fixtures
+            data/final-results
+            data/value-data-acquisition
+            data/value-data-readiness
+            data/history-index
+          sparse-checkout-cone-mode: true
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -37,10 +50,13 @@ jobs:
           import {currentSeason} from './engine-v1/core/season.js';
           const out=path.join(process.env.RUNNER_TEMP,'history-lineage');
           const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
-          const read=p=>fs.existsSync(p)?JSON.parse(fs.readFileSync(p,'utf8')):null;
-          const day='2026-12-10',readiness=read('data/value-data-readiness/'+day+'.json');
+          const evidenceRoot=path.resolve('.production-evidence');
+          const evidenceCommit=execFileSync('git',['-C',evidenceRoot,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+          assert.equal(evidenceCommit,'5904617ec84b635302a4a1eb7a55e2262f8ec7ee');
+          const read=p=>fs.existsSync(path.join(evidenceRoot,p))?JSON.parse(fs.readFileSync(path.join(evidenceRoot,p),'utf8')):null;
+          const day='2026-12-11',readiness=read('data/value-data-readiness/'+day+'.json');
           assert(readiness?.rows?.length);
-          const canonical=canonicalRowsInCheckout(process.cwd());
+          const canonical=canonicalRowsInCheckout(evidenceRoot);
           const byNative=new Map();
           for(const row of canonical){
             const native=row.providerIds?.flashscore||(row.source==='flashscore'?(row.sourceMatchId||row.sourceId):null);
@@ -48,8 +64,8 @@ jobs:
           }
           const documents=[];
           const root='data/value-data-acquisition';
-          for(const date of fs.readdirSync(root).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=day).sort()){
-            for(const name of fs.readdirSync(root+'/'+date).filter(n=>n.endsWith('.results.research.json'))){
+          for(const date of fs.readdirSync(path.join(evidenceRoot,root)).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=day).sort()){
+            for(const name of fs.readdirSync(path.join(evidenceRoot,root,date)).filter(n=>n.endsWith('.results.research.json'))){
               const file=root+'/'+date+'/'+name,d=read(file);
               if(d?.schema==='ai-matchlab.recent-results-research.v1'&&d.source==='flashscore'&&Array.isArray(d.rows))documents.push({file,d});
             }
@@ -94,11 +110,12 @@ jobs:
             }
           }
           assert.equal(reports.length,2*readiness.rows.filter(r=>r.reasons?.includes('minimum_recent_sample')).length);
-          assert.equal(execFileSync('git',['status','--porcelain'],{encoding:'utf8'}).trim(),'');
+          assert.equal(execFileSync('git',['-C',evidenceRoot,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
+          assert.equal(execFileSync('git',['diff','--name-only','HEAD'],{encoding:'utf8'}).trim(),'');
           const counts={};
           for(const t of reports)for(const f of t.facts)counts[f.status]=(counts[f.status]||0)+1;
-          const receipt={status:'SOURCE_LINEAGE_AUDIT_COMPLETE_NOT_COVERAGE_CERTIFICATION',commit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),day,teamSlots:reports.length,nativeBoundSlots:reports.filter(r=>r.nativeTeam).length,sourceDocuments:documents.length,counts,productionWrites:0,fullCoverageCertified:false};
-          save('receipt.json',receipt);save('team-lineage.json',reports);console.log(JSON.stringify(receipt));
+          const receipt={status:'SOURCE_LINEAGE_AUDIT_COMPLETE_NOT_COVERAGE_CERTIFICATION',commit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),evidenceCommit,day,teamSlots:reports.length,nativeBoundSlots:reports.filter(r=>r.nativeTeam).length,sourceDocuments:documents.length,counts,productionWrites:0,fullCoverageCertified:false};
+          save('readiness-source.json',readiness);save('receipt.json',receipt);save('team-lineage.json',reports);console.log(JSON.stringify(receipt));
           JS
       - uses: actions/upload-artifact@v4
         if: always()
