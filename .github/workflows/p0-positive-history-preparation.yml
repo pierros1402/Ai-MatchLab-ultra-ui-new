@@ -16,6 +16,19 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
+      - name: Checkout current production data in separate read-only evidence tree
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .production-evidence
+          persist-credentials: false
+          sparse-checkout: |
+            data/canonical-fixtures
+            data/final-results
+            data/competition-discovery
+            data/value-data-acquisition
+            data/value-data-readiness
+          sparse-checkout-cone-mode: true
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -43,11 +56,14 @@ jobs:
           const out=path.join(process.env.RUNNER_TEMP,'native-history');
           const save=(name,value)=>fs.writeFileSync(path.join(out,name),JSON.stringify(value,null,2)+'\n');
           const git=args=>execFileSync('git',args,{encoding:'utf8'}).trim();
-          assert.equal(git(['status','--porcelain']),'');
-          const chosen=selectHistoryQualificationTarget({mode:'team'});
+          assert.equal(git(['status','--porcelain','--untracked-files=no']),'');
+          const evidenceRoot=path.resolve('.production-evidence');
+          const evidenceCommit=execFileSync('git',['-C',evidenceRoot,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+          save('evidence-binding.json',{evidenceCommit,codeCommit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()});
+          const chosen=selectHistoryQualificationTarget({root:evidenceRoot,mode:'team'});
           if(chosen.status!=='SELECTED'){save('receipt.json',{...chosen,productionWrites:0,fullCoverageCertified:false});throw Error(chosen.status);}
           const {day,slug,native,fixtures,fixture,today}=chosen;
-          const canonicalRows=canonicalRowsInCheckout(process.cwd());
+          const canonicalRows=canonicalRowsInCheckout(evidenceRoot);
           save('baseline.json',{head:git(['rev-parse','HEAD']),day,fixture,canonicalRows:canonicalRows.length});
           const evidence=await researchRecentResults(slug);
           save('league-results.json',evidence);
@@ -58,11 +74,11 @@ jobs:
           const bindings=await Promise.all(selection.targets.map(t=>researchTeamHistory(t)));
           save('team-profiles.json',bindings);
           assert(bindings.every(b=>b.status==='TEAM_RESULTS_AWAIT_CANONICAL_FINAL_VALIDATION'&&b.documents.length>0),'both actual team profiles must provide results');
-          const prepared=await prepareVerifiedHistoryRecovery(bindings,{fixtures,canonicalRows,pathExists:p=>fs.existsSync(p),maxCandidates:12});
+          const prepared=await prepareVerifiedHistoryRecovery(bindings,{fixtures,canonicalRows,pathExists:p=>fs.existsSync(path.join(evidenceRoot,p)),maxCandidates:12});
           save('prepared.json',prepared);
           assert.equal(athensDayKey(),today);
           assert(Date.parse(fixture.kickoffUtc)>Date.now());
-          assert.equal(git(['status','--porcelain']),'','read-only qualification changed checkout');
+          assert.equal(git(['status','--porcelain','--untracked-files=no']),'','read-only qualification changed checkout');
           assert.equal(prepared.productionWrites,0);
           assert.equal(prepared.frozenPredictionsRegenerated,false);
           assert.equal(prepared.authorityPromoted,false);
@@ -85,7 +101,7 @@ jobs:
             const root=fs.mkdtempSync(path.join(os.tmpdir(),'native-history-qualification-'));
             try{
               const partition=proposal.batch.files.find(f=>f.path.startsWith('data/canonical-fixtures/')).path;
-              const original=JSON.parse(fs.readFileSync(partition,'utf8'));
+              const original=JSON.parse(fs.readFileSync(path.join(evidenceRoot,partition),'utf8'));
               assert.equal(original.fixtures.filter(r=>r.canonicalId===withheld.canonicalId).length,1);
               const retained=original.fixtures.filter(r=>r.canonicalId!==withheld.canonicalId);
               const target=path.join(root,partition);
@@ -109,7 +125,7 @@ jobs:
             }finally{fs.rmSync(root,{recursive:true,force:true});}
             break;
           }
-          assert.equal(git(['status','--porcelain']),'');
+          assert.equal(git(['status','--porcelain','--untracked-files=no']),'');
           const receipt={status:positive?'PASS_WITHHELD_REAL_HISTORY_ISOLATED_APPLICATION':'HOLD_NO_POSITIVE_WITHHELD_HISTORY',day,naturalAccepted:prepared.accepted,eligibleWithheld:eligible.length,positive,productionWrites:0,durableCheckpointQualified:false,fullCoverageCertified:false};
           save('receipt.json',receipt);
           console.log(JSON.stringify(receipt));
