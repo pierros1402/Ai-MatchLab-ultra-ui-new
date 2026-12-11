@@ -1,0 +1,2640 @@
+{
+  "schema": "ai-matchlab.system-health-alerts.v1",
+  "dayKey": "2026-12-11",
+  "generatedAt": "2026-12-11T08:37:16.179Z",
+  "severity": "warning",
+  "issueCounts": {
+    "error": 0,
+    "warning": 4,
+    "info": 11
+  },
+  "alert": false,
+  "alertCounts": {
+    "error": 0,
+    "warning": 0,
+    "info": 0
+  },
+  "activeIssueCount": 15,
+  "actionableIssueCount": 4,
+  "newIssueCount": 1,
+  "newActionableIssueCount": 0,
+  "resolvedIssueCount": 0,
+  "persistentIssueCount": 14,
+  "activeIssues": [
+    {
+      "severity": "info",
+      "source": "manifest",
+      "type": "frozen_value_age_preserved",
+      "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
+      "details": {
+        "fixtures": 98,
+        "valuePicks": 0,
+        "valueSource": "canonical_fixtures",
+        "latestCanonicalUpdatedAt": "2026-12-11T05:22:02.171Z",
+        "valueArtifactAt": "2026-12-11T03:58:07.884Z",
+        "valueFreshAgainstCanonical": false,
+        "mode": "frozen_snapshot",
+        "frozenIdentityBound": true,
+        "frozenReleaseSafe": true,
+        "frozenPickCount": 0,
+        "orphanPickCount": 0,
+        "orphanPickIds": [],
+        "missingMatchIdPickCount": 0,
+        "missingMatchIdPickIndexes": [],
+        "dayBound": true,
+        "canonicalSourceBound": true,
+        "recoveryContractBound": false,
+        "recoveryPublishedUniverseBound": false,
+        "recoveryUniverseEvidenceSource": null,
+        "recoveryUniverseEvidenceCount": null,
+        "recoveryUniverseEvidenceHash": null,
+        "recoveryUniverseEvidencePlans": [],
+        "ok": true
+      }
+    },
+    {
+      "severity": "info",
+      "source": "freshness-report",
+      "type": "skipped_freshness_input",
+      "message": "Freshness report skipped an optional/missing input.",
+      "details": {
+        "kind": "expected_matches",
+        "artifact": "expected-matches/2026-12-11.json",
+        "at": null,
+        "staleReason": "snapshot_stale_against_expected_matches",
+        "skipped": "artifact_missing_or_no_timestamp"
+      }
+    },
+    {
+      "severity": "info",
+      "source": "freshness-report",
+      "type": "skipped_freshness_input",
+      "message": "Freshness report skipped an optional/missing input.",
+      "details": {
+        "kind": "coverage_report",
+        "artifact": "coverage-reports/2026-12-11.json",
+        "at": null,
+        "staleReason": "snapshot_stale_against_coverage_report",
+        "skipped": "artifact_missing_or_no_timestamp"
+      }
+    },
+    {
+      "severity": "info",
+      "source": "freshness-report",
+      "type": "skipped_freshness_input",
+      "message": "Freshness report skipped an optional/missing input.",
+      "details": {
+        "kind": "plan_b",
+        "artifact": "value-plans/2026-12-11/plan-b.json",
+        "at": null,
+        "staleReason": "plan_b_stale_against_canonical",
+        "preservation": {
+          "reason": "frozen_value_observation_cohort_identity_preserved",
+          "requestedDay": "2026-12-11",
+          "currentAthensDay": "2026-12-11",
+          "fixtureCount": 98,
+          "frozenHash": "b04843507e023fcb8b59f21d5840d3ebf8ab1bad1f3d6355aca84f92cd1478da",
+          "currentHash": "b04843507e023fcb8b59f21d5840d3ebf8ab1bad1f3d6355aca84f92cd1478da",
+          "strictFrozenParity": true,
+          "membershipParity": true,
+          "descriptorDrift": false,
+          "publicationMembershipPreserved": false,
+          "authorizedShrink": false,
+          "removedFixtureIds": [],
+          "deferredCurrentFixtureIds": [],
+          "publishedOutsideFrozenFixtureIds": [],
+          "resolvedFrozenAliasMappings": [],
+          "removalEvidenceSource": "exact_current_frozen_membership"
+        },
+        "skipped": "artifact_missing_or_no_timestamp"
+      }
+    },
+    {
+      "severity": "info",
+      "source": "freshness-report",
+      "type": "skipped_freshness_input",
+      "message": "Freshness report skipped an optional/missing input.",
+      "details": {
+        "kind": "plan_b2",
+        "artifact": "value-plans/2026-12-11/plan-b2.json",
+        "at": null,
+        "staleReason": "plan_b2_stale_against_canonical",
+        "preservation": {
+          "reason": "frozen_value_observation_cohort_identity_preserved",
+          "requestedDay": "2026-12-11",
+          "currentAthensDay": "2026-12-11",
+          "fixtureCount": 98,
+          "frozenHash": "b04843507e023fcb8b59f21d5840d3ebf8ab1bad1f3d6355aca84f92cd1478da",
+          "currentHash": "b04843507e023fcb8b59f21d5840d3ebf8ab1bad1f3d6355aca84f92cd1478da",
+          "strictFrozenParity": true,
+          "membershipParity": true,
+          "descriptorDrift": false,
+          "publicationMembershipPreserved": false,
+          "authorizedShrink": false,
+          "removedFixtureIds": [],
+          "deferredCurrentFixtureIds": [],
+          "publishedOutsideFrozenFixtureIds": [],
+          "resolvedFrozenAliasMappings": [],
+          "removalEvidenceSource": "exact_current_frozen_membership"
+        },
+        "skipped": "artifact_missing_or_no_timestamp"
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "value-input",
+      "type": "plan_b_assessment_coverage_incomplete",
+      "message": "Plan B ran with incomplete model-assessment coverage; its output is not proof of a fully evaluated zero-pick day.",
+      "details": {
+        "plan": "B",
+        "missing": 2,
+        "ambiguous": 0,
+        "canonicalFixtures": 98,
+        "joinedMatches": 96,
+        "orphanAssessmentRows": 0,
+        "missingCanonicalIds": [
+          "cid_aus1_perthglory_melbournecity_20261211",
+          "cid_cafconfed_tbdhome_redarrows_20261211"
+        ]
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "value-input",
+      "type": "plan_b2_assessment_coverage_incomplete",
+      "message": "Plan B2 ran with incomplete model-assessment coverage; its output is not proof of a fully evaluated zero-pick day.",
+      "details": {
+        "plan": "B2",
+        "missing": 2,
+        "ambiguous": 0,
+        "canonicalFixtures": 98,
+        "joinedMatches": 96,
+        "orphanAssessmentRows": 0,
+        "missingCanonicalIds": [
+          "cid_aus1_perthglory_melbournecity_20261211",
+          "cid_cafconfed_tbdhome_redarrows_20261211"
+        ]
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "value-input",
+      "type": "plan_b2_opponent_adjustment_unavailable",
+      "message": "Plan B2 lacks trusted opponent standings for 89 evaluated fixtures.",
+      "details": {
+        "plan": "B2",
+        "fixtures": 89
+      }
+    },
+    {
+      "severity": "info",
+      "source": "foundation-integrity",
+      "type": "age_expired_results_rows_present",
+      "message": "Foundation integrity informational condition.",
+      "details": {
+        "component": "historySemantic",
+        "reason": "age_expired_results_rows_present",
+        "count": 28688,
+        "informational": true
+      }
+    },
+    {
+      "severity": "info",
+      "source": "foundation-integrity",
+      "type": "history_semantic_warnings_present",
+      "message": "Foundation integrity informational condition.",
+      "details": {
+        "component": "historySemantic",
+        "reason": "history_semantic_warnings_present",
+        "count": 2,
+        "informational": true
+      }
+    },
+    {
+      "severity": "info",
+      "source": "foundation-integrity",
+      "type": "score_consistent_alias_mirror_conflicts_present",
+      "message": "Foundation integrity informational condition.",
+      "details": {
+        "component": "historySemantic",
+        "reason": "score_consistent_alias_mirror_conflicts_present",
+        "count": 47,
+        "informational": true
+      }
+    },
+    {
+      "severity": "info",
+      "source": "value-comparison",
+      "type": "plan_b_unresolved_settlement",
+      "message": "Plan B picks are still unresolved.",
+      "details": {
+        "dayKey": "2026-12-11",
+        "todayDayKey": "2026-12-11",
+        "ageDays": 0,
+        "overdue": false,
+        "settlementSource": "value-comparison",
+        "picks": 1,
+        "settled": 0,
+        "unresolved": 1
+      }
+    },
+    {
+      "severity": "info",
+      "source": "value-comparison",
+      "type": "plan_b2_unresolved_settlement",
+      "message": "Plan B2 picks are still unresolved.",
+      "details": {
+        "dayKey": "2026-12-11",
+        "todayDayKey": "2026-12-11",
+        "ageDays": 0,
+        "overdue": false,
+        "settlementSource": "value-comparison",
+        "picks": 1,
+        "settled": 0,
+        "unresolved": 1
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "active-competition-completeness",
+      "type": "active_competition_scope_unresolved",
+      "message": "Provider-wide discovery found target-day competitions whose canonical scope is still unresolved.",
+      "details": {
+        "dayKey": "2026-12-11",
+        "count": 64,
+        "competitions": [
+          {
+            "providerCompetitionId": "dYsyRqp2",
+            "providerPath": "/football/algeria/ligue-1/",
+            "providerCountry": "Algeria",
+            "providerName": "Ligue 1",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "jk07nUiD"
+            ]
+          },
+          {
+            "providerCompetitionId": "CMsJoR6L",
+            "providerPath": "/football/algeria/ligue-2/",
+            "providerCountry": "Algeria",
+            "providerName": "Ligue 2",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 9,
+            "targetDaySourceIds": [
+              "S00nCYcl",
+              "dI9GHfzR",
+              "dbJMeDD7",
+              "j1GEcZre",
+              "lh68JG5E",
+              "n5Rz5HjL",
+              "rgfsLTtJ",
+              "ryD6aeEr",
+              "vuOS6wM8"
+            ]
+          },
+          {
+            "providerCompetitionId": "tdUWdHKt",
+            "providerPath": "/football/angola/girabola/",
+            "providerCountry": "Angola",
+            "providerName": "Girabola",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "2Zx16bam"
+            ]
+          },
+          {
+            "providerCompetitionId": "Gz0DiT1E",
+            "providerPath": "/football/australia/australian-championship/",
+            "providerCountry": "Australia",
+            "providerName": "Australian Championship - Play Offs",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "xWPngEh2"
+            ]
+          },
+          {
+            "providerCompetitionId": "0UIVeJQh",
+            "providerPath": "/football/bahrain/premier-league/",
+            "providerCountry": "Bahrain",
+            "providerName": "Premier League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "rFaNdG3M",
+              "voogifRq"
+            ]
+          },
+          {
+            "providerCompetitionId": "hElpptsm",
+            "providerPath": "/football/bangladesh/bfl/",
+            "providerCountry": "Bangladesh",
+            "providerName": "BFL",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 3,
+            "targetDaySourceIds": [
+              "0Mlubfy3",
+              "2VboxDEq",
+              "8S1gziqd"
+            ]
+          },
+          {
+            "providerCompetitionId": "C6mPhG8K",
+            "providerPath": "/football/belgium/second-amateur-division-group-vfv-a/",
+            "providerCountry": "Belgium",
+            "providerName": "Second Amateur Division Group VFV A",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "nckroxqT"
+            ]
+          },
+          {
+            "providerCompetitionId": "8zCbVl8C",
+            "providerPath": "/football/bulgaria/bulgarian-cup/",
+            "providerCountry": "Bulgaria",
+            "providerName": "Bulgarian Cup",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "SAiaxkBc"
+            ]
+          },
+          {
+            "providerCompetitionId": "ttOGsd3b",
+            "providerPath": "/football/burkina-faso/premier-league/",
+            "providerCountry": "Burkina Faso",
+            "providerName": "Premier League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "QXZzOUpg"
+            ]
+          },
+          {
+            "providerCompetitionId": "G8gmf8XR",
+            "providerPath": "/football/cameroon/elite-one/",
+            "providerCountry": "Cameroon",
+            "providerName": "Elite One",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "GpsT39s1"
+            ]
+          },
+          {
+            "providerCompetitionId": "x2lMATH8",
+            "providerPath": "/football/cameroon/super-cup/",
+            "providerCountry": "Cameroon",
+            "providerName": "Super Cup",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "KMm90NKi"
+            ]
+          },
+          {
+            "providerCompetitionId": "UcU2C7LG",
+            "providerPath": "/football/costa-rica/primera-division/",
+            "providerCountry": "Costa Rica",
+            "providerName": "Primera Division - Apertura - Play Offs",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "QJOLluPq"
+            ]
+          },
+          {
+            "providerCompetitionId": "fRrUSJBE",
+            "providerPath": "/football/dr-congo/ligue-1/",
+            "providerCountry": "DR Congo",
+            "providerName": "Ligue 1",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 4,
+            "targetDaySourceIds": [
+              "2at9zrho",
+              "OjnVsQaB",
+              "WGkwt4UN",
+              "lzVAf3qH"
+            ]
+          },
+          {
+            "providerCompetitionId": "SnCixpdS",
+            "providerPath": "/football/ecuador/copa-ecuador/",
+            "providerCountry": "Ecuador",
+            "providerName": "Copa Ecuador",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "tSSSmQwg"
+            ]
+          },
+          {
+            "providerCompetitionId": "W6AiU3k3",
+            "providerPath": "/football/england/npl-premier-division/",
+            "providerCountry": "England",
+            "providerName": "NPL Premier Division",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "C0Qygpz0"
+            ]
+          },
+          {
+            "providerCompetitionId": "Ol7mLaCk",
+            "providerPath": "/football/england/premier-league-cup/",
+            "providerCountry": "England",
+            "providerName": "Premier League Cup",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "hMKWm6FO"
+            ]
+          },
+          {
+            "providerCompetitionId": "UmqUSoFq",
+            "providerPath": "/football/england/wsl/",
+            "providerCountry": "England",
+            "providerName": "WSL",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "Yynrh7OO",
+              "trPhfxle"
+            ]
+          },
+          {
+            "providerCompetitionId": "dClApjGG",
+            "providerPath": "/football/eswatini/swazi-mtn-premier-league/",
+            "providerCountry": "Eswatini",
+            "providerName": "Swazi MTN Premier League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 4,
+            "targetDaySourceIds": [
+              "0bb3m5SO",
+              "KKdmimTa",
+              "Sp0ekRcC",
+              "ngqtg9bm"
+            ]
+          },
+          {
+            "providerCompetitionId": "ncesw88j",
+            "providerPath": "/football/ethiopia/premier-league/",
+            "providerCountry": "Ethiopia",
+            "providerName": "Premier League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "4KEN9uAE",
+              "AHcYGdHs"
+            ]
+          },
+          {
+            "providerCompetitionId": "2VOe8yn2",
+            "providerPath": "/football/france/national-1-group-b/",
+            "providerCountry": "France",
+            "providerName": "National 1 - Group B",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "61Qn9JUh",
+              "fo5D76gl"
+            ]
+          },
+          {
+            "providerCompetitionId": "WQvjWvv9",
+            "providerPath": "/football/france/national-1-group-c/",
+            "providerCountry": "France",
+            "providerName": "National 1 - Group C",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "Sze50NGO",
+              "bBcpD00U"
+            ]
+          },
+          {
+            "providerCompetitionId": "lhKuBat0",
+            "providerPath": "/football/germany/oberliga-bremen/",
+            "providerCountry": "Germany",
+            "providerName": "Oberliga Bremen",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "A3MjnZOa"
+            ]
+          },
+          {
+            "providerCompetitionId": "MyDAO6yn",
+            "providerPath": "/football/germany/oberliga-mittelrhein/",
+            "providerCountry": "Germany",
+            "providerName": "Oberliga Mittelrhein",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "OjfMToyB",
+              "YJGtH8i5"
+            ]
+          },
+          {
+            "providerCompetitionId": "I36JMp6b",
+            "providerPath": "/football/germany/oberliga-niederrhein/",
+            "providerCountry": "Germany",
+            "providerName": "Oberliga Niederrhein",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 3,
+            "targetDaySourceIds": [
+              "E5fLFuLG",
+              "YRh5JNLi",
+              "thdDH1j4"
+            ]
+          },
+          {
+            "providerCompetitionId": "Sf9e9n5e",
+            "providerPath": "/football/germany/oberliga-nofv-nord/",
+            "providerCountry": "Germany",
+            "providerName": "Oberliga NOFV-Nord",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "A70nto3l"
+            ]
+          },
+          {
+            "providerCompetitionId": "2FQe7HuP",
+            "providerPath": "/football/germany/oberliga-westfalen/",
+            "providerCountry": "Germany",
+            "providerName": "Oberliga Westfalen",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "nadTwKfU",
+              "z1SWncXp"
+            ]
+          },
+          {
+            "providerCompetitionId": "Y3bcd9Lk",
+            "providerPath": "/football/germany/regionalliga-nordost/",
+            "providerCountry": "Germany",
+            "providerName": "Regionalliga Nordost",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 4,
+            "targetDaySourceIds": [
+              "EZFe2hct",
+              "S0phgFKP",
+              "p0ZVoXCa",
+              "xzWNmgrm"
+            ]
+          },
+          {
+            "providerCompetitionId": "EJHQ1VcS",
+            "providerPath": "/football/germany/regionalliga-north/",
+            "providerCountry": "Germany",
+            "providerName": "Regionalliga North",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "reyTIwrS"
+            ]
+          },
+          {
+            "providerCompetitionId": "v115fmj2",
+            "providerPath": "/football/germany/regionalliga-west/",
+            "providerCountry": "Germany",
+            "providerName": "Regionalliga West",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 3,
+            "targetDaySourceIds": [
+              "CxKfX7r9",
+              "OvQNI8TF",
+              "dhOVGnbS"
+            ]
+          },
+          {
+            "providerCompetitionId": "A97zljkC",
+            "providerPath": "/football/ghana/division-one-league/",
+            "providerCountry": "Ghana",
+            "providerName": "Division One League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "0fUYCtJF",
+              "Kdfv6ERb"
+            ]
+          },
+          {
+            "providerCompetitionId": "zL02I6iJ",
+            "providerPath": "/football/honduras/liga-nacional/",
+            "providerCountry": "Honduras",
+            "providerName": "Liga Nacional - Apertura - Play Offs",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "2qMSJzth"
+            ]
+          },
+          {
+            "providerCompetitionId": "nufI7SSI",
+            "providerPath": "/football/iraq/stars-league/",
+            "providerCountry": "Iraq",
+            "providerName": "Stars League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 3,
+            "targetDaySourceIds": [
+              "4bcaPgY7",
+              "AHeqTyZr",
+              "EoADYcBL"
+            ]
+          },
+          {
+            "providerCompetitionId": "8Ahr0wef",
+            "providerPath": "/football/israel/liga-alef-north/",
+            "providerCountry": "Israel",
+            "providerName": "Liga Alef North",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 7,
+            "targetDaySourceIds": [
+              "CdxyVs8F",
+              "KMuqTLxS",
+              "UFH8qsN8",
+              "j5WENa0k",
+              "txAfzwpe",
+              "vqvTW3w3",
+              "xtLGsLiL"
+            ]
+          },
+          {
+            "providerCompetitionId": "GzdjbHP6",
+            "providerPath": "/football/israel/liga-alef-south/",
+            "providerCountry": "Israel",
+            "providerName": "Liga Alef South",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 3,
+            "targetDaySourceIds": [
+              "dE7WopU9",
+              "fBlKd1rS",
+              "nooCbNDF"
+            ]
+          },
+          {
+            "providerCompetitionId": "f3Mw8tKH",
+            "providerPath": "/football/italy/serie-c-group-c/",
+            "providerCountry": "Italy",
+            "providerName": "Serie C - Group C",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "EeorfUl4",
+              "zPU8hHDa"
+            ]
+          },
+          {
+            "providerCompetitionId": "AeN8Mrvg",
+            "providerPath": "/football/jordan/premier-league/",
+            "providerCountry": "Jordan",
+            "providerName": "Premier League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "Aih3H6BC",
+              "xvfeJSt0"
+            ]
+          },
+          {
+            "providerCompetitionId": "GtXxRctR",
+            "providerPath": "/football/kenya/premier-league/",
+            "providerCountry": "Kenya",
+            "providerName": "Premier League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 3,
+            "targetDaySourceIds": [
+              "lIRQU94b",
+              "pMhgLdX1",
+              "thr0WMu3"
+            ]
+          },
+          {
+            "providerCompetitionId": "WIEW5Qn9",
+            "providerPath": "/football/libya/premier-league/",
+            "providerCountry": "Libya",
+            "providerName": "Premier League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 4,
+            "targetDaySourceIds": [
+              "4O2NFLSj",
+              "4rgHy3kA",
+              "MyJqN3zH",
+              "tOneUKsp"
+            ]
+          },
+          {
+            "providerCompetitionId": "tjmWOXSk",
+            "providerPath": "/football/mali/premiere-division/",
+            "providerCountry": "Mali",
+            "providerName": "Premiere Division",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "OSir6Jl4",
+              "jFgz8uKi"
+            ]
+          },
+          {
+            "providerCompetitionId": "CjRqL7Gt",
+            "providerPath": "/football/mauritius/super-league/",
+            "providerCountry": "Mauritius",
+            "providerName": "Super League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "8Y2Xq7Qb"
+            ]
+          },
+          {
+            "providerCompetitionId": "xGBbz7jS",
+            "providerPath": "/football/oman/professional-league/",
+            "providerCountry": "Oman",
+            "providerName": "Professional League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "QmEEuvZ0",
+              "hzG6s04l"
+            ]
+          },
+          {
+            "providerCompetitionId": "2Lq8Zyg2",
+            "providerPath": "/football/portugal/liga-3/",
+            "providerCountry": "Portugal",
+            "providerName": "Liga 3",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "8YhqlRc5"
+            ]
+          },
+          {
+            "providerCompetitionId": "zFugpqwH",
+            "providerPath": "/football/qatar/qsl-2/",
+            "providerCountry": "Qatar",
+            "providerName": "QSL 2",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "SOCqNMbc",
+              "zVPcaJ6j"
+            ]
+          },
+          {
+            "providerCompetitionId": "GdBzZwaD",
+            "providerPath": "/football/republic-of-the-congo/ligue-1/",
+            "providerCountry": "Republic of the Congo",
+            "providerName": "Ligue 1",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "EZ3fykHb",
+              "KW62ZSoB"
+            ]
+          },
+          {
+            "providerCompetitionId": "dW0NO6Op",
+            "providerPath": "/football/romania/liga-3-seria-1/",
+            "providerCountry": "Romania",
+            "providerName": "Liga 3 - Seria 1",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 5,
+            "targetDaySourceIds": [
+              "EDM7Anop",
+              "IsyxG8NM",
+              "MwQF8QFd",
+              "pdXzdmWj",
+              "xjKMJjOc"
+            ]
+          },
+          {
+            "providerCompetitionId": "hrCHnAGi",
+            "providerPath": "/football/romania/liga-3-seria-2/",
+            "providerCountry": "Romania",
+            "providerName": "Liga 3 - Seria 2",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 3,
+            "targetDaySourceIds": [
+              "Gt73VWFt",
+              "KKOoDk0C",
+              "SpSgBTUO"
+            ]
+          },
+          {
+            "providerCompetitionId": "lA5Qplo4",
+            "providerPath": "/football/romania/liga-3-seria-3/",
+            "providerCountry": "Romania",
+            "providerName": "Liga 3 - Seria 3",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "lQ37leFk",
+              "x4BLcah3"
+            ]
+          },
+          {
+            "providerCompetitionId": "0hXtqSFG",
+            "providerPath": "/football/romania/liga-3-seria-4/",
+            "providerCountry": "Romania",
+            "providerName": "Liga 3 - Seria 4",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 3,
+            "targetDaySourceIds": [
+              "2HgAA6PG",
+              "MwhfElQi",
+              "fij2CSf4"
+            ]
+          },
+          {
+            "providerCompetitionId": "M7Lks6pT",
+            "providerPath": "/football/romania/liga-3-seria-5/",
+            "providerCountry": "Romania",
+            "providerName": "Liga 3 - Seria 5",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 5,
+            "targetDaySourceIds": [
+              "421q02a4",
+              "Cfqx2OUi",
+              "lI5KqsFN",
+              "plijvLxo",
+              "th2Co3pB"
+            ]
+          },
+          {
+            "providerCompetitionId": "Wt7Lyp8j",
+            "providerPath": "/football/romania/liga-3-seria-6/",
+            "providerCountry": "Romania",
+            "providerName": "Liga 3 - Seria 6",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 4,
+            "targetDaySourceIds": [
+              "IoguuB8s",
+              "QBdmwkwf",
+              "n329pXpK",
+              "ptg3Z6xJ"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "severity": "info",
+      "source": "value-comparison",
+      "type": "value_plan_comparison_summary",
+      "message": "Four-plan Value comparison artifact is available.",
+      "details": {
+        "complete": true,
+        "requiredPlans": [
+          "A",
+          "A2",
+          "B",
+          "B2"
+        ],
+        "presentPlans": [
+          "A",
+          "A2",
+          "B",
+          "B2"
+        ],
+        "missingPlans": [],
+        "planA": {
+          "count": 0,
+          "summary": {
+            "picks": 0,
+            "uniqueMatches": 0,
+            "settled": 0,
+            "wins": 0,
+            "losses": 0,
+            "voids": 0,
+            "unresolved": 0,
+            "unsupported": 0,
+            "hitRate": null,
+            "oddsAvailable": 0,
+            "averageOdds": null,
+            "totalStake": null,
+            "totalReturn": null,
+            "profit": null,
+            "roi": null
+          }
+        },
+        "planA2": {
+          "count": 0,
+          "summary": {
+            "picks": 0,
+            "uniqueMatches": 0,
+            "settled": 0,
+            "wins": 0,
+            "losses": 0,
+            "voids": 0,
+            "unresolved": 0,
+            "unsupported": 0,
+            "hitRate": null,
+            "oddsAvailable": 0,
+            "averageOdds": null,
+            "totalStake": null,
+            "totalReturn": null,
+            "profit": null,
+            "roi": null
+          }
+        },
+        "planB": {
+          "count": 1,
+          "summary": {
+            "picks": 1,
+            "uniqueMatches": 1,
+            "settled": 0,
+            "wins": 0,
+            "losses": 0,
+            "voids": 0,
+            "unresolved": 1,
+            "unsupported": 0,
+            "hitRate": null,
+            "oddsAvailable": 0,
+            "averageOdds": null,
+            "totalStake": null,
+            "totalReturn": null,
+            "profit": null,
+            "roi": null
+          }
+        },
+        "planB2": {
+          "count": 1,
+          "summary": {
+            "picks": 1,
+            "uniqueMatches": 1,
+            "settled": 0,
+            "wins": 0,
+            "losses": 0,
+            "voids": 0,
+            "unresolved": 1,
+            "unsupported": 0,
+            "hitRate": null,
+            "oddsAvailable": 0,
+            "averageOdds": null,
+            "totalStake": null,
+            "totalReturn": null,
+            "profit": null,
+            "roi": null
+          }
+        }
+      }
+    }
+  ],
+  "actionableIssues": [
+    {
+      "severity": "warning",
+      "source": "value-input",
+      "type": "plan_b_assessment_coverage_incomplete",
+      "message": "Plan B ran with incomplete model-assessment coverage; its output is not proof of a fully evaluated zero-pick day.",
+      "details": {
+        "plan": "B",
+        "missing": 2,
+        "ambiguous": 0,
+        "canonicalFixtures": 98,
+        "joinedMatches": 96,
+        "orphanAssessmentRows": 0,
+        "missingCanonicalIds": [
+          "cid_aus1_perthglory_melbournecity_20261211",
+          "cid_cafconfed_tbdhome_redarrows_20261211"
+        ]
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "value-input",
+      "type": "plan_b2_assessment_coverage_incomplete",
+      "message": "Plan B2 ran with incomplete model-assessment coverage; its output is not proof of a fully evaluated zero-pick day.",
+      "details": {
+        "plan": "B2",
+        "missing": 2,
+        "ambiguous": 0,
+        "canonicalFixtures": 98,
+        "joinedMatches": 96,
+        "orphanAssessmentRows": 0,
+        "missingCanonicalIds": [
+          "cid_aus1_perthglory_melbournecity_20261211",
+          "cid_cafconfed_tbdhome_redarrows_20261211"
+        ]
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "value-input",
+      "type": "plan_b2_opponent_adjustment_unavailable",
+      "message": "Plan B2 lacks trusted opponent standings for 89 evaluated fixtures.",
+      "details": {
+        "plan": "B2",
+        "fixtures": 89
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "active-competition-completeness",
+      "type": "active_competition_scope_unresolved",
+      "message": "Provider-wide discovery found target-day competitions whose canonical scope is still unresolved.",
+      "details": {
+        "dayKey": "2026-12-11",
+        "count": 64,
+        "competitions": [
+          {
+            "providerCompetitionId": "dYsyRqp2",
+            "providerPath": "/football/algeria/ligue-1/",
+            "providerCountry": "Algeria",
+            "providerName": "Ligue 1",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "jk07nUiD"
+            ]
+          },
+          {
+            "providerCompetitionId": "CMsJoR6L",
+            "providerPath": "/football/algeria/ligue-2/",
+            "providerCountry": "Algeria",
+            "providerName": "Ligue 2",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 9,
+            "targetDaySourceIds": [
+              "S00nCYcl",
+              "dI9GHfzR",
+              "dbJMeDD7",
+              "j1GEcZre",
+              "lh68JG5E",
+              "n5Rz5HjL",
+              "rgfsLTtJ",
+              "ryD6aeEr",
+              "vuOS6wM8"
+            ]
+          },
+          {
+            "providerCompetitionId": "tdUWdHKt",
+            "providerPath": "/football/angola/girabola/",
+            "providerCountry": "Angola",
+            "providerName": "Girabola",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "2Zx16bam"
+            ]
+          },
+          {
+            "providerCompetitionId": "Gz0DiT1E",
+            "providerPath": "/football/australia/australian-championship/",
+            "providerCountry": "Australia",
+            "providerName": "Australian Championship - Play Offs",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "xWPngEh2"
+            ]
+          },
+          {
+            "providerCompetitionId": "0UIVeJQh",
+            "providerPath": "/football/bahrain/premier-league/",
+            "providerCountry": "Bahrain",
+            "providerName": "Premier League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "rFaNdG3M",
+              "voogifRq"
+            ]
+          },
+          {
+            "providerCompetitionId": "hElpptsm",
+            "providerPath": "/football/bangladesh/bfl/",
+            "providerCountry": "Bangladesh",
+            "providerName": "BFL",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 3,
+            "targetDaySourceIds": [
+              "0Mlubfy3",
+              "2VboxDEq",
+              "8S1gziqd"
+            ]
+          },
+          {
+            "providerCompetitionId": "C6mPhG8K",
+            "providerPath": "/football/belgium/second-amateur-division-group-vfv-a/",
+            "providerCountry": "Belgium",
+            "providerName": "Second Amateur Division Group VFV A",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "nckroxqT"
+            ]
+          },
+          {
+            "providerCompetitionId": "8zCbVl8C",
+            "providerPath": "/football/bulgaria/bulgarian-cup/",
+            "providerCountry": "Bulgaria",
+            "providerName": "Bulgarian Cup",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "SAiaxkBc"
+            ]
+          },
+          {
+            "providerCompetitionId": "ttOGsd3b",
+            "providerPath": "/football/burkina-faso/premier-league/",
+            "providerCountry": "Burkina Faso",
+            "providerName": "Premier League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "QXZzOUpg"
+            ]
+          },
+          {
+            "providerCompetitionId": "G8gmf8XR",
+            "providerPath": "/football/cameroon/elite-one/",
+            "providerCountry": "Cameroon",
+            "providerName": "Elite One",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "GpsT39s1"
+            ]
+          },
+          {
+            "providerCompetitionId": "x2lMATH8",
+            "providerPath": "/football/cameroon/super-cup/",
+            "providerCountry": "Cameroon",
+            "providerName": "Super Cup",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "KMm90NKi"
+            ]
+          },
+          {
+            "providerCompetitionId": "UcU2C7LG",
+            "providerPath": "/football/costa-rica/primera-division/",
+            "providerCountry": "Costa Rica",
+            "providerName": "Primera Division - Apertura - Play Offs",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "QJOLluPq"
+            ]
+          },
+          {
+            "providerCompetitionId": "fRrUSJBE",
+            "providerPath": "/football/dr-congo/ligue-1/",
+            "providerCountry": "DR Congo",
+            "providerName": "Ligue 1",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 4,
+            "targetDaySourceIds": [
+              "2at9zrho",
+              "OjnVsQaB",
+              "WGkwt4UN",
+              "lzVAf3qH"
+            ]
+          },
+          {
+            "providerCompetitionId": "SnCixpdS",
+            "providerPath": "/football/ecuador/copa-ecuador/",
+            "providerCountry": "Ecuador",
+            "providerName": "Copa Ecuador",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "tSSSmQwg"
+            ]
+          },
+          {
+            "providerCompetitionId": "W6AiU3k3",
+            "providerPath": "/football/england/npl-premier-division/",
+            "providerCountry": "England",
+            "providerName": "NPL Premier Division",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "C0Qygpz0"
+            ]
+          },
+          {
+            "providerCompetitionId": "Ol7mLaCk",
+            "providerPath": "/football/england/premier-league-cup/",
+            "providerCountry": "England",
+            "providerName": "Premier League Cup",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "hMKWm6FO"
+            ]
+          },
+          {
+            "providerCompetitionId": "UmqUSoFq",
+            "providerPath": "/football/england/wsl/",
+            "providerCountry": "England",
+            "providerName": "WSL",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "Yynrh7OO",
+              "trPhfxle"
+            ]
+          },
+          {
+            "providerCompetitionId": "dClApjGG",
+            "providerPath": "/football/eswatini/swazi-mtn-premier-league/",
+            "providerCountry": "Eswatini",
+            "providerName": "Swazi MTN Premier League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 4,
+            "targetDaySourceIds": [
+              "0bb3m5SO",
+              "KKdmimTa",
+              "Sp0ekRcC",
+              "ngqtg9bm"
+            ]
+          },
+          {
+            "providerCompetitionId": "ncesw88j",
+            "providerPath": "/football/ethiopia/premier-league/",
+            "providerCountry": "Ethiopia",
+            "providerName": "Premier League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "4KEN9uAE",
+              "AHcYGdHs"
+            ]
+          },
+          {
+            "providerCompetitionId": "2VOe8yn2",
+            "providerPath": "/football/france/national-1-group-b/",
+            "providerCountry": "France",
+            "providerName": "National 1 - Group B",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "61Qn9JUh",
+              "fo5D76gl"
+            ]
+          },
+          {
+            "providerCompetitionId": "WQvjWvv9",
+            "providerPath": "/football/france/national-1-group-c/",
+            "providerCountry": "France",
+            "providerName": "National 1 - Group C",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "Sze50NGO",
+              "bBcpD00U"
+            ]
+          },
+          {
+            "providerCompetitionId": "lhKuBat0",
+            "providerPath": "/football/germany/oberliga-bremen/",
+            "providerCountry": "Germany",
+            "providerName": "Oberliga Bremen",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "A3MjnZOa"
+            ]
+          },
+          {
+            "providerCompetitionId": "MyDAO6yn",
+            "providerPath": "/football/germany/oberliga-mittelrhein/",
+            "providerCountry": "Germany",
+            "providerName": "Oberliga Mittelrhein",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "OjfMToyB",
+              "YJGtH8i5"
+            ]
+          },
+          {
+            "providerCompetitionId": "I36JMp6b",
+            "providerPath": "/football/germany/oberliga-niederrhein/",
+            "providerCountry": "Germany",
+            "providerName": "Oberliga Niederrhein",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 3,
+            "targetDaySourceIds": [
+              "E5fLFuLG",
+              "YRh5JNLi",
+              "thdDH1j4"
+            ]
+          },
+          {
+            "providerCompetitionId": "Sf9e9n5e",
+            "providerPath": "/football/germany/oberliga-nofv-nord/",
+            "providerCountry": "Germany",
+            "providerName": "Oberliga NOFV-Nord",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "A70nto3l"
+            ]
+          },
+          {
+            "providerCompetitionId": "2FQe7HuP",
+            "providerPath": "/football/germany/oberliga-westfalen/",
+            "providerCountry": "Germany",
+            "providerName": "Oberliga Westfalen",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "nadTwKfU",
+              "z1SWncXp"
+            ]
+          },
+          {
+            "providerCompetitionId": "Y3bcd9Lk",
+            "providerPath": "/football/germany/regionalliga-nordost/",
+            "providerCountry": "Germany",
+            "providerName": "Regionalliga Nordost",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 4,
+            "targetDaySourceIds": [
+              "EZFe2hct",
+              "S0phgFKP",
+              "p0ZVoXCa",
+              "xzWNmgrm"
+            ]
+          },
+          {
+            "providerCompetitionId": "EJHQ1VcS",
+            "providerPath": "/football/germany/regionalliga-north/",
+            "providerCountry": "Germany",
+            "providerName": "Regionalliga North",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "reyTIwrS"
+            ]
+          },
+          {
+            "providerCompetitionId": "v115fmj2",
+            "providerPath": "/football/germany/regionalliga-west/",
+            "providerCountry": "Germany",
+            "providerName": "Regionalliga West",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 3,
+            "targetDaySourceIds": [
+              "CxKfX7r9",
+              "OvQNI8TF",
+              "dhOVGnbS"
+            ]
+          },
+          {
+            "providerCompetitionId": "A97zljkC",
+            "providerPath": "/football/ghana/division-one-league/",
+            "providerCountry": "Ghana",
+            "providerName": "Division One League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "0fUYCtJF",
+              "Kdfv6ERb"
+            ]
+          },
+          {
+            "providerCompetitionId": "zL02I6iJ",
+            "providerPath": "/football/honduras/liga-nacional/",
+            "providerCountry": "Honduras",
+            "providerName": "Liga Nacional - Apertura - Play Offs",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "2qMSJzth"
+            ]
+          },
+          {
+            "providerCompetitionId": "nufI7SSI",
+            "providerPath": "/football/iraq/stars-league/",
+            "providerCountry": "Iraq",
+            "providerName": "Stars League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 3,
+            "targetDaySourceIds": [
+              "4bcaPgY7",
+              "AHeqTyZr",
+              "EoADYcBL"
+            ]
+          },
+          {
+            "providerCompetitionId": "8Ahr0wef",
+            "providerPath": "/football/israel/liga-alef-north/",
+            "providerCountry": "Israel",
+            "providerName": "Liga Alef North",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 7,
+            "targetDaySourceIds": [
+              "CdxyVs8F",
+              "KMuqTLxS",
+              "UFH8qsN8",
+              "j5WENa0k",
+              "txAfzwpe",
+              "vqvTW3w3",
+              "xtLGsLiL"
+            ]
+          },
+          {
+            "providerCompetitionId": "GzdjbHP6",
+            "providerPath": "/football/israel/liga-alef-south/",
+            "providerCountry": "Israel",
+            "providerName": "Liga Alef South",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 3,
+            "targetDaySourceIds": [
+              "dE7WopU9",
+              "fBlKd1rS",
+              "nooCbNDF"
+            ]
+          },
+          {
+            "providerCompetitionId": "f3Mw8tKH",
+            "providerPath": "/football/italy/serie-c-group-c/",
+            "providerCountry": "Italy",
+            "providerName": "Serie C - Group C",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "EeorfUl4",
+              "zPU8hHDa"
+            ]
+          },
+          {
+            "providerCompetitionId": "AeN8Mrvg",
+            "providerPath": "/football/jordan/premier-league/",
+            "providerCountry": "Jordan",
+            "providerName": "Premier League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "Aih3H6BC",
+              "xvfeJSt0"
+            ]
+          },
+          {
+            "providerCompetitionId": "GtXxRctR",
+            "providerPath": "/football/kenya/premier-league/",
+            "providerCountry": "Kenya",
+            "providerName": "Premier League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 3,
+            "targetDaySourceIds": [
+              "lIRQU94b",
+              "pMhgLdX1",
+              "thr0WMu3"
+            ]
+          },
+          {
+            "providerCompetitionId": "WIEW5Qn9",
+            "providerPath": "/football/libya/premier-league/",
+            "providerCountry": "Libya",
+            "providerName": "Premier League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 4,
+            "targetDaySourceIds": [
+              "4O2NFLSj",
+              "4rgHy3kA",
+              "MyJqN3zH",
+              "tOneUKsp"
+            ]
+          },
+          {
+            "providerCompetitionId": "tjmWOXSk",
+            "providerPath": "/football/mali/premiere-division/",
+            "providerCountry": "Mali",
+            "providerName": "Premiere Division",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "OSir6Jl4",
+              "jFgz8uKi"
+            ]
+          },
+          {
+            "providerCompetitionId": "CjRqL7Gt",
+            "providerPath": "/football/mauritius/super-league/",
+            "providerCountry": "Mauritius",
+            "providerName": "Super League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "8Y2Xq7Qb"
+            ]
+          },
+          {
+            "providerCompetitionId": "xGBbz7jS",
+            "providerPath": "/football/oman/professional-league/",
+            "providerCountry": "Oman",
+            "providerName": "Professional League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "QmEEuvZ0",
+              "hzG6s04l"
+            ]
+          },
+          {
+            "providerCompetitionId": "2Lq8Zyg2",
+            "providerPath": "/football/portugal/liga-3/",
+            "providerCountry": "Portugal",
+            "providerName": "Liga 3",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "8YhqlRc5"
+            ]
+          },
+          {
+            "providerCompetitionId": "zFugpqwH",
+            "providerPath": "/football/qatar/qsl-2/",
+            "providerCountry": "Qatar",
+            "providerName": "QSL 2",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "SOCqNMbc",
+              "zVPcaJ6j"
+            ]
+          },
+          {
+            "providerCompetitionId": "GdBzZwaD",
+            "providerPath": "/football/republic-of-the-congo/ligue-1/",
+            "providerCountry": "Republic of the Congo",
+            "providerName": "Ligue 1",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "EZ3fykHb",
+              "KW62ZSoB"
+            ]
+          },
+          {
+            "providerCompetitionId": "dW0NO6Op",
+            "providerPath": "/football/romania/liga-3-seria-1/",
+            "providerCountry": "Romania",
+            "providerName": "Liga 3 - Seria 1",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 5,
+            "targetDaySourceIds": [
+              "EDM7Anop",
+              "IsyxG8NM",
+              "MwQF8QFd",
+              "pdXzdmWj",
+              "xjKMJjOc"
+            ]
+          },
+          {
+            "providerCompetitionId": "hrCHnAGi",
+            "providerPath": "/football/romania/liga-3-seria-2/",
+            "providerCountry": "Romania",
+            "providerName": "Liga 3 - Seria 2",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 3,
+            "targetDaySourceIds": [
+              "Gt73VWFt",
+              "KKOoDk0C",
+              "SpSgBTUO"
+            ]
+          },
+          {
+            "providerCompetitionId": "lA5Qplo4",
+            "providerPath": "/football/romania/liga-3-seria-3/",
+            "providerCountry": "Romania",
+            "providerName": "Liga 3 - Seria 3",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "lQ37leFk",
+              "x4BLcah3"
+            ]
+          },
+          {
+            "providerCompetitionId": "0hXtqSFG",
+            "providerPath": "/football/romania/liga-3-seria-4/",
+            "providerCountry": "Romania",
+            "providerName": "Liga 3 - Seria 4",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 3,
+            "targetDaySourceIds": [
+              "2HgAA6PG",
+              "MwhfElQi",
+              "fij2CSf4"
+            ]
+          },
+          {
+            "providerCompetitionId": "M7Lks6pT",
+            "providerPath": "/football/romania/liga-3-seria-5/",
+            "providerCountry": "Romania",
+            "providerName": "Liga 3 - Seria 5",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 5,
+            "targetDaySourceIds": [
+              "421q02a4",
+              "Cfqx2OUi",
+              "lI5KqsFN",
+              "plijvLxo",
+              "th2Co3pB"
+            ]
+          },
+          {
+            "providerCompetitionId": "Wt7Lyp8j",
+            "providerPath": "/football/romania/liga-3-seria-6/",
+            "providerCountry": "Romania",
+            "providerName": "Liga 3 - Seria 6",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 4,
+            "targetDaySourceIds": [
+              "IoguuB8s",
+              "QBdmwkwf",
+              "n329pXpK",
+              "ptg3Z6xJ"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "newIssues": [
+    {
+      "severity": "info",
+      "source": "manifest",
+      "type": "frozen_value_age_preserved",
+      "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
+      "details": {
+        "fixtures": 98,
+        "valuePicks": 0,
+        "valueSource": "canonical_fixtures",
+        "latestCanonicalUpdatedAt": "2026-12-11T05:22:02.171Z",
+        "valueArtifactAt": "2026-12-11T03:58:07.884Z",
+        "valueFreshAgainstCanonical": false,
+        "mode": "frozen_snapshot",
+        "frozenIdentityBound": true,
+        "frozenReleaseSafe": true,
+        "frozenPickCount": 0,
+        "orphanPickCount": 0,
+        "orphanPickIds": [],
+        "missingMatchIdPickCount": 0,
+        "missingMatchIdPickIndexes": [],
+        "dayBound": true,
+        "canonicalSourceBound": true,
+        "recoveryContractBound": false,
+        "recoveryPublishedUniverseBound": false,
+        "recoveryUniverseEvidenceSource": null,
+        "recoveryUniverseEvidenceCount": null,
+        "recoveryUniverseEvidenceHash": null,
+        "recoveryUniverseEvidencePlans": [],
+        "ok": true
+      }
+    }
+  ],
+  "newActionableIssues": [],
+  "resolvedIssues": [],
+  "persistentIssues": [
+    {
+      "severity": "info",
+      "source": "freshness-report",
+      "type": "skipped_freshness_input",
+      "message": "Freshness report skipped an optional/missing input.",
+      "details": {
+        "kind": "expected_matches",
+        "artifact": "expected-matches/2026-12-11.json",
+        "at": null,
+        "staleReason": "snapshot_stale_against_expected_matches",
+        "skipped": "artifact_missing_or_no_timestamp"
+      }
+    },
+    {
+      "severity": "info",
+      "source": "freshness-report",
+      "type": "skipped_freshness_input",
+      "message": "Freshness report skipped an optional/missing input.",
+      "details": {
+        "kind": "coverage_report",
+        "artifact": "coverage-reports/2026-12-11.json",
+        "at": null,
+        "staleReason": "snapshot_stale_against_coverage_report",
+        "skipped": "artifact_missing_or_no_timestamp"
+      }
+    },
+    {
+      "severity": "info",
+      "source": "freshness-report",
+      "type": "skipped_freshness_input",
+      "message": "Freshness report skipped an optional/missing input.",
+      "details": {
+        "kind": "plan_b",
+        "artifact": "value-plans/2026-12-11/plan-b.json",
+        "at": null,
+        "staleReason": "plan_b_stale_against_canonical",
+        "preservation": {
+          "reason": "frozen_value_observation_cohort_identity_preserved",
+          "requestedDay": "2026-12-11",
+          "currentAthensDay": "2026-12-11",
+          "fixtureCount": 98,
+          "frozenHash": "b04843507e023fcb8b59f21d5840d3ebf8ab1bad1f3d6355aca84f92cd1478da",
+          "currentHash": "b04843507e023fcb8b59f21d5840d3ebf8ab1bad1f3d6355aca84f92cd1478da",
+          "strictFrozenParity": true,
+          "membershipParity": true,
+          "descriptorDrift": false,
+          "publicationMembershipPreserved": false,
+          "authorizedShrink": false,
+          "removedFixtureIds": [],
+          "deferredCurrentFixtureIds": [],
+          "publishedOutsideFrozenFixtureIds": [],
+          "resolvedFrozenAliasMappings": [],
+          "removalEvidenceSource": "exact_current_frozen_membership"
+        },
+        "skipped": "artifact_missing_or_no_timestamp"
+      }
+    },
+    {
+      "severity": "info",
+      "source": "freshness-report",
+      "type": "skipped_freshness_input",
+      "message": "Freshness report skipped an optional/missing input.",
+      "details": {
+        "kind": "plan_b2",
+        "artifact": "value-plans/2026-12-11/plan-b2.json",
+        "at": null,
+        "staleReason": "plan_b2_stale_against_canonical",
+        "preservation": {
+          "reason": "frozen_value_observation_cohort_identity_preserved",
+          "requestedDay": "2026-12-11",
+          "currentAthensDay": "2026-12-11",
+          "fixtureCount": 98,
+          "frozenHash": "b04843507e023fcb8b59f21d5840d3ebf8ab1bad1f3d6355aca84f92cd1478da",
+          "currentHash": "b04843507e023fcb8b59f21d5840d3ebf8ab1bad1f3d6355aca84f92cd1478da",
+          "strictFrozenParity": true,
+          "membershipParity": true,
+          "descriptorDrift": false,
+          "publicationMembershipPreserved": false,
+          "authorizedShrink": false,
+          "removedFixtureIds": [],
+          "deferredCurrentFixtureIds": [],
+          "publishedOutsideFrozenFixtureIds": [],
+          "resolvedFrozenAliasMappings": [],
+          "removalEvidenceSource": "exact_current_frozen_membership"
+        },
+        "skipped": "artifact_missing_or_no_timestamp"
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "value-input",
+      "type": "plan_b_assessment_coverage_incomplete",
+      "message": "Plan B ran with incomplete model-assessment coverage; its output is not proof of a fully evaluated zero-pick day.",
+      "details": {
+        "plan": "B",
+        "missing": 2,
+        "ambiguous": 0,
+        "canonicalFixtures": 98,
+        "joinedMatches": 96,
+        "orphanAssessmentRows": 0,
+        "missingCanonicalIds": [
+          "cid_aus1_perthglory_melbournecity_20261211",
+          "cid_cafconfed_tbdhome_redarrows_20261211"
+        ]
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "value-input",
+      "type": "plan_b2_assessment_coverage_incomplete",
+      "message": "Plan B2 ran with incomplete model-assessment coverage; its output is not proof of a fully evaluated zero-pick day.",
+      "details": {
+        "plan": "B2",
+        "missing": 2,
+        "ambiguous": 0,
+        "canonicalFixtures": 98,
+        "joinedMatches": 96,
+        "orphanAssessmentRows": 0,
+        "missingCanonicalIds": [
+          "cid_aus1_perthglory_melbournecity_20261211",
+          "cid_cafconfed_tbdhome_redarrows_20261211"
+        ]
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "value-input",
+      "type": "plan_b2_opponent_adjustment_unavailable",
+      "message": "Plan B2 lacks trusted opponent standings for 89 evaluated fixtures.",
+      "details": {
+        "plan": "B2",
+        "fixtures": 89
+      }
+    },
+    {
+      "severity": "info",
+      "source": "foundation-integrity",
+      "type": "age_expired_results_rows_present",
+      "message": "Foundation integrity informational condition.",
+      "details": {
+        "component": "historySemantic",
+        "reason": "age_expired_results_rows_present",
+        "count": 28682,
+        "informational": true
+      }
+    },
+    {
+      "severity": "info",
+      "source": "foundation-integrity",
+      "type": "history_semantic_warnings_present",
+      "message": "Foundation integrity informational condition.",
+      "details": {
+        "component": "historySemantic",
+        "reason": "history_semantic_warnings_present",
+        "count": 2,
+        "informational": true
+      }
+    },
+    {
+      "severity": "info",
+      "source": "foundation-integrity",
+      "type": "score_consistent_alias_mirror_conflicts_present",
+      "message": "Foundation integrity informational condition.",
+      "details": {
+        "component": "historySemantic",
+        "reason": "score_consistent_alias_mirror_conflicts_present",
+        "count": 47,
+        "informational": true
+      }
+    },
+    {
+      "severity": "info",
+      "source": "value-comparison",
+      "type": "plan_b_unresolved_settlement",
+      "message": "Plan B picks are still unresolved.",
+      "details": {
+        "dayKey": "2026-12-11",
+        "todayDayKey": "2026-12-11",
+        "ageDays": 0,
+        "overdue": false,
+        "settlementSource": "value-comparison",
+        "picks": 1,
+        "settled": 0,
+        "unresolved": 1
+      }
+    },
+    {
+      "severity": "info",
+      "source": "value-comparison",
+      "type": "plan_b2_unresolved_settlement",
+      "message": "Plan B2 picks are still unresolved.",
+      "details": {
+        "dayKey": "2026-12-11",
+        "todayDayKey": "2026-12-11",
+        "ageDays": 0,
+        "overdue": false,
+        "settlementSource": "value-comparison",
+        "picks": 1,
+        "settled": 0,
+        "unresolved": 1
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "active-competition-completeness",
+      "type": "active_competition_scope_unresolved",
+      "message": "Provider-wide discovery found target-day competitions whose canonical scope is still unresolved.",
+      "details": {
+        "dayKey": "2026-12-11",
+        "count": 64,
+        "competitions": [
+          {
+            "providerCompetitionId": "dYsyRqp2",
+            "providerPath": "/football/algeria/ligue-1/",
+            "providerCountry": "Algeria",
+            "providerName": "Ligue 1",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "jk07nUiD"
+            ]
+          },
+          {
+            "providerCompetitionId": "CMsJoR6L",
+            "providerPath": "/football/algeria/ligue-2/",
+            "providerCountry": "Algeria",
+            "providerName": "Ligue 2",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 9,
+            "targetDaySourceIds": [
+              "S00nCYcl",
+              "dI9GHfzR",
+              "dbJMeDD7",
+              "j1GEcZre",
+              "lh68JG5E",
+              "n5Rz5HjL",
+              "rgfsLTtJ",
+              "ryD6aeEr",
+              "vuOS6wM8"
+            ]
+          },
+          {
+            "providerCompetitionId": "tdUWdHKt",
+            "providerPath": "/football/angola/girabola/",
+            "providerCountry": "Angola",
+            "providerName": "Girabola",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "2Zx16bam"
+            ]
+          },
+          {
+            "providerCompetitionId": "Gz0DiT1E",
+            "providerPath": "/football/australia/australian-championship/",
+            "providerCountry": "Australia",
+            "providerName": "Australian Championship - Play Offs",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "xWPngEh2"
+            ]
+          },
+          {
+            "providerCompetitionId": "0UIVeJQh",
+            "providerPath": "/football/bahrain/premier-league/",
+            "providerCountry": "Bahrain",
+            "providerName": "Premier League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "rFaNdG3M",
+              "voogifRq"
+            ]
+          },
+          {
+            "providerCompetitionId": "hElpptsm",
+            "providerPath": "/football/bangladesh/bfl/",
+            "providerCountry": "Bangladesh",
+            "providerName": "BFL",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 3,
+            "targetDaySourceIds": [
+              "0Mlubfy3",
+              "2VboxDEq",
+              "8S1gziqd"
+            ]
+          },
+          {
+            "providerCompetitionId": "C6mPhG8K",
+            "providerPath": "/football/belgium/second-amateur-division-group-vfv-a/",
+            "providerCountry": "Belgium",
+            "providerName": "Second Amateur Division Group VFV A",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "nckroxqT"
+            ]
+          },
+          {
+            "providerCompetitionId": "8zCbVl8C",
+            "providerPath": "/football/bulgaria/bulgarian-cup/",
+            "providerCountry": "Bulgaria",
+            "providerName": "Bulgarian Cup",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "SAiaxkBc"
+            ]
+          },
+          {
+            "providerCompetitionId": "ttOGsd3b",
+            "providerPath": "/football/burkina-faso/premier-league/",
+            "providerCountry": "Burkina Faso",
+            "providerName": "Premier League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "QXZzOUpg"
+            ]
+          },
+          {
+            "providerCompetitionId": "G8gmf8XR",
+            "providerPath": "/football/cameroon/elite-one/",
+            "providerCountry": "Cameroon",
+            "providerName": "Elite One",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "GpsT39s1"
+            ]
+          },
+          {
+            "providerCompetitionId": "x2lMATH8",
+            "providerPath": "/football/cameroon/super-cup/",
+            "providerCountry": "Cameroon",
+            "providerName": "Super Cup",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "KMm90NKi"
+            ]
+          },
+          {
+            "providerCompetitionId": "UcU2C7LG",
+            "providerPath": "/football/costa-rica/primera-division/",
+            "providerCountry": "Costa Rica",
+            "providerName": "Primera Division - Apertura - Play Offs",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "QJOLluPq"
+            ]
+          },
+          {
+            "providerCompetitionId": "fRrUSJBE",
+            "providerPath": "/football/dr-congo/ligue-1/",
+            "providerCountry": "DR Congo",
+            "providerName": "Ligue 1",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 4,
+            "targetDaySourceIds": [
+              "2at9zrho",
+              "OjnVsQaB",
+              "WGkwt4UN",
+              "lzVAf3qH"
+            ]
+          },
+          {
+            "providerCompetitionId": "SnCixpdS",
+            "providerPath": "/football/ecuador/copa-ecuador/",
+            "providerCountry": "Ecuador",
+            "providerName": "Copa Ecuador",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "tSSSmQwg"
+            ]
+          },
+          {
+            "providerCompetitionId": "W6AiU3k3",
+            "providerPath": "/football/england/npl-premier-division/",
+            "providerCountry": "England",
+            "providerName": "NPL Premier Division",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "C0Qygpz0"
+            ]
+          },
+          {
+            "providerCompetitionId": "Ol7mLaCk",
+            "providerPath": "/football/england/premier-league-cup/",
+            "providerCountry": "England",
+            "providerName": "Premier League Cup",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "hMKWm6FO"
+            ]
+          },
+          {
+            "providerCompetitionId": "UmqUSoFq",
+            "providerPath": "/football/england/wsl/",
+            "providerCountry": "England",
+            "providerName": "WSL",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "Yynrh7OO",
+              "trPhfxle"
+            ]
+          },
+          {
+            "providerCompetitionId": "dClApjGG",
+            "providerPath": "/football/eswatini/swazi-mtn-premier-league/",
+            "providerCountry": "Eswatini",
+            "providerName": "Swazi MTN Premier League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 4,
+            "targetDaySourceIds": [
+              "0bb3m5SO",
+              "KKdmimTa",
+              "Sp0ekRcC",
+              "ngqtg9bm"
+            ]
+          },
+          {
+            "providerCompetitionId": "ncesw88j",
+            "providerPath": "/football/ethiopia/premier-league/",
+            "providerCountry": "Ethiopia",
+            "providerName": "Premier League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "4KEN9uAE",
+              "AHcYGdHs"
+            ]
+          },
+          {
+            "providerCompetitionId": "2VOe8yn2",
+            "providerPath": "/football/france/national-1-group-b/",
+            "providerCountry": "France",
+            "providerName": "National 1 - Group B",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "61Qn9JUh",
+              "fo5D76gl"
+            ]
+          },
+          {
+            "providerCompetitionId": "WQvjWvv9",
+            "providerPath": "/football/france/national-1-group-c/",
+            "providerCountry": "France",
+            "providerName": "National 1 - Group C",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "Sze50NGO",
+              "bBcpD00U"
+            ]
+          },
+          {
+            "providerCompetitionId": "lhKuBat0",
+            "providerPath": "/football/germany/oberliga-bremen/",
+            "providerCountry": "Germany",
+            "providerName": "Oberliga Bremen",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "A3MjnZOa"
+            ]
+          },
+          {
+            "providerCompetitionId": "MyDAO6yn",
+            "providerPath": "/football/germany/oberliga-mittelrhein/",
+            "providerCountry": "Germany",
+            "providerName": "Oberliga Mittelrhein",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "OjfMToyB",
+              "YJGtH8i5"
+            ]
+          },
+          {
+            "providerCompetitionId": "I36JMp6b",
+            "providerPath": "/football/germany/oberliga-niederrhein/",
+            "providerCountry": "Germany",
+            "providerName": "Oberliga Niederrhein",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 3,
+            "targetDaySourceIds": [
+              "E5fLFuLG",
+              "YRh5JNLi",
+              "thdDH1j4"
+            ]
+          },
+          {
+            "providerCompetitionId": "Sf9e9n5e",
+            "providerPath": "/football/germany/oberliga-nofv-nord/",
+            "providerCountry": "Germany",
+            "providerName": "Oberliga NOFV-Nord",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "A70nto3l"
+            ]
+          },
+          {
+            "providerCompetitionId": "2FQe7HuP",
+            "providerPath": "/football/germany/oberliga-westfalen/",
+            "providerCountry": "Germany",
+            "providerName": "Oberliga Westfalen",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "nadTwKfU",
+              "z1SWncXp"
+            ]
+          },
+          {
+            "providerCompetitionId": "Y3bcd9Lk",
+            "providerPath": "/football/germany/regionalliga-nordost/",
+            "providerCountry": "Germany",
+            "providerName": "Regionalliga Nordost",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 4,
+            "targetDaySourceIds": [
+              "EZFe2hct",
+              "S0phgFKP",
+              "p0ZVoXCa",
+              "xzWNmgrm"
+            ]
+          },
+          {
+            "providerCompetitionId": "EJHQ1VcS",
+            "providerPath": "/football/germany/regionalliga-north/",
+            "providerCountry": "Germany",
+            "providerName": "Regionalliga North",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "reyTIwrS"
+            ]
+          },
+          {
+            "providerCompetitionId": "v115fmj2",
+            "providerPath": "/football/germany/regionalliga-west/",
+            "providerCountry": "Germany",
+            "providerName": "Regionalliga West",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 3,
+            "targetDaySourceIds": [
+              "CxKfX7r9",
+              "OvQNI8TF",
+              "dhOVGnbS"
+            ]
+          },
+          {
+            "providerCompetitionId": "A97zljkC",
+            "providerPath": "/football/ghana/division-one-league/",
+            "providerCountry": "Ghana",
+            "providerName": "Division One League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "0fUYCtJF",
+              "Kdfv6ERb"
+            ]
+          },
+          {
+            "providerCompetitionId": "zL02I6iJ",
+            "providerPath": "/football/honduras/liga-nacional/",
+            "providerCountry": "Honduras",
+            "providerName": "Liga Nacional - Apertura - Play Offs",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "2qMSJzth"
+            ]
+          },
+          {
+            "providerCompetitionId": "nufI7SSI",
+            "providerPath": "/football/iraq/stars-league/",
+            "providerCountry": "Iraq",
+            "providerName": "Stars League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 3,
+            "targetDaySourceIds": [
+              "4bcaPgY7",
+              "AHeqTyZr",
+              "EoADYcBL"
+            ]
+          },
+          {
+            "providerCompetitionId": "8Ahr0wef",
+            "providerPath": "/football/israel/liga-alef-north/",
+            "providerCountry": "Israel",
+            "providerName": "Liga Alef North",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 7,
+            "targetDaySourceIds": [
+              "CdxyVs8F",
+              "KMuqTLxS",
+              "UFH8qsN8",
+              "j5WENa0k",
+              "txAfzwpe",
+              "vqvTW3w3",
+              "xtLGsLiL"
+            ]
+          },
+          {
+            "providerCompetitionId": "GzdjbHP6",
+            "providerPath": "/football/israel/liga-alef-south/",
+            "providerCountry": "Israel",
+            "providerName": "Liga Alef South",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 3,
+            "targetDaySourceIds": [
+              "dE7WopU9",
+              "fBlKd1rS",
+              "nooCbNDF"
+            ]
+          },
+          {
+            "providerCompetitionId": "f3Mw8tKH",
+            "providerPath": "/football/italy/serie-c-group-c/",
+            "providerCountry": "Italy",
+            "providerName": "Serie C - Group C",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "EeorfUl4",
+              "zPU8hHDa"
+            ]
+          },
+          {
+            "providerCompetitionId": "AeN8Mrvg",
+            "providerPath": "/football/jordan/premier-league/",
+            "providerCountry": "Jordan",
+            "providerName": "Premier League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "Aih3H6BC",
+              "xvfeJSt0"
+            ]
+          },
+          {
+            "providerCompetitionId": "GtXxRctR",
+            "providerPath": "/football/kenya/premier-league/",
+            "providerCountry": "Kenya",
+            "providerName": "Premier League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 3,
+            "targetDaySourceIds": [
+              "lIRQU94b",
+              "pMhgLdX1",
+              "thr0WMu3"
+            ]
+          },
+          {
+            "providerCompetitionId": "WIEW5Qn9",
+            "providerPath": "/football/libya/premier-league/",
+            "providerCountry": "Libya",
+            "providerName": "Premier League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 4,
+            "targetDaySourceIds": [
+              "4O2NFLSj",
+              "4rgHy3kA",
+              "MyJqN3zH",
+              "tOneUKsp"
+            ]
+          },
+          {
+            "providerCompetitionId": "tjmWOXSk",
+            "providerPath": "/football/mali/premiere-division/",
+            "providerCountry": "Mali",
+            "providerName": "Premiere Division",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "OSir6Jl4",
+              "jFgz8uKi"
+            ]
+          },
+          {
+            "providerCompetitionId": "CjRqL7Gt",
+            "providerPath": "/football/mauritius/super-league/",
+            "providerCountry": "Mauritius",
+            "providerName": "Super League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "8Y2Xq7Qb"
+            ]
+          },
+          {
+            "providerCompetitionId": "xGBbz7jS",
+            "providerPath": "/football/oman/professional-league/",
+            "providerCountry": "Oman",
+            "providerName": "Professional League",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "QmEEuvZ0",
+              "hzG6s04l"
+            ]
+          },
+          {
+            "providerCompetitionId": "2Lq8Zyg2",
+            "providerPath": "/football/portugal/liga-3/",
+            "providerCountry": "Portugal",
+            "providerName": "Liga 3",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 1,
+            "targetDaySourceIds": [
+              "8YhqlRc5"
+            ]
+          },
+          {
+            "providerCompetitionId": "zFugpqwH",
+            "providerPath": "/football/qatar/qsl-2/",
+            "providerCountry": "Qatar",
+            "providerName": "QSL 2",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "SOCqNMbc",
+              "zVPcaJ6j"
+            ]
+          },
+          {
+            "providerCompetitionId": "GdBzZwaD",
+            "providerPath": "/football/republic-of-the-congo/ligue-1/",
+            "providerCountry": "Republic of the Congo",
+            "providerName": "Ligue 1",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "EZ3fykHb",
+              "KW62ZSoB"
+            ]
+          },
+          {
+            "providerCompetitionId": "dW0NO6Op",
+            "providerPath": "/football/romania/liga-3-seria-1/",
+            "providerCountry": "Romania",
+            "providerName": "Liga 3 - Seria 1",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 5,
+            "targetDaySourceIds": [
+              "EDM7Anop",
+              "IsyxG8NM",
+              "MwQF8QFd",
+              "pdXzdmWj",
+              "xjKMJjOc"
+            ]
+          },
+          {
+            "providerCompetitionId": "hrCHnAGi",
+            "providerPath": "/football/romania/liga-3-seria-2/",
+            "providerCountry": "Romania",
+            "providerName": "Liga 3 - Seria 2",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 3,
+            "targetDaySourceIds": [
+              "Gt73VWFt",
+              "KKOoDk0C",
+              "SpSgBTUO"
+            ]
+          },
+          {
+            "providerCompetitionId": "lA5Qplo4",
+            "providerPath": "/football/romania/liga-3-seria-3/",
+            "providerCountry": "Romania",
+            "providerName": "Liga 3 - Seria 3",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 2,
+            "targetDaySourceIds": [
+              "lQ37leFk",
+              "x4BLcah3"
+            ]
+          },
+          {
+            "providerCompetitionId": "0hXtqSFG",
+            "providerPath": "/football/romania/liga-3-seria-4/",
+            "providerCountry": "Romania",
+            "providerName": "Liga 3 - Seria 4",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 3,
+            "targetDaySourceIds": [
+              "2HgAA6PG",
+              "MwhfElQi",
+              "fij2CSf4"
+            ]
+          },
+          {
+            "providerCompetitionId": "M7Lks6pT",
+            "providerPath": "/football/romania/liga-3-seria-5/",
+            "providerCountry": "Romania",
+            "providerName": "Liga 3 - Seria 5",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 5,
+            "targetDaySourceIds": [
+              "421q02a4",
+              "Cfqx2OUi",
+              "lI5KqsFN",
+              "plijvLxo",
+              "th2Co3pB"
+            ]
+          },
+          {
+            "providerCompetitionId": "Wt7Lyp8j",
+            "providerPath": "/football/romania/liga-3-seria-6/",
+            "providerCountry": "Romania",
+            "providerName": "Liga 3 - Seria 6",
+            "reasonCode": "unmapped_provider_competition",
+            "targetDayFixtureCount": 4,
+            "targetDaySourceIds": [
+              "IoguuB8s",
+              "QBdmwkwf",
+              "n329pXpK",
+              "ptg3Z6xJ"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "severity": "info",
+      "source": "value-comparison",
+      "type": "value_plan_comparison_summary",
+      "message": "Four-plan Value comparison artifact is available.",
+      "details": {
+        "complete": true,
+        "requiredPlans": [
+          "A",
+          "A2",
+          "B",
+          "B2"
+        ],
+        "presentPlans": [
+          "A",
+          "A2",
+          "B",
+          "B2"
+        ],
+        "missingPlans": [],
+        "planA": {
+          "count": 0,
+          "summary": {
+            "picks": 0,
+            "uniqueMatches": 0,
+            "settled": 0,
+            "wins": 0,
+            "losses": 0,
+            "voids": 0,
+            "unresolved": 0,
+            "unsupported": 0,
+            "hitRate": null,
+            "oddsAvailable": 0,
+            "averageOdds": null,
+            "totalStake": null,
+            "totalReturn": null,
+            "profit": null,
+            "roi": null
+          }
+        },
+        "planA2": {
+          "count": 0,
+          "summary": {
+            "picks": 0,
+            "uniqueMatches": 0,
+            "settled": 0,
+            "wins": 0,
+            "losses": 0,
+            "voids": 0,
+            "unresolved": 0,
+            "unsupported": 0,
+            "hitRate": null,
+            "oddsAvailable": 0,
+            "averageOdds": null,
+            "totalStake": null,
+            "totalReturn": null,
+            "profit": null,
+            "roi": null
+          }
+        },
+        "planB": {
+          "count": 1,
+          "summary": {
+            "picks": 1,
+            "uniqueMatches": 1,
+            "settled": 0,
+            "wins": 0,
+            "losses": 0,
+            "voids": 0,
+            "unresolved": 1,
+            "unsupported": 0,
+            "hitRate": null,
+            "oddsAvailable": 0,
+            "averageOdds": null,
+            "totalStake": null,
+            "totalReturn": null,
+            "profit": null,
+            "roi": null
+          }
+        },
+        "planB2": {
+          "count": 1,
+          "summary": {
+            "picks": 1,
+            "uniqueMatches": 1,
+            "settled": 0,
+            "wins": 0,
+            "losses": 0,
+            "voids": 0,
+            "unresolved": 1,
+            "unsupported": 0,
+            "hitRate": null,
+            "oddsAvailable": 0,
+            "averageOdds": null,
+            "totalStake": null,
+            "totalReturn": null,
+            "profit": null,
+            "roi": null
+          }
+        }
+      }
+    }
+  ],
+  "latestForDay": "2026-12-11"
+}
