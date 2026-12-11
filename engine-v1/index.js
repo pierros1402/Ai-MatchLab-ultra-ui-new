@@ -396,20 +396,21 @@ function startSnapshotSyncJob(dayKey, ref, recoveryProof = null) {
   });
 }
 
-// The watchdog resumes only an already admitted immutable snapshot transaction.
+// The watchdog resumes only an already admitted snapshot or settlement transaction.
 // It cannot originate a new release, change day/ref, or clear an uncertain marker.
 let snapshotRecoveryLastAttempt = 0;
 function resumeInterruptedSnapshotTick() {
   try {
   const proof=inspectInterruptedPublication(resolveDataPath());
-  if(proof.state!=="GONE"||proof.mode!=="snapshot"||!proof.generation||!proof.backupName)return;
+  if(proof.state!=="GONE"||!["snapshot","settlement"].includes(proof.mode))return;
+  if(proof.mode==="snapshot"&&(!proof.generation||!proof.backupName))return;
   // Do not start another child while an in-process publication job is staging.
   if([...OPS_JOBS.values()].some(job=>["snapshot-sync","value-comparison-sync","plan-c-shadow-sync"].includes(job.type)&&["queued","running"].includes(job.status)))return;
   const now=Date.now();
   if(now-snapshotRecoveryLastAttempt<60000)return;
   snapshotRecoveryLastAttempt=now;
-    const started=startSnapshotSyncJob(proof.day,proof.ref,proof);
-    console.log("[snapshot-recovery]",JSON.stringify({day:proof.day,ref:proof.ref,created:started.created,jobId:started.job.id}));
+    const started=proof.mode==="settlement"?startValueComparisonSyncJob(proof.day,proof.ref,proof):startSnapshotSyncJob(proof.day,proof.ref,proof);
+    console.log("[snapshot-recovery]",JSON.stringify({day:proof.day,ref:proof.ref,mode:proof.mode,created:started.created,jobId:started.job.id}));
   } catch(error) {
     console.error("[snapshot-recovery] HOLD",String(error?.message||error));
   }
@@ -432,7 +433,7 @@ function startPlanCShadowSyncJob(dayKey, ref) {
   });
 }
 
-function startValueComparisonSyncJob(dayKey, ref) {
+function startValueComparisonSyncJob(dayKey, ref, recoveryProof = null) {
   const args = [
     path.join(
       __dirname,
@@ -443,6 +444,7 @@ function startValueComparisonSyncJob(dayKey, ref) {
     `--ref=${ref}`,
     "--comparison-only"
   ];
+  if(recoveryProof)args.push("--recover-token="+recoveryProof.token,"--recover-owner="+recoveryProof.ownerToken);
 
   return startOpsChildJob({
     type: "value-comparison-sync",
@@ -450,7 +452,8 @@ function startValueComparisonSyncJob(dayKey, ref) {
     ref,
     command: process.execPath,
     args,
-    cwd: __dirname
+    cwd: __dirname,
+    recoveryOnly: recoveryProof!==null
   });
 }
 

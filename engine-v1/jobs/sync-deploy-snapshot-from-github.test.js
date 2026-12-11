@@ -296,7 +296,7 @@ test("recovery refuses symlink entry instead of following it", {skip:process.pla
 
 // Actual writer in a disposable project root. Only remote transport is mocked.
 // SIGKILL occurs at a real filesystem mutation, not at a simulated state flag.
-test("complete writer resumes SIGKILL between directory promotion and runtime mirror", {skip:process.platform!=="linux",timeout:90000},async t=>{
+test("complete writer resumes SIGKILL between directory promotion and runtime mirror", {skip:process.platform!=="linux",timeout:120000},async t=>{
   const root=await fsp.mkdtemp(path.join(os.tmpdir(),"aiml-writer-crash-"));
   t.after(()=>fsp.rm(root,{recursive:true,force:true}));
   // Preserve the actual repository source layout, including cross-root imports.
@@ -421,6 +421,50 @@ test("complete writer resumes SIGKILL between directory promotion and runtime mi
   assert.deepEqual(await fsp.readFile(latestFile),newer);
   assert.deepEqual(await fsp.readFile(syncState),priorState);
   assert.equal(fs.existsSync(marker),false);
+
+  // The actual settlement writer dies after the immutable pointer rename.
+  // Its existing admission receipt and all three committed copies must be
+  // sufficient for the real Engine watchdog to finish without new writes.
+  const comparisonPath="data/value-comparison/"+day+".json";
+  // Give the original comparison a known earlier generation timestamp.
+  // The prior fixture intentionally had no timestamp. Use identical input
+  // bytes instead, so ordering permits the initial settlement provenance.
+  const originalComparison=Buffer.from(remote[comparisonPath]);
+  const settlementCode=[
+    'import fs from "node:fs/promises";',
+    'import path from "node:path";',
+    'const root=process.cwd();const remote=JSON.parse(await fs.readFile("remote.json","utf8"));',
+    'globalThis.fetch=async url=>{const u=new URL(url);if(u.hostname!=="raw.githubusercontent.com")throw Error("unexpected network");const p=u.pathname.split("/").slice(4).join("/");return Object.hasOwn(remote,p)?new Response(remote[p]):new Response("",{status:404});};',
+    'const rename=fs.rename;fs.rename=async(a,b)=>{await rename(a,b);if(b===path.join(root,"data",".snapshot-sync","immutable-generations","2026-08-06","current.json"))process.kill(process.pid,"SIGKILL");};',
+    'const m=await import("./engine-v1/jobs/sync-deploy-snapshot-from-github.js");await m.syncValueComparisonFromGithub("2026-08-06",{ref:"a".repeat(40)});'
+  ].join("\n");
+  await fsp.writeFile(path.join(root,"settlement-crash.mjs"),settlementCode);
+  const settlementChild=spawn(process.execPath,["settlement-crash.mjs"],{cwd:root,env,stdio:["ignore","pipe","pipe"]});
+  let settlementErr="";settlementChild.stderr.on("data",c=>settlementErr+=c);
+  const settlementExit=await new Promise((resolve,reject)=>{settlementChild.once("error",reject);settlementChild.once("close",(code,signal)=>resolve({code,signal}));});
+  assert.equal(settlementExit.signal,"SIGKILL",settlementErr);
+  const settlementPointer=await fsp.readFile(path.join(data,".snapshot-sync","immutable-generations",day,"current.json"));
+  const settlementVersions=(await fsp.readdir(versions)).sort();
+  assert.equal(JSON.parse(await fsp.readFile(marker,"utf8")).mode,"settlement");
+  const engine2=spawn(process.execPath,["index.js"],{cwd:path.join(root,"engine-v1"),env,stdio:["ignore","pipe","pipe"]});
+  let log2="";
+  engine2.stdout.on("data",c=>log2+=c);engine2.stderr.on("data",c=>log2+=c);
+  const closed2=new Promise((resolve,reject)=>{engine2.once("error",reject);engine2.once("close",resolve);});
+  try{
+    const deadline=Date.now()+25000;
+    while(Date.now()<deadline){
+      if(engine2.exitCode!==null||engine2.signalCode!==null)throw Error("Engine exited: "+log2);
+      if(!fs.existsSync(marker)&&log2.includes('"recovered":true'))break;
+      await new Promise(resolve=>setTimeout(resolve,100));
+    }
+    assert.match(log2,/"mode":"settlement"/);
+    assert.match(log2,/"recovered":true/);
+    assert.equal(fs.existsSync(marker),false,log2);
+    assert.deepEqual(await fsp.readFile(path.join(data,".snapshot-sync","immutable-generations",day,"current.json")),settlementPointer);
+    assert.deepEqual((await fsp.readdir(versions)).sort(),settlementVersions);
+    assert.deepEqual(await fsp.readFile(path.join(data,"value-comparison",day+".json")),originalComparison);
+    assert.deepEqual(await fsp.readFile(latestFile),newer);
+  }finally{if(engine2.exitCode===null&&engine2.signalCode===null)engine2.kill("SIGTERM");await closed2;}
 });
 
 test("first promotion creates absent served parent without inventing a backup",async t=>{
