@@ -4,7 +4,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { promoteDirectory, resolveImmutableGithubRef } from "./sync-deploy-snapshot-from-github.js";
 import { resolveDataPath } from "../storage/data-root.js";
-import { beginPublication, finishPublication, waitForPublicationReadersToDrain } from "../system-health/runtime-publication-guard.js";
+import { beginPublication, finishPublication, waitForPublicationReadersToDrain, recordAuxiliaryPublicationAdmission } from "../system-health/runtime-publication-guard.js";
 import { comparisonPublicationOrder } from "./runtime-settlement-generation.js";
 import { validatePlanCShadowDay } from "../value/plan-c-shadow-export.js";
 
@@ -157,7 +157,15 @@ export async function syncPlanCShadowFromGithub(dayKey, options = {}) {
       throw Error('plan_c_shadow_publication_order_'+order);
     }
     replayed=order==='replayed';
-    if(!replayed)await promoteDirectory(stageDir, targetDir, backupDir, { retainBackup: true });
+    if(!replayed){
+      // Record the exact source pair and prior served state before promotion.
+      // Custom isolated runtime roots remain outside the production receipt path.
+      if(!options.runtimeRoot)await recordAuxiliaryPublicationAdmission(resolveDataPath(),publication,{repo,ref,day,mode:"plan-c-shadow",
+        inputs:{"plan-c-shadow.json":payloadBuffer,"plan-c-shadow-audit.json":auditBuffer,
+          "release.json":Buffer.from(JSON.stringify(release,null,2)+"\n")},
+        priorFiles:["plan-c-shadow.json","plan-c-shadow-audit.json","release.json"].map(name=>"runtime-releases/plan-c-shadow/"+day+"/"+name)});
+      await promoteDirectory(stageDir, targetDir, backupDir, { retainBackup: true });
+    }
     await finishPublication(resolveDataPath(), publication);
     publicationComplete = true;
   } finally {

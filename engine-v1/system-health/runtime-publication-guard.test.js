@@ -8,7 +8,7 @@ import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import {
   beginPublication, finishPublication, readPublicationGuard,
-  publicationGuardFile, persistOpsJob, readDurableOpsJob, reconcileInterruptedSnapshotOps, claimInterruptedSnapshot, inspectInterruptedPublication, readLinuxProcessIdentity, classifyPublicationLeaseOwner, isPublicationProtectedRequest, acquirePublicationReadLease, publicationReadLeaseDir, waitForPublicationReadersToDrain
+  publicationGuardFile, persistOpsJob, readDurableOpsJob, reconcileInterruptedSnapshotOps, recordAuxiliaryPublicationAdmission, claimInterruptedSnapshot, inspectInterruptedPublication, readLinuxProcessIdentity, classifyPublicationLeaseOwner, isPublicationProtectedRequest, acquirePublicationReadLease, publicationReadLeaseDir, waitForPublicationReadersToDrain
 } from './runtime-publication-guard.js';
 
 async function sandbox(fn) {
@@ -462,4 +462,28 @@ test('SIGKILL at installed recovery hardlink is recoverable without accepting un
     await finishPublication(root,ticket);
     assert.equal(readPublicationGuard(root).pending,false);
   }finally{if(original.exitCode===null&&original.signalCode===null)original.kill('SIGKILL');await originalClosed;}
+}));
+
+
+test('auxiliary admission binds exact input and prior absence/bytes to exclusive marker without granting recovery',async()=>sandbox(async root=>{
+  const ticket=await beginPublication(root,{...args,mode:'settlement'});
+  const dir=path.join(root,'value-comparison');
+  await fs.mkdir(dir,{recursive:true});
+  await fs.writeFile(path.join(dir,args.day+'.json'),'old');
+  const input={repo:'pierros1402/Ai-MatchLab-ultra-ui-new',ref:args.ref,day:args.day,mode:'settlement',
+    inputs:{'value-comparison.json':Buffer.from('new')},
+    priorFiles:['value-comparison/'+args.day+'.json','deploy-snapshots/'+args.day+'/runtime/value-comparison.json']};
+  const receipt=await recordAuxiliaryPublicationAdmission(root,ticket,input);
+  assert.equal(receipt.token,ticket.token);
+  assert.equal(receipt.intended[0].bytes,3);
+  assert.equal(receipt.prior[0].present,false);
+  assert.equal(receipt.prior[1].present,true);
+  assert.equal(receipt.prior[1].bytes,3);
+  assert.notEqual(receipt.intended[0].sha256,receipt.prior[1].sha256);
+  assert.equal(await fs.readFile(path.join(dir,args.day+'.json'),'utf8'),'old');
+  assert.equal(readPublicationGuard(root).pending,true);
+  await assert.rejects(recordAuxiliaryPublicationAdmission(root,ticket,input),/EEXIST/);
+  await assert.rejects(recordAuxiliaryPublicationAdmission(root,ticket,{...input,ref:'c'.repeat(40)}),/marker_unbound/);
+  await assert.rejects(claimInterruptedSnapshot(root,inspectInterruptedPublication(root)),/claim_denied/);
+  await finishPublication(root,ticket);
 }));

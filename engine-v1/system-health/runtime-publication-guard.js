@@ -507,3 +507,55 @@ export function findInterruptedOpsJob(dataRoot,type,dayKey,ref=null,excludeIds=[
   candidates.sort((a,b)=>a.startedAt.localeCompare(b.startedAt)||a.id.localeCompare(b.id));
   return candidates[0]??null;
 }
+
+
+// Non-snapshot write admission evidence. The existing exclusive marker
+// remains the authority; the receipt is not a permission to clear it.
+// Capture exact prior bytes/absence and intended bytes before any mutation.
+export async function recordAuxiliaryPublicationAdmission(dataRoot,ticket,{repo,ref,day,mode,inputs,priorFiles}){
+  if(!['settlement','plan-c-shadow'].includes(mode)||!claimToken(ticket?.token)||
+     ticket.mode!==mode||ticket.day!==day||!/^[a-f0-9]{40}$/.test(ref)||
+     typeof repo!=='string'||!repo||!inputs||typeof inputs!=='object'||
+     !Array.isArray(priorFiles)||new Set(priorFiles).size!==priorFiles.length)
+    throw Error('auxiliary_admission_invalid');
+  const marker=JSON.parse(await fsp.readFile(publicationGuardFile(dataRoot),'utf8'));
+  if(marker.token!==ticket.token||marker.ref!==ref||marker.mode!==mode||marker.day!==day)
+    throw Error('auxiliary_admission_marker_unbound');
+  const hash=b=>createHash('sha256').update(b).digest('hex');
+  const intended=Object.entries(inputs).sort(([a],[b])=>a.localeCompare(b)).map(([name,bytes])=>{
+    if(!Buffer.isBuffer(bytes))throw Error('auxiliary_admission_input_invalid');
+    return {name,bytes:bytes.length,sha256:hash(bytes)};
+  });
+  const prior=[];
+  for(const name of [...priorFiles].sort()){
+    if(typeof name!=='string'||!name||name.includes('\\')||name.split('/').some(x=>!x||x==='.'||x==='..'))
+      throw Error('auxiliary_admission_path_invalid');
+    // Reject links in every ancestor, not just the leaf.
+    let target=dataRoot,missing=false;
+    const parts=name.split('/');
+    for(let n=0;n<parts.length;n++){
+      target=path.join(target,parts[n]);
+      let st;
+      try{st=await fsp.lstat(target);}catch(e){if(e.code==='ENOENT'){missing=true;break;}throw e;}
+      if(n<parts.length-1?!st.isDirectory():!st.isFile()||st.nlink!==1)
+        throw Error('auxiliary_admission_nonregular');
+    }
+    if(missing){prior.push({name,present:false});continue;}
+    const bytes=await fsp.readFile(target);
+    prior.push({name,present:true,bytes:bytes.length,sha256:hash(bytes)});
+  }
+  const receipt={schema:'aiml.auxiliary-publication-admission.v1',token:ticket.token,mode,repo,ref,day,intended,prior};
+  const dir=path.join(dataRoot,'.snapshot-sync','auxiliary-admissions');
+  await fsp.mkdir(dir,{recursive:true});
+  const target=path.join(dir,ticket.token+'.json'),temp=target+'.'+randomUUID()+'.tmp';
+  try{
+    const h=await fsp.open(temp,'wx',0o600);
+    try{await h.writeFile(JSON.stringify(receipt)+'\n');await h.sync();}finally{await h.close();}
+    await fsp.link(temp,target);
+    await fsp.unlink(temp);
+    if(process.platform!=='win32'){const d=await fsp.open(dir,'r');try{await d.sync();}finally{await d.close();}}
+    const actual=JSON.parse(await fsp.readFile(target,'utf8'));
+    if(JSON.stringify(actual)!==JSON.stringify(receipt))throw Error('auxiliary_admission_readback_failed');
+    return receipt;
+  }finally{await fsp.rm(temp,{force:true});}
+}

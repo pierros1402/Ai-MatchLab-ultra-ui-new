@@ -24,7 +24,7 @@ import {
   validateDeploySnapshotManifest
 } from "../core/deploy-snapshot-release-contract.js";
 import { resolveDataPath } from "../storage/data-root.js";
-import { beginPublication, finishPublication, waitForPublicationReadersToDrain, inspectInterruptedPublication, claimInterruptedSnapshot } from "../system-health/runtime-publication-guard.js";
+import { beginPublication, finishPublication, waitForPublicationReadersToDrain, inspectInterruptedPublication, claimInterruptedSnapshot, recordAuxiliaryPublicationAdmission } from "../system-health/runtime-publication-guard.js";
 import { inspectPublicationOrder, isProvenOrderingConflict } from "./runtime-publication-order.js";
 import { prepareImmutableGeneration, activateImmutableGeneration, verifyImmutableGeneration, readPinnedImmutableGeneration } from "./runtime-immutable-generation.js";
 import { prepareSettlementRevision, activateSettlementRevision, verifyCompletedSettlementRevision, inspectSettlementPublicationOrder } from "./runtime-settlement-generation.js";
@@ -868,6 +868,11 @@ async function syncValueComparison({
     if(order==='regression'||order==='conflict')await finishPublication(resolveDataPath(),publication);
     throw Error('settlement_publication_order_'+order);
   }
+
+  await recordAuxiliaryPublicationAdmission(resolveDataPath(),publication,{repo,ref,day,mode:"settlement",
+    inputs:{"value-comparison.json":buffer},
+    priorFiles:["value-comparison/"+day+".json","deploy-snapshots/"+day+"/runtime/value-comparison.json",
+      ".snapshot-sync/immutable-generations/"+day+"/current.json"]});
 
   // Preserve snapshot identity and issue a separate immutable settlement revision.
   // The old pointer is not switched until both legacy mirrors have been updated.
