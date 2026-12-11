@@ -49,6 +49,7 @@ jobs:
           import {isPlayedFinal} from './engine-v1/core/non-played-state.js';
           import {LEAGUE_SEEDS} from './engine-v1/config.js';
           import {buildDailyLeagueAdmission,effectiveLeagueSeedsForDay} from './engine-v1/core/daily-league-admission.js';
+          import {reconcileVerifiedFinalProviderIdentity} from './engine-v1/core/verified-final-provider-identity.js';
           import {buildVerifiedHistoryDay} from './engine-v1/jobs/append-finalized-day-to-history.js';
           const root=path.resolve('.production-evidence'),out=path.join(process.env.RUNNER_TEMP,'native-obligations');
           const now=Date.now(),today=athensDayKey(new Date(now));
@@ -64,7 +65,12 @@ jobs:
           const names=rel=>fs.existsSync(path.join(root,rel))?fs.readdirSync(path.join(root,rel)).sort():[];
           const dateOk=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T00:00Z'))&&new Date(d+'T00:00Z').toISOString().slice(0,10)===d;
           const dayFiles=rel=>names(rel).filter(n=>n.endsWith('.json')&&dateOk(n.slice(0,-5))).map(n=>n.slice(0,-5));
-          const days=[...new Set([...names('data/canonical-fixtures').filter(dateOk),...names('data/final-results').filter(dateOk),...dayFiles('data/competition-discovery'),...Array.from({length:15},(_,i)=>athensDayKey(new Date(now+i*86400000)))])].sort();
+          let days=[...new Set([...names('data/canonical-fixtures').filter(dateOk),...names('data/final-results').filter(dateOk),...dayFiles('data/competition-discovery'),...Array.from({length:15},(_,i)=>athensDayKey(new Date(now+i*86400000)))])].sort();
+          // Include holes between the earliest observed operational date and today.
+          // No assumption of zero matches for days absent from every store.
+          const first=days[0],calendar=[];
+          for(let t=Date.parse(first+'T12:00Z');t<=Date.parse(today+'T12:00Z');t+=86400000)calendar.push(new Date(t).toISOString().slice(0,10));
+          days=[...new Set([...days,...calendar])].sort();
           const reports=dayFiles('data/coverage-reports').map(dayKey=>({dayKey,report:read('data/coverage-reports/'+dayKey+'.json')})).filter(x=>x.report);
           const admissionLatest=read('data/competition-admission/latest.json');
           const inventories=new Map(),nativeOwners=new Map();
@@ -99,6 +105,33 @@ jobs:
           assert.equal(exactMembership(testDay,{native:'aaaaaa',slug:'eng.2'},[testRow],testOwners),'CANONICAL_SCOPE_OR_CONFLICT');
           assert.equal(exactMembership(testDay,{native:'aaaaaa',slug:'eng.1'},[],testOwners),'NATIVE_PRESENT_OTHER_DAY');
           assert.equal(exactMembership(testDay,{native:'aaaaaa',slug:'eng.1'},[testRow],new Map([['aaaaaa',[{},{}]]])),'NATIVE_GLOBAL_COLLISION');
+          // Final source claims are evidence, not canonical admission.
+          // Reuse the strict cross-provider verifier over complete inventories.
+          const allCanonical=[...inventories.values()].flat();
+          const canonicalById=new Map(),finalsByDay=new Map(),finalClaims=new Map(),allFinals=[];
+          for(const c of allCanonical){const a=canonicalById.get(c.canonicalId)||[];a.push(c);canonicalById.set(c.canonicalId,a);}
+          for(const day of days){
+            const finals=names('data/final-results/'+day).filter(n=>n.endsWith('.json')).map(n=>read('data/final-results/'+day+'/'+n)).filter(Boolean);
+            finalsByDay.set(day,finals);allFinals.push(...finals);
+            for(const f of finals)for(const source of f.sources||[]){
+              if(source.provider!=='flashscore'||!source.providerMatchId)continue;
+              const a=finalClaims.get(source.providerMatchId)||[];a.push({f,source});finalClaims.set(source.providerMatchId,a);
+            }
+          }
+          function classifyUnbound(day,id,slug){
+            const claims=finalClaims.get(id)||[];
+            if(!claims.length)return {kind:'EXPECTED_NATIVE_NOT_BOUND',detail:{slug,native:id,finalSourceClaims:0}};
+            if(claims.length!==1)return {kind:'FINAL_NATIVE_CLAIM_COLLISION',detail:{slug,native:id,canonicalIds:claims.map(x=>x.f.canonicalId||x.f.matchId).sort()}};
+            const {f,source}=claims[0],canonicalId=f.canonicalId||f.matchId,cs=canonicalById.get(canonicalId)||[];
+            const detail={slug,native:id,canonicalId,canonicalClaims:cs.length,finalKickoff:f.kickoffUtc||null,sourceKickoff:source.kickoffUtc||null};
+            if(cs.length!==1)return {kind:'FINAL_SOURCE_CANONICAL_UNRESOLVED',detail};
+            const c=cs[0];detail.canonicalKickoff=c.kickoffUtc||null;detail.canonicalDay=c.dayKey||null;detail.canonicalLeague=c.leagueSlug||null;
+            if(c.dayKey!==day||c.leagueSlug!==slug)return {kind:'FINAL_SOURCE_SCOPE_CONFLICT',detail};
+            const proof=reconcileVerifiedFinalProviderIdentity(c,f,id,allCanonical,allFinals);
+            if(proof.ok)return {kind:'VERIFIED_EXISTING_IDENTITY_BINDING_REQUIRED',detail:{...detail,proof}};
+            const ct=Date.parse(c.kickoffUtc),st=Date.parse(source.kickoffUtc);
+            return {kind:'FINAL_SOURCE_IDENTITY_REVIEW_REQUIRED',detail:{...detail,reason:proof.reason,kickoffDeltaMs:Number.isFinite(ct)&&Number.isFinite(st)?st-ct:null}};
+          }
           const obligations=new Map(),dayReports=[];
           function add(kind,day,identity,detail){
             const key=sha(JSON.stringify([kind,day,identity]));
@@ -129,10 +162,11 @@ jobs:
                 if(slugs.length!==1){add('DISCOVERY_NATIVE_CLAIM_COLLISION',day,id,{slugs:slugs.sort()});continue;}
                 const status=exactMembership(day,{native:id,slug:slugs[0]},rows,nativeOwners);
                 if(status==='EXACT_NATIVE_MEMBERSHIP')exact++;
+                else if(status==='EXPECTED_NATIVE_NOT_BOUND'){const classified=classifyUnbound(day,id,slugs[0]);add(classified.kind,day,id,classified.detail);}
                 else add(status,day,id,{slug:slugs[0],native:id});
               }
             }
-            const finals=names('data/final-results/'+day).filter(n=>n.endsWith('.json')).map(n=>read('data/final-results/'+day+'/'+n)).filter(Boolean);
+            const finals=finalsByDay.get(day);
             for(const c of rows.filter(c=>enabled.has(c.leagueSlug)&&!isDisabledLeague(c.leagueSlug)&&isPlayedFinal(c))){
               const id=c.canonicalId;
               if(!id){add('FINAL_CANONICAL_ID_MISSING',day,native(c)||JSON.stringify([c.homeTeam,c.awayTeam,c.kickoffUtc]),{slug:c.leagueSlug});continue;}
