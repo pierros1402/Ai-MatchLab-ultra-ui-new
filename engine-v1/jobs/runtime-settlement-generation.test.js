@@ -3,8 +3,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {inspectInterruptedPublication,readPublicationGuard} from '../system-health/runtime-publication-guard.js';
 import { prepareImmutableGeneration,activateImmutableGeneration,readPinnedImmutableGeneration,verifyImmutableGeneration } from './runtime-immutable-generation.js';
-import { prepareSettlementRevision,activateSettlementRevision,verifyCompletedSettlementRevision,inspectSettlementPublicationOrder } from './runtime-settlement-generation.js';
+import { prepareSettlementRevision,activateSettlementRevision,verifyCompletedSettlementRevision,inspectSettlementPublicationOrder,finalizeCompletedInterruptedSettlement } from './runtime-settlement-generation.js';
 const day='2026-11-12',ref='a'.repeat(40),settlementRef='c'.repeat(40),hash='b'.repeat(64);
 async function env(fn){
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'aiml-v35l-'));
@@ -117,4 +120,36 @@ test('settlement ordering checks every served copy and denies stale or ambiguous
  assert.equal(await check(bytes('13',3)),'admitted');
  assert.equal(await check(Buffer.from('{}')),'unverified');
  assert.deepEqual(await fs.readFile(embedded),bytes('12',2));
+}));
+
+
+test('actual dead settlement owner is finalized only after exact completed generation and mirrors',{skip:process.platform!=='linux',timeout:15000},()=>env(async({root,stage})=>{
+ await initial(root,stage);
+ const next=await prepare(root);
+ const embedded=path.join(root,'deploy-snapshots',day,'runtime','value-comparison.json');
+ const mirror=path.join(root,'value-comparison',day+'.json');
+ await fs.mkdir(path.dirname(embedded),{recursive:true});await fs.mkdir(path.dirname(mirror),{recursive:true});
+ const repo='pierros1402/Ai-MatchLab-ultra-ui-new';
+ const url=new URL('../system-health/runtime-publication-guard.js',import.meta.url).href;
+ const input={repo,ref:settlementRef,day,mode:'settlement',priorFiles:['value-comparison/'+day+'.json','deploy-snapshots/'+day+'/runtime/value-comparison.json','.snapshot-sync/immutable-generations/'+day+'/current.json']};
+ const code='const m=await import(process.argv[1]);const input=JSON.parse(process.argv[3]);const t=await m.beginPublication(process.argv[2],input);await m.recordAuxiliaryPublicationAdmission(process.argv[2],t,{...input,inputs:{"value-comparison.json":Buffer.from(process.argv[4],"base64")}});console.log("READY");setInterval(()=>{},1000);';
+ const child=spawn(process.execPath,['--input-type=module','-e',code,url,root,JSON.stringify(input),comparison.toString('base64')],{stdio:['ignore','pipe','pipe']});
+ const closed=once(child,'close');
+ try{
+  await new Promise((resolve,reject)=>{let out='';const timer=setTimeout(()=>reject(Error('settlement child timeout')),5000);child.stdout.on('data',c=>{out+=c;if(out.includes('READY')){clearTimeout(timer);resolve();}});child.once('error',e=>{clearTimeout(timer);reject(e);});child.once('exit',()=>{clearTimeout(timer);reject(Error('settlement child exited'));});});
+  await fs.writeFile(embedded,comparison);await fs.writeFile(mirror,comparison);await activateSettlementRevision(root,next);
+  child.kill('SIGKILL');assert.equal((await closed)[1],'SIGKILL');
+  const expected=inspectInterruptedPublication(root);
+  assert.equal(expected.state,'GONE');
+  const recover=extra=>finalizeCompletedInterruptedSettlement({dataRoot:root,repo,day,settlementRef,comparisonBytes:comparison,expected,...extra});
+  await assert.rejects(recover({comparisonBytes:Buffer.from('{}')}),/receipt_unbound/);
+  await fs.writeFile(mirror,'stale');
+  await assert.rejects(recover(),/readback_hold/);
+  assert.equal(readPublicationGuard(root).pending,true);
+  await fs.writeFile(mirror,comparison);
+  const completed=await recover();
+  assert.equal(completed.generation,next.generation);
+  assert.equal(readPublicationGuard(root).pending,false);
+  await assert.rejects(recover(),/ticket_hold/);
+ }finally{if(child.exitCode===null&&child.signalCode===null)child.kill('SIGKILL');await closed;}
 }));

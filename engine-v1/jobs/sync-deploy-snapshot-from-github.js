@@ -27,7 +27,7 @@ import { resolveDataPath } from "../storage/data-root.js";
 import { beginPublication, finishPublication, waitForPublicationReadersToDrain, inspectInterruptedPublication, claimInterruptedSnapshot, recordAuxiliaryPublicationAdmission } from "../system-health/runtime-publication-guard.js";
 import { inspectPublicationOrder, isProvenOrderingConflict } from "./runtime-publication-order.js";
 import { prepareImmutableGeneration, activateImmutableGeneration, verifyImmutableGeneration, readPinnedImmutableGeneration } from "./runtime-immutable-generation.js";
-import { prepareSettlementRevision, activateSettlementRevision, verifyCompletedSettlementRevision, inspectSettlementPublicationOrder } from "./runtime-settlement-generation.js";
+import { prepareSettlementRevision, activateSettlementRevision, verifyCompletedSettlementRevision, inspectSettlementPublicationOrder, finalizeCompletedInterruptedSettlement } from "./runtime-settlement-generation.js";
 import { athensDayKey, shiftDay } from "../core/daykey.js";
 import { validatePlanCShadowExportPayload } from "../value/plan-c-shadow-export.js";
 import { assertArchivedValueRelease } from "../core/archived-value-release.js";
@@ -808,7 +808,8 @@ async function syncValueComparison({
   repo,
   ref,
   day,
-  stats
+  stats,
+  recoveryTicket=null
 }) {
   const repoPath =
     `data/value-comparison/${day}.json`;
@@ -826,6 +827,14 @@ async function syncValueComparison({
       ),
       day
     );
+
+  if(recoveryTicket!==null){
+    if(repo!==DEFAULT_REPO)throw Error('settlement_recovery_repository_hold');
+    await finalizeCompletedInterruptedSettlement({dataRoot:resolveDataPath(),repo,day,settlementRef:ref,
+      comparisonBytes:buffer,expected:recoveryTicket});
+    return {present:true,runtimeReleaseWritten:false,recovered:true,replayed:true,
+      comparisonSha256:canonicalBufferSha256(buffer),generatedAt:payload.generatedAt||null};
+  }
 
   const target =
     resolveDataPath(
@@ -1280,7 +1289,8 @@ export async function syncValueComparisonFromGithub(
       repo,
       ref,
       day,
-      stats
+      stats,
+      recoveryTicket:options.recoveryTicket??null
     });
 
   return {
@@ -1297,6 +1307,7 @@ export async function syncValueComparisonFromGithub(
     runtimeReleaseWritten:
       result.runtimeReleaseWritten,
     replayed: result.replayed === true,
+    recovered: result.recovered === true,
     comparisonSha256:
       result.comparisonSha256,
     comparisonGeneratedAt:
@@ -1344,9 +1355,7 @@ if (entryUrl === import.meta.url) {
     parseCliArgs(process.argv.slice(2));
 
   const recoveryTicket=args.recoverToken!==null||args.recoverOwner!==null?{token:args.recoverToken,ownerToken:args.recoverOwner}:null;
-  const runner = recoveryTicket!==null&&args.comparisonOnly
-    ? async()=>{throw Error("snapshot_recovery_ticket_mode_hold");}
-    : args.comparisonOnly
+  const runner = args.comparisonOnly
       ? syncValueComparisonFromGithub
       : syncDeploySnapshotFromGithub;
 

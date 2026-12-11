@@ -3,6 +3,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { inspectInterruptedPublication, claimCompletedSettlementPublication, waitForPublicationReadersToDrain, finishPublication } from '../system-health/runtime-publication-guard.js';
 import { readPinnedImmutableGeneration, prepareImmutableGeneration, activateImmutableGeneration } from './runtime-immutable-generation.js';
 const DAY=/^\d{4}-\d{2}-\d{2}$/;
 const REF=/^[a-f0-9]{40}$/;
@@ -105,4 +106,23 @@ export async function inspectSettlementPublicationOrder({dataRoot,day,comparison
     if(order!=='identical'&&order!=='advance')return order;
   }
   return 'admitted';
+}
+
+
+// Recover only the last crash window: all immutable and served bytes are
+// already committed but the owner died before releasing the marker.
+export async function finalizeCompletedInterruptedSettlement({dataRoot,repo,day,settlementRef,comparisonBytes,expected}){
+  const proof=inspectInterruptedPublication(dataRoot);
+  if(!expected||proof.state!=='GONE'||proof.mode!=='settlement'||proof.day!==day||proof.ref!==settlementRef||
+     proof.token!==expected.token||proof.ownerToken!==expected.ownerToken)fail('recovery_ticket_hold');
+  const input={repo,ref:settlementRef,day,mode:'settlement',inputs:{'value-comparison.json':comparisonBytes},
+    priorFiles:['value-comparison/'+day+'.json','deploy-snapshots/'+day+'/runtime/value-comparison.json',
+      '.snapshot-sync/immutable-generations/'+day+'/current.json']};
+  const verify=()=>verifyCompletedSettlementRevision({dataRoot,day,settlementRef,comparisonBytes});
+  const {ticket,completed}=await claimCompletedSettlementPublication(dataRoot,proof,input,verify);
+  await waitForPublicationReadersToDrain(dataRoot);
+  const current=await verify();
+  if(JSON.stringify(current)!==JSON.stringify(completed))fail('recovery_readback_changed');
+  await finishPublication(dataRoot,ticket);
+  return completed;
 }

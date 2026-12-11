@@ -136,8 +136,11 @@ function effectivePublicationOwner(dataRoot, marker) {
 // marker never disappears. Hard-link installation is atomic and exclusive;
 // a residual exact temporary hardlink is recognized without unlocking the marker.
 export async function claimInterruptedSnapshot(dataRoot, expected) {
+  return claimInterruptedPublication(dataRoot,expected,'snapshot');
+}
+async function claimInterruptedPublication(dataRoot,expected,mode){
   const proof=inspectInterruptedPublication(dataRoot);
-  if(proof.state!=='GONE'||proof.mode!=='snapshot'||!proof.generation||!proof.backupName||
+  if(proof.state!=='GONE'||proof.mode!==mode||(mode==='snapshot'&&(!proof.generation||!proof.backupName))||
      !expected||['token','day','ref','manifestHash','generation','backupName','ownerToken'].some(k=>expected[k]!==proof[k]))
     throw new Error('publication_recovery_claim_denied');
   const owner=readLinuxProcessIdentity(process.pid);
@@ -558,4 +561,42 @@ export async function recordAuxiliaryPublicationAdmission(dataRoot,ticket,{repo,
     if(JSON.stringify(actual)!==JSON.stringify(receipt))throw Error('auxiliary_admission_readback_failed');
     return receipt;
   }finally{await fsp.rm(temp,{force:true});}
+}
+
+
+// Readback of an existing admission, with an exact expected inventory.
+// A missing, malformed or differently bound receipt cannot authorize recovery.
+export async function readAuxiliaryPublicationAdmission(dataRoot,proof,{repo,ref,day,mode,inputs,priorFiles}){
+  if(!claimToken(proof?.token)||proof.ref!==ref||proof.day!==day||proof.mode!==mode)
+    throw Error('auxiliary_recovery_marker_unbound');
+  const file=path.join(dataRoot,'.snapshot-sync','auxiliary-admissions',proof.token+'.json');
+  const st=await fsp.lstat(file);
+  if(!st.isFile()||st.nlink!==1)throw Error('auxiliary_recovery_receipt_nonregular');
+  const receipt=JSON.parse(await fsp.readFile(file,'utf8'));
+  const hash=b=>createHash('sha256').update(b).digest('hex');
+  const intended=Object.entries(inputs).sort(([a],[b])=>a.localeCompare(b)).map(([name,bytes])=>({name,bytes:bytes.length,sha256:hash(bytes)}));
+  if(receipt.schema!=='aiml.auxiliary-publication-admission.v1'||receipt.token!==proof.token||
+     receipt.repo!==repo||receipt.ref!==ref||receipt.day!==day||receipt.mode!==mode||
+     JSON.stringify(receipt.intended)!==JSON.stringify(intended)||!Array.isArray(receipt.prior)||
+     JSON.stringify(receipt.prior.map(x=>x.name))!==JSON.stringify([...priorFiles].sort()))
+    throw Error('auxiliary_recovery_receipt_unbound');
+  for(const row of receipt.prior){
+    if(row.present===false){
+      if(Object.keys(row).sort().join(',')!=='name,present')throw Error('auxiliary_recovery_prior_invalid');
+    }else if(row.present!==true||!Number.isSafeInteger(row.bytes)||row.bytes<0||
+      !/^[a-f0-9]{64}$/.test(row.sha256||''))throw Error('auxiliary_recovery_prior_invalid');
+  }
+  return receipt;
+}
+
+
+export async function claimCompletedSettlementPublication(dataRoot,proof,input,verifyCompleted){
+  if(proof?.state!=='GONE'||proof.mode!=='settlement'||typeof verifyCompleted!=='function')
+    throw Error('settlement_completion_claim_denied');
+  await readAuxiliaryPublicationAdmission(dataRoot,proof,input);
+  const completed=await verifyCompleted();
+  if(!completed||completed.settlementRef!==proof.ref||! /^[a-f0-9]{32}$/.test(completed.generation||''))
+    throw Error('settlement_completion_readback_hold');
+  const ticket=await claimInterruptedPublication(dataRoot,proof,'settlement');
+  return {ticket,completed};
 }
