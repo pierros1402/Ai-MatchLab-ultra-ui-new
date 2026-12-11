@@ -7,7 +7,7 @@ import { readSnapshotManifestGeneration } from "./jobs/runtime-generation-snapsh
 import { qualifyGenerationReadiness } from "./system-health/runtime-generation-readiness.js";
 import { readPinnedRuntimeArtifact } from "./jobs/runtime-generation-artifact-reader.js";
 import { runtimePublicationCoherence } from "./system-health/runtime-publication-coherence.js";
-import { isPublicationProtectedRequest, readPublicationGuard, acquirePublicationReadLease, inspectInterruptedPublication, persistOpsJob, readDurableOpsJob } from "./system-health/runtime-publication-guard.js";
+import { isPublicationProtectedRequest, readPublicationGuard, acquirePublicationReadLease, inspectInterruptedPublication, persistOpsJob, readDurableOpsJob, reconcileInterruptedSnapshotOps } from "./system-health/runtime-publication-guard.js";
 import {VALUE_EXPORT_IDENTITY_FIELDS,VALUE_EXPORT_IDENTITY_LABELS,valueExportIdentityValues} from './core/value-export-identity.js';
 import express from "express";
 import {createThreePlanProspectivePreviewHandler} from "./api/three-plan-prospective-preview.js";
@@ -314,6 +314,11 @@ function startOpsChildJob({ type, dayKey, ref = null, command, args, cwd }) {
       console.error("ops_terminal_record_hold",error);
       job.status="interrupted";
       job.error="terminal_record_persistence_failed";
+    }
+    // Only successful actual recovery children may reconcile earlier observations.
+    if(job.type==="snapshot-sync"&&job.status==="succeeded"&&job.result?.recovered===true){
+      try{reconcileInterruptedSnapshotOps(resolveDataPath(),job);}
+      catch(error){console.error("ops_reconciliation_hold",error);}
     }
   });
 

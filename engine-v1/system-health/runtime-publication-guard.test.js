@@ -8,7 +8,7 @@ import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import {
   beginPublication, finishPublication, readPublicationGuard,
-  publicationGuardFile, persistOpsJob, readDurableOpsJob, claimInterruptedSnapshot, inspectInterruptedPublication, readLinuxProcessIdentity, classifyPublicationLeaseOwner, isPublicationProtectedRequest, acquirePublicationReadLease, publicationReadLeaseDir, waitForPublicationReadersToDrain
+  publicationGuardFile, persistOpsJob, readDurableOpsJob, reconcileInterruptedSnapshotOps, claimInterruptedSnapshot, inspectInterruptedPublication, readLinuxProcessIdentity, classifyPublicationLeaseOwner, isPublicationProtectedRequest, acquirePublicationReadLease, publicationReadLeaseDir, waitForPublicationReadersToDrain
 } from './runtime-publication-guard.js';
 
 async function sandbox(fn) {
@@ -395,4 +395,23 @@ test('durable OPS records distinguish terminal receipt from uncertain interrupti
   assert.deepEqual(readDurableOpsJob(root,id),done);
   assert.throws(()=>persistOpsJob(root,{...done,exitCode:1}),/ops_record_invalid/);
   assert.deepEqual(readDurableOpsJob(root,id),done);
+}));
+
+
+test('snapshot recovery binds separate receipt to interrupted OPS without inventing original exit',async()=>sandbox(async root=>{
+  const original={id:'original-'+randomUUID(),type:'snapshot-sync',dayKey:args.day,ref:args.ref,status:'queued',startedAt:'2026-08-06T01:00:00Z',finishedAt:null};
+  const recovery={...original,id:'recovery-'+randomUUID(),startedAt:'2026-08-06T02:00:00Z'};
+  persistOpsJob(root,original);
+  persistOpsJob(root,recovery);
+  const completed={...recovery,status:'succeeded',exitCode:0,finishedAt:'2026-08-06T02:01:00Z',
+    result:{ok:true,schema:'ai-matchlab.snapshot-sync-result.v2',recovered:true,dayKey:args.day,ref:args.ref,manifestHash:'b'.repeat(64)}};
+  assert.throws(()=>reconcileInterruptedSnapshotOps(root,completed),/completion_unbound/);
+  persistOpsJob(root,completed);
+  assert.deepEqual(reconcileInterruptedSnapshotOps(root,completed),[original.id]);
+  const observed=readDurableOpsJob(root,original.id);
+  assert.equal(observed.status,'interrupted');
+  assert.equal(observed.finishedAt,null);
+  assert.equal(observed.recovery.recoveryId,recovery.id);
+  assert.deepEqual(reconcileInterruptedSnapshotOps(root,completed),[original.id]);
+  assert.deepEqual(readDurableOpsJob(root,original.id),observed);
 }));

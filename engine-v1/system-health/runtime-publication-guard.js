@@ -28,7 +28,7 @@ export function readPublicationGuard(dataRoot) {
   const file = publicationGuardFile(dataRoot);
   // Presence is authoritative: even malformed or half-written evidence is HOLD.
   try {
-    fs.statSync(file);
+    fs.lstatSync(file);
   } catch (error) {
     if (error?.code === 'ENOENT') return { pending: false };
     return { pending: true, reason: 'publication_guard_stat_failed' };
@@ -368,7 +368,29 @@ export function readDurableOpsJob(dataRoot,id){
     const record=JSON.parse(fs.readFileSync(file,'utf8'));
     const job=validateOpsRecord(record,id);
     if(job.status==='queued'||job.status==='running'){
-      return {...job,status:'interrupted',finishedAt:null,error:'previous_process_outcome_unverified'};
+      const interrupted={...job,status:'interrupted',finishedAt:null,error:'previous_process_outcome_unverified'};
+      try{
+        const receiptFile=file+'.recovery.json';
+        const st=fs.lstatSync(receiptFile);
+        if(!st.isFile()||st.nlink!==1)throw Error('ops_recovery_receipt_nonregular');
+        const receipt=JSON.parse(fs.readFileSync(receiptFile,'utf8'));
+        if(receipt.schema!=='aiml.ops-recovery-receipt.v1'||receipt.originalId!==job.id||
+           receipt.recoveryId===job.id||receipt.dayKey!==job.dayKey||receipt.ref!==job.ref||
+           !/^[a-f0-9]{64}$/.test(receipt.manifestHash))throw Error('ops_recovery_receipt_invalid');
+        // Read terminal record directly, avoiding recursion through untrusted receipts.
+        const terminalFile=opsRecordPath(dataRoot,receipt.recoveryId);
+        const terminalStat=fs.lstatSync(terminalFile);
+        if(!terminalStat.isFile()||terminalStat.nlink!==1)throw Error('ops_recovery_terminal_nonregular');
+        const terminal=validateOpsRecord(JSON.parse(fs.readFileSync(terminalFile,'utf8')),receipt.recoveryId);
+        if(terminal.type!=='snapshot-sync'||terminal.status!=='succeeded'||terminal.dayKey!==job.dayKey||
+           terminal.ref!==job.ref||terminal.finishedAt!==receipt.recoveryFinishedAt||
+           terminal.result?.ok!==true||terminal.result?.schema!=='ai-matchlab.snapshot-sync-result.v2'||
+           terminal.result?.recovered!==true||terminal.result.dayKey!==job.dayKey||
+           terminal.result.ref!==job.ref||terminal.result.manifestHash!==receipt.manifestHash)
+          throw Error('ops_recovery_receipt_unbound');
+        return {...interrupted,recovery:receipt};
+      }catch(e){if(e.code!=='ENOENT')console.error('ops_recovery_receipt_hold',String(e?.message||e));}
+      return interrupted;
     }
     return job;
   }catch(e){if(e.code==='ENOENT')return null;throw e;}
@@ -396,4 +418,49 @@ export function persistOpsJob(dataRoot,job){
       const d=fs.openSync(dir,'r');try{fs.fsyncSync(d);}finally{fs.closeSync(d);}
     }
   }finally{if(fd!==undefined)fs.closeSync(fd);fs.rmSync(temp,{force:true});}
+}
+
+
+// The original process observation remains immutable in meaning. A later
+// successful recovery can attach a distinct receipt, never fabricate exit 0.
+export function reconcileInterruptedSnapshotOps(dataRoot, completed){
+  if(completed?.type!=='snapshot-sync'||completed.status!=='succeeded'||
+     completed.exitCode!==0||completed.result?.ok!==true||
+     completed.result.schema!=='ai-matchlab.snapshot-sync-result.v2'||
+     completed.result.recovered!==true||
+     completed.result.dayKey!==completed.dayKey||completed.result.ref!==completed.ref||
+     !/^[a-f0-9]{64}$/.test(completed.result.manifestHash||'')||
+     readPublicationGuard(dataRoot).pending)return [];
+  const persisted=readDurableOpsJob(dataRoot,completed.id);
+  if(persisted?.status!=='succeeded'||JSON.stringify(persisted.result)!==JSON.stringify(completed.result))throw Error('ops_reconciliation_completion_unbound');
+  const dir=path.join(dataRoot,'.snapshot-sync','ops-journal');
+  const ids=[];
+  for(const name of fs.readdirSync(dir).sort()){
+    if(!/^[a-f0-9]{64}\.json$/.test(name))continue;
+    const file=path.join(dir,name);
+    try{
+      const st=fs.lstatSync(file);
+      if(!st.isFile()||st.nlink!==1)continue;
+      const record=JSON.parse(fs.readFileSync(file,'utf8'));
+      const job=validateOpsRecord(record,record.job?.id);
+      if(opsRecordPath(dataRoot,job.id)!==file||job.id===completed.id||
+         job.type!=='snapshot-sync'||job.dayKey!==completed.dayKey||job.ref!==completed.ref||
+         !['queued','running'].includes(job.status)||Date.parse(job.startedAt)>Date.parse(completed.startedAt))continue;
+      const evidence={schema:'aiml.ops-recovery-receipt.v1',originalId:job.id,recoveryId:completed.id,
+        dayKey:job.dayKey,ref:job.ref,manifestHash:completed.result.manifestHash,
+        recoveryFinishedAt:completed.finishedAt};
+      const receiptFile=file+'.recovery.json';
+      const tmp=receiptFile+'.'+randomUUID()+'.tmp';
+      try{
+        const fd=fs.openSync(tmp,'wx',0o600);
+        try{fs.writeFileSync(fd,JSON.stringify(evidence)+'\n');fs.fsyncSync(fd);}finally{fs.closeSync(fd);}
+        try{fs.linkSync(tmp,receiptFile);}catch(e){if(e.code!=='EEXIST')throw e;}
+      }finally{fs.rmSync(tmp,{force:true});}
+      // Preserve any first valid receipt; never replace it with a later run.
+      const saved=readDurableOpsJob(dataRoot,job.id);
+      if(saved?.recovery?.recoveryId)ids.push(job.id);
+    }catch(error){console.error('ops_reconciliation_record_hold',name,String(error?.message||error));}
+  }
+  if(process.platform!=='win32'){const fd=fs.openSync(dir,'r');try{fs.fsyncSync(fd);}finally{fs.closeSync(fd);}}
+  return ids;
 }
