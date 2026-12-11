@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
 import { EventEmitter } from "node:events";
+import { randomUUID } from "node:crypto";
+import os from "node:os";
+import path from "node:path";
+import { persistOpsJob, readDurableOpsJob } from "../system-health/runtime-publication-guard.js";
 
 const source = fs.readFileSync(
   new URL("../index.js", import.meta.url), "utf8"
@@ -26,6 +30,8 @@ const authMatches = [
 ];
 assert.equal(authMatches.length, 1, "unique source authentication");
 
+const roots=[];
+test.after(()=>{for(const root of roots)fs.rmSync(root,{recursive:true,force:true});});
 const routes = [
   ["/ops/build-details-async", "build-details"],
   ["/ops/value-build-async", "value-build"]
@@ -54,12 +60,18 @@ function harness({
   const children = [];
   const events = [];
   let leases = 0;
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),"aiml-ops-coordination-"));
+  roots.push(root);
+  // Use real journal writes in a disposable root, not a stubbed persistence layer.
 
   const context = {
     OPS_JOBS: jobs,
     nowIso: () => new Date().toISOString(),
     trimLog: value => value,
-    resolveDataPath: () => "/isolated-test-root",
+    resolveDataPath: () => root,
+    randomUUID,
+    persistOpsJob,
+    readDurableOpsJob,
     athensDayKey: () => "2026-11-12",
     boolParam: () => false,
     runtimeBuildsDisabled: () => disabled,
@@ -117,6 +129,7 @@ function harness({
     return context.launchJob({
       type,
       dayKey,
+      ref: type==="snapshot-sync" ? "a".repeat(40) : null,
       command: "mock-only",
       args: [],
       cwd: "/sandbox"
@@ -159,6 +172,7 @@ ${handlerBody(route)}
     children,
     events,
     jobs,
+    root,
     get leases() { return leases; }
   };
 }
@@ -205,8 +219,11 @@ for (const [route] of routes) {
     assert.equal(r.payload.accepted, true);
     assert.deepEqual(h.events, ["lease", "spawn"]);
     assert.equal(h.leases, 1);
+    const job=[...h.jobs.values()][0];
+    assert.equal(readDurableOpsJob(h.root,job.id).status,"interrupted");
     h.children[0].emit("close", 0, null);
     assert.equal(h.leases, 0);
+    assert.equal(readDurableOpsJob(h.root,job.id).status,"succeeded");
   });
 
   test(route + " synchronous spawn error releases lease", () => {
@@ -215,7 +232,9 @@ for (const [route] of routes) {
     assert.equal(r.code, 500);
     assert.equal(r.payload.error, "runtime_build_launcher_failed");
     assert.equal(h.leases, 0);
-    assert.equal(h.jobs.size, 0);
+    assert.equal(h.jobs.size, 1);
+    const job=[...h.jobs.values()][0];
+    assert.equal(readDurableOpsJob(h.root,job.id).status,"failed");
   });
 }
 

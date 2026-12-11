@@ -388,9 +388,10 @@ export function persistOpsJob(dataRoot,job){
     fs.writeFileSync(fd,JSON.stringify(record)+'\n');
     fs.fsyncSync(fd);
     fs.closeSync(fd);fd=undefined;
-    if(job.status==='queued')fs.linkSync(temp,file);
-    else fs.renameSync(temp,file);
-    fs.unlinkSync(temp);
+    if(job.status==='queued'){
+      fs.linkSync(temp,file);
+      fs.unlinkSync(temp);
+    }else fs.renameSync(temp,file);
     if(process.platform!=='win32'){
       const d=fs.openSync(dir,'r');try{fs.fsyncSync(d);}finally{fs.closeSync(d);}
     }
