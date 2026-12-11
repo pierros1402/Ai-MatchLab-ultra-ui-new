@@ -265,3 +265,35 @@ test('interrupted writer admission rejects legacy and invalid binding without mu
     assert.equal(readPublicationGuard(root).pending,true);
   }
 }));
+
+test('snapshot backup identity is bound before mutation and survives marker inspection', async () => sandbox(async root => {
+  const backupName='.backup-'+args.day+'-'+process.pid+'-'+randomUUID();
+  const ticket=await beginPublication(root,{...args,backupName});
+  const raw=await fs.readFile(publicationGuardFile(root),'utf8');
+  assert.equal(JSON.parse(raw).backupName,backupName);
+  const proof=inspectInterruptedPublication(root);
+  assert.equal(proof.backupName,backupName);
+  assert.equal(proof.token,ticket.token);
+  for(const bad of ['../other',backupName.replace(args.day,'2026-11-12'),backupName+'/nested',42]){
+    await fs.writeFile(publicationGuardFile(root),JSON.stringify({...JSON.parse(raw),backupName:bad}));
+    assert.deepEqual(inspectInterruptedPublication(root),{state:'UNKNOWN'});
+    assert.equal(readPublicationGuard(root).pending,true);
+  }
+  await fs.writeFile(publicationGuardFile(root),raw);
+  await finishPublication(root,ticket);
+  for(const bad of ['../other',backupName+'/nested',backupName.replace(args.day,'2026-11-12'),42]){
+    await assert.rejects(beginPublication(root,{...args,backupName:bad}),/backup_name_invalid/);
+    assert.deepEqual(readPublicationGuard(root),{pending:false});
+  }
+  await assert.rejects(beginPublication(root,{...args,mode:'settlement',backupName}),/backup_name_invalid/);
+}));
+
+test('actual snapshot writer binds backup before promotion and cleans only after guard completion', async () => {
+  const writer=await fs.readFile(new URL('../jobs/sync-deploy-snapshot-from-github.js',import.meta.url),'utf8');
+  const begin=writer.indexOf('backupName: path.basename(backupDir)');
+  const promote=writer.indexOf('await promoteDirectory(stageDayDir, targetDayDir, backupDir, { retainBackup: true });',begin);
+  const activate=writer.indexOf('await activateImmutableGeneration(resolveDataPath(), immutableGeneration);',promote);
+  const finish=writer.indexOf('await finishPublication(resolveDataPath(), publication);',activate);
+  const cleanup=writer.indexOf('await fsp.rm(backupDir, { recursive: true, force: true }).catch(error => log("completed publication backup cleanup deferred"',finish);
+  assert.ok(begin>=0 && begin<promote && promote<activate && activate<finish && finish<cleanup);
+});
