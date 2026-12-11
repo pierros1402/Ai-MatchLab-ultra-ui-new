@@ -46,6 +46,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/native-final-gaps"
           node --input-type=module <<'JS'
           import fs from 'node:fs';
+          import {buildVerifiedHistoryDay,persistVerifiedHistoryBuild} from './engine-v1/jobs/append-finalized-day-to-history.js';
           import path from 'node:path';
           import crypto from 'node:crypto';
           import assert from 'node:assert/strict';
@@ -194,6 +195,48 @@ jobs:
           }
           const counts={};for(const d of dependencies)counts[d.family]=(counts[d.family]||0)+1;
           const handoff={schema:'ai-matchlab.reviewed-final-correction-handoff.v1',currentCommit,evidenceCommit,qualificationCodeCommit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),status:'BASELINE_REVALIDATED_DEPENDENCY_REVIEW_REQUIRED',drift,dependencies,dependencyCounts:counts,proposals:proposals.map(p=>({path:p.path,baselineSha256:p.baselineSha256,mode:p.baselineSha256===null?'CREATE_ONLY_AFTER_REVIEW':'REPLACE_EXACT_BASELINE_AFTER_REVIEW',payload:p.payload,payloadSha256:sha(Buffer.from(JSON.stringify(p.payload,null,2)+'\n'))})),productionWrites:0,applicationAuthorized:false,dependencyClosureCertified:false,frozenPredictionsRegenerationAuthorized:false};
+          // Exercise the existing authoritative additive history writer against
+          // the complete current season in a separate disposable directory.
+          // Preserve all previously stored facts byte-semantically, including
+          // their original rebuiltAt and source metadata.
+          const historySandbox=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'reviewed-history-'));
+          const season='2026-2027',historyPath=path.join(historySandbox,season+'.json');
+          const sourceHistory=path.join(currentRoot,'data/history',season+'.json');
+          const originalHistory=JSON.parse(fs.readFileSync(sourceHistory,'utf8'));
+          fs.copyFileSync(sourceHistory,historyPath);
+          const initialRows=originalHistory.days.flatMap(d=>d.rows);
+          const historyResults=[];
+          for(const p of proposals){
+            const build=buildVerifiedHistoryDay({dayKey:p.canonical.dayKey,canonicalRows:[p.canonical],finalResultRows:[p.payload],season});
+            assert(build.ok,build.reason);assert.equal(build.rows.length,1);
+            const stored=initialRows.filter(r=>r.id===p.target.id);
+            assert(stored.length<=1,'HISTORY_DUPLICATE_ID');
+            if(stored.length){
+              const facts=r=>[r.id,r.dayKey,r.leagueSlug,r.kickoff_ms,r.homeTeam,r.awayTeam,r.scoreHome,r.scoreAway,r.status];
+              assert.deepEqual(facts(stored[0]),facts(build.rows[0]),'EXISTING_HISTORY_FACT_REVIEW_REQUIRED');
+            }
+            const result=await persistVerifiedHistoryBuild(build,{historyPath,journalRoot:path.join(historySandbox,'journal'),recoveryMatchIds:[p.target.id]});
+            assert(result.ok,result.reason);
+            const storedAfter=JSON.parse(fs.readFileSync(historyPath,'utf8')).days.flatMap(d=>d.rows).filter(r=>r.id===p.target.id);
+            assert.equal(storedAfter.length,1,'REPAIRED_HISTORY_ID_NOT_UNIQUE');
+            historyResults.push({id:p.target.id,previouslyStored:stored.length,rowsWritten:result.rowsWritten,verified:true});
+          }
+          const repaired=JSON.parse(fs.readFileSync(historyPath,'utf8'));
+          const afterRows=repaired.days.flatMap(d=>d.rows);
+          const afterById=new Map(afterRows.map(r=>[r.id,r]));
+          assert.equal(afterById.size,afterRows.length,'HISTORY_DUPLICATE_AFTER_REPAIR');
+          for(const old of initialRows)assert.deepEqual(afterById.get(old.id),old,'EXISTING_HISTORY_FACT_CHANGED');
+          assert.equal(afterRows.length,initialRows.length+historyResults.reduce((n,r)=>n+r.rowsWritten,0));
+          const historyAfterHash=sha(fs.readFileSync(historyPath));
+          for(const p of proposals){
+            const build=buildVerifiedHistoryDay({dayKey:p.canonical.dayKey,canonicalRows:[p.canonical],finalResultRows:[p.payload],season});
+            const again=await persistVerifiedHistoryBuild(build,{historyPath,journalRoot:path.join(historySandbox,'journal'),recoveryMatchIds:[p.target.id]});
+            assert(again.ok);assert.equal(again.rowsWritten,0);
+          }
+          assert.equal(sha(fs.readFileSync(historyPath)),historyAfterHash);
+          handoff.historyQualification={status:'PASS_EXISTING_WRITER_ADDITIVE_HISTORY_AND_REPLAY',initialRows:initialRows.length,afterRows:afterRows.length,historyResults,baselineSha256:sha(fs.readFileSync(sourceHistory)),candidateSha256:historyAfterHash,existingRowsPreserved:true,indexRebuildQualified:false,productionWrites:0};
+          save('history-writer-qualification.json',handoff.historyQualification);
+          fs.rmSync(historySandbox,{recursive:true,force:true});
           save('current-main-handoff.json',handoff);
           console.log(JSON.stringify({status:handoff.status,currentCommit,targets:drift.length,dependentPaths:dependencies.length,dependencyCounts:counts,productionWrites:0,applicationAuthorized:false}));
           assert.equal(execFileSync('git',['-C',currentRoot,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
