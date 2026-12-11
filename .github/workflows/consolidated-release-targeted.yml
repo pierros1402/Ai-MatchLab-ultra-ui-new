@@ -41,6 +41,8 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --ignore-scripts --prefix engine-v1
+      - name: Gate full regression on actual isolated writer crash recovery
+        run: node --test --test-name-pattern='complete writer resumes SIGKILL' engine-v1/jobs/sync-deploy-snapshot-from-github.test.js
       - run: node --test engine-v1/jobs/verify-snapshot-publication-pointer.test.js engine-v1/jobs/runtime-publication-order.test.js engine-v1/jobs/sync-deploy-snapshot-from-github.test.js engine-v1/jobs/runtime-immutable-generation.test.js engine-v1/value/three-plan-prospective-projection.test.js engine-v1/value/three-plan-prospective-custody.test.js engine-v1/jobs/run-three-plan-prospective-recovery.test.js engine-v1/jobs/run-three-plan-prospective-recovery-state.test.js engine-v1/api/three-plan-prospective-preview.test.js engine-v1/value/three-plan-prospective-ui.test.js engine-v1/value/write-research-workbook.test.js
       - name: Verify durable publication intent contract
         run: node --test tools/bounded-publication-intent.test.mjs tools/bounded-publication-continuation.test.mjs

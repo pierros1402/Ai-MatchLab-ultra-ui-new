@@ -299,9 +299,22 @@ test("recovery refuses symlink entry instead of following it", {skip:process.pla
 test("complete writer resumes SIGKILL between directory promotion and runtime mirror", {skip:process.platform!=="linux",timeout:60000},async t=>{
   const root=await fsp.mkdtemp(path.join(os.tmpdir(),"aiml-writer-crash-"));
   t.after(()=>fsp.rm(root,{recursive:true,force:true}));
+  // Preserve the actual repository source layout, including cross-root imports.
+  // Never copy mutable production data or stub dependencies. The installed
+  // package tree is read-only input for this isolated child.
   const engine=path.resolve(new URL("..",import.meta.url).pathname);
-  await fsp.cp(engine,path.join(root,"engine-v1"),{recursive:true,filter:p=>!p.includes(path.sep+"node_modules")&&!p.includes(path.sep+".git")});
-  await fsp.writeFile(path.join(root,"package.json"),JSON.stringify({type:"module"}));
+  const project=path.dirname(engine);
+  const filter=p=>!p.split(path.sep).some(n=>n==="node_modules"||n===".git");
+  for(const name of ["engine-v1","workers","harvesters","assets","tools","startup"]){
+    await fsp.cp(path.join(project,name),path.join(root,name),{recursive:true,filter});
+  }
+  for(const name of ["package.json","package-lock.json"]){
+    await fsp.copyFile(path.join(project,name),path.join(root,name));
+  }
+  for(const prefix of ["engine-v1",""]){
+    const installed=path.join(project,prefix,"node_modules");
+    if(fs.existsSync(installed))await fsp.symlink(installed,path.join(root,prefix,"node_modules"),"dir");
+  }
   const day="2026-08-06",ref="a".repeat(40);
   const remote={};
   const json=(p,v)=>remote[p]=JSON.stringify(v);
