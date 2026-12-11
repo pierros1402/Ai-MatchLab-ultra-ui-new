@@ -217,7 +217,7 @@ function startOpsChildJob({ type, dayKey, ref = null, command, args, cwd, recove
   // A fresh Engine cannot infer that an old admission had no effect.
   // Recovery-only snapshot launches use the separately verified marker ticket.
   if(!recoveryOnly){
-    const interrupted=findInterruptedOpsJob(resolveDataPath(),type,dayKey,ref,[...OPS_JOBS.keys()]);
+    const interrupted=findInterruptedOpsJob(resolveDataPath(),type,dayKey,ref,[...OPS_JOBS.values()].filter(job=>job.status!=='interrupted').map(job=>job.id));
     if(interrupted)return {created:false,job:interrupted};
   }
 

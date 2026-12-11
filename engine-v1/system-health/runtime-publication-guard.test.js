@@ -487,3 +487,20 @@ test('auxiliary admission binds exact input and prior absence/bytes to exclusive
   await assert.rejects(claimInterruptedSnapshot(root,inspectInterruptedPublication(root)),/claim_denied/);
   await finishPublication(root,ticket);
 }));
+
+
+test('durable OPS transition requires prior admission and preserves immutable intent and terminal observation',async()=>sandbox(async root=>{
+  const job={id:'transition-'+randomUUID(),type:'value-comparison-sync',dayKey:args.day,ref:args.ref,
+    status:'queued',startedAt:'2026-08-06T01:00:00Z',finishedAt:null,command:'node',args:['--comparison-only'],cwd:root};
+  const done={...job,status:'succeeded',exitCode:0,finishedAt:'2026-08-06T01:01:00Z',result:{ok:true}};
+  assert.throws(()=>persistOpsJob(root,done),/ENOENT/);
+  persistOpsJob(root,job);
+  for(const changed of [{ref:'c'.repeat(40)},{type:'snapshot-sync'},{args:['--other']},{startedAt:'2026-08-06T00:00:00Z'}]){
+    assert.throws(()=>persistOpsJob(root,{...job,status:'running',...changed}),/identity_changed/);
+  }
+  persistOpsJob(root,done);
+  persistOpsJob(root,done);
+  assert.throws(()=>persistOpsJob(root,{...done,status:'failed',exitCode:1}),/terminal_immutable/);
+  assert.throws(()=>persistOpsJob(root,{...job,status:'running'}),/terminal_immutable/);
+  assert.deepEqual(readDurableOpsJob(root,job.id),done);
+}));

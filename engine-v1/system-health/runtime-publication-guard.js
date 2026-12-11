@@ -420,6 +420,18 @@ export function persistOpsJob(dataRoot,job){
   validateOpsRecord(record,job.id);
   const dir=path.dirname(file);
   fs.mkdirSync(dir,{recursive:true});
+  if(job.status!=='queued'){
+    const st=fs.lstatSync(file);
+    if(!st.isFile()||st.nlink!==1)throw Error('ops_transition_nonregular');
+    const previous=validateOpsRecord(JSON.parse(fs.readFileSync(file,'utf8')),job.id);
+    for(const key of ['id','type','dayKey','ref','startedAt','command','args','cwd']){
+      if(JSON.stringify(previous[key])!==JSON.stringify(job[key]))throw Error('ops_transition_identity_changed');
+    }
+    if(['succeeded','failed'].includes(previous.status)){
+      if(JSON.stringify(previous)===JSON.stringify(record.job))return;
+      throw Error('ops_transition_terminal_immutable');
+    }
+  }
   // Job IDs are random; only their originating Engine updates the record.
   // Exclusive creation on admission prevents accidental identifier reuse.
   const temp=path.join(dir,'.'+randomUUID()+'.tmp');

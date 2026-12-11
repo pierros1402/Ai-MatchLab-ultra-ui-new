@@ -256,7 +256,8 @@ export async function syncPlanCShadowFromGithub(dayKey, options = {}) {
   } finally {
     await fsp.rm(stageDir, { recursive: true, force: true }).catch(() => {});
     // Keep possible rollback evidence after any failed promotion or completion.
-    if (publicationComplete && backupDir) {
+    if (publicationComplete) {
+      if (!backupDir) throw Error('plan_c_completed_backup_locator_missing');
       await fsp.rm(backupDir, { recursive: true, force: true }).catch(() => {});
     }
   }
