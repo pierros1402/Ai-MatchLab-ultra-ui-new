@@ -251,6 +251,51 @@ jobs:
           const routes={};
           for(const row of list){const route=obligationRecoveryRoute(row,today);routes[route]=(routes[route]||0)+1;}
           assert.equal(Object.values(routes).reduce((a,b)=>a+b,0),list.length);
+          // Qualify every eligible existing binding, not merely a selected example.
+          // Only the native provider map changes in this disposable read view.
+          // No canonical truth store or frozen prediction is written.
+          const bindingRows=list.filter(r=>r.kind==='VERIFIED_EXISTING_IDENTITY_BINDING_REQUIRED');
+          const candidateBindings=[],blockedBindings=[];
+          const candidateOwners=new Map();
+          for(const row of bindingRows){
+            const d=row.detail,cs=canonicalById.get(d.canonicalId)||[],claims=finalClaims.get(d.native)||[];
+            assert.equal(cs.length,1);assert.equal(claims.length,1);
+            const c=cs[0],f=claims[0].f;
+            const proof=reconcileVerifiedFinalProviderIdentity(c,f,d.native,allCanonical,allFinals);
+            assert(proof.ok,proof.reason);
+            const prior=candidateOwners.get(c.canonicalId)||[];
+            prior.push(d.native);candidateOwners.set(c.canonicalId,prior);
+            const corrected={...c,providerIds:proof.providerIds};
+            const {providerIds:beforeIds,...beforeTruth}=c;
+            const {providerIds:afterIds,...afterTruth}=corrected;
+            assert.deepEqual(beforeTruth,afterTruth);
+            assert.deepEqual(afterIds,{...beforeIds,flashscore:d.native});
+            candidateBindings.push({key:row.key,canonicalId:c.canonicalId,native:d.native,day:c.dayKey,slug:c.leagueSlug,canonicalBeforeSha256:sha(Buffer.from(JSON.stringify(c))),finalSha256:sha(Buffer.from(JSON.stringify(f))),providerIdsBefore:beforeIds,providerIdsAfter:afterIds,truthUnchanged:true});
+          }
+          const conflictingCanonical=new Set([...candidateOwners].filter(([,ids])=>new Set(ids).size!==1).map(([id])=>id));
+          const eligible=candidateBindings.filter(b=>!conflictingCanonical.has(b.canonicalId));
+          for(const b of candidateBindings)if(conflictingCanonical.has(b.canonicalId))blockedBindings.push({...b,reason:'MULTIPLE_PROPOSED_NATIVE_BINDINGS'});
+          assert.equal(new Set(eligible.map(b=>b.native)).size,eligible.length);
+          assert.equal(new Set(eligible.map(b=>b.canonicalId)).size,eligible.length);
+          const bindingById=new Map(eligible.map(b=>[b.canonicalId,b]));
+          const overlay=allCanonical.map(c=>bindingById.has(c.canonicalId)?{...c,providerIds:bindingById.get(c.canonicalId).providerIdsAfter}:c);
+          const overlayOwners=new Map();
+          for(const c of overlay){const id=native(c);if(id){const a=overlayOwners.get(id)||[];a.push({day:c.dayKey,slug:c.leagueSlug,id:c.canonicalId});overlayOwners.set(id,a);}}
+          const overlayByDay=new Map();
+          for(const c of overlay){const a=overlayByDay.get(c.dayKey)||[];a.push(c);overlayByDay.set(c.dayKey,a);}
+          for(const b of eligible){
+            assert.equal(exactMembership(b.day,{native:b.native,slug:b.slug},overlayByDay.get(b.day)||[],overlayOwners),'EXACT_NATIVE_MEMBERSHIP');
+            const c=(overlayByDay.get(b.day)||[]).find(c=>c.canonicalId===b.canonicalId);
+            const proof=reconcileVerifiedFinalProviderIdentity(c,finalClaims.get(b.native)[0].f,b.native,overlay,allFinals);
+            assert(proof.ok,proof.reason);
+          }
+          const secondPass=eligible.filter(b=>{const c=(overlayByDay.get(b.day)||[]).find(c=>c.canonicalId===b.canonicalId);return native(c)!==b.native;});
+          assert.equal(secondPass.length,0);
+          assert.equal(overlay.length,allCanonical.length);
+          save('reviewed-identity-binding-candidates.json',eligible);
+          save('blocked-identity-binding-candidates.json',blockedBindings);
+          save('identity-binding-batch-receipt.json',{status:'PASS_READ_ONLY_IDENTITY_BINDING_BATCH_NOT_PRODUCTION',evidenceCommit:receipt.evidenceCommit,requested:bindingRows.length,eligible:eligible.length,blocked:blockedBindings.length,canonicalCountBefore:allCanonical.length,canonicalCountAfter:overlay.length,secondPassChanges:secondPass.length,productionWrites:0,applicationAuthorized:false});
+          console.log(JSON.stringify({status:'PASS_READ_ONLY_IDENTITY_BINDING_BATCH_NOT_PRODUCTION',eligible:eligible.length,blocked:blockedBindings.length,secondPassChanges:secondPass.length}));
           save('obligation-process-interruption-receipt.json',{status:'PASS_REAL_PROCESS_KILL_SYNTHETIC_SIDE_EFFECT_READBACK',signal:killed.signal,duplicateCalls,readbacks,attempts:1,routes,productionWrites:0,realProviderHandlerExecuted:false,productionLockRecoveryQualified:false});
           save('obligation-lifecycle-receipt.json',{status:'PASS_ISOLATED_REAL_CENSUS_LEDGER_AND_SYNTHETIC_READBACK',entries:list.length,selected:initial.selected.length,periods:[...periods],omissionPreserved:true,interruptedAttemptReadbackRequired:true,duplicateStartRejected:true,invalidReceiptRejected:true,cooldownEnforced:true,productionWrites:0,productionCoordinatorIntegrated:false,realRecoveryReceiptVerified:false});
 
