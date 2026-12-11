@@ -250,3 +250,41 @@ test('prospective inventory distinguishes absent day, empty directory and presen
     assert.equal(narrow.fullCoverageCertified,false);
   }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
+
+test('diagnostic funnel never certifies external completeness or Engine readback from an empty isolated inventory',()=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'aiml-history-funnel-empty-'));
+  try{
+    const report=auditGlobalHistoryCoverage({root,dayKey:'2026-12-11',verifyTruth:false});
+    const funnel=report.coverageFunnel;
+    assert.equal(funnel.expectedCompleteness,'UNKNOWN');
+    assert.equal(funnel.officialScheduleCertified,false);
+    assert.equal(funnel.phaseMappingCertified,false);
+    assert.equal(funnel.actualEngineReadbackCertified,false);
+    assert.equal(funnel.identityReadViewRootBound,false);
+    assert.equal(funnel.sampleSelectorEvidenceOnly,true);
+    assert.ok(funnel.scopes.length>0);
+    assert.ok(funnel.scopes.every(s=>s.expected===null&&s.expectedStatus==='UNKNOWN'&&s.engineReadStatus==='UNKNOWN'));
+    assert.equal(report.fullCoverageCertified,false);
+    assert.deepEqual(fs.readdirSync(root),[]);
+  }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('coverage funnel distinguishes an observed archive from an authoritative schedule and does not invent a phase',()=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'aiml-history-funnel-archive-'));
+  try{
+    const dir=path.join(root,'data/history-archive/eng.1');fs.mkdirSync(dir,{recursive:true});
+    const file=path.join(dir,'2026-2027.json');
+    fs.writeFileSync(file,JSON.stringify({rows:[row]}));
+    const before=fs.readFileSync(file);
+    const report=auditGlobalHistoryCoverage({root,dayKey:'2026-12-11',verifyTruth:false});
+    const scope=report.coverageFunnel.scopes.find(s=>s.slug==='eng.1'&&s.season==='2026-2027'&&s.phase==='UNKNOWN');
+    assert.ok(scope);
+    assert.equal(scope.observedArchiveRows,1);
+    assert.equal(scope.expected,null);
+    assert.equal(scope.expectedStatus,'UNKNOWN');
+    assert.equal(scope.observedVerifiedRows,0);
+    assert.equal(scope.engineReadStatus,'UNKNOWN');
+    assert.equal(report.coverageFunnel.actualEngineReadbackCertified,false);
+    assert.deepEqual(fs.readFileSync(file),before);
+  }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
