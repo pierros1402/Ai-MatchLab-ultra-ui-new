@@ -8,7 +8,7 @@ import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import {
   beginPublication, finishPublication, readPublicationGuard,
-  publicationGuardFile, inspectInterruptedPublication, readLinuxProcessIdentity, classifyPublicationLeaseOwner, isPublicationProtectedRequest, acquirePublicationReadLease, publicationReadLeaseDir, waitForPublicationReadersToDrain
+  publicationGuardFile, claimInterruptedSnapshot, inspectInterruptedPublication, readLinuxProcessIdentity, classifyPublicationLeaseOwner, isPublicationProtectedRequest, acquirePublicationReadLease, publicationReadLeaseDir, waitForPublicationReadersToDrain
 } from './runtime-publication-guard.js';
 
 async function sandbox(fn) {
@@ -328,3 +328,54 @@ test('snapshot writer binds the exact prepared generation before promotion', asy
   const activate=writer.indexOf('await activateImmutableGeneration(resolveDataPath(), immutableGeneration);',promotion);
   assert.ok(prepared>=0 && prepared<marker && marker<promotion && promotion<activate);
 });
+
+test('exclusive recovery succession survives real writer and recovery process death', {skip:process.platform!=='linux'}, async () => sandbox(async root => {
+  const url=new URL('./runtime-publication-guard.js',import.meta.url).href;
+  const bound={...args,backupName:'.backup-'+args.day+'-'+process.pid+'-'+randomUUID(),generation:randomUUID().replaceAll('-','')};
+  const source='const m=await import(process.argv[1]);const root=process.argv[2];const input=JSON.parse(process.argv[3]);const t=process.argv[4]==="begin"?await m.beginPublication(root,input):await m.claimInterruptedSnapshot(root,input);console.log(JSON.stringify(t));setInterval(()=>{},1000);';
+  const children=[];
+  async function launch(input,mode){
+    const child=spawn(process.execPath,['--input-type=module','-e',source,url,root,JSON.stringify(input),mode],{stdio:['ignore','pipe','pipe']});
+    const closed=once(child,'close');children.push({child,closed});
+    const ticket=await new Promise((resolve,reject)=>{
+      let output='';let errors='';
+      const timer=setTimeout(()=>reject(Error('recovery readiness timeout')),5000);
+      child.stderr.on('data',c=>errors+=c);
+      child.stdout.on('data',c=>{output+=c;if(output.includes('\n')){clearTimeout(timer);try{resolve(JSON.parse(output.trim()));}catch(e){reject(e);}}});
+      child.once('error',e=>{clearTimeout(timer);reject(e);});
+      child.once('exit',()=>{clearTimeout(timer);reject(Error('recovery child exited: '+errors));});
+    });
+    return {child,closed,ticket};
+  }
+  async function kill(p){p.child.kill('SIGKILL');assert.equal((await p.closed)[1],'SIGKILL');}
+  try{
+    const original=await launch(bound,'begin');
+    const marker=await fs.readFile(publicationGuardFile(root));
+    await assert.rejects(claimInterruptedSnapshot(root,inspectInterruptedPublication(root)),/claim_denied/);
+    await kill(original);
+    const dead=inspectInterruptedPublication(root);
+    assert.equal(dead.state,'GONE');
+    await assert.rejects(claimInterruptedSnapshot(root,{...dead,ref:'c'.repeat(40)}),/claim_denied/);
+    const first=await launch(dead,'claim');
+    assert.equal(inspectInterruptedPublication(root).ownerToken,first.ticket.ownerToken);
+    assert.equal(inspectInterruptedPublication(root).state,'LIVE');
+    await assert.rejects(claimInterruptedSnapshot(root,dead),/claim_denied/);
+    await assert.rejects(finishPublication(root,original.ticket),/owner_mismatch/);
+    await assert.rejects(finishPublication(root,first.ticket),/owner_mismatch/);
+    assert.throws(()=>acquirePublicationReadLease(root),/guard_active/);
+    await kill(first);
+    const dead2=inspectInterruptedPublication(root);
+    assert.equal(dead2.state,'GONE');
+    const results=await Promise.allSettled([claimInterruptedSnapshot(root,dead2),claimInterruptedSnapshot(root,dead2)]);
+    assert.equal(results.filter(x=>x.status==='fulfilled').length,1);
+    const ticket=results.find(x=>x.status==='fulfilled').value;
+    assert.equal(inspectInterruptedPublication(root).ownerToken,ticket.ownerToken);
+    assert.deepEqual(await fs.readFile(publicationGuardFile(root)),marker);
+    await assert.rejects(finishPublication(root,first.ticket),/owner_mismatch/);
+    await finishPublication(root,ticket);
+    assert.deepEqual(readPublicationGuard(root),{pending:false});
+    const next=await beginPublication(root,bound);
+    assert.equal(inspectInterruptedPublication(root).ownerToken,next.token);
+    await finishPublication(root,next);
+  }finally{for(const p of children){if(p.child.exitCode===null&&p.child.signalCode===null)p.child.kill('SIGKILL');await p.closed;}}
+}));
