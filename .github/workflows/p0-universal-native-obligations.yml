@@ -186,6 +186,39 @@ jobs:
           assert.equal(execFileSync('git',['-C',root,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
           const receipt={status:'UNIVERSAL_OBSERVED_NATIVE_OBLIGATION_CENSUS_NOT_FULL_COVERAGE',today,evidenceCommit:execFileSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8'}).trim(),codeCommit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),days:days.length,obligations:list.length,counts,readErrors:readErrors.length,negativeAndPositiveMembershipTests:5,externalCompletenessCertified:false,durableQueueIntegrated:false,productionWrites:0};
           save('receipt.json',receipt);console.log(JSON.stringify(receipt));assert.equal(readErrors.length,0);
+          const {emptyObligationLedger,mergeObligationCensus,selectDueObligations,startObligation,finishObligation,readObligationLedger,checkpointObligationLedger}=await import('./engine-v1/core/universal-history-obligations.js');
+          const file=path.join(out,'isolated-obligation-ledger.json');
+          const opts={today,nowMs:now,evidenceCommit:receipt.evidenceCommit,completeRead:true};
+          let ledger=mergeObligationCensus(emptyObligationLedger(),list,opts);
+          assert.equal(Object.keys(ledger.entries).length,list.length);
+          const initial=selectDueObligations(ledger,{today,nowMs:now,budget:30});
+          assert(initial.selected.length>0);
+          const periods=new Set(initial.selected.map(r=>r.day<today?'historical':r.day===today?'current':'prospective'));
+          for(const period of new Set(list.map(r=>r.period)))assert(periods.has(period));
+          const item=initial.selected[0],attemptId=sha(Buffer.from('isolated:'+item.key));
+          ledger=startObligation(ledger,item.key,{nowMs:now,attemptId,cursor:initial.cursor});
+          await checkpointObligationLedger(file,ledger);
+          ledger=await readObligationLedger(file);
+          assert.equal(ledger.entries[item.key].status,'STARTED_UNVERIFIED');
+          assert.throws(()=>startObligation(ledger,item.key,{nowMs:now,attemptId,cursor:0}),/OBLIGATION_START_DENIED/);
+          const readback=selectDueObligations(ledger,{today,nowMs:now,budget:100});
+          assert.equal(readback.selected.find(r=>r.key===item.key)?.action,'READBACK_REQUIRED');
+          ledger=mergeObligationCensus(ledger,[],{...opts,nowMs:now+1});
+          assert.equal(Object.keys(ledger.entries).length,list.length);
+          assert.equal(ledger.entries[item.key].status,'STARTED_UNVERIFIED');
+          const proof={key:item.key,attemptId,revision:ledger.entries[item.key].attemptRevision,evidenceSha256:sha(Buffer.from('test-only-receipt')),readbackCommit:receipt.evidenceCommit,verdict:'VERIFIED_NO_WRITE_RETRY'};
+          assert.throws(()=>finishObligation(ledger,item.key,{nowMs:now+2,receipt:proof,verifyReceipt:()=>false}),/OBLIGATION_READBACK_REQUIRED/);
+          assert.throws(()=>finishObligation(ledger,item.key,{nowMs:now+2,receipt:{...proof,attemptId:'0'.repeat(64)},verifyReceipt:()=>true}),/OBLIGATION_READBACK_REQUIRED/);
+          ledger=finishObligation(ledger,item.key,{nowMs:now+2,receipt:proof,verifyReceipt:()=>true});
+          assert.equal(ledger.entries[item.key].status,'OPEN');
+          assert(ledger.entries[item.key].nextAttemptMs>now+2);
+          assert(!selectDueObligations(ledger,{today,nowMs:now+2,budget:100}).selected.some(r=>r.key===item.key));
+          assert.throws(()=>mergeObligationCensus(ledger,list,{...opts,completeRead:false}),/UNVERIFIED_CENSUS/);
+          assert.throws(()=>mergeObligationCensus(ledger,[list[0],list[0]],opts),/INVALID_CENSUS_OBLIGATION/);
+          await checkpointObligationLedger(file,ledger);
+          assert.deepEqual(await readObligationLedger(file),ledger);
+          save('obligation-lifecycle-receipt.json',{status:'PASS_ISOLATED_REAL_CENSUS_LEDGER_AND_SYNTHETIC_READBACK',entries:list.length,selected:initial.selected.length,periods:[...periods],omissionPreserved:true,interruptedAttemptReadbackRequired:true,duplicateStartRejected:true,invalidReceiptRejected:true,cooldownEnforced:true,productionWrites:0,productionCoordinatorIntegrated:false,realRecoveryReceiptVerified:false});
+
           JS
       - uses: actions/upload-artifact@v4
         if: always()
