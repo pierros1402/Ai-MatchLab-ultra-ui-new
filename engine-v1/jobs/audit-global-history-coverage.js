@@ -108,6 +108,57 @@ export function auditGlobalHistoryCoverage({dayKey,root=getProjectRoot(),write=f
       .map(label=>({slug:meta.slug,season:label,providerAvailability:'NOT_YET_VERIFIED'}))),
     truthValidationScope:verifyTruth?'ALL_OBSERVED_CANONICAL_DAYS_IN_CURRENT_AND_PREVIOUS_GLOBAL_SEASONS':'NOT_RUN',
     generatedAt:new Date().toISOString()});
+  // Diagnostic-only funnel. Existing observed inventories do not establish an
+  // official schedule, nor does index membership establish actual Engine use.
+  const registry=load('data/competition-format-registry/registry.v1.json',true);
+  const scope=new Map();
+  const bucket=(slug,label,phaseKey)=>{
+    const key=JSON.stringify([slug,label,phaseKey]);
+    if(!scope.has(key))scope.set(key,{slug,season:label,phase:phaseKey,expected:null,expectedStatus:'UNKNOWN',observedArchiveRows:0,observedVerifiedRows:0,verifiedMissingTeamIndex:0,verifiedMissingMatchupIndex:0,engineReadStatus:'UNKNOWN',matches:[]});
+    return scope.get(key);
+  };
+  const labelsFor=slug=>[...new Set([...archiveSeasonLabels(slug,5,now),...archiveSeasonLabels(slug,1,now)])];
+  for(const meta of LEAGUES_COVERAGE){
+    const labels=new Set([...labelsFor(meta.slug),...archive.filter(d=>d.slug===meta.slug).map(d=>d.season)]);
+    const contracts=(registry?.contracts||[]).filter(c=>c.competition?.slug===meta.slug);
+    for(const label of labels){
+      const exact=contracts.filter(c=>c.season?.reference===label);
+      const phases=exact.length===1&&exact[0].authority?.scopes?.includes('PHASE_STRUCTURE')?exact[0].tableModel?.phases||[]:[];
+      for(const p of phases)bucket(meta.slug,label,p.key);
+      bucket(meta.slug,label,'UNKNOWN');
+    }
+  }
+  for(const doc of archive)for(const row of doc.rows){
+    // No implicit mapping from global season or round number to official phase.
+    const b=bucket(doc.slug,doc.season,'UNKNOWN');
+    b.observedArchiveRows++;
+  }
+  const indexMaps=new Map();
+  for(const label of seasons){
+    const team=new Map(),matchup=new Map();
+    for(const [kind,target] of [['teamForm',team],['matchups',matchup]])for(const [entryKey,entry] of Object.entries(consumerIndexes[label]?.[kind]||{})){
+      for(const row of entry.matches||entry.lastMatches||[]){
+        for(const id of [row.canonicalId||row.matchId||row.id,...(row.sourceMatchIds||[]),...(row.legacyMatchIds||[])].filter(Boolean)){
+          const refs=target.get(id)||[];refs.push({entryKey,row});target.set(id,refs);
+        }
+      }
+    }
+    indexMaps.set(label,{team,matchup});
+  }
+  const factEqual=(a,b)=>a.leagueSlug===b.leagueSlug&&a.homeTeam===b.homeTeam&&a.awayTeam===b.awayTeam&&Number(a.scoreHome)===Number(b.scoreHome)&&Number(a.scoreAway)===Number(b.scoreAway)&&(Number(a.kickoff_ms)||Date.parse(a.kickoffUtc||a.kickoff))===(Number(b.kickoff_ms)||Date.parse(b.kickoffUtc||b.kickoff));
+  for(const doc of verifiedCanonical)for(const row of doc.rows){
+    const id=row.canonicalId||row.matchId||row.id;
+    const b=bucket(row.leagueSlug,doc.season,'UNKNOWN'),ix=indexMaps.get(doc.season);
+    const team=ix?.team.get(id)||[],matchup=ix?.matchup.get(id)||[];
+    const exactTeam=team.filter(x=>factEqual(x.row,row)),exactMatchup=matchup.filter(x=>factEqual(x.row,row));
+    const teamStatus=!ix?'UNKNOWN':new Set(exactTeam.map(x=>x.entryKey)).size===2?'TWO_EXACT_ENTRY_KEYS_OBSERVED':team.length?'INCOMPLETE_OR_CONFLICT':'MISSING';
+    const matchupStatus=!ix?'UNKNOWN':exactMatchup.length===1&&matchup.length===1?'EXACT_ROW_OBSERVED':matchup.length?'INCOMPLETE_OR_CONFLICT':'MISSING';
+    b.observedVerifiedRows++;
+    if(teamStatus==='MISSING')b.verifiedMissingTeamIndex++;
+    if(matchupStatus==='MISSING')b.verifiedMissingMatchupIndex++;
+    b.matches.push({id,day:doc.dayKey,expectedStatus:'UNKNOWN',sourceStatus:'CANONICAL_FINAL_OBSERVED',identityStatus:'VERIFIED_HISTORY_BUILDER_ACCEPTED',verificationStatus:'VERIFIED_HISTORY_BUILDER_ACCEPTED',teamIndexStatus:teamStatus,matchupIndexStatus:matchupStatus,engineReadStatus:'UNKNOWN'});
+  }
+  report.coverageFunnel={schema:'ai-matchlab.history-coverage-funnel.v1',expectedCompleteness:'UNKNOWN',officialScheduleCertified:false,phaseMappingCertified:false,actualEngineReadbackCertified:false,registryVersion:registry?.registryVersion||null,scopes:[...scope.values()],historicalScope:'OBSERVED_ARCHIVES_AND_EXISTING_VERIFIED_CANONICAL_SCAN',diagnosticOnly:true};
   if(!verifyTruth)report.status='PARTIAL_TRUTH_SCAN_NOT_RUN';
   if(write){
     const dir=path.join(root,'data/history-coverage',dayKey);fs.mkdirSync(dir,{recursive:true});
