@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
-import { validatePlanCShadowSyncPair } from "./sync-plan-c-shadow-from-github.js";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { validatePlanCShadowSyncPair, inspectPlanCShadowPublication } from "./sync-plan-c-shadow-from-github.js";
 import { planCPredictionSignature } from "../value/plan-c-shadow-export.js";
 
 function pair() {
@@ -65,4 +68,23 @@ test("Plan C shadow sync rejects an audit that does not bind the payload", () =>
     }),
     /plan_c_shadow_sync_audit_binding_invalid/u
   );
+});
+
+
+test("Plan C exact replay and stale release rejection preserve the verified shadow directory",async t=>{
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),"aiml-plan-c-order-"));
+ t.after(()=>fs.rm(root,{recursive:true,force:true}));
+ const day="2026-08-27",repo="pierros1402/Ai-MatchLab-ultra-ui-new",ref="a".repeat(40);
+ const input=pair(),v=validatePlanCShadowSyncPair({dayKey:day,...input});
+ await fs.writeFile(path.join(root,"plan-c-shadow.json"),input.payloadBuffer);
+ await fs.writeFile(path.join(root,"plan-c-shadow-audit.json"),input.auditBuffer);
+ await fs.writeFile(path.join(root,"release.json"),JSON.stringify({schema:"ai-matchlab.plan-c-shadow-runtime-release.v1",ok:true,mode:"SHADOW",productionEligible:false,date:day,repo,ref,payloadSha256:v.payloadSha256,auditSha256:v.auditSha256,count:v.count,pickCount:v.pickCount}));
+ const check=(payload,audit,source=ref)=>inspectPlanCShadowPublication(root,day,repo,source,validatePlanCShadowSyncPair({dayKey:day,payloadBuffer:payload,auditBuffer:audit}),payload,audit);
+ assert.equal(await check(input.payloadBuffer,input.auditBuffer),"replayed");
+ const older=Buffer.from(JSON.stringify({...v.payload,generatedAt:"2026-08-27T09:00:00.000Z"}));
+ const audit=Buffer.from(JSON.stringify({...v.audit,outputSha256:crypto.createHash("sha256").update(older).digest("hex")}));
+ assert.equal(await check(older,audit,"b".repeat(40)),"regression");
+ assert.deepEqual(await fs.readFile(path.join(root,"plan-c-shadow.json")),input.payloadBuffer);
+ await fs.writeFile(path.join(root,"release.json"),"{}");
+ assert.equal(await check(input.payloadBuffer,input.auditBuffer),"unverified");
 });

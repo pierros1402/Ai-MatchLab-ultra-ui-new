@@ -73,3 +73,36 @@ export async function verifyCompletedSettlementRevision({dataRoot,day,settlement
     return {generation:pinned.generation,ref:pinned.ref,manifestHash:pinned.manifestHash,settlementRef,comparisonSha256:source.comparisonSha256};
   }catch{return null;}
 }
+
+
+// Compare publication timestamps only when a previous payload is present.
+// Byte equality is an exact replay; a differing payload without reliable
+// ordering evidence is ambiguous, not permission to replace it.
+export function comparisonPublicationOrder(previous,incoming,day){
+  if(previous.equals(incoming))return 'identical';
+  let a,b;
+  try{a=JSON.parse(previous);b=JSON.parse(incoming);}catch{return 'unverified';}
+  if(a?.date!==day||b?.date!==day)return 'unverified';
+  const iso=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(v)&&Number.isFinite(Date.parse(v));
+  if(!iso(a.generatedAt)||!iso(b.generatedAt))return 'unverified';
+  const old=Date.parse(a.generatedAt),next=Date.parse(b.generatedAt);
+  return next>old?'advance':next<old?'regression':'conflict';
+}
+
+export async function inspectSettlementPublicationOrder({dataRoot,day,comparisonBytes}){
+  const files=[
+    path.join(dataRoot,'value-comparison',day+'.json'),
+    path.join(dataRoot,'deploy-snapshots',day,'runtime','value-comparison.json')
+  ];
+  const pointer=path.join(dataRoot,'.snapshot-sync','immutable-generations',day,'current.json');
+  try{await fs.lstat(pointer);const pinned=await readPinnedImmutableGeneration(dataRoot,day);files.push(path.join(pinned.directory,'runtime','value-comparison.json'));}
+  catch(e){if(e.code!=='ENOENT')throw e;}
+  for(const file of files){
+    let st;
+    try{st=await fs.lstat(file);}catch(e){if(e.code==='ENOENT')continue;throw e;}
+    if(!st.isFile()||st.nlink!==1)return 'unverified';
+    const order=comparisonPublicationOrder(await fs.readFile(file),comparisonBytes,day);
+    if(order!=='identical'&&order!=='advance')return order;
+  }
+  return 'admitted';
+}

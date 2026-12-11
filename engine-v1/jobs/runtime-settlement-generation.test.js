@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { prepareImmutableGeneration,activateImmutableGeneration,readPinnedImmutableGeneration,verifyImmutableGeneration } from './runtime-immutable-generation.js';
-import { prepareSettlementRevision,activateSettlementRevision,verifyCompletedSettlementRevision } from './runtime-settlement-generation.js';
+import { prepareSettlementRevision,activateSettlementRevision,verifyCompletedSettlementRevision,inspectSettlementPublicationOrder } from './runtime-settlement-generation.js';
 const day='2026-11-12',ref='a'.repeat(40),settlementRef='c'.repeat(40),hash='b'.repeat(64);
 async function env(fn){
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'aiml-v35l-'));
@@ -102,4 +102,19 @@ test('settlement replay requires exact source and both served copies without gen
  await fs.writeFile(embedded,'stale');
  assert.equal(await check(),null);
  assert.equal((await readPinnedImmutableGeneration(root,day)).generation,next.generation);
+}));
+
+
+test('settlement ordering checks every served copy and denies stale or ambiguous changes',()=>env(async({root})=>{
+ const generic=path.join(root,'value-comparison',day+'.json');
+ const embedded=path.join(root,'deploy-snapshots',day,'runtime','value-comparison.json');
+ await fs.mkdir(path.dirname(generic),{recursive:true});await fs.mkdir(path.dirname(embedded),{recursive:true});
+ const bytes=(hour,value)=>Buffer.from(JSON.stringify({date:day,generatedAt:day+'T'+hour+':00:00Z',value}));
+ await fs.writeFile(generic,bytes('10',1));await fs.writeFile(embedded,bytes('12',2));
+ const check=comparisonBytes=>inspectSettlementPublicationOrder({dataRoot:root,day,comparisonBytes});
+ assert.equal(await check(bytes('11',3)),'regression');
+ assert.equal(await check(bytes('12',3)),'conflict');
+ assert.equal(await check(bytes('13',3)),'admitted');
+ assert.equal(await check(Buffer.from('{}')),'unverified');
+ assert.deepEqual(await fs.readFile(embedded),bytes('12',2));
 }));

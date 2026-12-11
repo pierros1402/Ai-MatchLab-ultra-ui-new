@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 import { promoteDirectory, resolveImmutableGithubRef } from "./sync-deploy-snapshot-from-github.js";
 import { resolveDataPath } from "../storage/data-root.js";
 import { beginPublication, finishPublication, waitForPublicationReadersToDrain } from "../system-health/runtime-publication-guard.js";
+import { comparisonPublicationOrder } from "./runtime-settlement-generation.js";
 import { validatePlanCShadowDay } from "../value/plan-c-shadow-export.js";
 
 const DEFAULT_REPO = process.env.SNAPSHOT_SYNC_REPO || "pierros1402/Ai-MatchLab-ultra-ui-new";
@@ -79,6 +80,35 @@ export function validatePlanCShadowSyncPair({ dayKey, payloadBuffer, auditBuffer
   };
 }
 
+// Verify current payload/audit/release before comparing the source revision.
+export async function inspectPlanCShadowPublication(targetDir,day,repo,ref,verified,payloadBuffer,auditBuffer){
+  try{await fsp.lstat(targetDir);}catch(e){if(e.code==='ENOENT')return 'admitted';throw e;}
+  const st=await fsp.lstat(targetDir);
+  if(!st.isDirectory())return 'unverified';
+  const names=(await fsp.readdir(targetDir)).sort();
+  if(JSON.stringify(names)!==JSON.stringify(['plan-c-shadow-audit.json','plan-c-shadow.json','release.json']))return 'unverified';
+  const read=async name=>{
+    const file=path.join(targetDir,name),st=await fsp.lstat(file);
+    if(!st.isFile()||st.nlink!==1)throw Error('plan_c_shadow_nonregular');
+    return fsp.readFile(file);
+  };
+  try{
+    const previous=await read('plan-c-shadow.json'),audit=await read('plan-c-shadow-audit.json');
+    const old=validatePlanCShadowSyncPair({dayKey:day,payloadBuffer:previous,auditBuffer:audit});
+    const receipt=JSON.parse(await read('release.json'));
+    if(receipt.schema!=='ai-matchlab.plan-c-shadow-runtime-release.v1'||receipt.ok!==true||
+       receipt.date!==day||receipt.mode!=='SHADOW'||receipt.productionEligible!==false||
+       receipt.repo!==repo||!/^[a-f0-9]{40}$/.test(receipt.ref||'')||
+       receipt.payloadSha256!==old.payloadSha256||receipt.auditSha256!==old.auditSha256||
+       receipt.count!==old.count||receipt.pickCount!==old.pickCount)return 'unverified';
+    if(receipt.ref===ref&&previous.equals(payloadBuffer)&&audit.equals(auditBuffer))return 'replayed';
+    const order=comparisonPublicationOrder(previous,payloadBuffer,day);
+    // Identical predictions but different audit/ref still require an exact
+    // release receipt update, not a duplicate prediction generation.
+    return order==='advance'||order==='identical'?'admitted':order;
+  }catch{return 'unverified';}
+}
+
 export async function syncPlanCShadowFromGithub(dayKey, options = {}) {
   const day = clean(dayKey);
   if (!DAY_RE.test(day)) throw new Error("plan_c_shadow_sync_day_invalid");
@@ -109,6 +139,7 @@ export async function syncPlanCShadowFromGithub(dayKey, options = {}) {
   };
 
   let publicationComplete = false;
+  let replayed=false;
   try {
     await fsp.writeFile(path.join(stageDir, "plan-c-shadow.json"), payloadBuffer);
     await fsp.writeFile(path.join(stageDir, "plan-c-shadow-audit.json"), auditBuffer);
@@ -120,7 +151,13 @@ export async function syncPlanCShadowFromGithub(dayKey, options = {}) {
       day, ref, mode: "plan-c-shadow"
     });
     await waitForPublicationReadersToDrain(resolveDataPath());
-    await promoteDirectory(stageDir, targetDir, backupDir, { retainBackup: true });
+    const order=await inspectPlanCShadowPublication(targetDir,day,repo,ref,verified,payloadBuffer,auditBuffer);
+    if(order!=='admitted'&&order!=='replayed'){
+      if(order==='regression'||order==='conflict')await finishPublication(resolveDataPath(),publication);
+      throw Error('plan_c_shadow_publication_order_'+order);
+    }
+    replayed=order==='replayed';
+    if(!replayed)await promoteDirectory(stageDir, targetDir, backupDir, { retainBackup: true });
     await finishPublication(resolveDataPath(), publication);
     publicationComplete = true;
   } finally {
@@ -140,6 +177,7 @@ export async function syncPlanCShadowFromGithub(dayKey, options = {}) {
     auditSha256: verified.auditSha256,
     count: verified.count,
     pickCount: verified.pickCount,
+    replayed,
     productionEligible: false
   };
 }

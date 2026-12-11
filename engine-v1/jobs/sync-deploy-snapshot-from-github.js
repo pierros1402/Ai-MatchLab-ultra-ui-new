@@ -27,7 +27,7 @@ import { resolveDataPath } from "../storage/data-root.js";
 import { beginPublication, finishPublication, waitForPublicationReadersToDrain, inspectInterruptedPublication, claimInterruptedSnapshot } from "../system-health/runtime-publication-guard.js";
 import { inspectPublicationOrder, isProvenOrderingConflict } from "./runtime-publication-order.js";
 import { prepareImmutableGeneration, activateImmutableGeneration, verifyImmutableGeneration, readPinnedImmutableGeneration } from "./runtime-immutable-generation.js";
-import { prepareSettlementRevision, activateSettlementRevision, verifyCompletedSettlementRevision } from "./runtime-settlement-generation.js";
+import { prepareSettlementRevision, activateSettlementRevision, verifyCompletedSettlementRevision, inspectSettlementPublicationOrder } from "./runtime-settlement-generation.js";
 import { athensDayKey, shiftDay } from "../core/daykey.js";
 import { validatePlanCShadowExportPayload } from "../value/plan-c-shadow-export.js";
 import { assertArchivedValueRelease } from "../core/archived-value-release.js";
@@ -860,6 +860,13 @@ async function syncValueComparison({
     await finishPublication(resolveDataPath(),publication);
     return {present:true,runtimeReleaseWritten:false,replayed:true,
       comparisonSha256:canonicalBufferSha256(buffer),generatedAt:payload.generatedAt||null};
+  }
+
+  const order=await inspectSettlementPublicationOrder({dataRoot:resolveDataPath(),day,comparisonBytes:buffer});
+  if(order!=='admitted'){
+    // A proven rejection happened before any served mutation.
+    if(order==='regression'||order==='conflict')await finishPublication(resolveDataPath(),publication);
+    throw Error('settlement_publication_order_'+order);
   }
 
   // Preserve snapshot identity and issue a separate immutable settlement revision.
