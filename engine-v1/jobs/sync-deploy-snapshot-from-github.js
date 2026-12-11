@@ -975,6 +975,17 @@ async function verifyCompletedSnapshot({dataRoot,repo,day,ref,manifest,stageDayD
   }catch{return null;}
 }
 
+// An automatic recovery launch is never permission to originate publication.
+// Bind both immutable marker identity and the precise predecessor claim.
+export function assertSnapshotRecoveryTicket(proof,ticket,day,ref){
+  if(ticket==null)return;
+  const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
+  if(!uuid.test(ticket.token||'')||!uuid.test(ticket.ownerToken||'')||
+     proof?.state!=='GONE'||proof.mode!=='snapshot'||proof.day!==day||proof.ref!==ref||
+     proof.token!==ticket.token||proof.ownerToken!==ticket.ownerToken||
+     !proof.generation||!proof.backupName)throw Error('snapshot_recovery_ticket_hold');
+}
+
 export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), options = {}) {
   const startedAt = Date.now();
   const day = String(dayKey || "").slice(0, 10);
@@ -982,6 +993,11 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
 
   const repo = String(options.repo || DEFAULT_REPO);
   const ref = await resolveImmutableGithubRef(options.ref || DEFAULT_REF, repo);
+  const recoveryTicket=options.recoveryTicket??null;
+  if(recoveryTicket!==null){
+    if(repo!==DEFAULT_REPO||options.ref!==ref)throw Error('snapshot_recovery_ticket_hold');
+    assertSnapshotRecoveryTicket(inspectInterruptedPublication(resolveDataPath()),recoveryTicket,day,ref);
+  }
   const rawBase = `data/deploy-snapshots/${day}`;
   const stageRoot = resolveDataPath(".snapshot-sync", `${day}-${ref}-${process.pid}-${Date.now()}`);
   const stageDayDir = path.join(stageRoot, "deploy-snapshots", day);
@@ -1097,6 +1113,7 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
     // Legacy endpoints still use the existing publication guard; this pointer
     // is not yet the serving authority until reader migration is qualified.
     const interrupted = inspectInterruptedPublication(resolveDataPath());
+    assertSnapshotRecoveryTicket(interrupted,recoveryTicket,day,ref);
     if (interrupted.state !== 'NONE') {
       if (interrupted.state !== 'GONE' || interrupted.mode !== 'snapshot' ||
           interrupted.day !== day || interrupted.ref !== ref ||
@@ -1271,7 +1288,9 @@ function parseCliArgs(argv) {
   const args = {
     day: "",
     ref: "",
-    comparisonOnly: false
+    comparisonOnly: false,
+    recoverToken: null,
+    recoverOwner: null
   };
 
   for (const token of argv) {
@@ -1279,6 +1298,10 @@ function parseCliArgs(argv) {
       args.day = token.slice(6);
     } else if (token.startsWith("--ref=")) {
       args.ref = token.slice(6);
+    } else if (token.startsWith("--recover-token=")) {
+      args.recoverToken=token.slice(16);
+    } else if (token.startsWith("--recover-owner=")) {
+      args.recoverOwner=token.slice(16);
     } else if (token === "--comparison-only") {
       args.comparisonOnly = true;
     } else if (!token.startsWith("--") && !args.day) {
@@ -1298,8 +1321,10 @@ if (entryUrl === import.meta.url) {
   const args =
     parseCliArgs(process.argv.slice(2));
 
-  const runner =
-    args.comparisonOnly
+  const recoveryTicket=args.recoverToken!==null||args.recoverOwner!==null?{token:args.recoverToken,ownerToken:args.recoverOwner}:null;
+  const runner = recoveryTicket!==null&&args.comparisonOnly
+    ? async()=>{throw Error("snapshot_recovery_ticket_mode_hold");}
+    : args.comparisonOnly
       ? syncValueComparisonFromGithub
       : syncDeploySnapshotFromGithub;
 
@@ -1307,7 +1332,8 @@ if (entryUrl === import.meta.url) {
     args.day || athensDayKey(),
     {
       ref:
-        args.ref || DEFAULT_REF
+        args.ref || DEFAULT_REF,
+      recoveryTicket
     }
   )
     .then(result => {

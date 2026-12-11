@@ -367,12 +367,15 @@ function startValueBuildJob(dayKey, { rebuild = false } = {}) {
   });
 }
 
-function startSnapshotSyncJob(dayKey, ref) {
+function startSnapshotSyncJob(dayKey, ref, recoveryProof = null) {
   const args = [
     path.join(__dirname, "jobs", "sync-deploy-snapshot-from-github.js"),
     `--day=${dayKey}`,
     `--ref=${ref}`
   ];
+  if(recoveryProof){
+    args.push("--recover-token="+recoveryProof.token,"--recover-owner="+recoveryProof.ownerToken);
+  }
 
   return startOpsChildJob({
     type: "snapshot-sync",
@@ -388,6 +391,7 @@ function startSnapshotSyncJob(dayKey, ref) {
 // It cannot originate a new release, change day/ref, or clear an uncertain marker.
 let snapshotRecoveryLastAttempt = 0;
 function resumeInterruptedSnapshotTick() {
+  try {
   const proof=inspectInterruptedPublication(resolveDataPath());
   if(proof.state!=="GONE"||proof.mode!=="snapshot"||!proof.generation||!proof.backupName)return;
   // Do not start another child while an in-process publication job is staging.
@@ -395,8 +399,7 @@ function resumeInterruptedSnapshotTick() {
   const now=Date.now();
   if(now-snapshotRecoveryLastAttempt<60000)return;
   snapshotRecoveryLastAttempt=now;
-  try {
-    const started=startSnapshotSyncJob(proof.day,proof.ref);
+    const started=startSnapshotSyncJob(proof.day,proof.ref,proof);
     console.log("[snapshot-recovery]",JSON.stringify({day:proof.day,ref:proof.ref,created:started.created,jobId:started.job.id}));
   } catch(error) {
     console.error("[snapshot-recovery] HOLD",String(error?.message||error));

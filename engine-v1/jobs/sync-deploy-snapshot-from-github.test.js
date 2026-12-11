@@ -430,3 +430,20 @@ test("first promotion creates absent served parent without inventing a backup",a
   await promoteDirectory(x.stage,x.target,x.backup,{retainBackup:true});
   await assertPromoted(x);
 });
+
+
+test("automatic snapshot recovery tickets cannot originate fresh publication or succeed a changed owner",async()=>{
+  const {assertSnapshotRecoveryTicket}=await import("./sync-deploy-snapshot-from-github.js");
+  const token="12345678-1234-1234-1234-123456789abc";
+  const ownerToken="abcdefab-1234-1234-1234-123456789abc";
+  const day="2026-08-06",ref="a".repeat(40);
+  const proof={state:"GONE",mode:"snapshot",day,ref,token,ownerToken,generation:"b".repeat(32),backupName:".backup"};
+  const ticket={token,ownerToken};
+  assert.doesNotThrow(()=>assertSnapshotRecoveryTicket(proof,ticket,day,ref));
+  for(const changed of [{state:"NONE"},{...proof,state:"LIVE"},{...proof,state:"UNKNOWN"},{...proof,token:ownerToken},{...proof,ownerToken:token},{...proof,ref:"c".repeat(40)},{...proof,mode:"settlement"},{...proof,generation:null}]){
+    assert.throws(()=>assertSnapshotRecoveryTicket(changed,ticket,day,ref),/snapshot_recovery_ticket_hold/);
+  }
+  assert.throws(()=>assertSnapshotRecoveryTicket(proof,{token},day,ref),/snapshot_recovery_ticket_hold/);
+  assert.throws(()=>assertSnapshotRecoveryTicket(proof,ticket,"2026-08-07",ref),/snapshot_recovery_ticket_hold/);
+  assert.doesNotThrow(()=>assertSnapshotRecoveryTicket({state:"NONE"},null,day,ref));
+});
