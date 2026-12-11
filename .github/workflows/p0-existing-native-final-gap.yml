@@ -1,0 +1,109 @@
+name: P0 existing native final gap qualification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-existing-native-final-gap.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.number == 417 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: c424f132078b328c767ad32a052bc78345c68a26
+          path: .production-evidence
+          persist-credentials: false
+          sparse-checkout: |
+            data/canonical-fixtures
+            data/final-results
+          sparse-checkout-cone-mode: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Independently recheck exact native facts and qualify final-only proposals
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/native-final-gaps"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import crypto from 'node:crypto';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {canonicalRowsInCheckout} from './engine-v1/jobs/apply-reviewed-archived-match-import.js';
+          import {verifiedFinalRowsInCheckout} from './engine-v1/jobs/apply-verified-history-recovery.js';
+          import {proposeArchivedMatchImport} from './engine-v1/core/archived-match-page-import.js';
+          import {validatePrematchFinalForm} from './engine-v1/core/prematch-verified-final-form.js';
+          const root=path.resolve('.production-evidence'),out=path.join(process.env.RUNNER_TEMP,'native-final-gaps');
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
+          const sha=raw=>crypto.createHash('sha256').update(raw).digest('hex');
+          const evidenceCommit=execFileSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+          assert.equal(evidenceCommit,'c424f132078b328c767ad32a052bc78345c68a26');
+          const canonical=canonicalRowsInCheckout(root),finals=verifiedFinalRowsInCheckout(root);
+          const targets=[
+            {id:'cid_mys1_melaka_kualalumpurcity_20261017',providerMatchId:'SbV4TCfl',leagueSlug:'mys.1',home:'Melaka FC',away:'Kuala Lumpur City',homeProviderTeamId:'d4mW0ZS6',awayProviderTeamId:'re2YdYmN',kickoffUtc:'2026-10-17T13:00:00.000Z',scoreHome:3,scoreAway:2,status:'FT',kind:'METADATA'},
+            {id:'cid_mys1_sabah_melaka_20261205',providerMatchId:'WCoc7Sxg',leagueSlug:'mys.1',home:'Sabah',away:'Melaka FC',homeProviderTeamId:'WUPN62XK',awayProviderTeamId:'d4mW0ZS6',kickoffUtc:'2026-12-05T09:00:00.000Z',scoreHome:3,scoreAway:0,status:'FT',kind:'MISSING'}
+          ];
+          const receipts=[];
+          for(const t of targets){
+            const cs=canonical.filter(c=>c.canonicalId===t.id||(c.providerIds?.flashscore||(c.source==='flashscore'?(c.sourceMatchId||c.sourceId):null))===t.providerMatchId);
+            assert.equal(cs.length,1);const c=cs[0];
+            assert.equal(c.canonicalId,t.id);assert.equal(c.providerIds.flashscore,t.providerMatchId);
+            assert.equal(c.homeTeam,t.home);assert.equal(c.awayTeam,t.away);
+            assert.equal(c.scoreHome,t.scoreHome);assert.equal(c.scoreAway,t.scoreAway);
+            assert.equal(Date.parse(c.kickoffUtc),Date.parse(t.kickoffUtc));assert.equal(c.leagueSlug,t.leagueSlug);
+            const fsRows=finals.filter(f=>(f.canonicalId||f.matchId)===t.id||f.sources?.some(s=>s.provider==='flashscore'&&s.providerMatchId===t.providerMatchId));
+            assert.equal(fsRows.length,t.kind==='METADATA'?1:0);
+            const url='https://www.flashscore.com/match/'+t.providerMatchId+'/';
+            const response=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{'user-agent':'Mozilla/5.0',accept:'text/html'}});
+            assert.equal(response.ok,true);
+            const html=await response.text(),now=Date.now();
+            const p=proposeArchivedMatchImport({html,candidate:t,sourceUrl:url,acquiredAt:new Date(now).toISOString(),nowMs:now});
+            save(t.providerMatchId+'.source.json',p);
+            assert.equal(p.ok,true,p.reason);assert.equal(p.canonicalProposal.canonicalId,c.canonicalId);
+            const finalPath='data/final-results/'+c.dayKey+'/'+c.canonicalId+'.json';
+            const absolute=path.join(root,finalPath);
+            let proposed,baselineSha256=null;
+            if(t.kind==='METADATA'){
+              const old=fsRows[0];
+              assert.equal(old.homeTeam,'Melaka');assert.equal(old.awayTeam,c.awayTeam);
+              assert.equal(old.scoreHome,c.scoreHome);assert.equal(old.scoreAway,c.scoreAway);
+              assert.equal(Date.parse(old.kickoffUtc),Date.parse(c.kickoffUtc));
+              assert.equal(old.leagueSlug,c.leagueSlug);
+              assert(old.sources.some(s=>s.provider==='flashscore'&&s.providerMatchId===t.providerMatchId&&s.home===c.homeTeam&&s.away===c.awayTeam&&s.scoreHome===c.scoreHome&&s.scoreAway===c.scoreAway&&Date.parse(s.kickoffUtc)===Date.parse(c.kickoffUtc)));
+              baselineSha256=sha(fs.readFileSync(absolute));
+              proposed={...old,homeTeam:c.homeTeam};
+              assert.deepEqual(Object.keys(proposed).filter(k=>JSON.stringify(proposed[k])!==JSON.stringify(old[k])),['homeTeam']);
+            }else{
+              assert(!fs.existsSync(absolute));
+              proposed=p.finalProposal;
+            }
+            const validation=validatePrematchFinalForm(t,c,proposed,now);
+            assert.equal(validation.ok,true,validation.reason);
+            const bad=validatePrematchFinalForm(t,c,{...proposed,scoreHome:proposed.scoreHome+1},now);
+            assert.equal(bad.ok,false);
+            save(t.providerMatchId+'.proposal.json',{path:finalPath,mode:t.kind==='METADATA'?'REPLACE_EXACT_BASELINE_AFTER_REVIEW':'CREATE_ONLY_AFTER_REVIEW',baselineSha256,payload:proposed,validation,sourceSha256:p.canonicalProposal.archivedSourceEvidence.sourceSha256,applicationAuthorized:false});
+            receipts.push({id:t.id,native:t.providerMatchId,kind:t.kind,consumerValidation:'PASSED',baselineSha256,productionWrites:0});
+          }
+          assert.equal(execFileSync('git',['-C',root,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
+          assert.equal(execFileSync('git',['diff','--name-only','HEAD'],{encoding:'utf8'}).trim(),'');
+          const receipt={status:'PASS_FINAL_ONLY_CANDIDATE_QUALIFICATION_NOT_APPLICATION',evidenceCommit,targets:receipts,productionWrites:0,applicationAuthorized:false};
+          save('receipt.json',receipt);console.log(JSON.stringify(receipt));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: existing-native-final-gap
+          path: ${{ runner.temp }}/native-final-gaps
+          retention-days: 14
