@@ -79,9 +79,72 @@ export function inspectInterruptedPublication(dataRoot) {
         (value.mode === 'snapshot' && !/^[a-f0-9]{64}$/.test(value.manifestHash || ''))) return {state:'UNKNOWN'};
     if (!validBackupName(value.backupName ?? null, value.day, value.mode)) return {state:'UNKNOWN'};
     if (value.generation != null && (value.mode !== 'snapshot' || typeof value.generation !== 'string' || !/^[0-9a-f]{32}$/.test(value.generation))) return {state:'UNKNOWN'};
-    const state = classifyPublicationLeaseOwner(value.owner);
-    return {state,day:value.day,ref:value.ref,mode:value.mode,manifestHash:value.manifestHash,token:value.token,backupName:value.backupName ?? null,generation:value.generation ?? null};
+    const effective = effectivePublicationOwner(dataRoot,value);
+    const state = classifyPublicationLeaseOwner(effective.owner);
+    return {state,day:value.day,ref:value.ref,mode:value.mode,manifestHash:value.manifestHash,token:value.token,backupName:value.backupName ?? null,generation:value.generation ?? null,ownerToken:effective.token};
   } catch { return {state:'UNKNOWN'}; }
+}
+
+// Claims are immutable successors, not replaceable locks. A dead successor
+// can itself be succeeded after another interruption without an unlink race.
+const claimToken = v => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
+function claimFile(dataRoot, rootToken, predecessor) {
+  return path.join(dataRoot,'.snapshot-sync','publication-claims',rootToken,predecessor+'.json');
+}
+function effectivePublicationOwner(dataRoot, marker) {
+  let token=marker.token, owner=marker.owner;
+  const seen=new Set();
+  for(let n=0;n<10000;n++) {
+    if(!claimToken(token)||seen.has(token)) throw new Error('publication_claim_chain_invalid');
+    seen.add(token);
+    const file=claimFile(dataRoot,marker.token,token);
+    let st;
+    try { st=fs.lstatSync(file); } catch(e) {
+      if(e.code==='ENOENT') return {token,owner};
+      throw e;
+    }
+    if(!st.isFile()||st.nlink!==1) throw new Error('publication_claim_file_invalid');
+    const c=JSON.parse(fs.readFileSync(file,'utf8'));
+    if(c.schema!=='aiml.publication-recovery-claim.v1'||c.rootToken!==marker.token||
+       c.predecessor!==token||!claimToken(c.token)||!c.owner||
+       c.day!==marker.day||c.ref!==marker.ref||c.generation!==marker.generation||
+       c.manifestHash!==marker.manifestHash||c.backupName!==marker.backupName) {
+      throw new Error('publication_claim_binding_invalid');
+    }
+    token=c.token;owner=c.owner;
+  }
+  throw new Error('publication_claim_chain_limit');
+}
+
+// Only same-namespace proven-dead owners may be succeeded. The original
+// marker never disappears. Hard-link installation is atomic and exclusive;
+// a temporary second link is conservatively HOLD until its removal.
+export async function claimInterruptedSnapshot(dataRoot, expected) {
+  const proof=inspectInterruptedPublication(dataRoot);
+  if(proof.state!=='GONE'||proof.mode!=='snapshot'||!proof.generation||!proof.backupName||
+     !expected||['token','day','ref','manifestHash','generation','backupName','ownerToken'].some(k=>expected[k]!==proof[k]))
+    throw new Error('publication_recovery_claim_denied');
+  const owner=readLinuxProcessIdentity(process.pid);
+  if(!owner) throw new Error('publication_recovery_identity_unavailable');
+  const file=claimFile(dataRoot,proof.token,proof.ownerToken);
+  await fsp.mkdir(path.dirname(file),{recursive:true});
+  const token=randomUUID();
+  const temp=path.join(path.dirname(file),'.'+token+'.tmp');
+  const value={schema:'aiml.publication-recovery-claim.v1',rootToken:proof.token,predecessor:proof.ownerToken,
+    token,owner,day:proof.day,ref:proof.ref,generation:proof.generation,manifestHash:proof.manifestHash,backupName:proof.backupName};
+  try {
+    const h=await fsp.open(temp,'wx',0o600);
+    try {await h.writeFile(JSON.stringify(value)+'\n');await h.sync();} finally {await h.close();}
+    const fresh=inspectInterruptedPublication(dataRoot);
+    if(JSON.stringify(fresh)!==JSON.stringify(proof)) throw new Error('publication_recovery_claim_changed');
+    await fsp.link(temp,file);
+  } finally {await fsp.rm(temp,{force:true});}
+  const dir=await fsp.open(path.dirname(file),'r');
+  try {await dir.sync();} finally {await dir.close();}
+  const current=inspectInterruptedPublication(dataRoot);
+  if(current.state!=='LIVE'||current.token!==proof.token||current.ownerToken!==token)
+    throw new Error('publication_recovery_claim_readback_failed');
+  return {file:publicationGuardFile(dataRoot),token:proof.token,day:proof.day,mode:proof.mode,ownerToken:token};
 }
 
 export async function beginPublication(dataRoot, { day, ref, manifestHash = null, mode, backupName = null, generation = null }) {
@@ -125,7 +188,7 @@ export async function beginPublication(dataRoot, { day, ref, manifestHash = null
   } finally {
     await handle.close();
   }
-  return { file, token, day, mode };
+  return { file, token, day, mode, ownerToken:token };
 }
 
 export async function finishPublication(dataRoot, ticket) {
@@ -141,6 +204,9 @@ export async function finishPublication(dataRoot, ticket) {
       value.mode !== ticket?.mode) {
     throw new Error('publication_guard_completion_ticket_mismatch');
   }
+  const effective=effectivePublicationOwner(dataRoot,value);
+  if (effective.token !== (ticket.ownerToken ?? ticket.token)) throw new Error('publication_guard_completion_owner_mismatch');
+  if (effective.token !== value.token && JSON.stringify(effective.owner)!==JSON.stringify(readLinuxProcessIdentity(process.pid))) throw new Error('publication_guard_completion_owner_mismatch');
   await fsp.unlink(file);
 }
 
