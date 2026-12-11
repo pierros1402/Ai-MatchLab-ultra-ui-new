@@ -24,9 +24,9 @@ import {
   validateDeploySnapshotManifest
 } from "../core/deploy-snapshot-release-contract.js";
 import { resolveDataPath } from "../storage/data-root.js";
-import { beginPublication, finishPublication, waitForPublicationReadersToDrain } from "../system-health/runtime-publication-guard.js";
+import { beginPublication, finishPublication, waitForPublicationReadersToDrain, inspectInterruptedPublication, claimInterruptedSnapshot } from "../system-health/runtime-publication-guard.js";
 import { inspectPublicationOrder, isProvenOrderingConflict } from "./runtime-publication-order.js";
-import { prepareImmutableGeneration, activateImmutableGeneration } from "./runtime-immutable-generation.js";
+import { prepareImmutableGeneration, activateImmutableGeneration, verifyImmutableGeneration } from "./runtime-immutable-generation.js";
 import { prepareSettlementRevision, activateSettlementRevision } from "./runtime-settlement-generation.js";
 import { athensDayKey, shiftDay } from "../core/daykey.js";
 import { validatePlanCShadowExportPayload } from "../value/plan-c-shadow-export.js";
@@ -970,6 +970,50 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
     // Capture a fully verified, immutable *additional* generation before any live mutation.
     // Legacy endpoints still use the existing publication guard; this pointer
     // is not yet the serving authority until reader migration is qualified.
+    const interrupted = inspectInterruptedPublication(resolveDataPath());
+    if (interrupted.state !== 'NONE') {
+      if (interrupted.state !== 'GONE' || interrupted.mode !== 'snapshot' ||
+          interrupted.day !== day || interrupted.ref !== ref ||
+          interrupted.manifestHash !== manifest.hash || !interrupted.generation || !interrupted.backupName ||
+          repo !== DEFAULT_REPO) throw new Error('snapshot_recovery_admission_hold');
+      const verified = await verifyImmutableGeneration(resolveDataPath(), day, interrupted.generation);
+      if (verified.receipt.ref !== ref || verified.receipt.manifestHash !== manifest.hash) throw new Error('snapshot_recovery_generation_binding_hold');
+      // Exact fresh pinned bytes and exact promoted directory are necessary.
+      // No partial directory or ambiguous prior latest pointer is accepted.
+      await verifyDirectoryCopy(stageDayDir, targetDayDir);
+      async function inventory(dir,prefix='') {
+        const names=[];
+        for(const entry of await fsp.readdir(dir,{withFileTypes:true})){
+          const rel=prefix+entry.name;
+          if(entry.isDirectory()) names.push(...await inventory(path.join(dir,entry.name),rel+'/'));
+          else if(entry.isFile()) names.push(rel);
+          else throw new Error('snapshot_recovery_nonregular_entry');
+        }
+        return names.sort();
+      }
+      const expected=verified.receipt.files.map(row=>row.path).sort();
+      if(JSON.stringify(await inventory(stageDayDir))!==JSON.stringify(expected)||
+         JSON.stringify(await inventory(targetDayDir))!==JSON.stringify(expected))
+        throw new Error('snapshot_recovery_inventory_hold');
+      for(const row of verified.receipt.files){
+        const fresh=await fsp.readFile(path.join(stageDayDir,...row.path.split('/')));
+        const saved=await fsp.readFile(path.join(verified.directory,...row.path.split('/')));
+        if(!fresh.equals(saved)) throw new Error('snapshot_recovery_generation_bytes_hold');
+      }
+      const publication=await claimInterruptedSnapshot(resolveDataPath(),interrupted);
+      await waitForPublicationReadersToDrain(resolveDataPath());
+      await verifyDirectoryCopy(stageDayDir,targetDayDir);
+      const rejection=await inspectPublicationOrder({dataRoot:resolveDataPath(),targetDayDir,day,promoteLatest,manifest});
+      if(rejection) throw new Error(rejection);
+      await mirrorRuntimeReleaseArtifacts({day,artifacts:runtimeArtifacts,stats,promoteLatestAlerts:promoteLatest});
+      const multiOddsDays=shouldSyncRollingOddsForRelease(promoteLatest)?await syncMultiOdds({repo,ref,day,stats}):[];
+      if(promoteLatest){await writeFileAtomic(resolveDataPath("deploy-snapshots","latest.json"),latestBuffer);latestPromoted=true;}
+      await updateRuntimeSyncState({day,ref,manifest,latestPromoted,stats});
+      await activateImmutableGeneration(resolveDataPath(),{day,ref,manifestHash:manifest.hash,generation:interrupted.generation});
+      await finishPublication(resolveDataPath(),publication);
+      await fsp.rm(resolveDataPath("deploy-snapshots",interrupted.backupName),{recursive:true,force:true}).catch(error=>log("recovered backup cleanup deferred",error?.message||error));
+      return {ok:true,schema:"ai-matchlab.snapshot-sync-result.v2",dayKey:day,repo,ref,manifestHash:manifest.hash,latestPromoted,recovered:true,comparisonPresent:runtimeArtifacts.comparisonPresent,multiOddsDays,validation,...stats,tookMs:Date.now()-startedAt};
+    }
     const immutableGeneration = await prepareImmutableGeneration({
       dataRoot: resolveDataPath(), day, ref, manifestHash: manifest.hash, sourceDir: stageDayDir
     });
