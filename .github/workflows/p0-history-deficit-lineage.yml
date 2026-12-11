@@ -29,6 +29,22 @@ jobs:
             data/value-data-readiness
             data/history-index
           sparse-checkout-cone-mode: true
+      - name: Checkout Master Plan pinned reference data
+        uses: actions/checkout@v4
+        with:
+          ref: a769ee69c5eaf16a3ef4275272236fedaf3fa4d9
+          path: .current-evidence
+          persist-credentials: false
+          sparse-checkout: |
+            data/canonical-fixtures
+            data/final-results
+            data/history-index
+            data/history
+            data/history-archive
+            data/history-foundation
+            data/competition-format-registry
+            data/competition-discovery
+          sparse-checkout-cone-mode: true
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -116,6 +132,52 @@ jobs:
           for(const t of reports)for(const f of t.facts)counts[f.status]=(counts[f.status]||0)+1;
           const receipt={status:'SOURCE_LINEAGE_AUDIT_COMPLETE_NOT_COVERAGE_CERTIFICATION',commit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),evidenceCommit,day,teamSlots:reports.length,nativeBoundSlots:reports.filter(r=>r.nativeTeam).length,sourceDocuments:documents.length,counts,productionWrites:0,fullCoverageCertified:false};
           save('readiness-source.json',readiness);save('receipt.json',receipt);save('team-lineage.json',reports);console.log(JSON.stringify(receipt));
+          // Reproduce the exact historical anchor before comparing a later
+          // pinned data tree. These are observations, not necessarily unique IDs.
+          assert.equal(counts.VERIFIED_FINAL_NOT_IN_CURRENT_INDEX,12,'ANCHOR_MISSING_INDEX_OBSERVATIONS_DRIFT');
+          const currentRoot=path.resolve('.current-evidence');
+          const currentCommit=execFileSync('git',['-C',currentRoot,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+          assert.equal(currentCommit,'a769ee69c5eaf16a3ef4275272236fedaf3fa4d9');
+          const {createHash}=await import('node:crypto');
+          const evidence=[];
+          const boundRead=(base,rel)=>{
+            const target=path.join(base,rel);
+            if(!fs.existsSync(target)){evidence.push({root:base===currentRoot?'current':'anchor',path:rel,status:'ABSENT'});return null;}
+            const bytes=fs.readFileSync(target);
+            evidence.push({root:base===currentRoot?'current':'anchor',path:rel,status:'PRESENT',sha256:createHash('sha256').update(bytes).digest('hex')});
+            return JSON.parse(bytes.toString('utf8'));
+          };
+          const currentRows=canonicalRowsInCheckout(currentRoot);
+          const anchorIds=new Map();
+          for(const t of reports)for(const fact of t.facts.filter(f=>f.status==='VERIFIED_FINAL_NOT_IN_CURRENT_INDEX')){
+            const list=anchorIds.get(fact.canonicalId)||[];list.push({fixtureId:t.fixtureId,side:t.side,team:t.team,season:t.season,...fact});anchorIds.set(fact.canonicalId,list);
+          }
+          const comparisons=[];
+          for(const [id,observations] of anchorIds){
+            const old=canonical.filter(c=>c.canonicalId===id);
+            assert.equal(old.length,1);
+            const c=old[0],day=athensDayFromKickoff(c.kickoffUtc),season=observations[0].season;
+            const rel='data/final-results/'+day+'/'+id+'.json';
+            const originalFinal=boundRead(evidenceRoot,rel),currentFinal=boundRead(currentRoot,rel);
+            const current=currentRows.filter(c=>c.canonicalId===id);
+            const originalIndex=boundRead(evidenceRoot,'data/history-index/team-form/'+season+'.json');
+            const currentIndex=boundRead(currentRoot,'data/history-index/team-form/'+season+'.json');
+            const currentMatchups=boundRead(currentRoot,'data/history-index/matchups/'+season+'.json');
+            const history=boundRead(currentRoot,'data/history/'+season+'.json');
+            const originalMember=Object.values(originalIndex||{}).flatMap(e=>e.matches||[]).filter(r=>(r.canonicalId||r.matchId||r.id)===id);
+            assert.equal(originalMember.length,0);
+            const sameFact=r=>r.leagueSlug===c.leagueSlug&&r.homeTeam===c.homeTeam&&r.awayTeam===c.awayTeam&&r.scoreHome===c.scoreHome&&r.scoreAway===c.scoreAway&&(Number(r.kickoff_ms)||Date.parse(r.kickoffUtc||r.kickoff))===Date.parse(c.kickoffUtc);
+            const refs=index=>Object.entries(index||{}).flatMap(([key,e])=>(e.matches||e.lastMatches||[]).filter(r=>[r.canonicalId||r.matchId||r.id,...(r.legacyMatchIds||[]),...(r.sourceMatchIds||[])].includes(id)).map(row=>({key,row})));
+            const teamRefs=refs(currentIndex),matchupRefs=refs(currentMatchups);
+            const stored=(history?.days||[]).flatMap(d=>d.rows||[]).filter(r=>(r.canonicalId||r.matchId||r.id)===id);
+            const truthSame=current.length===1&&sameFact(current[0])&&JSON.stringify(originalFinal)===JSON.stringify(currentFinal);
+            comparisons.push({id,observations,anchorIndexRows:0,currentCanonicalClaims:current.length,truthUnchanged:truthSame,historyRows:stored.length,historyExactRows:stored.filter(sameFact).length,teamIndexRows:teamRefs.length,exactTeamIndexKeys:[...new Set(teamRefs.filter(x=>sameFact(x.row)).map(x=>x.key))],matchupRows:matchupRefs.length,exactMatchupRows:matchupRefs.filter(x=>sameFact(x.row)).length,diagnosis:!truthSame?'HOLD_TRUTH_OR_IDENTITY_DRIFT':!stored.length?'HISTORY_MEMBERSHIP_MISSING':!teamRefs.length?'TEAM_INDEX_MEMBERSHIP_MISSING':!matchupRefs.length?'MATCHUP_INDEX_MEMBERSHIP_MISSING':'INDEX_MEMBERSHIP_OBSERVED_REQUIRES_ENGINE_READBACK',engineReadback:'UNKNOWN'});
+          }
+          assert.equal(comparisons.reduce((n,r)=>n+r.observations.length,0),12);
+          assert.equal(execFileSync('git',['-C',currentRoot,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
+          save('anchor-current-comparison.json',{anchorCommit:evidenceCommit,currentCommit,observations:12,uniqueMatches:comparisons.length,comparisons,sourceEvidence:evidence,productionWrites:0,engineReadbackCertified:false});
+          console.log(JSON.stringify({status:'PINNED_ANCHOR_CURRENT_DIAGNOSIS_ONLY',anchorCommit:evidenceCommit,currentCommit,observations:12,uniqueMatches:comparisons.length,diagnoses:comparisons.map(r=>({id:r.id,diagnosis:r.diagnosis,historyRows:r.historyRows,teamIndexRows:r.teamIndexRows,matchupRows:r.matchupRows}))}));
+
           JS
       - uses: actions/upload-artifact@v4
         if: always()
