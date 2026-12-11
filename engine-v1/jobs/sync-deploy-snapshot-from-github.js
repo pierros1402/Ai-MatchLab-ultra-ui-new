@@ -982,7 +982,7 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
       if (isProvenOrderingConflict(orderRejection)) await finishPublication(resolveDataPath(), publication);
       throw new Error(orderRejection);
     }
-    await promoteDirectory(stageDayDir, targetDayDir, backupDir);
+    await promoteDirectory(stageDayDir, targetDayDir, backupDir, { retainBackup: true });
 
     await mirrorRuntimeReleaseArtifacts({
       day,
@@ -1007,6 +1007,9 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
     await activateImmutableGeneration(resolveDataPath(), immutableGeneration);
     // Remove the safety marker only after all publication writes succeed.
     await finishPublication(resolveDataPath(), publication);
+    // Backup cleanup is non-authoritative and follows completed publication.
+    // Never discard the prior directory during a partially completed transaction.
+    await fsp.rm(backupDir, { recursive: true, force: true }).catch(error => log("completed publication backup cleanup deferred", error?.message || error));
 
     const summary = {
       ok: true,
