@@ -8,7 +8,7 @@ import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import {
   beginPublication, finishPublication, readPublicationGuard,
-  publicationGuardFile, readLinuxProcessIdentity, classifyPublicationLeaseOwner, isPublicationProtectedRequest, acquirePublicationReadLease, publicationReadLeaseDir, waitForPublicationReadersToDrain
+  publicationGuardFile, inspectInterruptedPublication, readLinuxProcessIdentity, classifyPublicationLeaseOwner, isPublicationProtectedRequest, acquirePublicationReadLease, publicationReadLeaseDir, waitForPublicationReadersToDrain
 } from './runtime-publication-guard.js';
 
 async function sandbox(fn) {
@@ -223,4 +223,45 @@ test('unknown boot or namespace, malformed and legacy evidence cannot authorize 
   assert.equal((await fs.readdir(dir)).length,rows.length);
   assert.equal(readPublicationGuard(root).pending,true);
   await finishPublication(root,ticket);
+}));
+
+test('interrupted writer admission proves actual process death without releasing marker', {skip:process.platform!=='linux'}, async () => sandbox(async root => {
+  const url=new URL('./runtime-publication-guard.js',import.meta.url).href;
+  const code='const m=await import(process.argv[1]);await m.beginPublication(process.argv[2],JSON.parse(process.argv[3]));process.stdout.write("READY\\n");setInterval(()=>{},1000);';
+  const child=spawn(process.execPath,['--input-type=module','-e',code,url,root,JSON.stringify(args)],{stdio:['ignore','pipe','pipe']});
+  const closed=once(child,'close');
+  try {
+    await new Promise((resolve,reject)=>{
+      let output='';
+      const timer=setTimeout(()=>reject(Error('writer readiness timeout')),5000);
+      child.stdout.on('data',chunk=>{output+=chunk;if(output.includes('READY')){clearTimeout(timer);resolve();}});
+      child.once('error',error=>{clearTimeout(timer);reject(error);});
+      child.once('exit',()=>{clearTimeout(timer);reject(Error('writer exited before readiness'));});
+    });
+    const before=await fs.readFile(publicationGuardFile(root));
+    const live=inspectInterruptedPublication(root);
+    assert.equal(live.state,'LIVE');
+    assert.equal(live.ref,args.ref);
+    assert.equal(live.manifestHash,args.manifestHash);
+    child.kill('SIGKILL');
+    const [,signal]=await closed;
+    assert.equal(signal,'SIGKILL');
+    const gone=inspectInterruptedPublication(root);
+    assert.deepEqual(gone,{...live,state:'GONE'});
+    assert.deepEqual(await fs.readFile(publicationGuardFile(root)),before);
+    await assert.rejects(beginPublication(root,args),/existing_hold/);
+    assert.throws(()=>acquirePublicationReadLease(root),/guard_active/);
+  } finally {if(child.exitCode===null&&child.signalCode===null)child.kill('SIGKILL');await closed;}
+}));
+
+test('interrupted writer admission rejects legacy and invalid binding without mutation', async () => sandbox(async root => {
+  assert.deepEqual(inspectInterruptedPublication(root),{state:'NONE'});
+  const file=publicationGuardFile(root);
+  await fs.mkdir(path.dirname(file),{recursive:true});
+  for(const raw of ['{broken',JSON.stringify({schema:'aiml.runtime-publication-guard.v1',token:randomUUID(),...args,startedAt:new Date().toISOString()}),JSON.stringify({schema:'aiml.runtime-publication-guard.v1',token:randomUUID(),...args,ref:'main',owner:readLinuxProcessIdentity(process.pid),startedAt:new Date().toISOString()})]){
+    await fs.writeFile(file,raw);
+    assert.equal(inspectInterruptedPublication(root).state,'UNKNOWN');
+    assert.equal(await fs.readFile(file,'utf8'),raw);
+    assert.equal(readPublicationGuard(root).pending,true);
+  }
 }));
