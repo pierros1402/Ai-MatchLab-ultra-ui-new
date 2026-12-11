@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { randomUUID } from 'node:crypto';
 import {
   beginPublication, finishPublication, readPublicationGuard,
-  publicationGuardFile, isPublicationProtectedRequest, acquirePublicationReadLease, publicationReadLeaseDir, waitForPublicationReadersToDrain
+  publicationGuardFile, readLinuxProcessIdentity, classifyPublicationLeaseOwner, isPublicationProtectedRequest, acquirePublicationReadLease, publicationReadLeaseDir, waitForPublicationReadersToDrain
 } from './runtime-publication-guard.js';
 
 async function sandbox(fn) {
@@ -171,3 +174,53 @@ test('settlement-only writer drains readers before updating Value artifacts', as
   const mutation = body.indexOf('await writeFileAtomic(',drained);
   assert.ok(marker >= 0 && marker < drained && drained < mutation);
 });
+
+test('real terminated Linux reader is recovered, live reader remains protected', {skip:process.platform!=='linux'}, async () => sandbox(async root => {
+  const moduleUrl=new URL('./runtime-publication-guard.js',import.meta.url).href;
+  const code='const m=await import(process.argv[1]);m.acquirePublicationReadLease(process.argv[2]);process.stdout.write("READY\\n");setInterval(()=>{},1000);';
+  const child=spawn(process.execPath,['--input-type=module','-e',code,moduleUrl,root],{stdio:['ignore','pipe','pipe']});
+  const closed=once(child,'close');
+  try {
+    let output='';
+    await new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(Error('reader readiness timeout')),5000);
+      child.stdout.on('data',chunk=>{output+=chunk;if(output.includes('READY')){clearTimeout(timer);resolve();}});
+      child.once('error',error=>{clearTimeout(timer);reject(error);});
+      child.once('exit',()=>{clearTimeout(timer);reject(Error('reader exited before readiness'));});
+    });
+    const owner=readLinuxProcessIdentity(child.pid);
+    assert.ok(owner);
+    assert.equal(classifyPublicationLeaseOwner(owner),'LIVE');
+    const ticket=await beginPublication(root,args);
+    await assert.rejects(waitForPublicationReadersToDrain(root,{timeoutMs:20,pollMs:2}),/not_drained/);
+    assert.equal((await fs.readdir(publicationReadLeaseDir(root))).length,1);
+    child.kill('SIGKILL');
+    const [,signal]=await closed;
+    assert.equal(signal,'SIGKILL');
+    assert.equal(classifyPublicationLeaseOwner(owner),'GONE');
+    await waitForPublicationReadersToDrain(root,{timeoutMs:1000,pollMs:5});
+    assert.deepEqual(await fs.readdir(publicationReadLeaseDir(root)),[]);
+    assert.equal(readPublicationGuard(root).pending,true);
+    await finishPublication(root,ticket);
+  } finally { if(child.exitCode===null&&child.signalCode===null)child.kill('SIGKILL'); await closed; }
+}));
+
+test('unknown boot or namespace, malformed and legacy evidence cannot authorize reaping', {skip:process.platform!=='linux'}, async () => sandbox(async root => {
+  const self=readLinuxProcessIdentity(process.pid);
+  assert.ok(self);
+  assert.equal(classifyPublicationLeaseOwner(self),'LIVE');
+  const dir=publicationReadLeaseDir(root);
+  await fs.mkdir(dir,{recursive:true});
+  const rows=[
+    JSON.stringify({schema:'aiml.publication-read-lease.v2',owner:{...self,bootId:'00000000-0000-0000-0000-000000000000'}}),
+    JSON.stringify({schema:'aiml.publication-read-lease.v2',owner:{...self,namespace:'pid:[1]'}}),
+    JSON.stringify({schema:'aiml.publication-read-lease.v2',owner:null}),
+    String(process.pid),'{broken'
+  ];
+  for(const raw of rows)await fs.writeFile(path.join(dir,randomUUID()+'.lease'),raw);
+  const ticket=await beginPublication(root,args);
+  await assert.rejects(waitForPublicationReadersToDrain(root,{timeoutMs:20,pollMs:2}),/not_drained/);
+  assert.equal((await fs.readdir(dir)).length,rows.length);
+  assert.equal(readPublicationGuard(root).pending,true);
+  await finishPublication(root,ticket);
+}));
