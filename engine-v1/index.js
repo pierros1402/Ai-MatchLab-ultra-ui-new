@@ -402,26 +402,27 @@ let snapshotRecoveryLastAttempt = 0;
 function resumeInterruptedSnapshotTick() {
   try {
   const proof=inspectInterruptedPublication(resolveDataPath());
-  if(proof.state!=="GONE"||!["snapshot","settlement"].includes(proof.mode))return;
+  if(proof.state!=="GONE"||!["snapshot","settlement","plan-c-shadow"].includes(proof.mode))return;
   if(proof.mode==="snapshot"&&(!proof.generation||!proof.backupName))return;
   // Do not start another child while an in-process publication job is staging.
   if([...OPS_JOBS.values()].some(job=>["snapshot-sync","value-comparison-sync","plan-c-shadow-sync"].includes(job.type)&&["queued","running"].includes(job.status)))return;
   const now=Date.now();
   if(now-snapshotRecoveryLastAttempt<60000)return;
   snapshotRecoveryLastAttempt=now;
-    const started=proof.mode==="settlement"?startValueComparisonSyncJob(proof.day,proof.ref,proof):startSnapshotSyncJob(proof.day,proof.ref,proof);
+    const started=proof.mode==="settlement"?startValueComparisonSyncJob(proof.day,proof.ref,proof):proof.mode==="plan-c-shadow"?startPlanCShadowSyncJob(proof.day,proof.ref,proof):startSnapshotSyncJob(proof.day,proof.ref,proof);
     console.log("[snapshot-recovery]",JSON.stringify({day:proof.day,ref:proof.ref,mode:proof.mode,created:started.created,jobId:started.job.id}));
   } catch(error) {
     console.error("[snapshot-recovery] HOLD",String(error?.message||error));
   }
 }
 
-function startPlanCShadowSyncJob(dayKey, ref) {
+function startPlanCShadowSyncJob(dayKey, ref, recoveryProof = null) {
   const args = [
     path.join(__dirname, "jobs", "sync-plan-c-shadow-from-github.js"),
     `--day=${dayKey}`,
     `--ref=${ref}`
   ];
+  if(recoveryProof)args.push("--recover-token="+recoveryProof.token,"--recover-owner="+recoveryProof.ownerToken);
 
   return startOpsChildJob({
     type: "plan-c-shadow-sync",
@@ -429,7 +430,8 @@ function startPlanCShadowSyncJob(dayKey, ref) {
     ref,
     command: process.execPath,
     args,
-    cwd: __dirname
+    cwd: __dirname,
+    recoveryOnly: recoveryProof!==null
   });
 }
 

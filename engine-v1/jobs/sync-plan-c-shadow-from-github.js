@@ -4,7 +4,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { promoteDirectory, resolveImmutableGithubRef } from "./sync-deploy-snapshot-from-github.js";
 import { resolveDataPath } from "../storage/data-root.js";
-import { beginPublication, finishPublication, waitForPublicationReadersToDrain, recordAuxiliaryPublicationAdmission } from "../system-health/runtime-publication-guard.js";
+import { beginPublication, finishPublication, waitForPublicationReadersToDrain, recordAuxiliaryPublicationAdmission, inspectInterruptedPublication, claimInterruptedPlanC } from "../system-health/runtime-publication-guard.js";
 import { comparisonPublicationOrder } from "./runtime-settlement-generation.js";
 import { validatePlanCShadowDay } from "../value/plan-c-shadow-export.js";
 
@@ -109,6 +109,82 @@ export async function inspectPlanCShadowPublication(targetDir,day,repo,ref,verif
   }catch{return 'unverified';}
 }
 
+// Admit only exact prior or intended files. Directory absence is safe
+// only when the entire original three-file inventory was absent. For an
+// interrupted directory rename with a prior release, require its exact
+// preserved backup (not an arbitrary same-day backup).
+const shadowNames=["plan-c-shadow-audit.json","plan-c-shadow.json","release.json"];
+async function readShadowTree(dir){
+  let st;try{st=await fsp.lstat(dir);}catch(e){if(e.code==="ENOENT")return null;throw e;}
+  if(!st.isDirectory())throw Error("plan_c_recovery_nonregular");
+  const names=(await fsp.readdir(dir)).sort();
+  if(names.some(name=>!shadowNames.includes(name)))throw Error("plan_c_recovery_inventory");
+  const files={};
+  for(const name of names){
+    const file=path.join(dir,name),stat=await fsp.lstat(file);
+    if(!stat.isFile()||stat.nlink!==1)throw Error("plan_c_recovery_nonregular");
+    files[name]=await fsp.readFile(file);
+  }
+  return files;
+}
+export async function inspectInterruptedPlanCState({dataRoot,day,inputs,receipt}){
+  const prefix="runtime-releases/plan-c-shadow/";
+  const base=path.join(dataRoot,"runtime-releases","plan-c-shadow");
+  for(const dir of [path.join(dataRoot,"runtime-releases"),base]){
+    const st=await fsp.lstat(dir);
+    if(!st.isDirectory())return null;
+  }
+  const target=await readShadowTree(path.join(base,day));
+  const rows=new Map(receipt.prior.map(x=>[x.name,x]));
+  const oldMatches=(name,bytes)=>{
+    const row=rows.get(prefix+day+"/"+name);
+    return row?.present===false?bytes==null:
+      row?.present===true&&bytes!=null&&bytes.length===row.bytes&&sha256(bytes)===row.sha256;
+  };
+  const oldAbsent=shadowNames.every(name=>oldMatches(name,null));
+  const allIntended=target!==null&&shadowNames.every(name=>target[name]?.equals(inputs[name]));
+  if(allIntended)return {admitted:true,writes:[]};
+  // Existing or partially copied directory: every present byte must be
+  // admitted old/new; any missing original member needs preserved backup.
+  let needsBackup=false;
+  for(const name of shadowNames){
+    const bytes=target?.[name]??null;
+    if(bytes?.equals(inputs[name])||oldMatches(name,bytes))continue;
+    if(bytes===null){needsBackup=true;continue;}
+    return null;
+  }
+  if(needsBackup&&!oldAbsent){
+    // Older receipts do not bind a backup locator; HOLD rather than guess.
+    return null;
+  }
+  return {admitted:true,writes:shadowNames.filter(name=>!target?.[name]?.equals(inputs[name]))};
+}
+export async function resumeInterruptedPlanC({dataRoot,repo,ref,day,inputs,expected}){
+  const proof=inspectInterruptedPublication(dataRoot);
+  if(!expected||proof.state!=="GONE"||proof.mode!=="plan-c-shadow"||proof.day!==day||proof.ref!==ref||
+    proof.token!==expected.token||proof.ownerToken!==expected.ownerToken)throw Error("plan_c_recovery_ticket_hold");
+  const input={repo,ref,day,mode:"plan-c-shadow",inputs,priorFiles:shadowNames.map(name=>"runtime-releases/plan-c-shadow/"+day+"/"+name)};
+  const inspect=receipt=>inspectInterruptedPlanCState({dataRoot,day,inputs,receipt});
+  const {ticket,receipt,plan}=await claimInterruptedPlanC(dataRoot,proof,input,inspect);
+  await waitForPublicationReadersToDrain(dataRoot);
+  if(JSON.stringify(await inspect(receipt))!==JSON.stringify(plan))throw Error("plan_c_recovery_plan_changed");
+  const target=path.join(dataRoot,"runtime-releases","plan-c-shadow",day);
+  await fsp.mkdir(target,{recursive:true});
+  for(const name of plan.writes){
+    const file=path.join(target,name),temp=path.join(path.dirname(target),".recovery-"+crypto.randomUUID()+".tmp");
+    try{
+      const h=await fsp.open(temp,"wx",0o600);
+      try{await h.writeFile(inputs[name]);await h.sync();}finally{await h.close();}
+      await fsp.rename(temp,file);
+      if(process.platform!=="win32"){const d=await fsp.open(target,"r");try{await d.sync();}finally{await d.close();}}
+    }finally{await fsp.rm(temp,{force:true});}
+  }
+  const final=await inspect(receipt);
+  if(!final?.admitted||final.writes.length!==0)throw Error("plan_c_recovery_completion_hold");
+  await finishPublication(dataRoot,ticket);
+  return {recovered:true,replayed:plan.writes.length===0,writes:plan.writes.length};
+}
+
 export async function syncPlanCShadowFromGithub(dayKey, options = {}) {
   const day = clean(dayKey);
   if (!DAY_RE.test(day)) throw new Error("plan_c_shadow_sync_day_invalid");
@@ -120,10 +196,6 @@ export async function syncPlanCShadowFromGithub(dayKey, options = {}) {
   const verified = validatePlanCShadowSyncPair({ dayKey: day, payloadBuffer, auditBuffer });
 
   const runtimeBase = options.runtimeRoot || resolveDataPath("runtime-releases", "plan-c-shadow");
-  await fsp.mkdir(runtimeBase, { recursive: true });
-  const stageDir = await fsp.mkdtemp(path.join(runtimeBase, `.stage-${day}-`));
-  const targetDir = path.join(runtimeBase, day);
-  const backupDir = path.join(runtimeBase, `.backup-${day}-${process.pid}-${Date.now()}`);
   const release = {
     schema: "ai-matchlab.plan-c-shadow-runtime-release.v1",
     ok: true,
@@ -138,6 +210,16 @@ export async function syncPlanCShadowFromGithub(dayKey, options = {}) {
     pickCount: verified.pickCount
   };
 
+  if(options.recoveryTicket!=null){
+    if(options.runtimeRoot||repo!==DEFAULT_REPO||options.ref!==ref)throw Error("plan_c_recovery_source_hold");
+    const result=await resumeInterruptedPlanC({dataRoot:resolveDataPath(),repo,ref,day,expected:options.recoveryTicket,
+      inputs:{"plan-c-shadow.json":payloadBuffer,"plan-c-shadow-audit.json":auditBuffer,"release.json":Buffer.from(JSON.stringify(release,null,2)+"\n")}});
+    return {ok:true,dayKey:day,repo,ref,payloadSha256:verified.payloadSha256,auditSha256:verified.auditSha256,count:verified.count,pickCount:verified.pickCount,productionEligible:false,...result};
+  }
+  await fsp.mkdir(runtimeBase,{recursive:true});
+  const stageDir=await fsp.mkdtemp(path.join(runtimeBase,`.stage-${day}-`));
+  const targetDir=path.join(runtimeBase,day);
+  const backupDir=path.join(runtimeBase,`.backup-${day}-${process.pid}-${Date.now()}`);
   let publicationComplete = false;
   let replayed=false;
   try {
@@ -191,10 +273,12 @@ export async function syncPlanCShadowFromGithub(dayKey, options = {}) {
 }
 
 function parseCliArgs(argv) {
-  const out = { day: "", ref: "" };
+  const out = { day: "", ref: "", recoverToken:null, recoverOwner:null };
   for (const token of argv) {
     if (token.startsWith("--day=")) out.day = token.slice(6);
     else if (token.startsWith("--ref=")) out.ref = token.slice(6);
+    else if(token.startsWith("--recover-token="))out.recoverToken=token.slice(16);
+    else if(token.startsWith("--recover-owner="))out.recoverOwner=token.slice(16);
     else if (!token.startsWith("--") && !out.day) out.day = token;
     else throw new Error(`unknown_argument:${token}`);
   }
@@ -204,7 +288,8 @@ function parseCliArgs(argv) {
 const entryUrl = process.argv[1] ? pathToFileURL(process.argv[1]).href : null;
 if (entryUrl === import.meta.url) {
   const args = parseCliArgs(process.argv.slice(2));
-  syncPlanCShadowFromGithub(args.day, { ref: args.ref || DEFAULT_REF })
+  const recoveryTicket=args.recoverToken!==null||args.recoverOwner!==null?{token:args.recoverToken,ownerToken:args.recoverOwner}:null;
+  syncPlanCShadowFromGithub(args.day, { ref: args.ref || DEFAULT_REF,recoveryTicket })
     .then(result => process.stdout.write(`${JSON.stringify(result)}\n`))
     .catch(error => {
       process.stderr.write(`[plan-c-shadow-sync] fatal ${String(error?.stack || error)}\n`);

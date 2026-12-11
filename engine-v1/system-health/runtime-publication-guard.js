@@ -613,3 +613,15 @@ export async function claimPartialSettlementPublication(dataRoot,proof,input,ins
   const ticket=await claimInterruptedPublication(dataRoot,proof,'settlement');
   return {ticket,receipt,plan};
 }
+
+
+// Plan C completion/continuation uses the same exclusive successor chain.
+export async function claimInterruptedPlanC(dataRoot,proof,input,inspect){
+  if(proof?.state!=='GONE'||proof.mode!=='plan-c-shadow'||typeof inspect!=='function')
+    throw Error('plan_c_recovery_claim_denied');
+  const receipt=await readAuxiliaryPublicationAdmission(dataRoot,proof,input);
+  const plan=await inspect(receipt);
+  if(!plan||plan.admitted!==true)throw Error('plan_c_recovery_readback_hold');
+  const ticket=await claimInterruptedPublication(dataRoot,proof,'plan-c-shadow');
+  return {ticket,receipt,plan};
+}

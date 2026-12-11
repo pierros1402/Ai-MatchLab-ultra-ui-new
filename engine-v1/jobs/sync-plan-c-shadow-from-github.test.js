@@ -4,7 +4,10 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { validatePlanCShadowSyncPair, inspectPlanCShadowPublication } from "./sync-plan-c-shadow-from-github.js";
+import {spawn} from "node:child_process";
+import {once} from "node:events";
+import {inspectInterruptedPublication,readPublicationGuard} from "../system-health/runtime-publication-guard.js";
+import { validatePlanCShadowSyncPair, inspectPlanCShadowPublication, resumeInterruptedPlanC } from "./sync-plan-c-shadow-from-github.js";
 import { planCPredictionSignature } from "../value/plan-c-shadow-export.js";
 
 function pair() {
@@ -87,4 +90,34 @@ test("Plan C exact replay and stale release rejection preserve the verified shad
  assert.deepEqual(await fs.readFile(path.join(root,"plan-c-shadow.json")),input.payloadBuffer);
  await fs.writeFile(path.join(root,"release.json"),"{}");
  assert.equal(await check(input.payloadBuffer,input.auditBuffer),"unverified");
+});
+
+
+test("Plan C interrupted first release resumes only exact admitted files",{skip:process.platform!=="linux",timeout:15000},async t=>{
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),"aiml-plan-c-crash-"));
+ t.after(()=>fs.rm(root,{recursive:true,force:true}));
+ const day="2026-08-27",repo="pierros1402/Ai-MatchLab-ultra-ui-new",ref="a".repeat(40);
+ const p=pair(),v=validatePlanCShadowSyncPair({dayKey:day,...p});
+ const inputs={"plan-c-shadow.json":p.payloadBuffer,"plan-c-shadow-audit.json":p.auditBuffer,"release.json":Buffer.from(JSON.stringify({schema:"ai-matchlab.plan-c-shadow-runtime-release.v1",ok:true,mode:"SHADOW",productionEligible:false,date:day,repo,ref,payloadSha256:v.payloadSha256,auditSha256:v.auditSha256,count:v.count,pickCount:v.pickCount},null,2)+"\n")};
+ const target=path.join(root,"runtime-releases","plan-c-shadow",day);
+ await fs.mkdir(path.dirname(target),{recursive:true});
+ const input={repo,ref,day,mode:"plan-c-shadow",priorFiles:Object.keys(inputs).map(n=>"runtime-releases/plan-c-shadow/"+day+"/"+n)};
+ const url=new URL("../system-health/runtime-publication-guard.js",import.meta.url).href;
+ const code='const m=await import(process.argv[1]);const fs=await import("node:fs/promises");const path=await import("node:path");const input=JSON.parse(process.argv[3]);const inputs=Object.fromEntries(Object.entries(JSON.parse(process.argv[4])).map(([k,v])=>[k,Buffer.from(v,"base64")]));const t=await m.beginPublication(process.argv[2],input);await m.recordAuxiliaryPublicationAdmission(process.argv[2],t,{...input,inputs});await fs.mkdir(process.argv[5]);await fs.writeFile(path.join(process.argv[5],"plan-c-shadow.json"),inputs["plan-c-shadow.json"]);process.kill(process.pid,"SIGKILL");';
+ const child=spawn(process.execPath,["--input-type=module","-e",code,url,root,JSON.stringify(input),JSON.stringify(Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.toString("base64")]))),target],{stdio:["ignore","pipe","pipe"]});
+ let stderr="";child.stderr.on("data",c=>stderr+=c);
+ assert.equal((await once(child,"close"))[1],"SIGKILL",stderr);
+ const expected=inspectInterruptedPublication(root);
+ assert.equal(expected.state,"GONE");
+ const recover=()=>resumeInterruptedPlanC({dataRoot:root,repo,ref,day,inputs,expected});
+ await fs.writeFile(path.join(target,"release.json"),"foreign");
+ await assert.rejects(recover(),/readback_hold/);
+ assert.equal(readPublicationGuard(root).pending,true);
+ assert.equal(await fs.readFile(path.join(target,"release.json"),"utf8"),"foreign");
+ await fs.unlink(path.join(target,"release.json"));
+ const result=await recover();
+ assert.equal(result.writes,2);
+ for(const [name,bytes] of Object.entries(inputs))assert.deepEqual(await fs.readFile(path.join(target,name)),bytes);
+ assert.equal(readPublicationGuard(root).pending,false);
+ await assert.rejects(recover(),/ticket_hold/);
 });
