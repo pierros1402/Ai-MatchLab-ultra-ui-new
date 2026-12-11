@@ -123,6 +123,24 @@ jobs:
           node -e 'const p=require(process.env.RUNNER_TEMP+"/production-only-audit.json");if(p.error||!p.metadata?.vulnerabilities)process.exit(2);console.log("PRODUCTION_ONLY_COUNTS="+JSON.stringify(p.metadata.vulnerabilities));console.log("PRODUCTION_ONLY_REMAINING="+JSON.stringify(Object.keys(p.vulnerabilities||{})))'
           echo "PRODUCTION_ONLY_AUDIT_EXIT=$rc"
           test "$rc" -eq 0
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/heads/main
+          path: qualification-input
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Bind current production data independently of stale PR merge snapshot
+        run: |
+          set -euo pipefail
+          input="$(git -C qualification-input rev-parse HEAD)"
+          git fetch --no-tags --no-write-fetch-head --update-shallow --depth=1 ./qualification-input "$input"
+          git restore --source="$input" --staged --worktree -- data
+          tree="$(git write-tree)"
+          test "$(git rev-parse "$tree:data")" = "$(git rev-parse "$input:data")"
+          git diff --cached --exit-code HEAD -- . ':(exclude)data'
+          rm -rf qualification-input
+          echo "PRODUCTION_BOOT_INPUT_SHA=$input"
+          echo "PRODUCTION_BOOT_DATA_TREE=$(git rev-parse "$tree:data")"
       - name: Boot production-only Engine and verify loopback HTTP
         working-directory: engine-v1
         env:
