@@ -292,6 +292,53 @@ jobs:
           const secondPass=eligible.filter(b=>{const c=(overlayByDay.get(b.day)||[]).find(c=>c.canonicalId===b.canonicalId);return native(c)!==b.native;});
           assert.equal(secondPass.length,0);
           assert.equal(overlay.length,allCanonical.length);
+          // File-bound application plan for the shared coordinator. Retain the
+          // complete partition, and bind exact on-disk input bytes, not just rows.
+          const partitions=new Map();
+          for(const b of eligible){
+            const rel='data/canonical-fixtures/'+b.day+'/'+b.slug+'.json';
+            const a=partitions.get(rel)||[];a.push(b);partitions.set(rel,a);
+          }
+          const plannedFiles=[],dependentPaths=new Map(),targetIds=new Set(eligible.map(b=>b.canonicalId));
+          const targetNative=new Set(eligible.map(b=>b.native));
+          const candidateRoot=path.join(out,'identity-candidate-files');
+          for(const [rel,bindings] of [...partitions].sort(([a],[b])=>a.localeCompare(b))){
+            const raw=fs.readFileSync(path.join(root,rel)),doc=JSON.parse(raw);
+            const byId=new Map(bindings.map(b=>[b.canonicalId,b]));
+            const seen=new Set();
+            const fixtures=doc.fixtures.map(c=>{
+              const b=byId.get(c.canonicalId);if(!b)return c;
+              assert(!seen.has(c.canonicalId));seen.add(c.canonicalId);
+              assert.equal(sha(Buffer.from(JSON.stringify(c))),b.canonicalBeforeSha256);
+              return {...c,providerIds:b.providerIdsAfter};
+            });
+            assert.equal(seen.size,bindings.length);
+            const after={...doc,fixtures};
+            for(let j=0;j<fixtures.length;j++){
+              const {providerIds:a,...at}=doc.fixtures[j],{providerIds:b,...bt}=fixtures[j];
+              assert.deepEqual(at,bt);
+              if(!byId.has(at.canonicalId))assert.deepEqual(a,b);
+            }
+            const bytes=Buffer.from(JSON.stringify(after,null,2)+'\n');
+            const dest=path.join(candidateRoot,rel);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,bytes,{flag:'wx'});
+            plannedFiles.push({path:rel,beforeSha256:sha(raw),afterSha256:sha(bytes),beforeBytes:raw.length,afterBytes:bytes.length,canonicalIds:[...seen].sort()});
+          }
+          assert.equal(plannedFiles.reduce((n,f)=>n+f.canonicalIds.length,0),eligible.length);
+          // Scan tracked data beyond the sparse input tree using git blobs.
+          // One git grep pass provides exact literal candidates; path inventory
+          // is conservative and does not authorize rewriting dependent files.
+          const patternFile=path.join(out,'identity-search-patterns.txt');
+          fs.writeFileSync(patternFile,[...targetIds,...targetNative].sort().join('\n')+'\n');
+          let matches='';
+          try{matches=execFileSync('git',['-C',root,'grep','-l','-F','-f',patternFile,receipt.evidenceCommit,'--','data'],{encoding:'utf8',maxBuffer:64*1024*1024});}
+          catch(e){if(e.status!==1)throw e;}
+          const references=matches.split('\n').filter(Boolean).map(line=>line.slice(receipt.evidenceCommit.length+1)).sort();
+          for(const rel of references){
+            const family=rel.split('/')[1]||'unknown';dependentPaths.set(family,(dependentPaths.get(family)||0)+1);
+          }
+          save('identity-file-application-manifest.json',{schema:'ai-matchlab.identity-binding-file-plan.v1',evidenceCommit:receipt.evidenceCommit,files:plannedFiles,bindings:eligible.length,applicationAuthorized:false,productionWrites:0});
+          save('identity-dependent-path-inventory.json',{evidenceCommit:receipt.evidenceCommit,paths:references,families:Object.fromEntries(dependentPaths),semanticRebuildRequired:true,applicationAuthorized:false});
+          console.log(JSON.stringify({status:'PASS_FILE_BOUND_IDENTITY_PLAN_NOT_PRODUCTION',files:plannedFiles.length,bindings:eligible.length,dependentPaths:references.length}));
           save('reviewed-identity-binding-candidates.json',eligible);
           save('blocked-identity-binding-candidates.json',blockedBindings);
           save('identity-binding-batch-receipt.json',{status:'PASS_READ_ONLY_IDENTITY_BINDING_BATCH_NOT_PRODUCTION',evidenceCommit:receipt.evidenceCommit,requested:bindingRows.length,eligible:eligible.length,blocked:blockedBindings.length,canonicalCountBefore:allCanonical.length,canonicalCountAfter:overlay.length,secondPassChanges:secondPass.length,productionWrites:0,applicationAuthorized:false});
