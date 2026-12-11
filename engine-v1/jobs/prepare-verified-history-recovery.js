@@ -49,8 +49,17 @@ export function selectVerifiedHistoryRecovery(bindings,{fixtures,canonicalRows=[
       // A different spelling under an ESPN-only canonical record must not
       // become a second event. Equal time alone is NOT an identity proof:
       // quarantine the overlap for explicit provider reconciliation instead.
+      // A stored exact native source claim must be reconciled before any
+      // additive import, even when provider kickoff times disagree.
+      const sourceClaims=Array.isArray(finalRows)?finalRows.filter(f=>f.sources?.some(s=>s.provider==='flashscore'&&s.providerMatchId===row.providerMatchId)):[];
+      const claimedIds=new Set(sourceClaims.map(f=>f.canonicalId||f.matchId));
+      const claimedCanonical=canonicalRows.filter(c=>claimedIds.has(c.canonicalId));
+      if(sourceClaims.length>1||(sourceClaims.length===1&&claimedCanonical.length!==1)){
+        rejected.push({canonicalId:target.canonicalId,providerMatchId:row.providerMatchId,reason:'EXISTING_FINAL_SOURCE_CLAIM_AMBIGUOUS_OR_ORPHANED'});
+        continue;
+      }
       const overlaps=canonicalRows.filter(old=>old.leagueSlug===row.leagueSlug&&Date.parse(old.kickoffUtc)===Date.parse(row.kickoffUtc)&&!nativeId(old));
-      const overlap=overlaps.find(old=>Array.isArray(finalRows)&&finalRows.some(f=>f.matchId===old.canonicalId&&f.sources?.some(s=>s.provider==='flashscore'&&s.providerMatchId===row.providerMatchId)))||overlaps[0];
+      const overlap=claimedCanonical[0]||overlaps.find(old=>Array.isArray(finalRows)&&finalRows.some(f=>f.matchId===old.canonicalId&&f.sources?.some(s=>s.provider==='flashscore'&&s.providerMatchId===row.providerMatchId)))||overlaps[0];
       if(overlap){
         // A proven existing event is not a new historical result. Keep its
         // read-only identity evidence separate from additive import proposals.
@@ -63,7 +72,7 @@ export function selectVerifiedHistoryRecovery(bindings,{fixtures,canonicalRows=[
           const prior=reconciled.get(row.providerMatchId);
           if(prior&&prior.signature!==identity(row))conflicts.add(row.providerMatchId);
           else reconciled.set(row.providerMatchId,{signature:identity(row),providerMatchId:row.providerMatchId,existingCanonicalId:overlap.canonicalId,proof,consumerValidation:'PASSED',targetCanonicalId:target.canonicalId,canonicalWrites:0});
-        }else rejected.push({canonicalId:target.canonicalId,providerMatchId:row.providerMatchId,existingCanonicalId:overlap.canonicalId,reason:'CROSS_PROVIDER_EVENT_RECONCILIATION_REQUIRED'});
+        }else rejected.push({canonicalId:target.canonicalId,providerMatchId:row.providerMatchId,existingCanonicalId:overlap.canonicalId,reason:'CROSS_PROVIDER_EVENT_RECONCILIATION_REQUIRED',proofReason:proof?.reason||null,canonicalKickoff:overlap.kickoffUtc,observedKickoff:row.kickoffUtc});
         continue;
       }
       const old=pool.get(row.providerMatchId);
