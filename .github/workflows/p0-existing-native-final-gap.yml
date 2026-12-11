@@ -253,6 +253,54 @@ jobs:
           assert.equal(sha(fs.readFileSync(historyPath)),historyAfterHash);
           handoff.historyQualification={status:'PASS_EXISTING_WRITER_ADDITIVE_HISTORY_AND_REPLAY',initialRows:initialRows.length,afterRows:afterRows.length,historyResults,baselineSha256:sha(fs.readFileSync(sourceHistory)),candidateSha256:historyAfterHash,unrelatedRowsPreserved:true,reviewedMetadataChanges:[...reviewedHistoryChanges.keys()],indexRebuildQualified:false,productionWrites:0};
           save('history-writer-qualification.json',handoff.historyQualification);
+          // Run the real index builder in a disposable copy of candidate code
+          // plus the complete current production data. Its DATA_ROOT is fixed
+          // relative to the module, so changing cwd alone is not isolation.
+          const indexSandbox=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'reviewed-index-'));
+          try{
+            for(const name of ['engine-v1','workers','package.json','node_modules']){
+              const source=path.resolve(name);
+              if(fs.existsSync(source))fs.cpSync(source,path.join(indexSandbox,name),{recursive:true,dereference:false});
+            }
+            const data=path.join(indexSandbox,'data');
+            fs.cpSync(path.join(currentRoot,'data'),data,{recursive:true});
+            const repairedHistory=path.join(data,'history',season+'.json');
+            fs.copyFileSync(historyPath,repairedHistory);
+            for(const p of proposals){
+              const dest=path.join(indexSandbox,p.path);
+              fs.mkdirSync(path.dirname(dest),{recursive:true});
+              fs.writeFileSync(dest,JSON.stringify(p.payload,null,2)+'\n');
+            }
+            const indexPaths=['team-form','league-form','matchups','competition-validation'].map(f=>'data/history-index/'+f+'/'+season+'.json');
+            const priorMatchups=JSON.parse(fs.readFileSync(path.join(indexSandbox,indexPaths[2]),'utf8'));
+            const priorIds=new Set(Object.values(priorMatchups).flatMap(e=>(e.matches||[]).map(r=>r.id||r.matchId)));
+            const log=execFileSync(process.execPath,['engine-v1/jobs/build-current-season-indexes.js',season,'2026-12-11'],{cwd:indexSandbox,encoding:'utf8',timeout:240000,maxBuffer:16*1024*1024});
+            fs.writeFileSync(path.join(out,'index-rebuild.log'),log);
+            const indexes=indexPaths.map(p=>({path:p,sha256:sha(fs.readFileSync(path.join(indexSandbox,p))),payload:JSON.parse(fs.readFileSync(path.join(indexSandbox,p),'utf8'))}));
+            const teamRows=Object.values(indexes[0].payload).flatMap(e=>e.matches||[]);
+            const matchupRows=Object.values(indexes[2].payload).flatMap(e=>e.matches||[]);
+            const newIds=new Set(matchupRows.flatMap(r=>[r.id||r.matchId,...(r.legacyMatchIds||[]),...(r.sourceMatchIds||[])]));
+            const missingPrior=[...priorIds].filter(id=>!newIds.has(id));
+            const membership=proposals.map(p=>{
+              const has=r=>[r.id,r.matchId,...(r.legacyMatchIds||[]),...(r.sourceMatchIds||[])].includes(p.target.id);
+              const teams=teamRows.filter(has),matches=matchupRows.filter(has);
+              assert.equal(matches.length,1,'REPAIRED_MATCHUP_MEMBERSHIP');
+              assert.equal(teams.length,2,'REPAIRED_TEAM_MEMBERSHIP');
+              for(const r of [...teams,...matches]){
+                assert.equal(r.leagueSlug,p.target.leagueSlug);
+                assert.equal(r.scoreHome,p.target.scoreHome);
+                assert.equal(r.scoreAway,p.target.scoreAway);
+                assert.equal(Date.parse(r.kickoff||r.kickoffUtc),Date.parse(p.target.kickoffUtc));
+              }
+              return {id:p.target.id,teamRows:teams.length,matchupRows:matches.length,teamNames:teams.map(r=>r.team),score:[p.target.scoreHome,p.target.scoreAway]};
+            });
+            const indexReceipt={status:missingPrior.length?'HOLD_PRIOR_INDEX_IDENTITY_REVIEW':'PASS_REAL_INDEX_REBUILD_MEMBERSHIP',membership,priorIds:priorIds.size,missingPrior,outputs:indexes.map(({path,sha256})=>({path,sha256})),productionWrites:0,applicationAuthorized:false};
+            save('index-rebuild-qualification.json',indexReceipt);
+            assert.equal(missingPrior.length,0,'PRIOR_INDEX_IDENTITY_REVIEW_REQUIRED');
+            handoff.historyQualification.indexRebuildQualified=true;
+            handoff.indexQualification=indexReceipt;
+          }finally{fs.rmSync(indexSandbox,{recursive:true,force:true});}
+
           fs.rmSync(historySandbox,{recursive:true,force:true});
           save('current-main-handoff.json',handoff);
           console.log(JSON.stringify({status:handoff.status,currentCommit,targets:drift.length,dependentPaths:dependencies.length,dependencyCounts:counts,productionWrites:0,applicationAuthorized:false}));
