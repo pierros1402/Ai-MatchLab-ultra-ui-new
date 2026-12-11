@@ -56,6 +56,7 @@ jobs:
             {id:'cid_mys1_sabah_melaka_20261205',providerMatchId:'WCoc7Sxg',leagueSlug:'mys.1',home:'Sabah',away:'Melaka FC',homeProviderTeamId:'WUPN62XK',awayProviderTeamId:'d4mW0ZS6',kickoffUtc:'2026-12-05T09:00:00.000Z',scoreHome:3,scoreAway:0,status:'FT',kind:'MISSING'}
           ];
           const receipts=[];
+          const proposals=[];
           for(const t of targets){
             const cs=canonical.filter(c=>c.canonicalId===t.id||(c.providerIds?.flashscore||(c.source==='flashscore'?(c.sourceMatchId||c.sourceId):null))===t.providerMatchId);
             assert.equal(cs.length,1);const c=cs[0];
@@ -94,11 +95,69 @@ jobs:
             const bad=validatePrematchFinalForm(t,c,{...proposed,scoreHome:proposed.scoreHome+1},now);
             assert.equal(bad.ok,false);
             save(t.providerMatchId+'.proposal.json',{path:finalPath,mode:t.kind==='METADATA'?'REPLACE_EXACT_BASELINE_AFTER_REVIEW':'CREATE_ONLY_AFTER_REVIEW',baselineSha256,payload:proposed,validation,sourceSha256:p.canonicalProposal.archivedSourceEvidence.sourceSha256,applicationAuthorized:false});
+            proposals.push({target:t,canonical:c,path:finalPath,baselineSha256,payload:proposed});
             receipts.push({id:t.id,native:t.providerMatchId,kind:t.kind,consumerValidation:'PASSED',baselineSha256,productionWrites:0});
           }
+          // Exercise the exact candidate bytes in a disposable final-only tree.
+          // Preflight the entire batch before writes; never touch source evidence.
+          const sandbox=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'final-only-'));
+          const before=new Map();
+          for(const p of proposals){
+            const original=path.join(root,p.path),dest=path.join(sandbox,p.path);
+            fs.mkdirSync(path.dirname(dest),{recursive:true});
+            if(p.baselineSha256!==null){
+              const raw=fs.readFileSync(original);assert.equal(sha(raw),p.baselineSha256);
+              fs.writeFileSync(dest,raw);before.set(p.path,raw);
+            }else{assert(!fs.existsSync(original));before.set(p.path,null);}
+          }
+          function applyBatch(){
+            for(const p of proposals){
+              const dest=path.join(sandbox,p.path);
+              if(p.baselineSha256===null){if(fs.existsSync(dest))throw Error('CREATE_TARGET_OCCUPIED');}
+              else if(!fs.existsSync(dest)||sha(fs.readFileSync(dest))!==p.baselineSha256)throw Error('BASELINE_DRIFT');
+            }
+            const written=[];
+            try{
+              for(const p of proposals){
+                const dest=path.join(sandbox,p.path);
+                fs.writeFileSync(dest,JSON.stringify(p.payload,null,2)+'\n',{flag:p.baselineSha256===null?'wx':'w'});
+                written.push(p.path);
+              }
+            }catch(e){
+              for(const rel of written.reverse()){
+                const raw=before.get(rel),dest=path.join(sandbox,rel);
+                if(raw===null)fs.rmSync(dest);else fs.writeFileSync(dest,raw);
+              }
+              throw e;
+            }
+          }
+          const destFor=p=>path.join(sandbox,p.path);
+          const hashes=()=>proposals.map(p=>fs.existsSync(destFor(p))?sha(fs.readFileSync(destFor(p))):null);
+          const baseline=hashes();
+          // Drift and occupied-create tests must stop before any other write.
+          const metadata=proposals.find(p=>p.baselineSha256!==null),missing=proposals.find(p=>p.baselineSha256===null);
+          fs.appendFileSync(destFor(metadata),' ');
+          const drifted=hashes();
+          assert.throws(applyBatch,/BASELINE_DRIFT/);assert.deepEqual(hashes(),drifted);
+          fs.writeFileSync(destFor(metadata),before.get(metadata.path));
+          fs.writeFileSync(destFor(missing),'occupied');
+          const occupied=hashes();
+          assert.throws(applyBatch,/CREATE_TARGET_OCCUPIED/);assert.deepEqual(hashes(),occupied);
+          fs.rmSync(destFor(missing));assert.deepEqual(hashes(),baseline);
+          applyBatch();
+          const after=hashes();
+          for(const p of proposals){
+            const stored=JSON.parse(fs.readFileSync(destFor(p),'utf8'));
+            assert.deepEqual(stored,p.payload);
+            assert.equal(validatePrematchFinalForm(p.target,p.canonical,stored,Date.now()).ok,true);
+          }
+          assert.throws(applyBatch,/BASELINE_DRIFT|CREATE_TARGET_OCCUPIED/);
+          assert.deepEqual(hashes(),after);
+          save('isolated-application.json',{status:'PASS_FINAL_ONLY_ISOLATED_APPLICATION',paths:proposals.map((p,i)=>({path:p.path,before:baseline[i],after:after[i]})),negativeTests:3,consumerVerified:2,productionWrites:0,durableCrashRecoveryQualified:false,applicationAuthorized:false});
+          fs.rmSync(sandbox,{recursive:true,force:true});
           assert.equal(execFileSync('git',['-C',root,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
           assert.equal(execFileSync('git',['diff','--name-only','HEAD'],{encoding:'utf8'}).trim(),'');
-          const receipt={status:'PASS_FINAL_ONLY_CANDIDATE_QUALIFICATION_NOT_APPLICATION',evidenceCommit,targets:receipts,productionWrites:0,applicationAuthorized:false};
+          const receipt={status:'PASS_FINAL_ONLY_CANDIDATE_AND_ISOLATED_APPLICATION_NOT_PRODUCTION',evidenceCommit,targets:receipts,productionWrites:0,applicationAuthorized:false};
           save('receipt.json',receipt);console.log(JSON.stringify(receipt));
           JS
       - uses: actions/upload-artifact@v4
