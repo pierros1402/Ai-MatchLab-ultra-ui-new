@@ -206,6 +206,7 @@ jobs:
           fs.copyFileSync(sourceHistory,historyPath);
           const initialRows=originalHistory.days.flatMap(d=>d.rows);
           const historyResults=[];
+          const reviewedHistoryChanges=new Map();
           for(const p of proposals){
             const build=buildVerifiedHistoryDay({dayKey:p.canonical.dayKey,canonicalRows:[p.canonical],finalResultRows:[p.payload],season});
             assert(build.ok,build.reason);assert.equal(build.rows.length,1);
@@ -213,7 +214,23 @@ jobs:
             assert(stored.length<=1,'HISTORY_DUPLICATE_ID');
             if(stored.length){
               const facts=r=>[r.id,r.dayKey,r.leagueSlug,r.kickoff_ms,r.homeTeam,r.awayTeam,r.scoreHome,r.scoreAway,r.status];
-              assert.deepEqual(facts(stored[0]),facts(build.rows[0]),'EXISTING_HISTORY_FACT_REVIEW_REQUIRED');
+              if(JSON.stringify(facts(stored[0]))!==JSON.stringify(facts(build.rows[0]))){
+                // Exact reviewed metadata repair only; no generic alias or score rewrite.
+                assert.equal(p.target.id,'cid_mys1_melaka_kualalumpurcity_20261017');
+                assert.equal(p.target.kind,'METADATA');
+                assert.equal(stored[0].homeTeam,'Melaka');
+                assert.equal(build.rows[0].homeTeam,'Melaka FC');
+                const corrected={...stored[0],homeTeam:build.rows[0].homeTeam};
+                assert.deepEqual(facts(corrected),facts(build.rows[0]),'UNREVIEWED_HISTORY_FACT_DIFFERENCE');
+                const current=JSON.parse(fs.readFileSync(historyPath,'utf8'));
+                const matches=current.days.flatMap(d=>d.rows).filter(r=>r.id===p.target.id);
+                assert.equal(matches.length,1);assert.deepEqual(matches[0],stored[0]);
+                const preHash=sha(fs.readFileSync(historyPath));
+                for(const d of current.days)d.rows=d.rows.map(r=>r.id===p.target.id?corrected:r);
+                fs.writeFileSync(historyPath,JSON.stringify(current,null,2)+'\n');
+                reviewedHistoryChanges.set(p.target.id,corrected);
+                save('reviewed-history-metadata-change.json',{id:p.target.id,field:'homeTeam',before:stored[0],after:corrected,baselineSha256:preHash,candidateSha256:sha(fs.readFileSync(historyPath)),isolatedOnly:true,applicationAuthorized:false});
+              }
             }
             const result=await persistVerifiedHistoryBuild(build,{historyPath,journalRoot:path.join(historySandbox,'journal'),recoveryMatchIds:[p.target.id]});
             assert(result.ok,result.reason);
@@ -225,7 +242,7 @@ jobs:
           const afterRows=repaired.days.flatMap(d=>d.rows);
           const afterById=new Map(afterRows.map(r=>[r.id,r]));
           assert.equal(afterById.size,afterRows.length,'HISTORY_DUPLICATE_AFTER_REPAIR');
-          for(const old of initialRows)assert.deepEqual(afterById.get(old.id),old,'EXISTING_HISTORY_FACT_CHANGED');
+          for(const old of initialRows)assert.deepEqual(afterById.get(old.id),reviewedHistoryChanges.get(old.id)||old,'UNREVIEWED_HISTORY_FACT_CHANGED');
           assert.equal(afterRows.length,initialRows.length+historyResults.reduce((n,r)=>n+r.rowsWritten,0));
           const historyAfterHash=sha(fs.readFileSync(historyPath));
           for(const p of proposals){
@@ -234,7 +251,7 @@ jobs:
             assert(again.ok);assert.equal(again.rowsWritten,0);
           }
           assert.equal(sha(fs.readFileSync(historyPath)),historyAfterHash);
-          handoff.historyQualification={status:'PASS_EXISTING_WRITER_ADDITIVE_HISTORY_AND_REPLAY',initialRows:initialRows.length,afterRows:afterRows.length,historyResults,baselineSha256:sha(fs.readFileSync(sourceHistory)),candidateSha256:historyAfterHash,existingRowsPreserved:true,indexRebuildQualified:false,productionWrites:0};
+          handoff.historyQualification={status:'PASS_EXISTING_WRITER_ADDITIVE_HISTORY_AND_REPLAY',initialRows:initialRows.length,afterRows:afterRows.length,historyResults,baselineSha256:sha(fs.readFileSync(sourceHistory)),candidateSha256:historyAfterHash,unrelatedRowsPreserved:true,reviewedMetadataChanges:[...reviewedHistoryChanges.keys()],indexRebuildQualified:false,productionWrites:0};
           save('history-writer-qualification.json',handoff.historyQualification);
           fs.rmSync(historySandbox,{recursive:true,force:true});
           save('current-main-handoff.json',handoff);
