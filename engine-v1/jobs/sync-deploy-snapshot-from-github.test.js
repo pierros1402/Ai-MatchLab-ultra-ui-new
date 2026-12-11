@@ -296,7 +296,7 @@ test("recovery refuses symlink entry instead of following it", {skip:process.pla
 
 // Actual writer in a disposable project root. Only remote transport is mocked.
 // SIGKILL occurs at a real filesystem mutation, not at a simulated state flag.
-test("complete writer resumes SIGKILL between directory promotion and runtime mirror", {skip:process.platform!=="linux",timeout:60000},async t=>{
+test("complete writer resumes SIGKILL between directory promotion and runtime mirror", {skip:process.platform!=="linux",timeout:90000},async t=>{
   const root=await fsp.mkdtemp(path.join(os.tmpdir(),"aiml-writer-crash-"));
   t.after(()=>fsp.rm(root,{recursive:true,force:true}));
   // Preserve the actual repository source layout, including cross-root imports.
@@ -355,11 +355,44 @@ test("complete writer resumes SIGKILL between directory promotion and runtime mi
   assert.equal(journal.ref,ref);
   assert.equal(journal.manifestHash,manifest.hash);
   assert.equal(fs.existsSync(path.join(data,"deploy-snapshots","latest.json")),false);
-  const second=await run("recover");
-  assert.equal(second.code,0,second.stderr);
-  const receipt=JSON.parse(second.stdout.trim().split("\n").at(-1));
-  assert.equal(receipt.recovered,true);
-  assert.equal(receipt.ref,ref);
+  // Boot the actual Engine, not a second manually invoked recovery writer.
+  // The preload is transport-only and inherited by the real spawned child.
+  const preload=path.join(root,"transport.mjs");
+  await fsp.writeFile(preload,[
+    'import fs from "node:fs/promises";',
+    'const remote=JSON.parse(await fs.readFile(new URL("./remote.json",import.meta.url),"utf8"));',
+    'const nativeFetch=globalThis.fetch;',
+    'globalThis.fetch=async (url,options)=>{const u=new URL(url);if(u.hostname==="127.0.0.1"||u.hostname==="localhost")return nativeFetch(url,options);if(u.hostname!=="raw.githubusercontent.com"||u.pathname.split("/")[3]!=="a".repeat(40))throw Error("unexpected remote authority "+u);const p=u.pathname.split("/").slice(4).join("/");return Object.hasOwn(remote,p)?new Response(remote[p]):new Response("",{status:404});};'
+  ].join("\n"));
+  // Reserve an ephemeral loopback port, then release it for the Engine.
+  const net=await import("node:net");
+  const server=net.createServer();
+  await new Promise((resolve,reject)=>{server.once("error",reject);server.listen(0,"127.0.0.1",resolve);});
+  const port=server.address().port;
+  await new Promise((resolve,reject)=>server.close(e=>e?reject(e):resolve()));
+  const env={...process.env,PORT:String(port),APP_MODE:"SNAPSHOT_ONLY",ALLOW_RUNTIME_BUILDS:"0",AIML_ALLOW_RUNTIME_BUILDS:"0",
+    SNAPSHOT_SYNC_REPO:"pierros1402/Ai-MatchLab-ultra-ui-new",SNAPSHOT_SYNC_MULTI_ODDS_DAYS:"0",
+    NODE_OPTIONS:"--import="+preload};
+  const child=spawn(process.execPath,["index.js"],{cwd:path.join(root,"engine-v1"),env,stdio:["ignore","pipe","pipe"]});
+  let engineLog="";
+  child.stdout.on("data",c=>engineLog+=c);child.stderr.on("data",c=>engineLog+=c);
+  const closed=new Promise((resolve,reject)=>{child.once("error",reject);child.once("close",(code,signal)=>resolve({code,signal}));});
+  try {
+    let health=null;
+    const deadline=Date.now()+25000;
+    while(Date.now()<deadline){
+      if(child.exitCode!==null||child.signalCode!==null)throw Error("Engine exited: "+engineLog);
+      try{const response=await fetch("http://127.0.0.1:"+port+"/health",{signal:AbortSignal.timeout(1000)});if(response.ok)health=await response.json();}catch{}
+      if(health?.ok===true&&!fs.existsSync(marker)&&engineLog.includes('"recovered":true'))break;
+      await new Promise(resolve=>setTimeout(resolve,100));
+    }
+    assert.equal(health?.ok,true,engineLog);
+    assert.match(engineLog,/\[snapshot-recovery\]/);
+    assert.match(engineLog,/"recovered":true/);
+    assert.match(engineLog,new RegExp('"ref":"'+ref+'"'));
+    assert.equal(fs.existsSync(marker),false,engineLog);
+  }finally{if(child.exitCode===null&&child.signalCode===null)child.kill("SIGTERM");await closed;}
+
   assert.equal(fs.existsSync(marker),false);
   assert.equal(JSON.parse(await fsp.readFile(path.join(data,"deploy-snapshots","latest.json"))).hash,manifest.hash);
   const pointer=JSON.parse(await fsp.readFile(path.join(data,".snapshot-sync","immutable-generations",day,"current.json")));
