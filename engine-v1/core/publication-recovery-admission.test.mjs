@@ -59,3 +59,30 @@ fs.writeFileSync(a[a.indexOf('-o')+1],JSON.stringify({total_count:total,workflow
     }
   }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test('actual shell decision recovers transient Daily inventory failure without querying unrelated workflows', {skip:process.platform==='win32'},()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'daily-admission-'));
+ try {
+  const mock=path.join(dir,'curl');
+  fs.writeFileSync(mock,`#!/usr/bin/env node
+const fs=require('node:fs');
+const a=process.argv.slice(2);
+if(!a.includes('https://api.github.com/repos/test/repo/actions/workflows/daily-deploy-snapshot.yml/runs'))process.exit(97);
+const log=process.env.MOCK_LOG;
+fs.appendFileSync(log,'call\\n');
+const count=fs.readFileSync(log,'utf8').trim().split('\\n').length;
+const mode=process.env.MOCK_MODE;
+if(mode==='outage'||(mode==='transient'&&count===1))process.exit(22);
+const rows=mode==='active'?[{id:1,status:'in_progress',event:'schedule'}]:mode==='budget'?[{id:1,status:'completed',event:'workflow_dispatch',created_at:'2026-12-10T12:00:00Z',display_title:'Daily deploy snapshot | 2026-12-11',run_attempt:2}]:[];
+fs.writeFileSync(a[a.indexOf('-o')+1],JSON.stringify({total_count:rows.length,workflow_runs:rows}));
+`,{mode:0o755});
+  fs.writeFileSync(path.join(dir,'sleep'),'#!/bin/sh\\nexit 0\\n'.replaceAll('\\n','\n'),{mode:0o755});
+  for(const [mode,expected,calls] of [['transient','dispatch',2],['active','active',1],['budget','retry_budget_exhausted',1],['outage',null,3]]){
+   const log=path.join(dir,mode+'.log');
+   const run=spawnSync('bash',['-c','source tools/publication-recovery-admission.sh; recovery_decision 2026-12-11'],{encoding:'utf8',timeout:30000,env:{...process.env,PATH:dir+path.delimiter+process.env.PATH,GITHUB_TOKEN:'test-only',GITHUB_REPOSITORY:'test/repo',RUNNER_TEMP:dir,MOCK_MODE:mode,MOCK_LOG:log}});
+   assert.equal(fs.readFileSync(log,'utf8').trim().split('\n').length,calls,mode);
+   if(expected===null){assert.notEqual(run.status,0);assert.equal(run.stdout,'');}
+   else{assert.equal(run.status,0,run.stderr);assert.equal(run.stdout,expected);}
+  }
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
