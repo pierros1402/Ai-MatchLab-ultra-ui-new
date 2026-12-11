@@ -52,6 +52,12 @@ export function readPublicationGuard(dataRoot) {
   }
 }
 
+function validBackupName(backupName, day, mode) {
+  return backupName === null || (mode === 'snapshot' && typeof backupName === 'string' &&
+    backupName.startsWith('.backup-'+day+'-') &&
+    /^\.backup-\d{4}-\d{2}-\d{2}-[1-9]\d*-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(backupName));
+}
+
 // Read-only recovery admission: death is evidence, not permission to unlock.
  // A replay transaction must separately prove its immutable input and writes.
 export function inspectInterruptedPublication(dataRoot) {
@@ -71,8 +77,9 @@ export function inspectInterruptedPublication(dataRoot) {
         !['snapshot','settlement','plan-c-shadow'].includes(value.mode) ||
         !Number.isFinite(Date.parse(value.startedAt)) ||
         (value.mode === 'snapshot' && !/^[a-f0-9]{64}$/.test(value.manifestHash || ''))) return {state:'UNKNOWN'};
+    if (!validBackupName(value.backupName ?? null, value.day, value.mode)) return {state:'UNKNOWN'};
     const state = classifyPublicationLeaseOwner(value.owner);
-    return {state,day:value.day,ref:value.ref,mode:value.mode,manifestHash:value.manifestHash,token:value.token};
+    return {state,day:value.day,ref:value.ref,mode:value.mode,manifestHash:value.manifestHash,token:value.token,backupName:value.backupName ?? null};
   } catch { return {state:'UNKNOWN'}; }
 }
 
@@ -83,11 +90,7 @@ export async function beginPublication(dataRoot, { day, ref, manifestHash = null
   if (mode !== 'snapshot' && mode !== 'settlement' && mode !== 'plan-c-shadow') {
     throw new Error('publication_guard_mode_invalid');
   }
-  if (backupName !== null && (mode !== 'snapshot' || typeof backupName !== 'string' ||
-      !backupName.startsWith('.backup-'+day+'-') ||
-      !/^\.backup-\d{4}-\d{2}-\d{2}-[1-9]\d*-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(backupName))) {
-    throw new Error('publication_guard_backup_name_invalid');
-  }
+  if (!validBackupName(backupName, day, mode)) throw new Error('publication_guard_backup_name_invalid');
   const file = publicationGuardFile(dataRoot);
   await fsp.mkdir(path.dirname(file), { recursive: true });
   const token = randomUUID();
