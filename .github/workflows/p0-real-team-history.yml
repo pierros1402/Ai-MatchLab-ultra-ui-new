@@ -131,8 +131,51 @@ jobs:
                 if(checked.ok)status='CANDIDATE_CREATE_MISSING_FINAL_RETAIN_CANONICAL';
               }
               const review={native,status,sourceSha256:c.archivedSourceEvidence.sourceSha256,sourceUrl:url,proposal,existingCanonical:existing,allNativeOccurrences:direct,existingFinals:finals,consumerValidation:checked,applicationAuthorized:false,productionWrites:0};
+              if(status==='CANDIDATE_RESTORE_CANONICAL_RETAIN_EXISTING_FINAL'){
+                // Exercise exact on-disk restoration in a disposable copy.
+                // No existing final or canonical row may be overwritten.
+                const temp=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'historical-restore-'));
+                try{
+                  const canonicalRel=path.join('data/canonical-fixtures',c.dayKey,c.leagueSlug+'.json');
+                  const finalRel=path.join('data/final-results',c.dayKey,c.canonicalId+'.json');
+                  const sourceCanonical=path.join(evidenceRoot,canonicalRel),sourceFinal=path.join(evidenceRoot,finalRel);
+                  const original=fs.existsSync(sourceCanonical)?fs.readFileSync(sourceCanonical):null;
+                  const finalBytes=fs.readFileSync(sourceFinal);
+                  const baseline=original?JSON.parse(original.toString('utf8')):{dayKey:c.dayKey,leagueSlug:c.leagueSlug,fixtures:[]};
+                  assert(Array.isArray(baseline.fixtures));
+                  const target=path.join(temp,canonicalRel),finalTarget=path.join(temp,finalRel);
+                  fs.mkdirSync(path.dirname(target),{recursive:true});fs.mkdirSync(path.dirname(finalTarget),{recursive:true});
+                  if(original)fs.writeFileSync(target,original,{flag:'wx'});
+                  fs.writeFileSync(finalTarget,finalBytes,{flag:'wx'});
+                  const apply=()=>{
+                    const doc=fs.existsSync(target)?JSON.parse(fs.readFileSync(target,'utf8')):baseline;
+                    const present=doc.fixtures.filter(row=>row.canonicalId===c.canonicalId||row.providerIds?.flashscore===native);
+                    if(present.length){
+                      assert.deepEqual(present,[c],'conflicting restoration replay');
+                      return 0;
+                    }
+                    const fixtures=[...doc.fixtures,c];
+                    const next={...doc,fixtures,count:fixtures.length};
+                    fs.writeFileSync(target+'.tmp',JSON.stringify(next,null,2)+'\n',{flag:'wx'});
+                    fs.renameSync(target+'.tmp',target);
+                    return 1;
+                  };
+                  assert.equal(apply(),1);
+                  const after=fs.readFileSync(target),rows=JSON.parse(after.toString('utf8')).fixtures;
+                  assert.equal(rows.length,baseline.fixtures.length+1);
+                  assert.deepEqual(rows.slice(0,-1),baseline.fixtures);
+                  assert.deepEqual(rows.at(-1),c);
+                  assert.deepEqual(fs.readFileSync(finalTarget),finalBytes);
+                  assert.equal(validatePrematchFinalForm(observed,rows.at(-1),JSON.parse(finalBytes.toString('utf8')),now).ok,true);
+                  assert.equal(apply(),0);assert.deepEqual(fs.readFileSync(target),after);
+                  assert.deepEqual(fs.readFileSync(sourceFinal),finalBytes);
+                  if(original)assert.deepEqual(fs.readFileSync(sourceCanonical),original);
+                  else assert.equal(fs.existsSync(sourceCanonical),false);
+                  review.isolatedRestoration={status:'PASS_ISOLATED_CANONICAL_RESTORE_READBACK_REPLAY',retainedRows:baseline.fixtures.length,canonicalAdditions:1,replayAdditions:0,finalSha256:crypto.createHash('sha256').update(finalBytes).digest('hex'),canonicalAfterSha256:crypto.createHash('sha256').update(after).digest('hex'),productionWrites:0};
+                }finally{fs.rmSync(temp,{recursive:true,force:true});}
+              }
               save(native+'.persistent-candidate-review.json',review);
-              historicalCandidates.push({native,status,canonicalId:c.canonicalId,consumerValidation:checked?.ok??false,applicationAuthorized:false});
+              historicalCandidates.push({native,status,canonicalId:c.canonicalId,consumerValidation:checked?.ok??false,isolatedRestoration:review.isolatedRestoration||null,applicationAuthorized:false});
             }catch(error){historicalCandidates.push({native,status:'HOLD_SOURCE_OR_VALIDATION_FAILURE',reason:error.message});}
           }
           assert.equal(historicalCandidates.length,historicalObligations.filter(o=>o.status==='HOLD').length);
