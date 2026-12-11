@@ -123,6 +123,28 @@ jobs:
               return {native,reason:failure.reason,observation:row,canonicalClaims:canonicalClaims.map(summarize),finalClaims:finalClaims.map(summarize),sameKickoffCandidates:sameKickoffCandidates.map(summarize),identityAuthorityGranted:false,scoreAuthorityGranted:false,diagnosis:canonicalClaims.length===0?'NO_DIRECT_CANONICAL_NATIVE_CLAIM':canonicalClaims.length>1?'MULTIPLE_CANONICAL_NATIVE_CLAIMS':finalClaims.length===0?'NO_FINAL_CLAIM':finalClaims.length>1?'MULTIPLE_FINAL_CLAIMS':'EXACT_TRUTH_VALIDATION_REQUIRED'};
             });
             save('rejected-native-claim-evidence.json',{evidenceCommit,claims:claimEvidence,productionWrites:0,applicationAuthorized:false});
+            // Preserve a separate proof for each rejected native event, even
+            // when canonical identity is absent or ambiguous. Fetching a page
+            // is not authority to replace any existing canonical or final row.
+            const independentProofs=[];
+            for(const claim of claimEvidence){
+              const native=claim.native;
+              if(!/^[a-zA-Z0-9]{6,16}$/.test(native)){independentProofs.push({native,status:'HOLD_INVALID_NATIVE_ID'});continue;}
+              const url='https://www.flashscore.com/match/'+native+'/';
+              try{
+                const response=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{'user-agent':'Mozilla/5.0',accept:'text/html'}});
+                if(!response.ok){independentProofs.push({native,status:'HOLD_SOURCE_HTTP',httpStatus:response.status});continue;}
+                const html=await response.text(),now=Date.now();
+                const sha256=crypto.createHash('sha256').update(html).digest('hex');
+                const proposal=proposeArchivedMatchImport({html,candidate:claim.observation,sourceUrl:url,acquiredAt:new Date(now).toISOString(),nowMs:now});
+                save(native+'.independent-source-review.json',{native,url,sha256,bytes:Buffer.byteLength(html),proposal,claim,applicationAuthorized:false});
+                independentProofs.push({native,status:proposal.ok?'SOURCE_FACT_OBSERVED_IDENTITY_REVIEW_REQUIRED':'HOLD_SOURCE_PROPOSAL_REJECTED',reason:proposal.reason||null,sha256,proposedCanonicalId:proposal.canonicalProposal?.canonicalId||null,canonicalClaims:claim.canonicalClaims.length,finalClaims:claim.finalClaims.length,applicationAuthorized:false});
+              }catch(error){independentProofs.push({native,status:'HOLD_SOURCE_REQUEST_FAILED',reason:error.message});}
+            }
+            assert.equal(independentProofs.length,claimEvidence.length);
+            save('independent-source-review-summary.json',{evidenceCommit,proofs:independentProofs,productionWrites:0,applicationAuthorized:false});
+            console.log(JSON.stringify({status:'INDEPENDENT_REJECTED_NATIVE_SOURCE_REVIEW',proofs:independentProofs}));
+
             console.log(JSON.stringify({status:'REJECTED_NATIVE_CLAIM_DIAGNOSIS',evidenceCommit,claims:claimEvidence.map(c=>({native:c.native,diagnosis:c.diagnosis,canonicalClaims:c.canonicalClaims.length,finalClaims:c.finalClaims.length,sameKickoffCandidates:c.sameKickoffCandidates.length}))}));
             receipt.existingNativeVerified=existing.filter(r=>r.ok).length;
             receipt.existingNativeRejected=existing.filter(r=>!r.ok).map(r=>({native:r.native,reason:r.reason}));
