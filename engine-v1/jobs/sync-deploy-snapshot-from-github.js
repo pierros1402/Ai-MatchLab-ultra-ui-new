@@ -974,7 +974,7 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
       dataRoot: resolveDataPath(), day, ref, manifestHash: manifest.hash, sourceDir: stageDayDir
     });
     const publication = await beginPublication(resolveDataPath(), {
-      day, ref, manifestHash: manifest.hash, mode: "snapshot", backupName: path.basename(backupDir)
+      day, ref, manifestHash: manifest.hash, mode: "snapshot", backupName: path.basename(backupDir), generation: immutableGeneration.generation
     });
     await waitForPublicationReadersToDrain(resolveDataPath());
     const orderRejection = await inspectPublicationOrder({dataRoot:resolveDataPath(),targetDayDir,day,promoteLatest,manifest});
