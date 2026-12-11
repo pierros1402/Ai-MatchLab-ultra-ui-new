@@ -99,7 +99,7 @@ export async function prepareVerifiedHistoryRecovery(bindings,{fixtures,canonica
     if(Date.now()-start>=budgetMs)break;
     const results=await Promise.all(selection.selected.slice(offset,offset+4).map(async item=>{
       const boundedFetch=(url,options)=>fetchFn(url,{...options,signal:AbortSignal.any([options.signal,AbortSignal.timeout(Math.max(1,budgetMs-(Date.now()-start)))])});
-      const report=await prepareArchivedMatchImport({schema:'ai-matchlab.archived-match-review-batch.v1',candidates:[item.candidate]},{nowFn,fetchFn:boundedFetch,canonicalRows});
+      const report=await prepareArchivedMatchImport({schema:'ai-matchlab.archived-match-review-batch.v1',candidates:[item.candidate]},{nowFn,fetchFn:boundedFetch,canonicalRows,finalRows:finalRows||[]});
       return {item,report};
     }));
     attempted+=results.length;
@@ -115,7 +115,7 @@ export async function prepareVerifiedHistoryRecovery(bindings,{fixtures,canonica
     }
   }
   const proposals=accepted.map(x=>x.report.proposals[0]);
-  const batch=planArchivedMatchImportBatch(proposals,{canonicalRows});
+  const batch=planArchivedMatchImportBatch(proposals,{canonicalRows,finalRows:finalRows||[]});
   if(batch.ok)batch.files.push(...accepted.flatMap(x=>x.report.batch.files.filter(file=>file.path.startsWith('data/value-data-acquisition/'))));
   return {schema:'ai-matchlab.verified-history-recovery-preparation.v1',generatedAt:new Date(nowFn()).toISOString(),sourcePolicy:VERIFIED_HISTORY_POLICY,
     productionWrites:0,authorityPromoted:false,reviewRequired:true,proposals,batch,
