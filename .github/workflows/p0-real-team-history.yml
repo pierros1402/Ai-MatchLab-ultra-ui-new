@@ -19,6 +19,19 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
+      - name: Checkout current production data in separate read-only evidence tree
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .production-evidence
+          persist-credentials: false
+          sparse-checkout: |
+            data/canonical-fixtures
+            data/final-results
+            data/competition-discovery
+            data/value-data-acquisition
+            data/value-data-readiness
+          sparse-checkout-cone-mode: true
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -42,7 +55,10 @@ jobs:
           import {selectHistoryQualificationTarget} from './engine-v1/jobs/select-history-qualification-target.js';
           const out=path.join(process.env.RUNNER_TEMP,'team-history');
           const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
-          const chosen=selectHistoryQualificationTarget({mode:'team'});
+          const evidenceRoot=path.resolve('.production-evidence');
+          const evidenceCommit=execFileSync('git',['-C',evidenceRoot,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+          save('evidence-binding.json',{evidenceCommit,codeCommit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()});
+          const chosen=selectHistoryQualificationTarget({root:evidenceRoot,mode:'team'});
           if(chosen.status!=='SELECTED'){save('receipt.json',{...chosen,productionWrites:0,fullCoverageCertified:false});throw Error(chosen.status);}
           const {day,slug,native,fixture,selection}=chosen;
           save('selection.json',selection);
@@ -54,14 +70,14 @@ jobs:
             save(target.providerTeamId+'.profile.json',result);
             bindings.push({target,documents:result.documents});
           }
-          const canonicalRows=canonicalRowsInCheckout(process.cwd());
-          const finalRows=verifiedFinalRowsInCheckout(process.cwd());
+          const canonicalRows=canonicalRowsInCheckout(evidenceRoot);
+          const finalRows=verifiedFinalRowsInCheckout(evidenceRoot);
           const legacy=finalRows.find(r=>r.canonicalId==='cid_bol1_realoruro_independientepetrolero_20260801');
           assert.equal(legacy?.matchId,'401873326','legacy native identity must remain intact');
           assert.equal(legacy?.scoreAway,3);
-          const prepared=await prepareVerifiedHistoryRecovery(bindings,{fixtures:[fixture],canonicalRows,finalRows,pathExists:p=>fs.existsSync(p),maxCandidates:12});
+          const prepared=await prepareVerifiedHistoryRecovery(bindings,{fixtures:[fixture],canonicalRows,finalRows,pathExists:p=>fs.existsSync(path.join(evidenceRoot,p)),maxCandidates:12});
           save('prepared.json',prepared);
-          const changed=execFileSync('git',['status','--porcelain'],{encoding:'utf8'}).trim();
+          const changed=execFileSync('git',['status','--porcelain','--untracked-files=no'],{encoding:'utf8'}).trim();
           assert.equal(changed,'','read-only qualification altered checkout');
           assert(Date.parse(fixture.kickoffUtc)>Date.now(),'prematch scope expired');
           const receipt={status:prepared.batch.ok&&prepared.accepted>0?'PASS_NEW_HISTORY_EVIDENCE_VERIFIED':'HOLD_NO_NEW_VERIFIED_HISTORY',day,slug,native,targets:selection.targets.length,profileRows:bindings.map(b=>({team:b.target.team,rows:b.documents.reduce((n,d)=>n+d.rows.length,0)})),attempted:prepared.attempted,accepted:prepared.accepted,rejected:prepared.rejected,productionWrites:0,appliedMatches:0,fullCoverageCertified:false};
