@@ -99,6 +99,46 @@ jobs:
             historicalObligations.push({native,status:check.ok?'VERIFIED_EXACT_HISTORICAL_FACT':'HOLD',reason:check.reason||null,occurrenceReview,canonicalIds:cs.map(c=>c.canonicalId),finalIds:claims.map(f=>f.canonicalId||f.matchId),observations,applicationAuthorized:false});
           }
           assert.equal(historicalObligations.length,historicalIds.length);
+          // Historical obligations are reviewed independently of today's
+          // rotating prematch target. All candidates remain quarantined.
+          const historicalCandidates=[];
+          for(const obligation of historicalObligations.filter(o=>o.status==='HOLD')){
+            const native=obligation.native, observations=obligation.observations;
+            const signature=r=>JSON.stringify([r.leagueSlug,r.kickoffUtc,r.home,r.away,r.homeProviderTeamId,r.awayProviderTeamId,r.scoreHome,r.scoreAway,r.status]);
+            if(!observations.length||new Set(observations.map(o=>signature(o.row))).size!==1){
+              historicalCandidates.push({native,status:'HOLD_SOURCE_OBSERVATION_UNRESOLVED'});continue;
+            }
+            const observed=observations[0].row,url='https://www.flashscore.com/match/'+native+'/';
+            try{
+              const response=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{'user-agent':'Mozilla/5.0',accept:'text/html'}});
+              assert(response.ok,'SOURCE_HTTP_'+response.status);
+              const html=await response.text(),now=Date.now();
+              const proposal=proposeArchivedMatchImport({html,candidate:observed,sourceUrl:url,acquiredAt:new Date(now).toISOString(),nowMs:now});
+              assert(proposal.ok,proposal.reason);
+              const c=proposal.canonicalProposal,f=proposal.finalProposal;
+              const existing=historicalCanonical.filter(r=>r.canonicalId===c.canonicalId);
+              const direct=historicalCanonical.filter(r=>[r.providerIds?.flashscore,r.source==='flashscore'?r.sourceMatchId||r.sourceId:null].includes(native));
+              const finals=historicalFinals.filter(r=>(r.canonicalId||r.matchId)===c.canonicalId||r.sources?.some(x=>x.provider==='flashscore'&&x.providerMatchId===native));
+              const sameFact=r=>r.leagueSlug===c.leagueSlug&&r.homeTeam===c.homeTeam&&r.awayTeam===c.awayTeam&&Date.parse(r.kickoffUtc)===Date.parse(c.kickoffUtc)&&r.scoreHome===c.scoreHome&&r.scoreAway===c.scoreAway;
+              let status='HOLD_OCCURRENCE_OR_TRUTH_CONFLICT',checked=null;
+              if(!existing.length&&!direct.length&&finals.length===1&&finals[0].matchId===c.canonicalId&&sameFact(finals[0])){
+                // Existing verified final must remain unchanged, including its
+                // original availability timestamp. No replacement is proposed.
+                checked=validatePrematchFinalForm(observed,c,finals[0],now);
+                if(checked.ok)status='CANDIDATE_RESTORE_CANONICAL_RETAIN_EXISTING_FINAL';
+              }else if(existing.length===1&&direct.length===1&&direct[0].canonicalId===c.canonicalId&&!finals.length&&sameFact(existing[0])){
+                checked=validatePrematchFinalForm(observed,existing[0],f,now);
+                if(checked.ok)status='CANDIDATE_CREATE_MISSING_FINAL_RETAIN_CANONICAL';
+              }
+              const review={native,status,sourceSha256:c.archivedSourceEvidence.sourceSha256,sourceUrl:url,proposal,existingCanonical:existing,allNativeOccurrences:direct,existingFinals:finals,consumerValidation:checked,applicationAuthorized:false,productionWrites:0};
+              save(native+'.persistent-candidate-review.json',review);
+              historicalCandidates.push({native,status,canonicalId:c.canonicalId,consumerValidation:checked?.ok??false,applicationAuthorized:false});
+            }catch(error){historicalCandidates.push({native,status:'HOLD_SOURCE_OR_VALIDATION_FAILURE',reason:error.message});}
+          }
+          assert.equal(historicalCandidates.length,historicalObligations.filter(o=>o.status==='HOLD').length);
+          save('persistent-candidate-review-summary.json',{evidenceCommit,candidates:historicalCandidates,productionWrites:0,applicationAuthorized:false});
+          console.log(JSON.stringify({status:'PERSISTENT_HISTORICAL_CANDIDATE_REVIEW',candidates:historicalCandidates}));
+
           save('persistent-historical-obligations.json',{evidenceCommit,obligations:historicalObligations,productionWrites:0,fullCoverageCertified:false});
           console.log(JSON.stringify({status:'PERSISTENT_HISTORICAL_OBLIGATION_DIAGNOSIS',obligations:historicalObligations.map(({observations,...r})=>({...r,observations:observations.length}))}));
           const chosen=selectHistoryQualificationTarget({root:evidenceRoot,mode:'team'});
