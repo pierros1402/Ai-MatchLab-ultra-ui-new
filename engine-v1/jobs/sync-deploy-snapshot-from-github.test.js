@@ -365,6 +365,29 @@ test("complete writer resumes SIGKILL between directory promotion and runtime mi
   const pointer=JSON.parse(await fsp.readFile(path.join(data,".snapshot-sync","immutable-generations",day,"current.json")));
   assert.equal(pointer.generation,journal.generation);
   assert.deepEqual(await fsp.readFile(path.join(data,"value-comparison",day+".json")),Buffer.from(remote["data/value-comparison/"+day+".json"]));
+  // Exact retry must leave every published byte and the active generation intact.
+  const syncState=path.join(data,"deploy-snapshots","runtime-sync-state.json");
+  const priorState=await fsp.readFile(syncState);
+  const versions=path.join(data,".snapshot-sync","immutable-generations",day,"versions");
+  const priorVersions=(await fsp.readdir(versions)).sort();
+  const third=await run("replay");
+  assert.equal(third.code,0,third.stderr);
+  const replay=JSON.parse(third.stdout.trim().split("\n").at(-1));
+  assert.equal(replay.replayed,true);
+  assert.equal(replay.generation,journal.generation);
+  assert.deepEqual(await fsp.readFile(syncState),priorState);
+  assert.deepEqual((await fsp.readdir(versions)).sort(),priorVersions);
+  assert.equal(fs.existsSync(marker),false);
+  // A newer latest release must never be replaced by the old pinned retry.
+  const latestFile=path.join(data,"deploy-snapshots","latest.json");
+  const newer=Buffer.from(JSON.stringify({date:"2026-08-07",hash:"b".repeat(64)}));
+  await fsp.writeFile(latestFile,newer);
+  const stale=await run("stale");
+  assert.notEqual(stale.code,0);
+  assert.match(stale.stderr,/publication_order_latest_day_regression/);
+  assert.deepEqual(await fsp.readFile(latestFile),newer);
+  assert.deepEqual(await fsp.readFile(syncState),priorState);
+  assert.equal(fs.existsSync(marker),false);
 });
 
 test("first promotion creates absent served parent without inventing a backup",async t=>{

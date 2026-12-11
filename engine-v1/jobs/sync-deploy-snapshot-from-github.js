@@ -26,7 +26,7 @@ import {
 import { resolveDataPath } from "../storage/data-root.js";
 import { beginPublication, finishPublication, waitForPublicationReadersToDrain, inspectInterruptedPublication, claimInterruptedSnapshot } from "../system-health/runtime-publication-guard.js";
 import { inspectPublicationOrder, isProvenOrderingConflict } from "./runtime-publication-order.js";
-import { prepareImmutableGeneration, activateImmutableGeneration, verifyImmutableGeneration } from "./runtime-immutable-generation.js";
+import { prepareImmutableGeneration, activateImmutableGeneration, verifyImmutableGeneration, readPinnedImmutableGeneration } from "./runtime-immutable-generation.js";
 import { prepareSettlementRevision, activateSettlementRevision } from "./runtime-settlement-generation.js";
 import { athensDayKey, shiftDay } from "../core/daykey.js";
 import { validatePlanCShadowExportPayload } from "../value/plan-c-shadow-export.js";
@@ -914,6 +914,67 @@ async function syncMultiOdds({ repo, ref, day, stats }) {
   return results;
 }
 
+// Readback under the existing exclusive writer boundary. No-op is allowed
+// only for the exact immutable input and complete currently served bytes.
+async function verifyCompletedSnapshot({dataRoot,repo,day,ref,manifest,stageDayDir,targetDayDir,promoteLatest,latestBuffer,runtimeArtifacts}) {
+  try {
+    const pinned=await readPinnedImmutableGeneration(dataRoot,day);
+    if(pinned.ref!==ref||pinned.manifestHash!==manifest.hash)return null;
+    const verified=await verifyImmutableGeneration(dataRoot,day,pinned.generation);
+    async function files(dir,prefix=''){
+      const st=await fsp.lstat(dir);
+      if(!st.isDirectory())throw Error('snapshot_replay_nonregular_directory');
+      const out=[];
+      for(const entry of await fsp.readdir(dir,{withFileTypes:true})){
+        const rel=prefix+entry.name;
+        if(entry.isDirectory())out.push(...await files(path.join(dir,entry.name),rel+'/'));
+        else if(entry.isFile()&&(await fsp.lstat(path.join(dir,entry.name))).nlink===1)out.push(rel);
+        else throw Error('snapshot_replay_nonregular_entry');
+      }
+      return out.sort();
+    }
+    const names=verified.receipt.files.map(x=>x.path).sort();
+    if(JSON.stringify(await files(stageDayDir))!==JSON.stringify(names)||
+       JSON.stringify(await files(targetDayDir))!==JSON.stringify(names))return null;
+    await verifyDirectoryCopy(stageDayDir,targetDayDir);
+    for(const row of verified.receipt.files){
+      const rel=row.path.split('/');
+      if(!(await fsp.readFile(path.join(stageDayDir,...rel))).equals(await fsp.readFile(path.join(verified.directory,...rel))))return null;
+    }
+    const state=JSON.parse(await fsp.readFile(path.join(dataRoot,'deploy-snapshots','runtime-sync-state.json'),'utf8'));
+    const record=state.days?.[day];
+    if(state.schema!=='ai-matchlab.runtime-snapshot-sync.v2'||record?.ref!==ref||
+       record?.manifestHash!==manifest.hash||record?.generatedAt!==manifest.generatedAt||
+       record?.latestPromoted!==promoteLatest)return null;
+    const mirrors=[
+      ['value-comparison',day+'.json',runtimeArtifacts.comparisonBuffer],
+      ['build-reports',day+'.json',runtimeArtifacts.buildBuffer],
+      ['system-health',day+'.json',runtimeArtifacts.alertsBuffer]
+    ];
+    if(promoteLatest){
+      if(state.latestDay!==day||state.latestRef!==ref||!latestBuffer||
+         !(await fsp.readFile(path.join(dataRoot,'deploy-snapshots','latest.json'))).equals(latestBuffer))return null;
+      mirrors.push(['system-health','latest.json',runtimeArtifacts.alertsBuffer]);
+    }
+    for(const [dir,name,bytes] of mirrors){
+      if(bytes&&!(await fsp.readFile(path.join(dataRoot,dir,name))).equals(bytes))return null;
+    }
+    const multiOddsDays=[];
+    if(shouldSyncRollingOddsForRelease(promoteLatest)){
+      for(let offset=0;offset<=MULTI_ODDS_DAYS_FORWARD;offset++){
+        const d=shiftDay(day,offset);
+        const bytes=await fetchBuffer(rawUrl(repo,ref,'data/multi-odds/'+d+'.json'),{optional:true});
+        // Existing odds are intentionally preserved on a pinned-source 404.
+        if(bytes===null)continue;
+        parseJsonBuffer(bytes,'replay_multi_odds_'+d);
+        if(!(await fsp.readFile(path.join(dataRoot,'multi-odds',d+'.json'))).equals(bytes))return null;
+        multiOddsDays.push(d);
+      }
+    }
+    return {pinned,multiOddsDays};
+  }catch{return null;}
+}
+
 export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), options = {}) {
   const startedAt = Date.now();
   const day = String(dayKey || "").slice(0, 10);
@@ -1086,6 +1147,13 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
     if (orderRejection) {
       if (isProvenOrderingConflict(orderRejection)) await finishPublication(resolveDataPath(), publication);
       throw new Error(orderRejection);
+    }
+    const completed=await verifyCompletedSnapshot({dataRoot:resolveDataPath(),repo,day,ref,manifest,stageDayDir,targetDayDir,promoteLatest,latestBuffer,runtimeArtifacts});
+    if(completed){
+      await finishPublication(resolveDataPath(),publication);
+      // The unactivated candidate was created exclusively by this invocation.
+      await fsp.rm(immutableGeneration.directory,{recursive:true,force:true}).catch(error=>log("unused candidate cleanup deferred",error?.message||error));
+      return {ok:true,schema:"ai-matchlab.snapshot-sync-result.v2",dayKey:day,repo,ref,manifestHash:manifest.hash,latestPromoted:promoteLatest,replayed:true,generation:completed.pinned.generation,comparisonPresent:runtimeArtifacts.comparisonPresent,multiOddsDays:completed.multiOddsDays,validation,...stats,tookMs:Date.now()-startedAt};
     }
     await promoteDirectory(stageDayDir, targetDayDir, backupDir, { retainBackup: true });
 
