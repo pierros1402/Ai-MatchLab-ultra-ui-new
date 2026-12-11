@@ -86,7 +86,7 @@ test('actual production writer and server contain guard at mutation/read boundar
   const writer=await fs.readFile(new URL('../jobs/sync-deploy-snapshot-from-github.js',import.meta.url),'utf8');
   const index=await fs.readFile(new URL('../index.js',import.meta.url),'utf8');
   const a=writer.indexOf('const publication = await beginPublication(resolveDataPath(), {');
-  const b=writer.indexOf('await promoteDirectory(stageDayDir, targetDayDir, backupDir);');
+  const b=writer.indexOf('await promoteDirectory(stageDayDir, targetDayDir, backupDir, { retainBackup: true });');
   const c=writer.indexOf('await updateRuntimeSyncState({ day, ref, manifest, latestPromoted, stats });');
   const d=writer.indexOf('await finishPublication(resolveDataPath(), publication);',c);
   assert.ok(a>=0 && a<b && b<c && c<d);
