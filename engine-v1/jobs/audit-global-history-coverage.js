@@ -31,18 +31,19 @@ export function auditGlobalHistoryCoverage({dayKey,root=getProjectRoot(),write=f
     const dir=path.join(root,relative);
     return fs.existsSync(dir)?fs.readdirSync(dir,{withFileTypes:true}).filter(e=>e.isFile()&&e.name.endsWith('.json')).map(e=>e.name).sort():[];
   };
-  const indexes={},consumerIndexes={},history=[],archive=[],verifiedCanonical=[],fixtures=[];
+  const indexes={},consumerIndexes={},indexAvailability={},history=[],archive=[],verifiedCanonical=[],fixtures=[];
   for(const label of seasons){
-    indexes[label]={};consumerIndexes[label]={};
+    indexes[label]={};consumerIndexes[label]={};indexAvailability[label]={};
     for(const [i,kind] of ['team-form','league-form','matchups'].entries()){
       const key=['teamForm','leagueForm','matchups'][i],relative=`data/history-index/${kind}/${label}.json`;
-      const raw=load(relative,true)||{};
+      const loaded=load(relative,true),raw=loaded||{};
       indexes[label][key]=raw;
+      indexAvailability[label][key]=loaded!==null&&typeof loaded==='object'&&!Array.isArray(loaded);
       try{consumerIndexes[label][key]=overlayProductionEvidenceDocumentReadView(raw);}
       catch(error){
         // Mirror the real Value read boundary's empty fallback, while exposing
         // the identity failure instead of certifying the raw store as usable.
-        consumerIndexes[label][key]={};
+        consumerIndexes[label][key]={};indexAvailability[label][key]=false;
         readErrors.push({path:relative,reason:error.code||error.message,details:error.details||null});
       }
     }
@@ -145,20 +146,37 @@ export function auditGlobalHistoryCoverage({dayKey,root=getProjectRoot(),write=f
     }
     indexMaps.set(label,{team,matchup});
   }
-  const factEqual=(a,b)=>a.leagueSlug===b.leagueSlug&&a.homeTeam===b.homeTeam&&a.awayTeam===b.awayTeam&&Number(a.scoreHome)===Number(b.scoreHome)&&Number(a.scoreAway)===Number(b.scoreAway)&&(Number(a.kickoff_ms)||Date.parse(a.kickoffUtc||a.kickoff))===(Number(b.kickoff_ms)||Date.parse(b.kickoffUtc||b.kickoff));
+  const score=value=>value!==null&&value!==undefined&&String(value).trim()!==''&&Number.isSafeInteger(Number(value))&&Number(value)>=0?Number(value):null;
+  const kickoff=row=>Number(row.kickoff_ms)||Date.parse(row.kickoffUtc||row.kickoff);
+  const factEqual=(a,b)=>a.leagueSlug===b.leagueSlug&&a.homeTeam===b.homeTeam&&a.awayTeam===b.awayTeam&&
+    [a.scoreHome,a.scoreAway,b.scoreHome,b.scoreAway].every(v=>score(v)!==null)&&
+    score(a.scoreHome)===score(b.scoreHome)&&score(a.scoreAway)===score(b.scoreAway)&&Number.isFinite(kickoff(a))&&kickoff(a)===kickoff(b);
+  // Only actual selected IDs from the existing evaluator's read-only sample
+  // selector count as selection evidence. Absence from a bounded sample is
+  // not proof of missing history or a failed Engine calculation.
+  const selected=new Map();
+  for(const d of consumerDiagnostics)for(const side of ['home','away']){
+    for(const row of d[side+'Selected']||[]){
+      if(!row.canonicalId)continue;
+      const refs=selected.get(row.canonicalId)||[];
+      refs.push({fixtureId:d.id,side,leagueSlug:row.leagueSlug,homeTeam:row.homeTeam,awayTeam:row.awayTeam,kickoff:row.kickoff});
+      selected.set(row.canonicalId,refs);
+    }
+  }
   for(const doc of verifiedCanonical)for(const row of doc.rows){
     const id=row.canonicalId||row.matchId||row.id;
     const b=bucket(row.leagueSlug,doc.season,'UNKNOWN'),ix=indexMaps.get(doc.season);
     const team=ix?.team.get(id)||[],matchup=ix?.matchup.get(id)||[];
     const exactTeam=team.filter(x=>factEqual(x.row,row)),exactMatchup=matchup.filter(x=>factEqual(x.row,row));
-    const teamStatus=!ix?'UNKNOWN':new Set(exactTeam.map(x=>x.entryKey)).size===2?'TWO_EXACT_ENTRY_KEYS_OBSERVED':team.length?'INCOMPLETE_OR_CONFLICT':'MISSING';
-    const matchupStatus=!ix?'UNKNOWN':exactMatchup.length===1&&matchup.length===1?'EXACT_ROW_OBSERVED':matchup.length?'INCOMPLETE_OR_CONFLICT':'MISSING';
+    const teamStatus=!ix||!indexAvailability[doc.season]?.teamForm?'UNKNOWN':exactTeam.length===2&&team.length===2&&new Set(exactTeam.map(x=>x.entryKey)).size===2?'TWO_EXACT_ENTRY_KEYS_OBSERVED':team.length?'INCOMPLETE_OR_CONFLICT':'MISSING';
+    const matchupStatus=!ix||!indexAvailability[doc.season]?.matchups?'UNKNOWN':exactMatchup.length===1&&matchup.length===1?'EXACT_ROW_OBSERVED':matchup.length?'INCOMPLETE_OR_CONFLICT':'MISSING';
+    const selectionEvidence=(selected.get(id)||[]).filter(r=>r.leagueSlug===row.leagueSlug&&r.homeTeam===row.homeTeam&&r.awayTeam===row.awayTeam&&Date.parse(r.kickoff)===kickoff(row));
     b.observedVerifiedRows++;
     if(teamStatus==='MISSING')b.verifiedMissingTeamIndex++;
     if(matchupStatus==='MISSING')b.verifiedMissingMatchupIndex++;
-    b.matches.push({id,day:doc.dayKey,expectedStatus:'UNKNOWN',sourceStatus:'CANONICAL_FINAL_OBSERVED',identityStatus:'VERIFIED_HISTORY_BUILDER_ACCEPTED',verificationStatus:'VERIFIED_HISTORY_BUILDER_ACCEPTED',teamIndexStatus:teamStatus,matchupIndexStatus:matchupStatus,engineReadStatus:'UNKNOWN'});
+    b.matches.push({id,day:doc.dayKey,expectedStatus:'UNKNOWN',sourceStatus:'CANONICAL_FINAL_OBSERVED',identityStatus:'VERIFIED_HISTORY_BUILDER_ACCEPTED',verificationStatus:'VERIFIED_HISTORY_BUILDER_ACCEPTED',teamIndexStatus:teamStatus,matchupIndexStatus:matchupStatus,engineReadStatus:'UNKNOWN',sampleSelectorStatus:selectionEvidence.length?'EXACT_ID_SELECTED_BY_DIAGNOSTIC':'NOT_OBSERVED_IN_DIAGNOSTIC',selectionEvidence});
   }
-  report.coverageFunnel={schema:'ai-matchlab.history-coverage-funnel.v1',expectedCompleteness:'UNKNOWN',officialScheduleCertified:false,phaseMappingCertified:false,actualEngineReadbackCertified:false,registryVersion:registry?.registryVersion||null,scopes:[...scope.values()],historicalScope:'OBSERVED_ARCHIVES_AND_EXISTING_VERIFIED_CANONICAL_SCAN',diagnosticOnly:true};
+  report.coverageFunnel={schema:'ai-matchlab.history-coverage-funnel.v1',expectedCompleteness:'UNKNOWN',officialScheduleCertified:false,phaseMappingCertified:false,actualEngineReadbackCertified:false,registryVersion:registry?.registryVersion||null,scopes:[...scope.values()],historicalScope:'OBSERVED_ARCHIVES_AND_EXISTING_VERIFIED_CANONICAL_SCAN',diagnosticOnly:true,sampleSelectorEvidenceOnly:true,identityReadViewRootBound:path.resolve(root)===path.resolve(getProjectRoot())};
   if(!verifyTruth)report.status='PARTIAL_TRUTH_SCAN_NOT_RUN';
   if(write){
     const dir=path.join(root,'data/history-coverage',dayKey);fs.mkdirSync(dir,{recursive:true});
