@@ -292,3 +292,64 @@ test("recovery refuses symlink entry instead of following it", {skip:process.pla
   await assert.rejects(recoverSnapshotDirectory(x),/nonregular_entry/);
   assert.equal(fs.existsSync(x.priorDir),false);
 });
+
+
+// Actual writer in a disposable project root. Only remote transport is mocked.
+// SIGKILL occurs at a real filesystem mutation, not at a simulated state flag.
+test("complete writer resumes SIGKILL between directory promotion and runtime mirror", {skip:process.platform!=="linux",timeout:60000},async t=>{
+  const root=await fsp.mkdtemp(path.join(os.tmpdir(),"aiml-writer-crash-"));
+  t.after(()=>fsp.rm(root,{recursive:true,force:true}));
+  const engine=path.resolve(new URL("..",import.meta.url).pathname);
+  await fsp.cp(engine,path.join(root,"engine-v1"),{recursive:true,filter:p=>!p.includes(path.sep+"node_modules")&&!p.includes(path.sep+".git")});
+  await fsp.writeFile(path.join(root,"package.json"),JSON.stringify({type:"module"}));
+  const day="2026-08-06",ref="a".repeat(40);
+  const remote={};
+  const json=(p,v)=>remote[p]=JSON.stringify(v);
+  const base="data/deploy-snapshots/"+day+"/";
+  json(base+"fixtures.json",[{id:"fixture"}]);json(base+"value.json",[]);
+  const manifest={ok:true,version:"deploy-snapshot-v2",date:day,generatedAt:day+"T02:00:00Z",counts:{fixtures:1,valuePicks:0,details:0},details:[],
+    fileHashes:{"fixtures.json":canonicalBufferSha256(Buffer.from(remote[base+"fixtures.json"])),"value.json":canonicalBufferSha256(Buffer.from(remote[base+"value.json"]))}};
+  manifest.hash=computeDeploySnapshotManifestHash(manifest);
+  json(base+"manifest.json",manifest);
+  json("data/deploy-snapshots/latest.json",{date:day,hash:manifest.hash});
+  json("data/value-comparison/"+day+".json",{ok:true,date:day,plans:{A:{},A2:{},B:{},B2:{}}});
+  json("data/build-reports/"+day+".json",{dayKey:day});
+  json("data/system-health/"+day+".json",{dayKey:day});
+  json("data/coverage-readiness/"+day+".json",{dayKey:day,activeCompetitionCompleteness:{schema:"ai-matchlab.active-competition-completeness.v1",proven:true}});
+  json("data/foundation-integrity/"+day+".json",{dayKey:day,modelReady:true,publicationReady:true});
+  await fsp.writeFile(path.join(root,"remote.json"),JSON.stringify(remote));
+  const code=[
+    'import fs from "node:fs/promises";',
+    'import path from "node:path";',
+    'const root=process.cwd(), remote=JSON.parse(await fs.readFile("remote.json","utf8"));',
+    'globalThis.fetch=async url=>{const u=new URL(url);if(u.hostname!=="raw.githubusercontent.com")throw Error("unexpected network");const p=u.pathname.split("/").slice(4).join("/");return Object.hasOwn(remote,p)?new Response(remote[p]):new Response("",{status:404});};',
+    'const rename=fs.rename;',
+    'fs.rename=async(a,b)=>{await rename(a,b);if(process.argv[2]==="crash"&&b===path.join(root,"data","deploy-snapshots","2026-08-06"))process.kill(process.pid,"SIGKILL");};',
+    'const m=await import("./engine-v1/jobs/sync-deploy-snapshot-from-github.js");',
+    'const result=await m.syncDeploySnapshotFromGithub("2026-08-06",{ref:"a".repeat(40)});console.log(JSON.stringify(result));'
+  ].join("\n");
+  await fsp.writeFile(path.join(root,"runner.mjs"),code);
+  const {spawn}=await import("node:child_process");
+  async function run(mode){return await new Promise((resolve,reject)=>{
+    const child=spawn(process.execPath,["runner.mjs",mode],{cwd:root,env:{...process.env,SNAPSHOT_SYNC_REPO:"pierros1402/Ai-MatchLab-ultra-ui-new",SNAPSHOT_SYNC_MULTI_ODDS_DAYS:"0"},stdio:["ignore","pipe","pipe"]});
+    let stdout="",stderr="";child.stdout.on("data",c=>stdout+=c);child.stderr.on("data",c=>stderr+=c);
+    child.once("error",reject);child.once("close",(code,signal)=>resolve({code,signal,stdout,stderr}));
+  });}
+  const first=await run("crash");
+  assert.equal(first.signal,"SIGKILL",first.stderr);
+  const data=path.join(root,"data"),marker=path.join(data,".snapshot-sync","publication-guard.json");
+  const journal=JSON.parse(await fsp.readFile(marker,"utf8"));
+  assert.equal(journal.ref,ref);
+  assert.equal(journal.manifestHash,manifest.hash);
+  assert.equal(fs.existsSync(path.join(data,"deploy-snapshots","latest.json")),false);
+  const second=await run("recover");
+  assert.equal(second.code,0,second.stderr);
+  const receipt=JSON.parse(second.stdout.trim().split("\n").at(-1));
+  assert.equal(receipt.recovered,true);
+  assert.equal(receipt.ref,ref);
+  assert.equal(fs.existsSync(marker),false);
+  assert.equal(JSON.parse(await fsp.readFile(path.join(data,"deploy-snapshots","latest.json"))).hash,manifest.hash);
+  const pointer=JSON.parse(await fsp.readFile(path.join(data,".snapshot-sync","immutable-generations",day,"current.json")));
+  assert.equal(pointer.generation,journal.generation);
+  assert.deepEqual(await fsp.readFile(path.join(data,"value-comparison",day+".json")),Buffer.from(remote["data/value-comparison/"+day+".json"]));
+});
