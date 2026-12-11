@@ -83,8 +83,20 @@ jobs:
             const claims=historicalFinals.filter(f=>cs.some(c=>c.canonicalId===(f.canonicalId||f.matchId))||f.sources?.some(x=>x.provider==='flashscore'&&x.providerMatchId===native));
             const signature=r=>JSON.stringify([r.leagueSlug,r.kickoffUtc,r.homeProviderTeamId,r.awayProviderTeamId,r.scoreHome,r.scoreAway,r.status]);
             const distinct=new Set(observations.map(o=>signature(o.row)));
-            const check=distinct.size===1&&cs.length===1&&claims.length===1?validatePrematchFinalForm(observations[0].row,cs[0],claims[0],Date.now()):{ok:false,reason:!observations.length?'PINNED_SOURCE_OBSERVATION_MISSING':distinct.size!==1?'SOURCE_OBSERVATION_CONFLICT':cs.length!==1?'CANONICAL_NATIVE_CLAIM_NOT_UNIQUE':'FINAL_CLAIM_NOT_UNIQUE'};
-            historicalObligations.push({native,status:check.ok?'VERIFIED_EXACT_HISTORICAL_FACT':'HOLD',reason:check.reason||null,canonicalIds:cs.map(c=>c.canonicalId),finalIds:claims.map(f=>f.canonicalId||f.matchId),observations,applicationAuthorized:false});
+            // A postponed occurrence and its played replacement are distinct
+            // operational rows, not two played results. Preserve both rows.
+            const observed=distinct.size===1?observations[0].row:null;
+            const played=observed?cs.filter(c=>c.leagueSlug===observed.leagueSlug&&Date.parse(c.kickoffUtc)===Date.parse(observed.kickoffUtc)&&c.homeTeam===observed.home&&c.awayTeam===observed.away&&c.scoreHome===observed.scoreHome&&c.scoreAway===observed.scoreAway&&c.status==='FT'):[];
+            const prior=cs.filter(c=>!played.includes(c));
+            const candidate=played.length===1?played[0]:null;
+            const explicitSupersession=Boolean(candidate&&prior.length&&prior.every(c=>{
+              const p=c.statusCorrection?.providerEvidence;
+              return c.status==='STATUS_POSTPONED'&&c.scoreHome===null&&c.scoreAway===null&&c.leagueSlug===candidate.leagueSlug&&c.homeTeam===candidate.homeTeam&&c.awayTeam===candidate.awayTeam&&Date.parse(c.kickoffUtc)<Date.parse(candidate.kickoffUtc)&&c.statusCorrection?.schema==='ai-matchlab.cross-day-verified-final-supersession.v1'&&p?.providerMatchId===native&&p.supersededCanonicalId===c.canonicalId&&p.evidenceCanonicalId===candidate.canonicalId&&Date.parse(p.evidenceKickoffUtc)===Date.parse(candidate.kickoffUtc)&&p.verifiedFinalTruth===true&&p.verifiedFinalScoreHome===candidate.scoreHome&&p.verifiedFinalScoreAway===candidate.scoreAway&&!historicalFinals.some(f=>(f.canonicalId||f.matchId)===c.canonicalId);
+            }));
+            const resolved=cs.length===1?cs[0]:explicitSupersession?candidate:null;
+            const check=observed&&resolved&&claims.length===1?validatePrematchFinalForm(observed,resolved,claims[0],Date.now()):{ok:false,reason:!observations.length?'PINNED_SOURCE_OBSERVATION_MISSING':distinct.size!==1?'SOURCE_OBSERVATION_CONFLICT':!resolved?'CANONICAL_NATIVE_CLAIM_NOT_UNIQUE':'FINAL_CLAIM_NOT_UNIQUE'};
+            const occurrenceReview={playedCandidateIds:played.map(c=>c.canonicalId),priorOccurrenceIds:prior.map(c=>c.canonicalId),explicitSupersession,selectedCanonicalId:resolved?.canonicalId||null,canonicalWrites:0};
+            historicalObligations.push({native,status:check.ok?'VERIFIED_EXACT_HISTORICAL_FACT':'HOLD',reason:check.reason||null,occurrenceReview,canonicalIds:cs.map(c=>c.canonicalId),finalIds:claims.map(f=>f.canonicalId||f.matchId),observations,applicationAuthorized:false});
           }
           assert.equal(historicalObligations.length,historicalIds.length);
           save('persistent-historical-obligations.json',{evidenceCommit,obligations:historicalObligations,productionWrites:0,fullCoverageCertified:false});
