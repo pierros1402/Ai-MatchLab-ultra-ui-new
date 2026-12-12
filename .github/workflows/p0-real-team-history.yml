@@ -1,0 +1,699 @@
+name: P0 real team history reconciliation qualification (isolated)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-real-team-history.yml'
+      - 'engine-v1/jobs/prepare-verified-history-recovery.js'
+      - 'engine-v1/jobs/apply-verified-history-recovery.js'
+      - 'engine-v1/core/verified-final-provider-identity.js'
+permissions:
+  contents: read
+jobs:
+  verify-history:
+    if: github.event.pull_request.number == 417 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Checkout pinned production data in separate read-only evidence tree
+        uses: actions/checkout@v4
+        with:
+          ref: 420a0fd439df15250d8382a0994f6cb13de2521b
+          path: .production-evidence
+          persist-credentials: false
+          sparse-checkout: |
+            data/canonical-fixtures
+            data/final-results
+            data/competition-discovery
+            data/value-data-acquisition
+            data/value-data-readiness
+          sparse-checkout-cone-mode: true
+      - name: Checkout current production for rotating prematch qualification
+        uses: actions/checkout@v4
+        with:
+          ref: refs/heads/main
+          path: .current-production
+          persist-credentials: false
+          sparse-checkout: |
+            data/canonical-fixtures
+            data/final-results
+            data/competition-discovery
+            data/value-data-acquisition
+            data/value-data-readiness
+          sparse-checkout-cone-mode: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Fetch and independently verify actual team history
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/team-history"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import crypto from 'node:crypto';
+          import {proposeArchivedMatchImport} from './engine-v1/core/archived-match-page-import.js';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {athensDayKey} from './engine-v1/core/daykey.js';
+          import {selectTeamHistoryTargets,researchTeamHistory} from './engine-v1/source-discovery/team-history-researcher.js';
+          import {prepareVerifiedHistoryRecovery} from './engine-v1/jobs/prepare-verified-history-recovery.js';
+          import {canonicalRowsInCheckout} from './engine-v1/jobs/apply-reviewed-archived-match-import.js';
+          import {verifiedFinalRowsInCheckout} from './engine-v1/jobs/apply-verified-history-recovery.js';
+          import {validatePrematchFinalForm} from './engine-v1/core/prematch-verified-final-form.js';
+          import {resolveTerminalScoreConvergence,buildConvergedVerifiedFinalResult} from './engine-v1/jobs/export-verified-final-results-day.js';
+          import {reconcileVerifiedFinalProviderIdentity} from './engine-v1/core/verified-final-provider-identity.js';
+          import {selectHistoryQualificationTarget} from './engine-v1/jobs/select-history-qualification-target.js';
+          const out=path.join(process.env.RUNNER_TEMP,'team-history');
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
+          const evidenceRoot=path.resolve('.production-evidence');
+          const evidenceCommit=execFileSync('git',['-C',evidenceRoot,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+          assert.equal(evidenceCommit,'420a0fd439df15250d8382a0994f6cb13de2521b');
+          save('evidence-binding.json',{evidenceCommit,codeCommit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()});
+          // Historical regression anchors remain obligations after the future
+          // fixture selector moves on. Recover exact original source rows from
+          // pinned acquisition evidence, never turn a different team PASS into
+          // closure of an older rejected native ID.
+          const historicalIds=['OvxR2Du3','bTzf4ZZj','Oj2RRlkC','A9PE0CjD','I1ZKR355','GrUSIMtT','42akMzWN','QRxTPszI','lIkqvwt9','x20cyFCD'];
+          const historicalCanonical=canonicalRowsInCheckout(evidenceRoot),historicalFinals=verifiedFinalRowsInCheckout(evidenceRoot);
+          const historicalRows=new Map(historicalIds.map(id=>[id,[]]));
+          const acquisition=path.join(evidenceRoot,'data/value-data-acquisition');
+          for(const date of fs.readdirSync(acquisition).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort()){
+            for(const name of fs.readdirSync(path.join(acquisition,date)).filter(n=>(n.startsWith('aut.2.')||n.startsWith('gab.1.')||n.startsWith('mys.1.')||n.startsWith('mar.1.')||n.startsWith('bel.2.'))&&n.endsWith('.results.research.json')).sort()){
+              const file=path.join(acquisition,date,name),bytes=fs.readFileSync(file),doc=JSON.parse(bytes.toString('utf8'));
+              if(doc.source!=='flashscore'||!Array.isArray(doc.rows))continue;
+              for(const row of doc.rows)if(historicalRows.has(row.providerMatchId))historicalRows.get(row.providerMatchId).push({row,file:path.relative(evidenceRoot,file),sha256:crypto.createHash('sha256').update(bytes).digest('hex')});
+            }
+          }
+          const historicalObligations=[];
+          for(const [native,observations] of historicalRows){
+            const cs=historicalCanonical.filter(c=>[c.providerIds?.flashscore,c.source==='flashscore'?c.sourceMatchId||c.sourceId:null].includes(native));
+            const claims=historicalFinals.filter(f=>cs.some(c=>c.canonicalId===(f.canonicalId||f.matchId))||f.sources?.some(x=>x.provider==='flashscore'&&x.providerMatchId===native));
+            const signature=r=>JSON.stringify([r.leagueSlug,r.kickoffUtc,r.homeProviderTeamId,r.awayProviderTeamId,r.scoreHome,r.scoreAway,r.status]);
+            const distinct=new Set(observations.map(o=>signature(o.row)));
+            // A postponed occurrence and its played replacement are distinct
+            // operational rows, not two played results. Preserve both rows.
+            const observed=distinct.size===1?observations[0].row:null;
+            const played=observed?cs.filter(c=>c.leagueSlug===observed.leagueSlug&&Date.parse(c.kickoffUtc)===Date.parse(observed.kickoffUtc)&&c.homeTeam===observed.home&&c.awayTeam===observed.away&&c.scoreHome===observed.scoreHome&&c.scoreAway===observed.scoreAway&&c.status==='FT'):[];
+            const prior=cs.filter(c=>!played.includes(c));
+            const candidate=played.length===1?played[0]:null;
+            const explicitSupersession=Boolean(candidate&&prior.length&&prior.every(c=>{
+              const p=c.statusCorrection?.providerEvidence;
+              return c.status==='STATUS_POSTPONED'&&c.scoreHome===null&&c.scoreAway===null&&c.leagueSlug===candidate.leagueSlug&&c.homeTeam===candidate.homeTeam&&c.awayTeam===candidate.awayTeam&&Date.parse(c.kickoffUtc)<Date.parse(candidate.kickoffUtc)&&c.statusCorrection?.schema==='ai-matchlab.cross-day-verified-final-supersession.v1'&&p?.providerMatchId===native&&p.supersededCanonicalId===c.canonicalId&&p.evidenceCanonicalId===candidate.canonicalId&&Date.parse(p.evidenceKickoffUtc)===Date.parse(candidate.kickoffUtc)&&p.verifiedFinalTruth===true&&p.verifiedFinalScoreHome===candidate.scoreHome&&p.verifiedFinalScoreAway===candidate.scoreAway&&!historicalFinals.some(f=>(f.canonicalId||f.matchId)===c.canonicalId);
+            }));
+            const resolved=cs.length===1?cs[0]:explicitSupersession?candidate:null;
+            const check=observed&&resolved&&claims.length===1?validatePrematchFinalForm(observed,resolved,claims[0],Date.now()):{ok:false,reason:!observations.length?'PINNED_SOURCE_OBSERVATION_MISSING':distinct.size!==1?'SOURCE_OBSERVATION_CONFLICT':!resolved?'CANONICAL_NATIVE_CLAIM_NOT_UNIQUE':'FINAL_CLAIM_NOT_UNIQUE'};
+            const occurrenceReview={playedCandidateIds:played.map(c=>c.canonicalId),priorOccurrenceIds:prior.map(c=>c.canonicalId),explicitSupersession,selectedCanonicalId:resolved?.canonicalId||null,canonicalWrites:0};
+            historicalObligations.push({native,status:check.ok?'VERIFIED_EXACT_HISTORICAL_FACT':'HOLD',reason:check.reason||null,occurrenceReview,canonicalIds:cs.map(c=>c.canonicalId),finalIds:claims.map(f=>f.canonicalId||f.matchId),observations,applicationAuthorized:false});
+          }
+          assert.equal(historicalObligations.length,historicalIds.length);
+          // Historical obligations are reviewed independently of today's
+          // rotating prematch target. All candidates remain quarantined.
+          const historicalCandidates=[];
+          for(const obligation of historicalObligations.filter(o=>o.status==='HOLD')){
+            const native=obligation.native, observations=obligation.observations;
+            const signature=r=>JSON.stringify([r.leagueSlug,r.kickoffUtc,r.home,r.away,r.homeProviderTeamId,r.awayProviderTeamId,r.scoreHome,r.scoreAway,r.status]);
+            if(!observations.length||new Set(observations.map(o=>signature(o.row))).size!==1){
+              historicalCandidates.push({native,status:'HOLD_SOURCE_OBSERVATION_UNRESOLVED'});continue;
+            }
+            const observed=observations[0].row,url='https://www.flashscore.com/match/'+native+'/';
+            try{
+              const response=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{'user-agent':'Mozilla/5.0',accept:'text/html'}});
+              assert(response.ok,'SOURCE_HTTP_'+response.status);
+              const html=await response.text(),now=Date.now();
+              const proposal=proposeArchivedMatchImport({html,candidate:observed,sourceUrl:url,acquiredAt:new Date(now).toISOString(),nowMs:now});
+              assert(proposal.ok,proposal.reason);
+              const c=proposal.canonicalProposal,f=proposal.finalProposal;
+              const existing=historicalCanonical.filter(r=>r.canonicalId===c.canonicalId);
+              const direct=historicalCanonical.filter(r=>[r.providerIds?.flashscore,r.source==='flashscore'?r.sourceMatchId||r.sourceId:null].includes(native));
+              const finals=historicalFinals.filter(r=>(r.canonicalId||r.matchId)===c.canonicalId||r.sources?.some(x=>x.provider==='flashscore'&&x.providerMatchId===native));
+              const sameFact=r=>r.leagueSlug===c.leagueSlug&&r.homeTeam===c.homeTeam&&r.awayTeam===c.awayTeam&&Date.parse(r.kickoffUtc)===Date.parse(c.kickoffUtc)&&r.scoreHome===c.scoreHome&&r.scoreAway===c.scoreAway;
+              let status='HOLD_OCCURRENCE_OR_TRUTH_CONFLICT',checked=null;
+              if(!existing.length&&!direct.length&&finals.length===1&&finals[0].matchId===c.canonicalId&&sameFact(finals[0])){
+                // Existing verified final must remain unchanged, including its
+                // original availability timestamp. No replacement is proposed.
+                checked=validatePrematchFinalForm(observed,c,finals[0],now);
+                if(checked.ok)status='CANDIDATE_RESTORE_CANONICAL_RETAIN_EXISTING_FINAL';
+              }else if(existing.length===1&&direct.length===1&&direct[0].canonicalId===c.canonicalId&&!finals.length&&sameFact(existing[0])){
+                checked=validatePrematchFinalForm(observed,existing[0],f,now);
+                if(checked.ok)status='CANDIDATE_CREATE_MISSING_FINAL_RETAIN_CANONICAL';
+              }
+              // A previously stored native final may contain stale top-level
+              // metadata. Require the original terminal source and freshly
+              // parsed native page to agree, before qualifying a private view.
+              let metadataCandidate=null;
+              if(existing.length===1&&direct.length===1&&finals.length===1){
+                const old=finals[0],stored=existing[0];
+                const sources=old.sources?.filter(x=>x.provider==='flashscore'&&x.providerMatchId===native)||[];
+                const source=sources[0];
+                const sameTruth=stored.status==='FT'&&stored.hasConflict!==true&&old.verifiedFinalTruth===true&&old.matchId===c.canonicalId&&old.leagueSlug===c.leagueSlug&&stored.leagueSlug===c.leagueSlug&&stored.homeTeam===c.homeTeam&&stored.awayTeam===c.awayTeam&&stored.scoreHome===c.scoreHome&&stored.scoreAway===c.scoreAway&&old.scoreHome===c.scoreHome&&old.scoreAway===c.scoreAway;
+                const sourceParity=sources.length===1&&source.finished===true&&source.playedFinal===true&&source.nonPlayedTerminal===false&&source.home===c.homeTeam&&source.away===c.awayTeam&&source.scoreHome===c.scoreHome&&source.scoreAway===c.scoreAway&&Date.parse(source.kickoffUtc)===Date.parse(c.kickoffUtc);
+                const sameDay=stored.dayKey===c.dayKey&&old.dayKey===c.dayKey&&athensDayKey(new Date(stored.kickoffUtc))===c.dayKey&&athensDayKey(new Date(old.kickoffUtc))===c.dayKey;
+                if(sameTruth&&sourceParity&&sameDay){
+                  const canonicalView={...stored,kickoffUtc:c.kickoffUtc};
+                  const finalView={...old,homeTeam:c.homeTeam,awayTeam:c.awayTeam,kickoffUtc:c.kickoffUtc};
+                  const validation=validatePrematchFinalForm(observed,canonicalView,finalView,now);
+                  if(validation.ok){
+                    const originalCanonical=fs.readFileSync(path.join(evidenceRoot,'data/canonical-fixtures',c.dayKey,c.leagueSlug+'.json'));
+                    const originalFinal=fs.readFileSync(path.join(evidenceRoot,'data/final-results',c.dayKey,c.canonicalId+'.json'));
+                    const digest=b=>crypto.createHash('sha256').update(b).digest('hex');
+                    assert.equal(finalView.generatedAt,old.generatedAt);
+                    assert.deepEqual(finalView.sources,old.sources);
+                    assert.equal(validatePrematchFinalForm({...observed,scoreHome:observed.scoreHome+1},canonicalView,finalView,now).ok,false);
+                    const kickoffChanged=Date.parse(stored.kickoffUtc)!==Date.parse(c.kickoffUtc)||Date.parse(old.kickoffUtc)!==Date.parse(c.kickoffUtc);
+                    metadataCandidate={status:kickoffChanged?'HOLD_INDEPENDENT_KICKOFF_AUTHORITY_REQUIRED':'PASS_REVIEW_ONLY_FINAL_METADATA_VIEW',canonicalView,finalView,validation,baselineCanonicalSha256:digest(originalCanonical),baselineFinalSha256:digest(originalFinal),sourceSha256:c.archivedSourceEvidence.sourceSha256,originalKickoffUtc:stored.kickoffUtc,observedKickoffUtc:c.kickoffUtc,independentProviderCount:1,applicationAuthorized:false,productionWrites:0};
+                    status=metadataCandidate.status;
+                    checked=validation;
+                  }
+                }
+              }
+              // Qualify postponed occurrences without deleting them or treating
+              // a scheduled-only row as proven postponed. An exact native
+              // match page and a unique played canonical occurrence are required.
+              const priorOccurrences=direct.filter(r=>r.canonicalId!==c.canonicalId);
+              let occurrenceCandidate=null;
+              if(existing.length===1&&existing[0].status==='FT'&&sameFact(existing[0])&&priorOccurrences.length>0){
+                const priorReview=priorOccurrences.map(r=>{
+                  const p=r.statusCorrection?.providerEvidence;
+                  const samePair=r.leagueSlug===c.leagueSlug&&r.homeTeam===c.homeTeam&&r.awayTeam===c.awayTeam&&Date.parse(r.kickoffUtc)<Date.parse(c.kickoffUtc);
+                  const noFinal=!historicalFinals.some(x=>(x.canonicalId||x.matchId)===r.canonicalId);
+                  const nonplayed=r.scoreHome===null&&r.scoreAway===null&&r.status==='STATUS_POSTPONED'&&p?.providerMatchId===native&&p.nonPlayedTerminal===true&&p.playedFinal===false&&Date.parse(p.kickoffUtc)===Date.parse(r.kickoffUtc)&&p.home===r.homeTeam&&p.away===r.awayTeam;
+                  return {canonicalId:r.canonicalId,samePair,noFinal,nonplayed,status:r.status};
+                });
+                const finalCandidate=finals.length===0?f:finals.length===1&&finals[0].matchId===c.canonicalId?finals[0]:null;
+                const validation=finalCandidate?validatePrematchFinalForm(observed,existing[0],finalCandidate,now):{ok:false,reason:'FINAL_CLAIM_NOT_UNIQUE'};
+                occurrenceCandidate={playedCanonicalId:c.canonicalId,priorReview,finalMode:finals.length===0?'CREATE_ONLY_AFTER_REVIEW':'RETAIN_EXISTING',validation,applicationAuthorized:false};
+                if(priorReview.every(r=>r.samePair&&r.noFinal&&r.nonplayed)&&validation.ok){
+                  status='CANDIDATE_EXACT_POSTPONED_OCCURRENCE_LINK';
+                  checked=validation;
+                  // Isolated proposal only: preserve every existing row and
+                  // original nonplayed evidence; record the link separately.
+                  occurrenceCandidate.links=priorOccurrences.map(r=>({native,priorCanonicalId:r.canonicalId,playedCanonicalId:c.canonicalId,priorKickoffUtc:r.kickoffUtc,playedKickoffUtc:c.kickoffUtc,sourceSha256:c.archivedSourceEvidence.sourceSha256}));
+                  occurrenceCandidate.finalCandidate=finalCandidate;
+                  assert.equal(new Set(occurrenceCandidate.links.map(r=>r.priorCanonicalId)).size,priorOccurrences.length);
+                }
+              }
+              const review={native,status,sourceSha256:c.archivedSourceEvidence.sourceSha256,sourceUrl:url,proposal,existingCanonical:existing,allNativeOccurrences:direct,existingFinals:finals,occurrenceCandidate,metadataCandidate,consumerValidation:checked,applicationAuthorized:false,productionWrites:0};
+              if(status==='CANDIDATE_EXACT_POSTPONED_OCCURRENCE_LINK'){
+                const temp=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'occurrence-link-'));
+                try{
+                  const paths=[...new Set(direct.map(r=>path.join('data/canonical-fixtures',r.dayKey,r.leagueSlug+'.json')))];
+                  const originals=new Map();
+                  for(const rel of paths){
+                    const raw=fs.readFileSync(path.join(evidenceRoot,rel));
+                    originals.set(rel,raw);
+                    const dest=path.join(temp,rel);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,raw,{flag:'wx'});
+                  }
+                  const finalRel=path.join('data/final-results',c.dayKey,c.canonicalId+'.json');
+                  const originalFinal=fs.existsSync(path.join(evidenceRoot,finalRel))?fs.readFileSync(path.join(evidenceRoot,finalRel)):null;
+                  const finalDest=path.join(temp,finalRel);fs.mkdirSync(path.dirname(finalDest),{recursive:true});
+                  if(originalFinal)fs.writeFileSync(finalDest,originalFinal,{flag:'wx'});
+                  const finalBytes=originalFinal||Buffer.from(JSON.stringify(occurrenceCandidate.finalCandidate,null,2)+'\n');
+                  const linkFile=path.join(temp,'occurrence-links.json');
+                  const linkBytes=Buffer.from(JSON.stringify(occurrenceCandidate.links,null,2)+'\n');
+                  // Publish complete bytes by exclusive hard link from an
+                  // fsynced temporary file. A torn staging file is never a
+                  // visible final. Existing targets are never overwritten.
+                  function publish(dest,bytes){
+                    const staging=dest+'.pending';
+                    if(fs.existsSync(staging)){
+                      assert.deepEqual(fs.readFileSync(staging),bytes,'STAGING_CONTENT_DRIFT');
+                      fs.rmSync(staging);
+                    }
+                    const fd=fs.openSync(staging,'wx');
+                    try{fs.writeFileSync(fd,bytes);fs.fsyncSync(fd);}finally{fs.closeSync(fd);}
+                    assert.deepEqual(fs.readFileSync(staging),bytes);
+                    fs.linkSync(staging,dest);
+                    fs.rmSync(staging);
+                  }
+                  function apply(){
+                    for(const [rel,raw] of originals)assert.deepEqual(fs.readFileSync(path.join(temp,rel)),raw,'CANONICAL_BASELINE_DRIFT');
+                    if(fs.existsSync(finalDest))assert.deepEqual(fs.readFileSync(finalDest),finalBytes,'FINAL_BASELINE_DRIFT');
+                    if(fs.existsSync(linkFile))assert.deepEqual(fs.readFileSync(linkFile),linkBytes,'LINK_BASELINE_DRIFT');
+                    for(const [dest,bytes] of [[finalDest,finalBytes],[linkFile,linkBytes]]){
+                      if(fs.existsSync(dest+'.pending'))assert.deepEqual(fs.readFileSync(dest+'.pending'),bytes,'STAGING_CONTENT_DRIFT');
+                    }
+                    let writes=0;
+                    for(const [dest,bytes] of [[finalDest,finalBytes],[linkFile,linkBytes]]){
+                      if(!fs.existsSync(dest)){publish(dest,bytes);writes++;}
+                      else if(fs.existsSync(dest+'.pending'))fs.rmSync(dest+'.pending');
+                    }
+                    return writes;
+                  }
+                  // Simulate interruption between the two create-only writes.
+                  // Recovery must complete the exact pending pair, never
+                  // overwrite a competing final or link.
+                  if(!originalFinal)fs.writeFileSync(finalDest,finalBytes,{flag:'wx'});
+                  fs.writeFileSync(linkFile,'conflicting link',{flag:'wx'});
+                  const conflictingLink=fs.readFileSync(linkFile);
+                  assert.throws(apply,/LINK_BASELINE_DRIFT/);
+                  assert.deepEqual(fs.readFileSync(linkFile),conflictingLink);
+                  assert.deepEqual(fs.readFileSync(finalDest),finalBytes);
+                  fs.rmSync(linkFile);
+                  assert.equal(apply(),1);
+                  assert.equal(apply(),0);
+                  assert.deepEqual(fs.readFileSync(linkFile),linkBytes);
+                  assert.deepEqual(fs.readFileSync(finalDest),finalBytes);
+                  fs.rmSync(linkFile);
+                  if(!originalFinal)fs.rmSync(finalDest);
+                  // A torn staging file is quarantined: neither target
+                  // may be created until its bytes have been reviewed.
+                  fs.writeFileSync(linkFile+'.pending',linkBytes.subarray(0,7),{flag:'wx'});
+                  assert.throws(apply,/STAGING_CONTENT_DRIFT/);
+                  assert.equal(fs.existsSync(linkFile),false);
+                  assert.equal(fs.existsSync(finalDest),Boolean(originalFinal));
+                  fs.rmSync(linkFile+'.pending');
+                  // Complete staging bytes left by a process interruption
+                  // can be replayed, including after target publication.
+                  fs.writeFileSync(linkFile+'.pending',linkBytes,{flag:'wx'});
+                  const first=apply();assert.equal(first,originalFinal?1:2);
+                  fs.writeFileSync(linkFile+'.pending',linkBytes,{flag:'wx'});
+                  assert.equal(apply(),0);
+                  assert.equal(fs.existsSync(linkFile+'.pending'),false);
+                  assert.equal(apply(),0);
+                  assert.equal(validatePrematchFinalForm(observed,existing[0],JSON.parse(fs.readFileSync(finalDest,'utf8')),now).ok,true);
+                  const rel=paths[0],dest=path.join(temp,rel);
+                  fs.appendFileSync(dest,' ');
+                  assert.throws(apply,/CANONICAL_BASELINE_DRIFT/);
+                  assert.deepEqual(fs.readFileSync(linkFile),linkBytes);
+                  assert.deepEqual(fs.readFileSync(finalDest),finalBytes);
+                  fs.writeFileSync(dest,originals.get(rel));
+                  for(const [rel,raw] of originals){
+                    assert.deepEqual(fs.readFileSync(path.join(temp,rel)),raw);
+                    assert.deepEqual(fs.readFileSync(path.join(evidenceRoot,rel)),raw);
+                  }
+                  assert.equal(fs.existsSync(path.join(evidenceRoot,finalRel)),Boolean(originalFinal));
+                  if(originalFinal)assert.deepEqual(fs.readFileSync(path.join(evidenceRoot,finalRel)),originalFinal);
+                  review.isolatedRestoration={status:'PASS_ISOLATED_OCCURRENCE_LINK_AND_FINAL_REPLAY',firstWrites:first,replayWrites:0,interruptedPrefixRecovery:true,conflictingLinkRejected:true,tornStagingRejected:true,completeStagingReplay:true,exclusivePublication:true,canonicalFilesPreserved:paths.length,linkSha256:crypto.createHash('sha256').update(linkBytes).digest('hex'),finalSha256:crypto.createHash('sha256').update(finalBytes).digest('hex'),productionWrites:0,durableCrashRecoveryQualified:false};
+                }finally{fs.rmSync(temp,{recursive:true,force:true});}
+              }
+              if(status==='CANDIDATE_RESTORE_CANONICAL_RETAIN_EXISTING_FINAL'){
+                // Exercise exact on-disk restoration in a disposable copy.
+                // No existing final or canonical row may be overwritten.
+                const temp=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'historical-restore-'));
+                try{
+                  const canonicalRel=path.join('data/canonical-fixtures',c.dayKey,c.leagueSlug+'.json');
+                  const finalRel=path.join('data/final-results',c.dayKey,c.canonicalId+'.json');
+                  const sourceCanonical=path.join(evidenceRoot,canonicalRel),sourceFinal=path.join(evidenceRoot,finalRel);
+                  const original=fs.existsSync(sourceCanonical)?fs.readFileSync(sourceCanonical):null;
+                  const finalBytes=fs.readFileSync(sourceFinal);
+                  const baseline=original?JSON.parse(original.toString('utf8')):{dayKey:c.dayKey,leagueSlug:c.leagueSlug,fixtures:[]};
+                  assert(Array.isArray(baseline.fixtures));
+                  const target=path.join(temp,canonicalRel),finalTarget=path.join(temp,finalRel);
+                  fs.mkdirSync(path.dirname(target),{recursive:true});fs.mkdirSync(path.dirname(finalTarget),{recursive:true});
+                  if(original)fs.writeFileSync(target,original,{flag:'wx'});
+                  fs.writeFileSync(finalTarget,finalBytes,{flag:'wx'});
+                  const apply=()=>{
+                    const doc=fs.existsSync(target)?JSON.parse(fs.readFileSync(target,'utf8')):baseline;
+                    const present=doc.fixtures.filter(row=>row.canonicalId===c.canonicalId||row.providerIds?.flashscore===native);
+                    if(present.length){
+                      assert.deepEqual(present,[c],'conflicting restoration replay');
+                      return 0;
+                    }
+                    const fixtures=[...doc.fixtures,c];
+                    const next={...doc,fixtures,count:fixtures.length};
+                    fs.writeFileSync(target+'.tmp',JSON.stringify(next,null,2)+'\n',{flag:'wx'});
+                    fs.renameSync(target+'.tmp',target);
+                    return 1;
+                  };
+                  assert.equal(apply(),1);
+                  const after=fs.readFileSync(target),rows=JSON.parse(after.toString('utf8')).fixtures;
+                  assert.equal(rows.length,baseline.fixtures.length+1);
+                  assert.deepEqual(rows.slice(0,-1),baseline.fixtures);
+                  assert.deepEqual(rows.at(-1),c);
+                  assert.deepEqual(fs.readFileSync(finalTarget),finalBytes);
+                  assert.equal(validatePrematchFinalForm(observed,rows.at(-1),JSON.parse(finalBytes.toString('utf8')),now).ok,true);
+                  assert.equal(apply(),0);assert.deepEqual(fs.readFileSync(target),after);
+                  assert.deepEqual(fs.readFileSync(sourceFinal),finalBytes);
+                  if(original)assert.deepEqual(fs.readFileSync(sourceCanonical),original);
+                  else assert.equal(fs.existsSync(sourceCanonical),false);
+                  review.isolatedRestoration={status:'PASS_ISOLATED_CANONICAL_RESTORE_READBACK_REPLAY',retainedRows:baseline.fixtures.length,canonicalAdditions:1,replayAdditions:0,finalSha256:crypto.createHash('sha256').update(finalBytes).digest('hex'),canonicalAfterSha256:crypto.createHash('sha256').update(after).digest('hex'),productionWrites:0};
+                }finally{fs.rmSync(temp,{recursive:true,force:true});}
+              }
+              save(native+'.persistent-candidate-review.json',review);
+              historicalCandidates.push({native,status,canonicalId:c.canonicalId,consumerValidation:checked?.ok??false,isolatedRestoration:review.isolatedRestoration||null,applicationAuthorized:false});
+            }catch(error){historicalCandidates.push({native,status:'HOLD_SOURCE_OR_VALIDATION_FAILURE',reason:error.message});}
+          }
+          assert.equal(historicalCandidates.length,historicalObligations.filter(o=>o.status==='HOLD').length);
+          save('persistent-candidate-review-summary.json',{evidenceCommit,candidates:historicalCandidates,productionWrites:0,applicationAuthorized:false});
+          console.log(JSON.stringify({status:'PERSISTENT_HISTORICAL_CANDIDATE_REVIEW',candidates:historicalCandidates}));
+
+          save('persistent-historical-obligations.json',{evidenceCommit,obligations:historicalObligations,productionWrites:0,fullCoverageCertified:false});
+          console.log(JSON.stringify({status:'PERSISTENT_HISTORICAL_OBLIGATION_DIAGNOSIS',obligations:historicalObligations.map(({observations,...r})=>({...r,observations:observations.length}))}));
+          const currentRoot=path.resolve('.current-production');
+          const currentCommit=execFileSync('git',['-C',currentRoot,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+          save('rotating-evidence-binding.json',{historicalEvidenceCommit:evidenceCommit,currentCommit,productionWrites:0,applicationAuthorized:false});
+          const chosen=selectHistoryQualificationTarget({root:currentRoot,mode:'team'});
+          if(chosen.status!=='SELECTED'){save('receipt.json',{...chosen,productionWrites:0,fullCoverageCertified:false});throw Error(chosen.status);}
+          const {day,slug,native,fixture,selection}=chosen;
+          save('selection.json',selection);
+          assert.equal(selection.targets.length,2);
+          assert.deepEqual(selection.targets.map(t=>t.providerTeamId).sort(),Object.values(fixture.providerTeamIds.flashscore).sort());
+          const bindings=[];
+          for(const target of selection.targets){
+            const result=await researchTeamHistory(target);
+            save(target.providerTeamId+'.profile.json',result);
+            bindings.push({target,documents:result.documents});
+          }
+          const canonicalRows=canonicalRowsInCheckout(currentRoot);
+          const finalRows=verifiedFinalRowsInCheckout(currentRoot);
+          const legacy=finalRows.find(r=>r.canonicalId==='cid_bol1_realoruro_independientepetrolero_20260801');
+          assert.equal(legacy?.matchId,'401873326','legacy native identity must remain intact');
+          assert.equal(legacy?.scoreAway,3);
+          const prepared=await prepareVerifiedHistoryRecovery(bindings,{fixtures:[fixture],canonicalRows,finalRows,pathExists:p=>fs.existsSync(path.join(currentRoot,p)),maxCandidates:12});
+          save('prepared.json',prepared);
+          assert.equal(execFileSync('git',['-C',currentRoot,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
+          const changed=execFileSync('git',['status','--porcelain','--untracked-files=no'],{encoding:'utf8'}).trim();
+          assert.equal(changed,'','read-only qualification altered checkout');
+          assert(Date.parse(fixture.kickoffUtc)>Date.now(),'prematch scope expired');
+          const receipt={status:prepared.batch.ok&&prepared.accepted>0?'PASS_NEW_HISTORY_EVIDENCE_VERIFIED':'HOLD_NO_NEW_VERIFIED_HISTORY',day,slug,native,targets:selection.targets.length,profileRows:bindings.map(b=>({team:b.target.team,rows:b.documents.reduce((n,d)=>n+d.rows.length,0)})),attempted:prepared.attempted,accepted:prepared.accepted,rejected:prepared.rejected,productionWrites:0,appliedMatches:0,fullCoverageCertified:false};
+          receipt.reconciledExisting=prepared.reconciledExisting.map(r=>({providerMatchId:r.providerMatchId,existingCanonicalId:r.existingCanonicalId,consumerValidation:r.consumerValidation}));
+          receipt.naturalAcquisitionStatus=receipt.status;
+          receipt.reconciliationQualification='NOT_QUALIFIED';
+          receipt.deferred=prepared.deferred;
+          save('receipt.json',receipt);console.log(JSON.stringify(receipt));
+          assert(receipt.reconciledExisting.every(r=>r.consumerValidation==='PASSED'),'unverified reconciliation');
+          // Existing native events are deliberately excluded by preparation.
+          // Qualify a natural no-op only with actual exact consumer validation,
+          // not merely an empty proposal or a successful HTTP response.
+          const crossProviderReviews=[];
+          const persistentCrossProviderObligations=[
+            {providerMatchId:'O8TditmA',existingCanonicalId:'cid_afcchampions_newcastlejets_shanghaiport_20261103'},
+            {providerMatchId:'vPkNILto',existingCanonicalId:'cid_afcchampions_kyotosanga_newcastlejets_20261027'}
+          ];
+          const crossProviderQueue=new Map(persistentCrossProviderObligations.map(r=>[r.providerMatchId,r]));
+          for(const r of prepared.rejected.filter(r=>r.reason==='CROSS_PROVIDER_EVENT_RECONCILIATION_REQUIRED')){
+            const prior=crossProviderQueue.get(r.providerMatchId);
+            assert(!prior||prior.existingCanonicalId===r.existingCanonicalId,'PERSISTENT_PROVIDER_CLAIM_CONFLICT');
+            crossProviderQueue.set(r.providerMatchId,r);
+          }
+          for(const rejection of crossProviderQueue.values()){
+            const native=rejection.providerMatchId;
+            const cs=canonicalRows.filter(c=>c.canonicalId===rejection.existingCanonicalId);
+            const fsRows=finalRows.filter(f=>(f.canonicalId||f.matchId)===rejection.existingCanonicalId);
+            const observed=bindings.flatMap(b=>b.documents.flatMap(d=>d.rows||[])).filter(r=>r.providerMatchId===native);
+            // Recover prior observations from the current and pinned stores,
+            // not from the rotating target alone. Preserve disagreements.
+            for(const base of [currentRoot,evidenceRoot]){
+              const dir=path.join(base,'data/value-data-acquisition');
+              for(const day of fs.readdirSync(dir).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort()){
+                for(const name of fs.readdirSync(path.join(dir,day)).filter(n=>n.endsWith('.results.research.json')).sort()){
+                  const doc=JSON.parse(fs.readFileSync(path.join(dir,day,name),'utf8'));
+                  if(doc.source!=='flashscore'||!Array.isArray(doc.rows))continue;
+                  for(const row of doc.rows)if(row.providerMatchId===native)observed.push(row);
+                }
+              }
+            }
+            const review={native,canonicalId:rejection.existingCanonicalId,canonicalClaims:cs.length,finalClaims:fsRows.length,observations:observed.length,status:'HOLD',productionWrites:0,applicationAuthorized:false};
+            try{
+              assert.equal(cs.length,1);assert.equal(fsRows.length,1);assert(observed.length>0);
+              const c=cs[0],f=fsRows[0],row=observed[0],espn=String(c.providerIds?.espn||'');
+              assert(/^[A-Za-z0-9]{6,16}$/.test(native));assert(/^\d+$/.test(espn));
+              assert.equal(c.source,'espn');assert.equal(String(c.sourceMatchId),espn);
+              const signature=r=>JSON.stringify([r.leagueSlug,r.home,r.away,r.homeProviderTeamId,r.awayProviderTeamId,Date.parse(r.kickoffUtc),r.scoreHome,r.scoreAway,r.status]);
+              assert(observed.every(r=>signature(r)===signature(row)),'PROFILE_OBSERVATION_CONFLICT');
+              const flashUrl='https://www.flashscore.com/match/'+native+'/';
+              const espnUrl='https://site.api.espn.com/apis/site/v2/sports/soccer/'+encodeURIComponent(c.leagueSlug)+'/summary?event='+espn;
+              const get=async url=>{
+                const response=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{'user-agent':'Mozilla/5.0',accept:'*/*'}});
+                assert(response.ok,'SOURCE_HTTP_'+response.status);
+                const bytes=Buffer.from(await response.arrayBuffer());
+                assert(bytes.length>0&&bytes.length<=10*1024*1024,'SOURCE_SIZE_INVALID');
+                return {bytes,url,sha256:crypto.createHash('sha256').update(bytes).digest('hex')};
+              };
+              const results=await Promise.allSettled([get(flashUrl),get(espnUrl)]);
+              review.sources=results.map((result,i)=>{
+                if(result.status==='rejected')return {provider:i?'espn':'flashscore',error:result.reason.message};
+                const v=result.value,provider=i?'espn':'flashscore';
+                fs.writeFileSync(path.join(out,native+'.'+provider+'.raw'),v.bytes);
+                return {provider,url:v.url,sha256:v.sha256,bytes:v.bytes.length};
+              });
+              if(results[0].status==='fulfilled'){
+                const v=results[0].value,now=Date.now();
+                const proposal=proposeArchivedMatchImport({html:v.bytes.toString('utf8'),candidate:row,sourceUrl:flashUrl,acquiredAt:new Date(now).toISOString(),nowMs:now});
+                review.flashscoreProposal=proposal;
+              }
+              if(results[1].status==='fulfilled'){
+                const doc=JSON.parse(results[1].value.bytes.toString('utf8'));
+                review.espnHeader=doc.header||null;
+              }
+              review.canonical=c;review.storedFinal=f;review.observation=row;
+              // Qualify facts from the actual response bodies, not the HTTP
+              // success flag. Alias membership must already exist in canonical
+              // truth; never infer a link solely from kickoff or score.
+              if(results.every(r=>r.status==='fulfilled')){
+                const proposal=review.flashscoreProposal;
+                assert(proposal?.ok,proposal?.reason||'FLASH_NATIVE_PAGE_INVALID');
+                const fc=proposal.canonicalProposal,ff=proposal.finalProposal;
+                assert.equal(fc.providerIds.flashscore,native);
+                assert.equal(fc.leagueSlug,c.leagueSlug);
+                assert.equal(Date.parse(fc.kickoffUtc),Date.parse(c.kickoffUtc));
+                // Before interpreting a score difference, establish whether
+                // the observed event is even the same ordered team pair.
+                // A simultaneous match in the same competition is not a link.
+                const headerIdentity=review.espnHeader;
+                const eventIdentity=headerIdentity?.competitions?.[0];
+                review.identityComparison={flashscore:{canonicalId:fc.canonicalId,home:fc.homeTeam,away:fc.awayTeam,score:[fc.scoreHome,fc.scoreAway],native},canonical:{canonicalId:c.canonicalId,home:c.homeTeam,away:c.awayTeam,score:[c.scoreHome,c.scoreAway]},espn:{id:headerIdentity?.id,teams:eventIdentity?.competitors?.map(x=>({side:x.homeAway,id:x.team?.id,name:x.team?.displayName,score:x.score}))},aliasMatched:fc.canonicalId===c.canonicalId||Boolean(c.canonicalAliases?.includes(fc.canonicalId))};
+                assert(review.identityComparison.aliasMatched,'CROSS_PROVIDER_EVENT_IDENTITY_NOT_ESTABLISHED');
+                assert.equal(fc.scoreHome,c.scoreHome,'FLASHSCORE_CANONICAL_HOME_SCORE_CONFLICT');assert.equal(fc.scoreAway,c.scoreAway,'FLASHSCORE_CANONICAL_AWAY_SCORE_CONFLICT');
+                assert(fc.canonicalId===c.canonicalId||c.canonicalAliases?.includes(fc.canonicalId),'EXISTING_CANONICAL_ALIAS_REQUIRED');
+                assert.equal(c.status,'FT');assert.notEqual(c.hasConflict,true);
+                assert.equal(f.matchId,c.canonicalId);assert.equal(f.verifiedFinalTruth,true);
+                assert.equal(f.homeTeam,c.homeTeam);assert.equal(f.awayTeam,c.awayTeam);
+                assert.equal(f.leagueSlug,c.leagueSlug);assert.equal(Date.parse(f.kickoffUtc),Date.parse(c.kickoffUtc));
+                assert.equal(f.scoreHome,c.scoreHome,'STORED_FINAL_HOME_SCORE_CONFLICT');assert.equal(f.scoreAway,c.scoreAway,'STORED_FINAL_AWAY_SCORE_CONFLICT');
+                const header=review.espnHeader;
+                assert.equal(String(header?.id),espn,'ESPN_EVENT_ID_MISMATCH');
+                assert.equal(header.competitions?.length,1,'ESPN_COMPETITION_NOT_UNIQUE');
+                const event=header.competitions[0];
+                assert.equal(String(event.id),espn);
+                assert.equal(Date.parse(event.date),Date.parse(c.kickoffUtc));
+                assert.equal(event.status?.type?.completed,true);
+                assert(['STATUS_FULL_TIME','STATUS_FINAL'].includes(event.status?.type?.name),'ESPN_REGULATION_FINAL_REQUIRED');
+                assert.equal(event.competitors?.length,2);
+                for(const side of ['home','away']){
+                  const teams=event.competitors.filter(x=>x.homeAway===side);
+                  assert.equal(teams.length,1);
+                  const team=teams[0];
+                  assert.equal(team.team?.displayName,c[side+'Team'],'ESPN_TEAM_LABEL_MISMATCH');
+                  assert(/^\d+$/.test(String(team.score)),'ESPN_SCORE_INVALID');
+                  assert.equal(Number(team.score),c[side==='home'?'scoreHome':'scoreAway'],'ESPN_CANONICAL_'+side.toUpperCase()+'_SCORE_CONFLICT');
+                }
+                assert.equal(canonicalRows.filter(x=>x.canonicalId===c.canonicalId).length,1);
+                assert(!canonicalRows.some(x=>x.canonicalId!==c.canonicalId&&(String(x.providerIds?.espn||'')===espn||x.providerIds?.flashscore===native||(x.source==='flashscore'&&(x.sourceMatchId||x.sourceId)===native))),'COMPETING_CANONICAL_CLAIM');
+                assert(!finalRows.some(x=>(x.canonicalId||x.matchId)!==c.canonicalId&&x.sources?.some(y=>(y.provider==='flashscore'&&y.providerMatchId===native)||(y.provider==='espn'&&String(y.providerMatchId)===espn))),'COMPETING_FINAL_CLAIM');
+                assert.equal(ff.verifiedFinalTruth,true);
+                review.factValidation={status:'PASS_INDEPENDENT_NATIVE_FACTS',canonicalAlias:fc.canonicalId,espnId:espn,flashscoreId:native,score:[c.scoreHome,c.scoreAway],kickoffUtc:c.kickoffUtc,productionWrites:0,authorityPromoted:false};
+                // Construct a review-only final via the existing convergence
+                // exporter; never backdate newly acquired independent proof.
+                const source=ff.sources?.find(x=>x.provider==='flashscore'&&x.providerMatchId===native);
+                assert(source?.playedFinal===true&&source.finished===true);
+                const flashRow={...source,matchId:native};
+                const target={...c,matchId:c.canonicalId,canonicalFixture:c};
+                const convergence=resolveTerminalScoreConvergence({target,dayKey:c.dayKey,flashscoreMatch:{ok:true,row:flashRow}});
+                assert.equal(convergence.state,'converged');
+                const finalCandidate=buildConvergedVerifiedFinalResult(c.dayKey,target,flashRow,convergence);
+                assert.equal(finalCandidate.independentSourceCount,2);
+                assert(Date.parse(finalCandidate.generatedAt)>=Date.parse(f.generatedAt||f.verification?.generatedAt));
+                finalCandidate.verification.checks.flashscoreFinishedMatchAbsent=false;
+                finalCandidate.reviewedSourceEvidence={schema:'ai-matchlab.independent-native-convergence-review.v1',sources:review.sources,originalFinalGeneratedAt:f.generatedAt||f.verification?.generatedAt,canonicalCommit:currentCommit,applicationAuthorized:false};
+                const newFinalUniverse=finalRows.map(x=>x===f?finalCandidate:x);
+                const linked=reconcileVerifiedFinalProviderIdentity(c,finalCandidate,native,canonicalRows,newFinalUniverse);
+                assert(linked.ok,linked.reason);
+                const view={...c,providerIds:linked.providerIds};
+                const checked=validatePrematchFinalForm(row,view,finalCandidate,Date.now());
+                assert(checked.ok,checked.reason);
+                // Reject conflicting provider claims and modified scores.
+                assert.equal(reconcileVerifiedFinalProviderIdentity(c,{...finalCandidate,scoreHome:c.scoreHome+1},native,canonicalRows,newFinalUniverse).ok,false);
+                assert.equal(reconcileVerifiedFinalProviderIdentity(c,finalCandidate,native,[...canonicalRows,{...c,canonicalId:'cid_conflicting_review',providerIds:{flashscore:native}}],newFinalUniverse).ok,false);
+                const originalPath=path.join(currentRoot,'data/final-results',c.dayKey,c.canonicalId+'.json');
+                const originalBytes=fs.readFileSync(originalPath);
+                assert.deepEqual(JSON.parse(originalBytes.toString('utf8')),f);
+                const candidateBytes=Buffer.from(JSON.stringify(finalCandidate,null,2)+'\n');
+                const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
+                save(native+'.convergence-handoff.json',{status:'PASS_REVIEW_ONLY_CONVERGED_FINAL_AND_CONSUMER',canonicalId:c.canonicalId,currentCommit,originalFinalSha256:hash(originalBytes),candidateSha256:hash(candidateBytes),originalFinal:f,candidate:finalCandidate,providerIdentity:linked,consumerValidation:checked,productionWrites:0,applicationAuthorized:false});
+                assert.deepEqual(fs.readFileSync(originalPath),originalBytes);
+                review.convergenceQualification={status:'PASS_REVIEW_ONLY_CONVERGED_FINAL_AND_CONSUMER',originalFinalSha256:hash(originalBytes),candidateSha256:hash(candidateBytes),applicationAuthorized:false};
+              }
+              review.canonical=c;review.storedFinal=f;review.observation=row;
+              review.status=review.convergenceQualification?.status==='PASS_REVIEW_ONLY_CONVERGED_FINAL_AND_CONSUMER'?'PASS_REVIEW_ONLY_CONVERGED_FINAL_AND_CONSUMER':'HOLD_SOURCE_RETRIEVAL_INCOMPLETE';
+            }catch(error){review.reason=error.message;review.diagnostic={code:error.code||null,actual:error.actual??null,expected:error.expected??null,operator:error.operator||null,stack:error.stack};}
+            save(native+'.cross-provider-source-review.json',review);
+            crossProviderReviews.push({native,canonicalId:review.canonicalId,status:review.status,sources:review.sources||[],reason:review.reason||null,identityComparison:review.identityComparison||null});
+          }
+          receipt.crossProviderReviews=crossProviderReviews;
+          save('receipt.json',receipt);
+          console.log(JSON.stringify({status:'CROSS_PROVIDER_SOURCE_REVIEW',reviews:crossProviderReviews,productionWrites:0,applicationAuthorized:false}));
+          if(prepared.accepted===0&&receipt.reconciledExisting.length===0){
+            const observations=new Map(),conflicts=new Set();
+            for(const b of bindings)for(const d of b.documents)for(const row of d.rows){
+              if(![row.homeProviderTeamId,row.awayProviderTeamId].includes(b.target.providerTeamId))continue;
+              const sig=JSON.stringify([row.leagueSlug,row.kickoffUtc,row.homeProviderTeamId,row.awayProviderTeamId,row.scoreHome,row.scoreAway,row.status]);
+              const old=observations.get(row.providerMatchId);
+              if(old&&old.sig!==sig)conflicts.add(row.providerMatchId);
+              else observations.set(row.providerMatchId,{row,sig});
+            }
+            const existing=[];
+            for(const [id,{row}] of observations){
+              const cs=canonicalRows.filter(c=>(c.providerIds?.flashscore||(c.source==='flashscore'?(c.sourceMatchId||c.sourceId):null))===id);
+              const fs=cs.length===1?finalRows.filter(f=>(f.canonicalId||f.matchId)===cs[0].canonicalId):[];
+              const result=conflicts.has(id)?{ok:false,reason:'PROFILE_RESULT_CONFLICT'}:cs.length!==1||fs.length!==1?{ok:false,reason:'EXACT_EXISTING_FACT_NOT_UNIQUE_OR_MISSING'}:validatePrematchFinalForm(row,cs[0],fs[0],Date.now());
+              existing.push({native:id,canonicalId:cs.length===1?cs[0].canonicalId:null,...result});
+            }
+            save('existing-native-consumer-validation.json',existing);
+            // Diagnose every rejected observation without granting identity or
+            // score authority to a name/date match or an unverified claim.
+            const claimEvidence=existing.filter(r=>!r.ok).map(failure=>{
+              const row=observations.get(failure.native).row;
+              const native=failure.native;
+              const canonicalClaims=canonicalRows.filter(c=>[c.providerIds?.flashscore,c.source==='flashscore'?c.sourceMatchId||c.sourceId:null].includes(native));
+              const finalClaims=finalRows.filter(f=>(f.canonicalId||f.matchId)===failure.canonicalId&&failure.canonicalId!==null||f.sources?.some(x=>x.provider==='flashscore'&&x.providerMatchId===native));
+              const sameKickoffCandidates=canonicalRows.filter(c=>c.leagueSlug===row.leagueSlug&&Date.parse(c.kickoffUtc)===Date.parse(row.kickoffUtc)&&c.homeTeam===row.home&&c.awayTeam===row.away);
+              const summarize=c=>({canonicalId:c.canonicalId||null,matchId:c.matchId||null,leagueSlug:c.leagueSlug,dayKey:c.dayKey||null,kickoffUtc:c.kickoffUtc,homeTeam:c.homeTeam,awayTeam:c.awayTeam,scoreHome:c.scoreHome??null,scoreAway:c.scoreAway??null,status:c.status||null,providerIds:c.providerIds||null,source:c.source||null,sourceId:c.sourceMatchId||c.sourceId||null,verifiedFinalTruth:c.verifiedFinalTruth??null,sources:c.sources||null});
+              return {native,reason:failure.reason,observation:row,canonicalClaims:canonicalClaims.map(summarize),finalClaims:finalClaims.map(summarize),sameKickoffCandidates:sameKickoffCandidates.map(summarize),identityAuthorityGranted:false,scoreAuthorityGranted:false,diagnosis:canonicalClaims.length===0?'NO_DIRECT_CANONICAL_NATIVE_CLAIM':canonicalClaims.length>1?'MULTIPLE_CANONICAL_NATIVE_CLAIMS':finalClaims.length===0?'NO_FINAL_CLAIM':finalClaims.length>1?'MULTIPLE_FINAL_CLAIMS':'EXACT_TRUTH_VALIDATION_REQUIRED'};
+            });
+            save('rejected-native-claim-evidence.json',{evidenceCommit,claims:claimEvidence,productionWrites:0,applicationAuthorized:false});
+            // Preserve a separate proof for each rejected native event, even
+            // when canonical identity is absent or ambiguous. Fetching a page
+            // is not authority to replace any existing canonical or final row.
+            const independentProofs=[];
+            for(const claim of claimEvidence){
+              const native=claim.native;
+              if(!/^[a-zA-Z0-9]{6,16}$/.test(native)){independentProofs.push({native,status:'HOLD_INVALID_NATIVE_ID'});continue;}
+              const url='https://www.flashscore.com/match/'+native+'/';
+              try{
+                const response=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{'user-agent':'Mozilla/5.0',accept:'text/html'}});
+                if(!response.ok){independentProofs.push({native,status:'HOLD_SOURCE_HTTP',httpStatus:response.status});continue;}
+                const html=await response.text(),now=Date.now();
+                const sha256=crypto.createHash('sha256').update(html).digest('hex');
+                const proposal=proposeArchivedMatchImport({html,candidate:claim.observation,sourceUrl:url,acquiredAt:new Date(now).toISOString(),nowMs:now});
+                save(native+'.independent-source-review.json',{native,url,sha256,bytes:Buffer.byteLength(html),proposal,claim,applicationAuthorized:false});
+                independentProofs.push({native,status:proposal.ok?'SOURCE_FACT_OBSERVED_IDENTITY_REVIEW_REQUIRED':'HOLD_SOURCE_PROPOSAL_REJECTED',reason:proposal.reason||null,sha256,proposedCanonicalId:proposal.canonicalProposal?.canonicalId||null,canonicalClaims:claim.canonicalClaims.length,finalClaims:claim.finalClaims.length,applicationAuthorized:false});
+              }catch(error){independentProofs.push({native,status:'HOLD_SOURCE_REQUEST_FAILED',reason:error.message});}
+            }
+            assert.equal(independentProofs.length,claimEvidence.length);
+            save('independent-source-review-summary.json',{evidenceCommit,proofs:independentProofs,productionWrites:0,applicationAuthorized:false});
+            console.log(JSON.stringify({status:'INDEPENDENT_REJECTED_NATIVE_SOURCE_REVIEW',proofs:independentProofs}));
+
+            console.log(JSON.stringify({status:'REJECTED_NATIVE_CLAIM_DIAGNOSIS',evidenceCommit,claims:claimEvidence.map(c=>({native:c.native,diagnosis:c.diagnosis,canonicalClaims:c.canonicalClaims.length,finalClaims:c.finalClaims.length,sameKickoffCandidates:c.sameKickoffCandidates.length}))}));
+            receipt.existingNativeVerified=existing.filter(r=>r.ok).length;
+            receipt.existingNativeRejected=existing.filter(r=>!r.ok).map(r=>({native:r.native,reason:r.reason}));
+            save('receipt.json',receipt);
+            // Natural production defects remain an explicit HOLD. A separate
+            // candidate-overlay exercise may qualify only the exact reviewed
+            // two failures, with fresh source evidence and unchanged baseline.
+            if(existing.some(r=>!r.ok)){
+              // Generalized exact metadata repair candidate, not a match-ID allowlist.
+              // Never rewrite kickoff or scores using profile evidence alone.
+              const failures=existing.filter(r=>!r.ok),corrected=new Map(),proofs=[],holds=[];
+              for(const failure of failures){
+                try{
+                  const row=observations.get(failure.native).row;
+                  const cs=canonicalRows.filter(c=>c.canonicalId===failure.canonicalId);
+                  assert.equal(cs.length,1,'CANONICAL_IDENTITY_NOT_UNIQUE');
+                  const c=cs[0];
+                  assert.equal(c.providerIds?.flashscore|| (c.source==='flashscore'?(c.sourceMatchId||c.sourceId):null),failure.native);
+                  assert.equal(c.leagueSlug,row.leagueSlug);
+                  assert.equal(c.homeTeam,row.home);assert.equal(c.awayTeam,row.away);
+                  assert.equal(c.scoreHome,row.scoreHome);assert.equal(c.scoreAway,row.scoreAway);
+                  assert.equal(Date.parse(c.kickoffUtc),Date.parse(row.kickoffUtc),'KICKOFF_AUTHORITY_REVIEW_REQUIRED');
+                  const claims=finalRows.filter(f=>(f.canonicalId||f.matchId)===c.canonicalId||f.sources?.some(x=>x.provider==='flashscore'&&x.providerMatchId===failure.native));
+                  const finalPath=path.join(currentRoot,'data/final-results',c.dayKey,c.canonicalId+'.json');
+                  const url='https://www.flashscore.com/match/'+failure.native+'/';
+                  const response=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{'user-agent':'Mozilla/5.0',accept:'text/html'}});
+                  assert(response.ok,'SOURCE_HTTP_FAILURE');
+                  const now=Date.now();
+                  const proposal=proposeArchivedMatchImport({html:await response.text(),candidate:row,sourceUrl:url,acquiredAt:new Date(now).toISOString(),nowMs:now});
+                  assert(proposal.ok,proposal.reason);
+                  assert.equal(proposal.canonicalProposal.canonicalId,c.canonicalId);
+                  let final,baseline=null;
+                  if(failure.reason==='EXACT_FINAL_METADATA_MISMATCH'){
+                    assert.equal(claims.length,1);const old=claims[0];
+                    assert.equal(old.matchId,c.canonicalId);assert.equal(old.leagueSlug,c.leagueSlug);
+                    assert.equal(Date.parse(old.kickoffUtc),Date.parse(c.kickoffUtc),'KICKOFF_AUTHORITY_REVIEW_REQUIRED');
+                    assert.equal(old.scoreHome,c.scoreHome);assert.equal(old.scoreAway,c.scoreAway);
+                    const sources=old.sources?.filter(x=>x.provider==='flashscore'&&x.providerMatchId===failure.native)||[];
+                    assert.equal(sources.length,1);
+                    const source=sources[0];
+                    assert.equal(source.home,c.homeTeam);assert.equal(source.away,c.awayTeam);
+                    assert.equal(Date.parse(source.kickoffUtc),Date.parse(c.kickoffUtc));
+                    assert.equal(source.scoreHome,c.scoreHome);assert.equal(source.scoreAway,c.scoreAway);
+                    baseline=crypto.createHash('sha256').update(fs.readFileSync(finalPath)).digest('hex');
+                    final={...old,homeTeam:c.homeTeam,awayTeam:c.awayTeam};
+                  }else if(failure.reason==='EXACT_EXISTING_FACT_NOT_UNIQUE_OR_MISSING'){
+                    assert.equal(claims.length,0);assert(!fs.existsSync(finalPath));final=proposal.finalProposal;
+                  }else throw Error('UNSUPPORTED_FAILURE_KIND');
+                  const checked=validatePrematchFinalForm(row,c,final,Date.now());
+                  assert(checked.ok,checked.reason);corrected.set(failure.native,checked);
+                  proofs.push({native:failure.native,canonicalId:c.canonicalId,baseline,sourceSha256:proposal.canonicalProposal.archivedSourceEvidence.sourceSha256,payload:final,applicationAuthorized:false});
+                }catch(error){holds.push({...failure,holdReason:error.message});}
+              }
+              save('generalized-correction-holds.json',holds);
+              const overlay=existing.map(r=>corrected.has(r.native)?{native:r.native,canonicalId:r.canonicalId,...corrected.get(r.native)}:r);
+              assert.equal(overlay.length,existing.length);
+              save('isolated-full-history-overlay.json',{proofs,rows:overlay,productionWrites:0});
+              receipt.isolatedOverlayQualification=overlay.every(r=>r.ok)?'PASS_ALL_OBSERVED_NATIVE_FACTS_WITH_REVIEWED_CORRECTIONS':'HOLD_UNRESOLVED_SOURCE_TRUTH';
+              receipt.isolatedOverlayVerified=overlay.filter(r=>r.ok).length;receipt.remainingHolds=holds;
+              receipt.productionHistoryStatus='HOLD_UNAPPLIED_FINAL_CORRECTIONS';
+              save('receipt.json',receipt);console.log(JSON.stringify(receipt));
+              assert.equal(execFileSync('git',['-C',evidenceRoot,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
+              throw Error(holds.length?'HOLD_UNRESOLVED_SOURCE_TRUTH':'HOLD_UNAPPLIED_FINAL_CORRECTIONS');
+            }
+            assert(existing.length>0&&existing.every(r=>r.ok),'HOLD_EXISTING_NATIVE_FACTS_NOT_FULLY_VERIFIED');
+            receipt.reconciliationQualification='PASS_EXACT_EXISTING_NATIVE_NOOP';
+          }
+          assert.equal(new Set(receipt.reconciledExisting.map(r=>r.providerMatchId)).size,receipt.reconciledExisting.length,'duplicate native reconciliation');
+          assert.equal(prepared.batch.ok,true,'invalid preparation batch');
+          // Independently retrieve both native event sources for every rejected
+          // cross-provider link. Evidence only: never synthesize convergence
+          // flags or promote a stored single-source final in this workflow.
+          assert(crossProviderReviews.every(r=>r.status==='PASS_REVIEW_ONLY_CONVERGED_FINAL_AND_CONSUMER'),'HOLD_PERSISTENT_CROSS_PROVIDER_FACTS');
+          // A rejected preparation can have a subsequently certified review
+          // candidate, but it is still an unresolved production obligation.
+          const reviewByNative=new Map(crossProviderReviews.map(r=>[r.native,r]));
+          const reviewOnlyRejections=prepared.rejected.filter(r=>{
+            const proof=reviewByNative.get(r.providerMatchId);
+            return r.reason==='CROSS_PROVIDER_EVENT_RECONCILIATION_REQUIRED'&&proof?.canonicalId===r.existingCanonicalId&&proof.status==='PASS_REVIEW_ONLY_CONVERGED_FINAL_AND_CONSUMER';
+          });
+          const unresolvedRejections=prepared.rejected.filter(r=>!reviewOnlyRejections.includes(r));
+          receipt.reviewOnlyRejections=reviewOnlyRejections;
+          receipt.unresolvedPreparationRejections=unresolvedRejections;
+          receipt.productionReviewObligationsOpen=reviewOnlyRejections.length;
+          save('receipt.json',receipt);
+          assert.equal(unresolvedRejections.length,0,'unresolved provider evidence');
+          assert.equal(prepared.deferred,0,'unprocessed recovery candidates');
+          assert(receipt.profileRows.every(r=>r.rows>0),'empty provider profile');
+          assert.equal(prepared.productionWrites,0);
+          // A verified existing event is not a new event. Test both outcomes
+          // explicitly; do not require a duplicate import to pass reconciliation.
+          if(prepared.accepted===0){
+            assert.equal(prepared.attempted,0,'attempted import did not produce verified evidence');
+            assert.equal(prepared.proposals.length,0);
+            assert.equal(prepared.batch.files.length,0,'no-op must not propose writes');
+            assert.equal(receipt.naturalAcquisitionStatus,'HOLD_NO_NEW_VERIFIED_HISTORY');
+          }else{
+            assert.equal(receipt.naturalAcquisitionStatus,'PASS_NEW_HISTORY_EVIDENCE_VERIFIED');
+            assert.equal(prepared.proposals.length,prepared.accepted);
+          }
+          if(receipt.reconciliationQualification!=='PASS_EXACT_EXISTING_NATIVE_NOOP')receipt.reconciliationQualification=receipt.reconciledExisting.length?'PASS_EXACT_EXISTING_IDENTITY_RECONCILIATION':'NOT_EXERCISED_NEW_HISTORY_ONLY';
+          receipt.historicalRegressionObligations=historicalObligations.map(({observations,...r})=>({...r,observations:observations.length}));
+          receipt.historicalRegressionStatus=historicalObligations.every(r=>r.status==='VERIFIED_EXACT_HISTORICAL_FACT')&&reviewOnlyRejections.length===0?'PASS':'HOLD';
+          receipt.fullCoverageCertified=false;
+          save('receipt.json',receipt);
+          assert.equal(receipt.historicalRegressionStatus,'PASS','HOLD_PERSISTENT_HISTORICAL_REGRESSION_OBLIGATIONS');
+          save('receipt.json',receipt);console.log(JSON.stringify(receipt));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: real-team-history-evidence
+          path: ${{ runner.temp }}/team-history
+          if-no-files-found: warn
+          retention-days: 14

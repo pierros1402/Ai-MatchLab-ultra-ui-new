@@ -1,0 +1,95 @@
+name: P0 complete historical identity and truth dependency census
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-history-truth-dependency-census.yml'
+permissions:
+  contents: read
+jobs:
+  census:
+    if: github.event.pull_request.number == 417 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Inventory all verified source claims, score conflicts and dependent paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/truth-census"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import crypto from 'node:crypto';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {canonicalRowsInCheckout} from './engine-v1/jobs/apply-reviewed-archived-match-import.js';
+          import {verifiedFinalRowsInCheckout} from './engine-v1/jobs/apply-verified-history-recovery.js';
+          import {reconcileVerifiedFinalProviderIdentity} from './engine-v1/core/verified-final-provider-identity.js';
+          const out=path.join(process.env.RUNNER_TEMP,'truth-census');
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
+          const canonical=canonicalRowsInCheckout(process.cwd()),finals=verifiedFinalRowsInCheckout(process.cwd());
+          const byId=new Map(),nativeClaims=new Map(),canonicalNative=new Map();
+          const add=(m,k,v)=>{if(!k)return;const a=m.get(k)||[];a.push(v);m.set(k,a);};
+          for(const c of canonical){add(byId,c.canonicalId,c);add(canonicalNative,c.providerIds?.flashscore||(c.source==='flashscore'?(c.sourceMatchId||c.sourceId):null),c.canonicalId);}
+          for(const f of finals)for(const s of f.sources||[])if(s.provider==='flashscore')add(nativeClaims,s.providerMatchId,f.canonicalId||f.matchId);
+          const issues=[],bindings=[],denied={};
+          for(const f of finals){
+            const id=f.canonicalId||f.matchId,cs=byId.get(id)||[];
+            if(cs.length!==1){issues.push({id,day:f.dayKey,reason:cs.length?'CANONICAL_ID_AMBIGUOUS':'CANONICAL_MISSING'});continue;}
+            const c=cs[0];
+            if(c.scoreHome!==f.scoreHome||c.scoreAway!==f.scoreAway)issues.push({id,day:f.dayKey,reason:'SCORE_PARITY_CONFLICT',canonical:[c.scoreHome,c.scoreAway],final:[f.scoreHome,f.scoreAway]});
+            for(const s of f.sources||[]){
+              if(s.provider!=='flashscore'||!s.providerMatchId||c.providerIds?.flashscore===s.providerMatchId||c.source==='flashscore'&&(c.sourceMatchId||c.sourceId)===s.providerMatchId)continue;
+              const claims=nativeClaims.get(s.providerMatchId)||[],occupied=canonicalNative.get(s.providerMatchId)||[];
+              if(claims.length!==1||occupied.some(x=>x!==id)){issues.push({id,native:s.providerMatchId,reason:'NATIVE_CLAIM_COLLISION',claims,occupied});continue;}
+              // Only converged claims can qualify under the existing policy.
+              // Full universe passed unchanged, no inferred bindings.
+              const r=reconcileVerifiedFinalProviderIdentity(c,f,s.providerMatchId,canonical,finals);
+              if(r.ok)bindings.push({id,native:s.providerMatchId,day:f.dayKey,proof:r});
+              else{denied[r.reason]=(denied[r.reason]||0)+1;issues.push({id,day:f.dayKey,native:s.providerMatchId,reason:r.reason});}
+            }
+          }
+          save('identity-bindings.json',bindings);save('issues.json',issues);
+          const focus=['cid_cafconfed_alahly_kitara_20261025','cid_cafconfed_askokara_alahly_20261206','cid_cafconfed_realbamako_sportifsfaxien_20261206','cid_cafchampions_horoya_pyramids_20261206','cid_chi2_sanmarcosarica_antofagasta_20261203','cid_chi2_recoleta_sanluis_20261203'];
+          const scoreIds=[...new Set(issues.filter(x=>x.reason==='SCORE_PARITY_CONFLICT').map(x=>x.id))].sort();
+          const affectedIds=[...new Set([...focus,...scoreIds])].sort();
+          const tracked=execFileSync('git',['ls-files','-z','data'],{encoding:'utf8',maxBuffer:128*1024*1024}).split('\0').filter(p=>/\.(json|jsonl)$/.test(p));
+          const dependencies=[];
+          for(const file of tracked){
+            const raw=fs.readFileSync(file),str=raw.toString('utf8');
+            const ids=affectedIds.filter(id=>str.includes(id));
+            if(ids.length)dependencies.push({path:file,sha256:crypto.createHash('sha256').update(raw).digest('hex'),ids});
+          }
+          save('dependency-inventory.json',dependencies);
+          const scoreCases=scoreIds.map(id=>{
+            const c=byId.get(id)||[],f=finals.filter(r=>(r.canonicalId||r.matchId)===id);
+            return {id,canonical:c,verifiedFinal:f,dependencies:dependencies.filter(d=>d.ids.includes(id)),status:'HOLD_SOURCE_TRUTH_REVIEW',applicationAuthorized:false};
+          });
+          save('all-score-conflict-cases.json',scoreCases);
+          assert.equal(scoreCases.length,scoreIds.length);
+          assert(scoreCases.every(c=>c.canonical.length===1&&c.verifiedFinal.length>=1&&c.dependencies.length>0));
+          const readiness=JSON.parse(fs.readFileSync('data/value-data-readiness/2026-12-10.json','utf8'));
+          save('readiness-source.json',readiness);
+          assert.equal(execFileSync('git',['status','--porcelain'],{encoding:'utf8'}).trim(),'');
+          const receipt={status:'READ_ONLY_CENSUS_COMPLETE_NOT_COVERAGE_CERTIFICATION',canonicalRows:canonical.length,finalRows:finals.length,verifiedIdentityBindings:bindings.length,issues:issues.length,denied,scoreConflicts:issues.filter(x=>x.reason==='SCORE_PARITY_CONFLICT').length,dependentPaths:dependencies.length,dependencyScope:'all_score_conflicts_plus_exact_history_focus',scoreCaseCount:scoreCases.length,productionWrites:0,applicationAuthorized:false};
+          save('receipt.json',receipt);console.log(JSON.stringify(receipt));
+          assert(issues.some(x=>x.id===focus[0]&&x.reason==='SCORE_PARITY_CONFLICT'));
+          assert(bindings.some(x=>x.native==='pQdA3Xh2'));assert(bindings.some(x=>x.native==='CCb25gOk'));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: history-truth-dependency-census
+          path: ${{ runner.temp }}/truth-census
+          if-no-files-found: warn
+          retention-days: 14

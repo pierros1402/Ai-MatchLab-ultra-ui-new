@@ -1,0 +1,285 @@
+name: P0 approved league native data evidence
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-approved-league-native-evidence.yml'
+      - 'docs/history-coverage/20261210-second-tier-official-structure-review.json'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.number == 417 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Acquire actual candidate competition evidence without admission
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/league-evidence"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import crypto from 'node:crypto';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {parseFlashscoreFeed} from './engine-v1/odds/flashscore-fixtures-source.js';
+          import {parseMobiStandings} from './engine-v1/odds/flashscore-standings-source.js';
+          import {resolveFlashscoreCompetitionIdentity} from './engine-v1/core/flashscore-competition-identity.js';
+          const out=path.join(process.env.RUNNER_TEMP,'league-evidence');
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
+          const scope=JSON.parse(fs.readFileSync('docs/history-coverage/20261210-league-expansion-qualification.json','utf8'));
+          const tierReview=JSON.parse(fs.readFileSync('docs/history-coverage/20261210-second-tier-official-structure-review.json','utf8'));
+          const targets=[...scope.approvedObservedCompetitions,...tierReview.targets.map(t=>({providerCountry:t.country,providerPath:t.providerPath,providerName:t.officialName,providerCompetitionId:null,candidateSlug:t.candidateSlug,officialStructure:t}))];
+          assert.equal(targets.length,18);
+          assert.equal(new Set(targets.map(t=>t.providerPath)).size,18);
+          // Previously observed IDs are evidence pins, not production admission.
+          const tierPins={'aus.2':'Gz0DiT1E','bol.2':'tK1nS6Lk'};
+          for(const t of targets)if(t.candidateSlug){
+            assert(tierPins[t.candidateSlug]);
+            t.providerCompetitionId=tierPins[t.candidateSlug];
+          }
+          const now=Date.now();
+          async function fetchPage(route,kind){
+            const url='https://www.flashscore.com'+route+kind+'/';
+            try{
+              const response=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{'user-agent':'Mozilla/5.0',accept:'text/html'}});
+              if(!response.ok)return {url,status:'HTTP_ERROR',httpStatus:response.status};
+              const html=await response.text();
+              if(Buffer.byteLength(html)>5*1024*1024)return {url,status:'RESPONSE_TOO_LARGE'};
+              const feeds=[...html.matchAll(/initialFeeds\[['"](?:summary-results|results|summary-fixtures|fixtures)['"]\]\s*=\s*\{\s*data:\s*`([^`]*)`/g)];
+              const rows=feeds.flatMap(f=>parseFlashscoreFeed(f[1]));
+              return {url,status:'FETCHED',sha256:crypto.createHash('sha256').update(html).digest('hex'),bytes:Buffer.byteLength(html),feedCount:feeds.length,rows};
+            }catch(e){return {url,status:'REQUEST_FAILED',error:e.message};}
+          }
+          async function inspect(t){
+            assert(/^\/football\/[a-z0-9-]+\/[a-z0-9-]+\/$/.test(t.providerPath));
+            assert(t.providerCompetitionId===null||/^[A-Za-z0-9]{6,16}$/.test(t.providerCompetitionId));
+            const pages=await Promise.all(['results','fixtures','standings'].map(k=>fetchPage(t.providerPath,k)));
+            const records=pages.flatMap(p=>p.rows||[]);
+            const pathRows=records.filter(r=>r.leaguePath===t.providerPath);
+            const observedNativeIds=[...new Set(pathRows.map(r=>r.tournamentId).filter(x=>/^[A-Za-z0-9]{6,16}$/.test(x||'')))].sort();
+            const boundId=t.providerCompetitionId||(observedNativeIds.length===1?observedNativeIds[0]:null);
+            const exact=boundId?pathRows.filter(r=>r.tournamentId===boundId):[];
+            const otherNativeCompetitions=[...new Set(pathRows.filter(r=>r.tournamentId!==boundId).map(r=>r.tournamentId||null))];
+            const stageIds=[...new Set(exact.map(r=>r.stageId).filter(Boolean))].sort();
+            const byId=new Map(),conflicts=new Set();
+            for(const r of exact){
+              if(!/^[A-Za-z0-9]{6,16}$/.test(r.matchId||''))continue;
+              const old=byId.get(r.matchId);
+              if(old&&(old.kickoffUtc!==r.kickoffUtc||old.home!==r.home||old.away!==r.away||old.playedFinal&&r.playedFinal&&(old.scoreHome!==r.scoreHome||old.scoreAway!==r.scoreAway)))conflicts.add(r.matchId);
+              else byId.set(r.matchId,r);
+            }
+            for(const id of conflicts)byId.delete(id);
+            const rows=[...byId.values()];
+            const results=rows.filter(r=>r.playedFinal&&r.statusDetailCode==='3'&&Date.parse(r.kickoffUtc)<now&&Date.parse(r.kickoffUtc)>=now-180*86400000&&Number.isInteger(r.scoreHome)&&Number.isInteger(r.scoreAway));
+            const fixtures=rows.filter(r=>r.statusCode==='1'&&r.statusDetailCode==='1'&&Date.parse(r.kickoffUtc)>now&&Date.parse(r.kickoffUtc)<=now+7*86400000);
+            const nativeTeamIds=new Set(results.flatMap(r=>[r.homeProviderTeamId,r.awayProviderTeamId]).filter(x=>/^[A-Za-z0-9]{6,16}$/.test(x||'')));
+            // Diagnostic only: exact native teams, same stage, strict as-of
+            // kickoff cutoff. Never count future or cross-stage observations.
+            const teamSampleDiagnostics=fixtures.map(f=>{
+              const cutoff=Date.parse(f.kickoffUtc);
+              const sides=['home','away'].map(side=>{
+                const id=f[side+'ProviderTeamId'];
+                const eligible=results.filter(r=>id&&[r.homeProviderTeamId,r.awayProviderTeamId].includes(id)
+                  &&r.stageId===f.stageId&&Date.parse(r.kickoffUtc)<cutoff&&Date.parse(r.kickoffUtc)>=cutoff-35*86400000);
+                return {side,providerTeamId:id||null,stageId:f.stageId||null,sample:eligible.length,matchIds:eligible.map(r=>r.matchId).sort(),
+                  status:!id||!f.stageId?'HOLD_IDENTITY_OR_STAGE':eligible.length>=3?'RAW_SAMPLE_AT_LEAST_THREE':'HOLD_RAW_SAMPLE_BELOW_THREE'};
+              });
+              return {matchId:f.matchId,kickoffUtc:f.kickoffUtc,sides,rawSampleAdequate:sides.every(x=>x.status==='RAW_SAMPLE_AT_LEAST_THREE'),verifiedModelReadiness:false};
+            });
+            const stageInventory=stageIds.map(stageId=>{
+              const stageResults=results.filter(r=>r.stageId===stageId);
+              const stageFixtures=fixtures.filter(r=>r.stageId===stageId);
+              const teams=[...new Set([...stageResults,...stageFixtures].flatMap(r=>[r.homeProviderTeamId,r.awayProviderTeamId]).filter(Boolean))].sort();
+              const pairKeys=new Set(stageResults.filter(r=>r.homeProviderTeamId&&r.awayProviderTeamId).map(r=>[r.homeProviderTeamId,r.awayProviderTeamId].sort().join('|')));
+              return {stageId,results:stageResults.length,fixtures:stageFixtures.length,teamIds:teams,observedUnorderedPairs:pairKeys.size,completeRoundRobinClaim:false};
+            });
+            // The desktop standings page fetching successfully does not prove
+            // any standings rows were collected. Use the existing native-stage
+            // mobile parser and retain all tables separately.
+            const standingsEvidence=[];
+            for(const stage of stageInventory){
+              const stageId=stage.stageId;
+              if(!/^[A-Za-z0-9]{6,16}$/.test(boundId||'')||!/^[A-Za-z0-9]{6,16}$/.test(stageId||'')){
+                standingsEvidence.push({stageId,status:'HOLD_NATIVE_STAGE_ID',groups:[]});continue;
+              }
+              const url='https://www.flashscore.mobi/standings/'+boundId+'/'+stageId+'/';
+              try{
+                const response=await fetch(url,{signal:AbortSignal.timeout(15000),headers:{'user-agent':'Mozilla/5.0 (Linux; Android 12; Mobile) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36',referer:'https://www.flashscore.mobi/'}});
+                const proof={stageId,tournamentId:boundId,url,httpStatus:response.status,acquiredAt:new Date().toISOString()};
+                if(!response.ok){standingsEvidence.push({...proof,status:'HOLD_HTTP_ERROR',groups:[]});continue;}
+                const html=await response.text();
+                if(Buffer.byteLength(html)>5*1024*1024){standingsEvidence.push({...proof,status:'HOLD_RESPONSE_TOO_LARGE',groups:[]});continue;}
+                const parsed=parseMobiStandings(html);
+                const stageRows=rows.filter(r=>r.stageId===stageId);
+                const labels=new Map();
+                for(const row of stageRows)for(const side of ['home','away']){
+                  const name=String(row[side]||'').normalize('NFC').trim().toLowerCase();
+                  const id=row[side+'ProviderTeamId'];
+                  if(name&&/^[A-Za-z0-9]{6,16}$/.test(id||'')){const ids=labels.get(name)||new Set();ids.add(id);labels.set(name,ids);}
+                }
+                const groups=parsed.groups.map((table,index)=>{
+                  const checked=table.map(row=>{
+                    const ids=[...(labels.get(String(row.teamName).normalize('NFC').trim().toLowerCase())||[])];
+                    const counts=[row.played,row.wins,row.draws,row.losses,row.goalsFor,row.goalsAgainst];
+                    const arithmeticOK=counts.every(n=>Number.isSafeInteger(n)&&n>=0)&&row.played===row.wins+row.draws+row.losses&&Number.isSafeInteger(row.points)&&Number.isSafeInteger(row.position)&&row.position>0;
+                    return {...row,providerTeamId:ids.length===1?ids[0]:null,arithmeticOK};
+                  });
+                  const ids=checked.map(r=>r.providerTeamId).filter(Boolean);
+                  const uniquePositions=new Set(checked.map(r=>r.position)).size===checked.length;
+                  const valid=checked.length>=2&&checked.every(r=>r.arithmeticOK&&r.providerTeamId)&&new Set(ids).size===checked.length&&uniquePositions;
+                  return {tableIndex:index,rows:checked,status:valid?'RAW_NATIVE_TEAM_TABLE_PARITY':'HOLD_TABLE_IDENTITY_OR_ARITHMETIC',officialGroupIdentityQualified:false};
+                });
+                standingsEvidence.push({...proof,sha256:crypto.createHash('sha256').update(html).digest('hex'),status:!groups.length?'HOLD_NO_TABLE_PARSED':groups.every(g=>g.status==='RAW_NATIVE_TEAM_TABLE_PARITY')?'RAW_STAGE_TABLES_OBSERVED':'HOLD_STAGE_TABLE_PARITY',groups,standingsQualified:false});
+              }catch(e){standingsEvidence.push({stageId,tournamentId:boundId,url,status:'HOLD_STANDINGS_REQUEST_FAILED',error:e.message,groups:[]});}
+            }
+            const gapTeams=new Map();
+            for(const f of teamSampleDiagnostics)for(const side of f.sides){
+              if(side.status==='RAW_SAMPLE_AT_LEAST_THREE')continue;
+              const key=JSON.stringify([side.providerTeamId,side.stageId]);
+              const old=gapTeams.get(key)||{providerTeamId:side.providerTeamId,stageId:side.stageId,fixtures:[],maxMissingSample:0};
+              old.fixtures.push({matchId:f.matchId,kickoffUtc:f.kickoffUtc,sample:side.sample,status:side.status});
+              old.maxMissingSample=Math.max(old.maxMissingSample,Math.max(0,3-side.sample));
+              gapTeams.set(key,old);
+            }
+            const recoveryCandidates=[...gapTeams.values()].sort((a,b)=>a.fixtures[0].kickoffUtc.localeCompare(b.fixtures[0].kickoffUtc));
+            // Resolve profile routes only from the actual native fixture/feed
+            // rows, never by constructing a slug from a team's display name.
+            for(const candidate of recoveryCandidates){
+              const slugs=[...new Set(rows.flatMap(r=>['home','away'].filter(side=>r[side+'ProviderTeamId']===candidate.providerTeamId).map(side=>r[side+'ProviderTeamSlug'])).filter(x=>/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(x||'')))];
+              candidate.providerTeamSlug=slugs.length===1?slugs[0]:null;
+              candidate.routeStatus=slugs.length===1&&/^[A-Za-z0-9]{6,16}$/.test(candidate.providerTeamId||'')?'EXACT_NATIVE_PROFILE_ROUTE':'HOLD_TEAM_PROFILE_ROUTE';
+            }
+            const profileEvidence=[];
+            // Bound requests per competition; unresolved work is retained in
+            // the candidate report, not reported as successfully recovered.
+            // The previous run left eight known obligations unattempted.
+            // Expand the bounded qualification budget to cover the observed
+            // maximum ten team-stage candidates; do not claim durable resume.
+            for(const candidate of recoveryCandidates.filter(c=>c.routeStatus==='EXACT_NATIVE_PROFILE_ROUTE').slice(0,12)){
+              const url='https://www.flashscore.com/team/'+candidate.providerTeamSlug+'/'+candidate.providerTeamId+'/results/';
+              const proof={providerTeamId:candidate.providerTeamId,stageId:candidate.stageId,url,productionWrites:0};
+              try{
+                const response=await fetch(url,{signal:AbortSignal.timeout(12000),headers:{'user-agent':'Mozilla/5.0',accept:'text/html'}});
+                if(!response.ok){profileEvidence.push({...proof,status:'HOLD_HTTP_ERROR',httpStatus:response.status});continue;}
+                const html=await response.text();
+                if(Buffer.byteLength(html)>5*1024*1024){profileEvidence.push({...proof,status:'HOLD_RESPONSE_TOO_LARGE'});continue;}
+                const feeds=[...html.matchAll(/initialFeeds\[['"](?:summary-results|results)['"]\]\s*=\s*\{\s*data:\s*`([^`]*)`/g)];
+                const source=feeds.flatMap(f=>parseFlashscoreFeed(f[1]));
+                const matches=source.filter(r=>r.leaguePath===t.providerPath&&r.tournamentId===boundId&&r.stageId===candidate.stageId&&[r.homeProviderTeamId,r.awayProviderTeamId].includes(candidate.providerTeamId)&&r.playedFinal&&r.statusDetailCode==='3'&&Date.parse(r.kickoffUtc)<now&&Date.parse(r.kickoffUtc)>=now-180*86400000&&/^[A-Za-z0-9]{6,16}$/.test(r.matchId||'')&&Number.isSafeInteger(r.scoreHome)&&r.scoreHome>=0&&Number.isSafeInteger(r.scoreAway)&&r.scoreAway>=0);
+                const unique=new Map(),bad=new Set();
+                for(const r of matches){
+                  const old=unique.get(r.matchId);
+                  if(old&&JSON.stringify([old.homeProviderTeamId,old.awayProviderTeamId,old.kickoffUtc,old.scoreHome,old.scoreAway])!==JSON.stringify([r.homeProviderTeamId,r.awayProviderTeamId,r.kickoffUtc,r.scoreHome,r.scoreAway]))bad.add(r.matchId);
+                  else unique.set(r.matchId,r);
+                }
+                for(const id of bad)unique.delete(id);
+                const leagueById=new Map(results.map(r=>[r.matchId,r]));
+                const overlapConflicts=[];
+                for(const [id,r] of unique){
+                  const old=leagueById.get(id);
+                  if(old&&JSON.stringify([old.homeProviderTeamId,old.awayProviderTeamId,old.kickoffUtc,old.scoreHome,old.scoreAway])!==JSON.stringify([r.homeProviderTeamId,r.awayProviderTeamId,r.kickoffUtc,r.scoreHome,r.scoreAway]))overlapConflicts.push(id);
+                }
+                const newRows=[...unique.values()].filter(r=>!leagueById.has(r.matchId));
+                profileEvidence.push({...proof,sha256:crypto.createHash('sha256').update(html).digest('hex'),acquiredAt:new Date().toISOString(),status:!feeds.length?'HOLD_PROFILE_FORMAT':bad.size||overlapConflicts.length?'HOLD_PROFILE_CONFLICT':newRows.length?'RAW_ADDITIONAL_PROFILE_RESULTS_OBSERVED':'NO_ADDITIONAL_EXACT_STAGE_RESULTS',conflicts:[...bad,...overlapConflicts],newRows,verifiedModelReadiness:false});
+              }catch(e){profileEvidence.push({...proof,status:'HOLD_PROFILE_REQUEST_FAILED',error:e.message});}
+            }
+            const attemptedProfileKeys=new Set(profileEvidence.map(r=>JSON.stringify([r.providerTeamId,r.stageId])));
+            const deferredProfileCandidates=recoveryCandidates.filter(r=>!attemptedProfileKeys.has(JSON.stringify([r.providerTeamId,r.stageId])));
+
+            // Reconcile all profile observations together: a conflict in any
+            // profile invalidates that native ID for this diagnostic union.
+            const signature=r=>JSON.stringify([r.tournamentId,r.stageId,r.homeProviderTeamId,r.awayProviderTeamId,r.kickoffUtc,r.scoreHome,r.scoreAway]);
+            const union=new Map(results.map(r=>[r.matchId,r])),badIds=new Set(conflicts);
+            for(const profile of profileEvidence){
+              for(const id of profile.conflicts||[])badIds.add(id);
+              if(profile.status!=='RAW_ADDITIONAL_PROFILE_RESULTS_OBSERVED')continue;
+              for(const row of profile.newRows){
+                const prior=union.get(row.matchId);
+                if(prior&&signature(prior)!==signature(row))badIds.add(row.matchId);
+                else union.set(row.matchId,row);
+              }
+            }
+            for(const id of badIds)union.delete(id);
+            const baseIds=new Set(results.map(r=>r.matchId));
+            const additionalUnique=[...union.values()].filter(r=>!baseIds.has(r.matchId));
+            const postProfileDiagnostics=teamSampleDiagnostics.map(f=>{
+              const cutoff=Date.parse(f.kickoffUtc);
+              const sides=f.sides.map(side=>{
+                const eligible=[...union.values()].filter(r=>side.providerTeamId&&side.stageId&&r.stageId===side.stageId&&[r.homeProviderTeamId,r.awayProviderTeamId].includes(side.providerTeamId)&&Date.parse(r.kickoffUtc)<cutoff&&Date.parse(r.kickoffUtc)>=cutoff-35*86400000);
+                return {...side,sample:eligible.length,matchIds:eligible.map(r=>r.matchId).sort(),status:!side.providerTeamId||!side.stageId?'HOLD_IDENTITY_OR_STAGE':eligible.length>=3?'RAW_SAMPLE_AT_LEAST_THREE':'HOLD_RAW_SAMPLE_BELOW_THREE'};
+              });
+              return {...f,sides,rawSampleAdequate:sides.every(x=>x.status==='RAW_SAMPLE_AT_LEAST_THREE'),verifiedModelReadiness:false};
+            });
+            assert.equal(postProfileDiagnostics.length,fixtures.length);
+            assert.equal(new Set(additionalUnique.map(r=>r.matchId)).size,additionalUnique.length);
+            const remainingGaps=postProfileDiagnostics.filter(r=>!r.rawSampleAdequate);
+            // Separate genuine time-window scarcity from stage boundaries.
+            // Cross-stage observations are diagnostic only, never eligible
+            // until the official season/phase contract permits them.
+            const gapClassification=remainingGaps.flatMap(f=>f.sides.filter(side=>side.status!=='RAW_SAMPLE_AT_LEAST_THREE').map(side=>{
+              const cutoff=Date.parse(f.kickoffUtc);
+              const sameTeam=[...union.values()].filter(r=>side.providerTeamId&&[r.homeProviderTeamId,r.awayProviderTeamId].includes(side.providerTeamId));
+              const recent=sameTeam.filter(r=>Date.parse(r.kickoffUtc)<cutoff&&Date.parse(r.kickoffUtc)>=cutoff-35*86400000);
+              const otherStage=recent.filter(r=>r.stageId&&r.stageId!==side.stageId);
+              const older=sameTeam.filter(r=>Date.parse(r.kickoffUtc)<cutoff-35*86400000);
+              const matchingProfile=profileEvidence.find(r=>r.providerTeamId===side.providerTeamId&&r.stageId===side.stageId);
+              return {matchId:f.matchId,side:side.side,providerTeamId:side.providerTeamId,stageId:side.stageId,eligibleSample:side.sample,recentOtherStageMatchIds:otherStage.map(r=>r.matchId).sort(),olderMatchIds:older.map(r=>r.matchId).sort(),profileStatus:matchingProfile?.status||'NOT_ATTEMPTED',reason:!side.providerTeamId||!side.stageId?'IDENTITY_OR_STAGE_MISSING':side.sample+otherStage.length>=3?'HOLD_PHASE_CONTINUITY_AUTHORITY_REQUIRED':!matchingProfile?'HOLD_PROFILE_UNATTEMPTED':matchingProfile.status.startsWith('HOLD')?'HOLD_PROFILE_SOURCE_OR_CONFLICT':'HOLD_VISIBLE_HISTORY_INSUFFICIENT',verifiedModelReadiness:false};
+            }));
+            const gapReasonCounts={};for(const g of gapClassification)gapReasonCounts[g.reason]=(gapReasonCounts[g.reason]||0)+1;
+            // Compare visible result arithmetic against each provider table,
+            // without treating partial history as a complete season.
+            const standingsCoverage=standingsEvidence.flatMap(stage=>stage.groups.map(group=>{
+              const ids=new Set(group.rows.map(r=>r.providerTeamId).filter(Boolean));
+              const stageResults=[...union.values()].filter(r=>r.stageId===stage.stageId);
+              const included=stageResults.filter(r=>ids.has(r.homeProviderTeamId)&&ids.has(r.awayProviderTeamId));
+              const outside=stageResults.filter(r=>ids.has(r.homeProviderTeamId)!==ids.has(r.awayProviderTeamId));
+              const rows=group.rows.map(table=>{
+                const played=included.filter(r=>[r.homeProviderTeamId,r.awayProviderTeamId].includes(table.providerTeamId));
+                let wins=0,draws=0,losses=0,goalsFor=0,goalsAgainst=0;
+                for(const r of played){
+                  const home=r.homeProviderTeamId===table.providerTeamId;
+                  const gf=home?r.scoreHome:r.scoreAway,ga=home?r.scoreAway:r.scoreHome;
+                  goalsFor+=gf;goalsAgainst+=ga;
+                  if(gf>ga)wins++;else if(gf===ga)draws++;else losses++;
+                }
+                const observed={played:played.length,wins,draws,losses,goalsFor,goalsAgainst};
+                const delta=Object.fromEntries(Object.keys(observed).map(k=>[k,Number.isSafeInteger(table[k])?table[k]-observed[k]:null]));
+                const status=!table.providerTeamId||!table.arithmeticOK?'HOLD_TABLE_TEAM_BINDING':Object.values(delta).every(n=>n===0)?'VISIBLE_RESULTS_MATCH_TABLE':Object.values(delta).some(n=>n===null||n<0)?'HOLD_RESULT_TABLE_CONTRADICTION':'HOLD_VISIBLE_HISTORY_OR_FORMAT_INCOMPLETE';
+                return {providerTeamId:table.providerTeamId,teamName:table.teamName,position:table.position,observed,delta,status,matchIds:played.map(r=>r.matchId).sort()};
+              });
+              return {stageId:stage.stageId,tableIndex:group.tableIndex,rows,visibleMatches:included.length,crossTableMatchIds:outside.map(r=>r.matchId).sort(),officialGroupIdentityQualified:false,standingsQualified:false};
+            }));
+            const standingsCoverageCounts={};
+            for(const table of standingsCoverage)for(const r of table.rows)standingsCoverageCounts[r.status]=(standingsCoverageCounts[r.status]||0)+1;
+            const mapping=resolveFlashscoreCompetitionIdentity({country:t.providerCountry,leagueName:t.providerName,leaguePath:t.providerPath,providerCompetitionId:boundId});
+            const evidence={target:t,boundId,observedNativeIds,mapping,pages,exactPathRows:pathRows.length,exactNativeRows:exact.length,otherNativeCompetitions,stageIds,conflicts:[...conflicts],results,fixtures,distinctNativeTeams:nativeTeamIds.size,teamSampleDiagnostics,stageInventory,standingsEvidence,standingsCoverage,standingsCoverageCounts,recoveryCandidates,profileEvidence,deferredProfileCandidates,additionalUnique,profileUnionConflicts:[...badIds].sort(),postProfileDiagnostics,remainingGaps,gapClassification,
+              status:results.length?'RAW_RESULTS_OBSERVED_NOT_VERIFIED':'HOLD_NO_EXACT_RESULTS',standingsQualified:false,historyDepthQualified:false,divisionAuthorityQualified:false,productionAdmissionAuthorized:false};
+            save((t.candidateSlug||t.providerCompetitionId)+'.json',evidence);
+            return {id:boundId,observedNativeIds,candidateSlug:t.candidateSlug,country:t.providerCountry,path:t.providerPath,mapping:mapping.status,results:results.length,fixtures:fixtures.length,teams:nativeTeamIds.size,conflicts:conflicts.size,stageIds,otherNativeCompetitions,exactNativeRows:exact.length,rawSampleAdequateFixtures:teamSampleDiagnostics.filter(x=>x.rawSampleAdequate).length,rawSampleInsufficientFixtures:teamSampleDiagnostics.filter(x=>!x.rawSampleAdequate).length,standingsCoverageCounts,standingsStageAttempts:standingsEvidence.length,standingsStagesWithTables:standingsEvidence.filter(r=>r.groups.length).length,standingsRawParityStages:standingsEvidence.filter(r=>r.status==='RAW_STAGE_TABLES_OBSERVED').length,standingsTableRows:standingsEvidence.reduce((n,r)=>n+r.groups.reduce((k,g)=>k+g.rows.length,0),0),recoveryTeamStages:recoveryCandidates.length,profileAttempts:profileEvidence.length,profileDeferred:deferredProfileCandidates.length,uniqueAdditionalProfileResults:additionalUnique.length,postProfileAdequateFixtures:postProfileDiagnostics.filter(r=>r.rawSampleAdequate).length,postProfileInsufficientFixtures:remainingGaps.length,gapReasonCounts,profileUnionConflicts:badIds.size,rawAdditionalProfileResults:profileEvidence.filter(r=>r.status==='RAW_ADDITIONAL_PROFILE_RESULTS_OBSERVED').reduce((n,r)=>n+r.newRows.length,0),pageStatuses:pages.map(p=>p.status),status:evidence.status};
+          }
+          const results=[];
+          for(let i=0;i<targets.length;i+=3)results.push(...await Promise.all(targets.slice(i,i+3).map(inspect)));
+          assert.equal(results.length,18);
+          assert.equal(execFileSync('git',['status','--porcelain'],{encoding:'utf8'}).trim(),'');
+          const receipt={status:'APPROVED_SCOPE_NATIVE_EVIDENCE_COLLECTION_COMPLETE_NOT_ADMISSION',targets:results.length,withRawResults:results.filter(r=>r.results>0).length,rawResults:results.reduce((n,r)=>n+r.results,0),futureFixtures:results.reduce((n,r)=>n+r.fixtures,0),results,additionalTargets:results.filter(r=>r.candidateSlug).map(r=>({candidateSlug:r.candidateSlug,nativeId:r.id,nativeRows:r.exactNativeRows,status:r.exactNativeRows>0?'NATIVE_ID_OBSERVED_ADMISSION_HOLD':'HOLD_PINNED_NATIVE_ID_NOT_OBSERVED'})),productionWrites:0,productionAdmissionAuthorized:false};
+          save('receipt.json',receipt);console.log(JSON.stringify(receipt));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: approved-league-native-evidence
+          path: ${{ runner.temp }}/league-evidence
+          if-no-files-found: warn
+          retention-days: 14

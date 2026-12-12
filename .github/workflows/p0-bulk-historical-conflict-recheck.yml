@@ -1,0 +1,145 @@
+name: P0 bulk historical conflict source recheck
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-bulk-historical-conflict-recheck.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.number == 417 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Recheck all conflicting stored final scores at exact native source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/conflict-recheck"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import crypto from 'node:crypto';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {canonicalRowsInCheckout} from './engine-v1/jobs/apply-reviewed-archived-match-import.js';
+          import {verifiedFinalRowsInCheckout} from './engine-v1/jobs/apply-verified-history-recovery.js';
+          import {resolveResearchCompetition} from './engine-v1/odds/flashscore-league-map.js';
+          const out=path.join(process.env.RUNNER_TEMP,'conflict-recheck');
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
+          const canonical=canonicalRowsInCheckout(process.cwd()),finals=verifiedFinalRowsInCheckout(process.cwd());
+          const byId=new Map();
+          for(const c of canonical){const rows=byId.get(c.canonicalId)||[];rows.push(c);byId.set(c.canonicalId,rows);}
+          const cases=[];
+          for(const f of finals){
+            const id=f.canonicalId||f.matchId,rows=byId.get(id)||[];
+            if(rows.length!==1)continue;
+            const c=rows[0];
+            if(c.scoreHome!==f.scoreHome||c.scoreAway!==f.scoreAway)cases.push({id,c,f});
+          }
+          assert(cases.length>0);
+          const norm=s=>typeof s==='string'?s.normalize('NFC').trim().toLowerCase():null;
+          const score=(h,a)=>[h,a];
+          const eq=(a,b)=>a[0]===b[0]&&a[1]===b[1];
+          async function inspect({id,c,f}){
+            const base={id,day:c.dayKey,league:c.leagueSlug,canonicalScore:score(c.scoreHome,c.scoreAway),storedFinalScore:score(f.scoreHome,f.scoreAway),applicationAuthorized:false};
+            const native=c.providerIds?.flashscore||(c.source==='flashscore'?(c.sourceMatchId||c.sourceId):null);
+            const claims=[...new Set((f.sources||[]).filter(s=>s.provider==='flashscore').map(s=>s.providerMatchId))];
+            const chosen=native||(claims.length===1?claims[0]:null);
+            const hold=(status,extra={})=>({...base,status,...extra});
+            if(!/^[A-Za-z0-9]{6,16}$/.test(chosen||'')||claims.some(x=>x!==chosen))return hold('HOLD_NO_UNAMBIGUOUS_FLASHSCORE_ID');
+            const owners=canonical.filter(r=>(r.providerIds?.flashscore||(r.source==='flashscore'?(r.sourceMatchId||r.sourceId):null))===chosen);
+            const finalOwners=finals.filter(r=>r.sources?.some(s=>s.provider==='flashscore'&&s.providerMatchId===chosen));
+            if(owners.some(r=>r.canonicalId!==id)||finalOwners.some(r=>(r.canonicalId||r.matchId)!==id))return hold('HOLD_NATIVE_ID_COLLISION',{native:chosen});
+            const url='https://www.flashscore.com/match/'+chosen+'/';
+            try{
+              const response=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{'user-agent':'Mozilla/5.0',accept:'text/html'}});
+              if(!response.ok)return hold('HOLD_SOURCE_HTTP_ERROR',{native:chosen,url,httpStatus:response.status});
+              const html=await response.text();
+              if(Buffer.byteLength(html)>5*1024*1024)return hold('HOLD_SOURCE_TOO_LARGE',{native:chosen,url});
+              const evidence={native:chosen,url,sha256:crypto.createHash('sha256').update(html).digest('hex'),acquiredAt:new Date().toISOString()};
+              const marker='window.environment = ';
+              const lines=html.split('\n').filter(l=>l.includes(marker));
+              if(lines.length!==1)return hold('HOLD_SOURCE_ENVIRONMENT_NOT_UNIQUE',evidence);
+              const e=JSON.parse(lines[0].slice(lines[0].indexOf(marker)+marker.length).trim().replace(/;$/,''));
+              const feed=Object.assign({},...(Array.isArray(e.common_feed)?e.common_feed:[]));
+              const h=e.participantsData?.home,a=e.participantsData?.away;
+              const observed={...evidence,sourceMatchId:e.event_id_c,home:h?.[0],away:a?.[0],kickoffUtc:Number.isFinite(Number(feed.DC))?new Date(Number(feed.DC)*1000).toISOString():null,leaguePath:e.header?.tournament?.link,leagueName:e.header?.tournament?.tournament,score:score(Number(feed.DE),Number(feed.DF)),stage:e.eventStageId,stageType:e.eventStageTypeId};
+              if(e.event_id_c!==chosen||e.sport_id!==1||h?.length!==1||a?.length!==1||h[0].id===a[0].id||Date.parse(observed.kickoffUtc)!==Date.parse(c.kickoffUtc))return hold('HOLD_EXACT_EVENT_BINDING',observed);
+              if(resolveResearchCompetition({leaguePath:observed.leaguePath,leagueName:observed.leagueName})!==c.leagueSlug)return hold('HOLD_COMPETITION_BINDING',observed);
+              const teamIds=c.providerTeamIds?.flashscore;
+              const orderedIds=teamIds?.home&&teamIds?.away&&teamIds.home===h[0].id&&teamIds.away===a[0].id;
+              const orderedNames=norm(c.homeTeam)===norm(h[0].name)&&norm(c.awayTeam)===norm(a[0].name);
+              if(teamIds?.home&&teamIds.home!==h[0].id||teamIds?.away&&teamIds.away!==a[0].id||!orderedIds&&!orderedNames)return hold('HOLD_ORDERED_TEAM_BINDING',observed);
+              if(e.eventStageId!==3||e.eventStageTypeId!==3||feed.DA!==3||feed.DB!==3||![feed.DE,feed.DF].every(n=>/^\d+$/.test(String(n)))||!observed.score.every(n=>Number.isSafeInteger(n)&&n>=0))return hold('HOLD_REGULATION_FINAL_REQUIRED',observed);
+              const status=eq(observed.score,base.canonicalScore)?'SOURCE_SUPPORTS_CANONICAL':eq(observed.score,base.storedFinalScore)?'SOURCE_SUPPORTS_STORED_FINAL':'SOURCE_SUPPORTS_NEITHER';
+              return {...base,...observed,status,independentProviderCorroborationRequired:true};
+            }catch(e){return hold('HOLD_SOURCE_REQUEST_OR_PARSE_FAILED',{native:chosen,url,error:e.message});}
+          }
+          // Independently reacquire ESPN only when an exact native ID is
+          // already documented. No scoreboard name search or guessed IDs.
+          async function corroborate(item,first){
+            const {id,c,f}=item;
+            const hold=(status,extra={})=>({status,...extra});
+            if(!['SOURCE_SUPPORTS_STORED_FINAL','SOURCE_SUPPORTS_CANONICAL','SOURCE_SUPPORTS_NEITHER'].includes(first.status))return hold('HOLD_PRIMARY_SOURCE_NOT_BOUND');
+            const claims=[...new Set([c.providerIds?.espn,c.source==='espn'?(c.sourceMatchId||c.sourceId):null,...(f.sources||[]).filter(s=>s.provider==='espn').map(s=>s.providerMatchId)].filter(Boolean).map(String))];
+            if(claims.length!==1||!/^\d+$/.test(claims[0]))return hold('HOLD_NO_EXACT_ESPN_ID');
+            const native=claims[0];
+            const owners=canonical.filter(r=>String(r.providerIds?.espn||(r.source==='espn'?(r.sourceMatchId||r.sourceId):''))===native);
+            const finalOwners=finals.filter(r=>r.sources?.some(s=>s.provider==='espn'&&String(s.providerMatchId)===native));
+            if(owners.some(r=>r.canonicalId!==id)||finalOwners.some(r=>(r.canonicalId||r.matchId)!==id))return hold('HOLD_ESPN_ID_COLLISION',{native});
+            const route=c.providerLeagueSlug||c.leagueSlug;
+            if(!/^[a-z0-9_.-]+$/.test(route))return hold('HOLD_ESPN_COMPETITION_ROUTE');
+            const url='https://site.api.espn.com/apis/site/v2/sports/soccer/'+route+'/summary?event='+native;
+            try{
+              const response=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{accept:'application/json','user-agent':'Mozilla/5.0'}});
+              if(!response.ok)return hold('HOLD_ESPN_HTTP_ERROR',{native,url,httpStatus:response.status});
+              const raw=await response.text();
+              if(Buffer.byteLength(raw)>8*1024*1024)return hold('HOLD_ESPN_RESPONSE_SIZE',{native,url});
+              const d=JSON.parse(raw),h=d.header,comps=h?.competitions;
+              const evidence={native,url,sha256:crypto.createHash('sha256').update(raw).digest('hex'),acquiredAt:new Date().toISOString()};
+              if(String(h?.id)!==native||!Array.isArray(comps)||comps.length!==1||String(comps[0].id)!==native)return hold('HOLD_ESPN_EVENT_ID',evidence);
+              const comp=comps[0],home=comp.competitors?.filter(r=>r.homeAway==='home'),away=comp.competitors?.filter(r=>r.homeAway==='away');
+              if(home?.length!==1||away?.length!==1||comp.competitors.length!==2||Date.parse(comp.date)!==Date.parse(c.kickoffUtc))return hold('HOLD_ESPN_EVENT_FACTS',evidence);
+              const leagues=h.league?[h.league]:Array.isArray(h.leagues)?h.leagues:[];
+              if(!leagues.some(l=>l.slug===route||l.abbreviation===route))return hold('HOLD_ESPN_COMPETITION_BINDING',{...evidence,leagues});
+              const names=x=>[x.team?.displayName,x.team?.name,x.team?.shortDisplayName,x.team?.location].filter(Boolean).map(norm);
+              if(!names(home[0]).includes(norm(c.homeTeam))||!names(away[0]).includes(norm(c.awayTeam)))return hold('HOLD_ESPN_ORDERED_TEAMS',{...evidence,home:home[0].team,away:away[0].team});
+              const status=comp.status?.type;
+              if(status?.completed!==true||status.name!=='STATUS_FULL_TIME'||![home[0].score,away[0].score].every(x=>/^\d+$/.test(String(x))))return hold('HOLD_ESPN_REGULATION_FINAL',{...evidence,status});
+              const observed=[Number(home[0].score),Number(away[0].score)];
+              if(!observed.every(x=>Number.isSafeInteger(x)&&x>=0))return hold('HOLD_ESPN_SCORE_INVALID',evidence);
+              return {...evidence,status:eq(observed,first.score)?'TWO_PROVIDER_SCORE_AGREEMENT':'HOLD_TWO_PROVIDER_SCORE_DISAGREEMENT',score:observed,home:home[0].team,away:away[0].team,league:route,kickoffUtc:comp.date,applicationAuthorized:false};
+            }catch(e){return hold('HOLD_ESPN_REQUEST_OR_PARSE_FAILED',{native,url,error:e.message});}
+          }
+          const results=[];
+          for(let i=0;i<cases.length;i+=4){
+            const batch=await Promise.all(cases.slice(i,i+4).map(async item=>{const primary=await inspect(item);return {...primary,independentCorroboration:await corroborate(item,primary)};}));
+            for(const r of batch)save(r.id+'.json',r);
+            results.push(...batch);
+          }
+          const counts={};
+          for(const r of results)counts[r.status]=(counts[r.status]||0)+1;
+          assert.equal(results.length,cases.length);
+          assert.equal(execFileSync('git',['status','--porcelain'],{encoding:'utf8'}).trim(),'');
+          const independentCounts={};for(const r of results){const k=r.independentCorroboration.status;independentCounts[k]=(independentCounts[k]||0)+1;}
+          const receipt={status:'BULK_SOURCE_RECHECK_COMPLETE_NOT_TRUTH_AUTHORIZATION',cases:cases.length,counts,independentCounts,productionWrites:0,applicationAuthorized:false};
+          save('results.json',results);save('receipt.json',receipt);console.log(JSON.stringify(receipt));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bulk-historical-conflict-recheck
+          path: ${{ runner.temp }}/conflict-recheck
+          if-no-files-found: warn
+          retention-days: 14

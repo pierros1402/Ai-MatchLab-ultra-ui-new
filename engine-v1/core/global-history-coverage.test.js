@@ -178,3 +178,113 @@ test('daily batch gives current-season gaps priority and keeps one older slot',(
   const next=selectHistoryCoverageRepairs(report,ledger,{nowMs:101,maxTasks:3});
   assert.deepEqual(next.selected.map(task=>task.dayKey),['2026-08-03','2026-05-09']);
 });
+
+
+test('prospective coverage runner uses the same seven-day horizon in both audits',async()=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'aiml-history-horizon-'));
+  const calls=[];
+  const dependencies={audit:options=>{
+    calls.push({phase:options.phase,lookAheadDays:options.lookAheadDays});
+    return {dayKey:options.dayKey,gaps:[],metrics:{gaps:0}};
+  }};
+  try{
+    const report=await runGlobalHistoryCoverageDay('2026-12-10',{root,dependencies});
+    assert.deepEqual(calls,[{phase:'before',lookAheadDays:7},{phase:'after',lookAheadDays:7}]);
+    assert.equal(report.lookAheadDays,7);
+    calls.length=0;
+    const narrow=await runGlobalHistoryCoverageDay('2026-12-10',{root,dependencies,lookAheadDays:0});
+    assert.equal(narrow.lookAheadDays,0);
+    assert.deepEqual(calls,[{phase:'before',lookAheadDays:0},{phase:'after',lookAheadDays:0}]);
+    for(const invalid of [-1,15,1.5,NaN,'7']){
+      await assert.rejects(runGlobalHistoryCoverageDay('2026-12-10',{root,dependencies,lookAheadDays:invalid}),/INVALID_GLOBAL_COVERAGE_SCOPE/);
+    }
+    assert.equal(calls.length,2);
+  }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('restart after persisted history append and interrupted index completion repairs without duplicate append',async()=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'aiml-history-restart-'));
+  const dayKey='2026-12-10', stored=path.join(root,'stored-fact.json');
+  const pending=path.join(root,'data/history-coverage/pending-rebuilds.json');
+  let appendCalls=0,rebuildCalls=0;
+  const makeDependencies=()=>({
+    audit:()=>({dayKey,gaps:fs.existsSync(stored)?[]:[{reason:COVERAGE_GAP.acquiredNotStored,dayKey:'2026-12-09',id:'cid_restart'}],metrics:{gaps:fs.existsSync(stored)?0:1}}),
+    append:async()=>{appendCalls++;assert.ok(fs.existsSync(pending));fs.writeFileSync(stored,JSON.stringify({id:'cid_restart'}),{flag:'wx'});return {ok:true,rowsWritten:1};},
+    rebuild:async()=>{rebuildCalls++;if(rebuildCalls===1)throw Error('INTERRUPTED_INDEX_PUBLICATION');return {ok:true};}
+  });
+  try{
+    const first=await runGlobalHistoryCoverageDay(dayKey,{root,recover:true,nowMs:100,dependencies:makeDependencies()});
+    assert.equal(first.afterMetrics.gaps,0);
+    assert.deepEqual(first.pendingRebuildSeasons,['2026-2027']);
+    const bytes=fs.readFileSync(stored);
+    const second=await runGlobalHistoryCoverageDay(dayKey,{root,recover:true,nowMs:101,dependencies:makeDependencies()});
+    assert.equal(appendCalls,1);assert.equal(rebuildCalls,2);
+    assert.deepEqual(fs.readFileSync(stored),bytes);
+    assert.deepEqual(second.pendingRebuildSeasons,[]);
+    const third=await runGlobalHistoryCoverageDay(dayKey,{root,recover:true,nowMs:102,dependencies:makeDependencies()});
+    assert.equal(third.attempts.length,0);assert.equal(third.rebuilds.length,0);
+    assert.equal(appendCalls,1);assert.equal(rebuildCalls,2);
+  }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('prospective inventory distinguishes absent day, empty directory and present canonical file across seven days',()=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'aiml-history-inventory-'));
+  try{
+    const empty=path.join(root,'data/canonical-fixtures/2026-12-11');
+    const present=path.join(root,'data/canonical-fixtures/2026-12-12');
+    fs.mkdirSync(empty,{recursive:true});fs.mkdirSync(present,{recursive:true});
+    fs.writeFileSync(path.join(present,'eng.1.json'),JSON.stringify({fixtures:[]}));
+    const report=auditGlobalHistoryCoverage({root,dayKey:'2026-12-10',lookAheadDays:7,verifyTruth:false});
+    assert.equal(report.lookAheadDays,7);
+    assert.equal(report.prospectiveInventory.length,8);
+    assert.deepEqual(report.prospectiveInventory.slice(0,3),[
+      {dayKey:'2026-12-10',canonicalFileCount:0,status:'DAY_INVENTORY_MISSING'},
+      {dayKey:'2026-12-11',canonicalFileCount:0,status:'DAY_INVENTORY_EMPTY'},
+      {dayKey:'2026-12-12',canonicalFileCount:1,status:'DAY_INVENTORY_PRESENT'}
+    ]);
+    assert.equal(report.prospectiveInventory[7].dayKey,'2026-12-17');
+    assert.equal(report.prospectiveInventoryComplete,false);
+    assert.equal(report.fullCoverageCertified,false);
+    const narrow=auditGlobalHistoryCoverage({root,dayKey:'2026-12-12',lookAheadDays:0,verifyTruth:false});
+    assert.equal(narrow.prospectiveInventoryComplete,true);
+    assert.equal(narrow.fullCoverageCertified,false);
+  }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('diagnostic funnel never certifies external completeness or Engine readback from an empty isolated inventory',()=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'aiml-history-funnel-empty-'));
+  try{
+    const report=auditGlobalHistoryCoverage({root,dayKey:'2026-12-11',verifyTruth:false});
+    const funnel=report.coverageFunnel;
+    assert.equal(funnel.expectedCompleteness,'UNKNOWN');
+    assert.equal(funnel.officialScheduleCertified,false);
+    assert.equal(funnel.phaseMappingCertified,false);
+    assert.equal(funnel.actualEngineReadbackCertified,false);
+    assert.equal(funnel.identityReadViewRootBound,false);
+    assert.equal(funnel.sampleSelectorEvidenceOnly,true);
+    assert.ok(funnel.scopes.length>0);
+    assert.ok(funnel.scopes.every(s=>s.expected===null&&s.expectedStatus==='UNKNOWN'&&s.engineReadStatus==='UNKNOWN'));
+    assert.equal(report.fullCoverageCertified,false);
+    assert.deepEqual(fs.readdirSync(root),[]);
+  }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('coverage funnel distinguishes an observed archive from an authoritative schedule and does not invent a phase',()=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'aiml-history-funnel-archive-'));
+  try{
+    const dir=path.join(root,'data/history-archive/eng.1');fs.mkdirSync(dir,{recursive:true});
+    const file=path.join(dir,'2026-2027.json');
+    fs.writeFileSync(file,JSON.stringify({rows:[row]}));
+    const before=fs.readFileSync(file);
+    const report=auditGlobalHistoryCoverage({root,dayKey:'2026-12-11',verifyTruth:false});
+    const scope=report.coverageFunnel.scopes.find(s=>s.slug==='eng.1'&&s.season==='2026-2027'&&s.phase==='UNKNOWN');
+    assert.ok(scope);
+    assert.equal(scope.observedArchiveRows,1);
+    assert.equal(scope.expected,null);
+    assert.equal(scope.expectedStatus,'UNKNOWN');
+    assert.equal(scope.observedVerifiedRows,0);
+    assert.equal(scope.engineReadStatus,'UNKNOWN');
+    assert.equal(report.coverageFunnel.actualEngineReadbackCertified,false);
+    assert.deepEqual(fs.readFileSync(file),before);
+  }finally{fs.rmSync(root,{recursive:true,force:true});}
+});

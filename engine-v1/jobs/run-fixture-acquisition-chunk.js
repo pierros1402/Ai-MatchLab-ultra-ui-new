@@ -928,7 +928,33 @@ export function mergeCanonicalFixtures(existingFixtures = [], incomingFixtures =
   });
 }
 
+// Only exact native claims with matching competition, occurrence and ordered
+// provider team IDs may preserve a differently spelled canonical identity.
+export function preserveAcquiredCanonicalIdentity(normalized, adapterId, existing) {
+  const provider=String(normalized.source||adapterId||"").toLowerCase();
+  const native=String(normalized.sourceId||normalized.sourceMatchId||normalized.matchId||"");
+  if(!provider||!native)return normalized;
+  const claims=existing.filter(r=>String(r.providerIds?.[provider]||"")===native||
+    (r.source===provider&&String(r.sourceMatchId||r.sourceId||"")===native));
+  if(!claims.length)return normalized;
+  if(claims.length!==1)throw Error("ACQUISITION_NATIVE_IDENTITY_AMBIGUOUS");
+  const old=claims[0];
+  const a=old.providerTeamIds?.[provider],b=normalized.providerTeamIds?.[provider];
+  const kickoff=Date.parse(normalized.kickoffUtc);
+  if(!old.canonicalId||old.hasConflict===true||normalized.hasConflict===true||
+    old.dayKey!==normalized.dayKey||old.leagueSlug!==normalized.leagueSlug||
+    !Number.isFinite(kickoff)||Date.parse(old.kickoffUtc)!==kickoff||
+    !a?.home||!a?.away||a.home===a.away||a.home!==b?.home||a.away!==b?.away)return normalized;
+  const proposed=normalized.canonicalId||buildCanonicalId(normalized.leagueSlug,normalized.homeTeam,normalized.awayTeam,normalized.dayKey);
+  if(proposed!==old.canonicalId&&!old.canonicalAliases?.includes(proposed))return normalized;
+  return {...normalized,canonicalId:old.canonicalId,
+    canonicalAliases:[...new Set([...(old.canonicalAliases||[]),...(normalized.canonicalAliases||[])])],
+    homeTeam:old.homeTeam,awayTeam:old.awayTeam};
+}
+
 export function serializeFixture(normalized, adapterId, fetchedDayKey) {
+  normalized=preserveAcquiredCanonicalIdentity(normalized,adapterId,
+    normalized.dayKey&&normalized.leagueSlug?readCanonicalLeague(normalized.dayKey,normalized.leagueSlug).fixtures:[]);
   const canonicalId = normalized.canonicalId
     || buildCanonicalId(
         normalized.leagueSlug,
@@ -958,6 +984,7 @@ export function serializeFixture(normalized, adapterId, fetchedDayKey) {
     canonicalId,
     matchId: normalized.matchId,
     matchKey: normalized.matchKey,
+    ...(normalized.canonicalAliases?.length?{canonicalAliases:normalized.canonicalAliases}:{}),
     source,
     sourceId,
     sourceMatchId: normalized.sourceMatchId || normalized.sourceId || normalized.matchId,
@@ -1605,7 +1632,11 @@ export async function runFixtureAcquisitionChunk
     ...options
   };
 
-  const state = readState();
+  const discoveryOnly = opts.discoveryCursor !== undefined;
+  if (discoveryOnly && (!Number.isSafeInteger(opts.discoveryCursor) || opts.discoveryCursor < 0 || opts.fullPass || opts.reset || opts.explicitLeagues || opts.daysBack !== 0 || opts.daysForward !== 0 || opts.writeLeagueAdmission !== false || opts.refreshDownstreamAfterCanonicalChange !== false || opts.chunkSize > 4 || !Number.isInteger(opts.chunkSize) || opts.chunkSize < 1)) {
+    throw new Error('INVALID_DISCOVERY_ACQUISITION_SCOPE');
+  }
+  const state = discoveryOnly ? { cursor: opts.discoveryCursor } : readState();
 
   if (opts.reset) {
     state.cursor = 0;
@@ -1842,7 +1873,7 @@ export async function runFixtureAcquisitionChunk
       : report.type;
 
   // Recovery runs must not clobber the day's main coverage report.
-  if (!isExplicit) {
+  if (!isExplicit && !discoveryOnly) {
     // Persist first-pass evidence so today's observation can satisfy the
     // multi-day admission threshold during this same acquisition run.
     writeCoverageReport(
@@ -2008,7 +2039,7 @@ export async function runFixtureAcquisitionChunk
     // incorrectly regress a same-day admission back to pending.
   }
 
-  if (!opts.fullPass && !isExplicit) {
+  if (!opts.fullPass && !isExplicit && !discoveryOnly) {
     state.cursor = chunk.nextCursor;
     state.updatedAt = report.finishedAt;
     state.lastRun = {
@@ -2052,6 +2083,12 @@ export async function runFixtureAcquisitionChunk
         ? "no_canonical_rows_accepted"
         : "refresh_downstream_disabled"
     };
+  }
+
+  if (discoveryOnly) {
+    report.discoveryOnly = true;
+    report.type = 'fixture_acquisition_discovery_chunk';
+    report.primaryCoverageReportWriteSkipped = true;
   }
 
   // Persist explicit recovery evidence only after state/update and

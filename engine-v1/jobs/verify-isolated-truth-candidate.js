@@ -261,7 +261,12 @@ export function verifyIsolatedTruthCandidate({source,day,reportPath,inputDirecto
         expectedManifestSha256:verification.unified.manifestSha256});
     }
     return Object.freeze(verification);
-  }finally{fs.rmSync(temporary,{recursive:true,force:true});}
+  }finally{
+    // Git may finish deferred housekeeping just after its foreground command.
+    // Retry transient directory-removal races without suppressing a persistent
+    // cleanup failure or weakening any verification assertion.
+    fs.rmSync(temporary,{recursive:true,force:true,maxRetries:5,retryDelay:100});
+  }
 }
 
 // Fresh, offline receiver imports the packaged Git bundle again from the exact

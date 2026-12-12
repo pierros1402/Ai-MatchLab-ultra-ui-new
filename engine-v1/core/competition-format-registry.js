@@ -16,7 +16,8 @@ const AUTHORITY_SCOPES = new Set([
   "PROMOTION_RELEGATION",
   "CONTINENTAL_QUALIFICATION",
   "TIE_BREAK_RULES",
-  "SEASON_CALENDAR"
+  "SEASON_CALENDAR",
+  "MATCH_SCHEDULE"
 ]);
 const SEASON_MODELS = new Set(["CALENDAR_YEAR", "CROSS_YEAR", "UNKNOWN"]);
 const TABLE_FORMATS = new Set(["SINGLE_TABLE", "PHASE_SPLIT", "UNKNOWN"]);
@@ -306,6 +307,14 @@ function validateContract(contract, index, issues, seenContractIds, seenKeys) {
     issues.push(issue("VERIFIED_AUTHORITY_EVIDENCE_REQUIRED", `${path}.authority.evidence`, "Verified authority requires evidence."));
   }
 
+  if(scopes.has("MATCH_SCHEDULE")){
+    const evidence=Array.isArray(authority.evidence)?authority.evidence:[];
+    for(const scope of ["MATCH_SCHEDULE","PHASE_STRUCTURE"]){
+      if(!scopes.has(scope)||!evidence.some(e=>PRIMARY_EVIDENCE_SOURCE_CLASSES.has(e?.sourceClass)&&e.supports?.includes(scope)))issues.push(issue("MATCH_SCHEDULE_PRIMARY_EVIDENCE_REQUIRED",path+".authority","Official evidence required for "+scope));
+    }
+    if(!contract.tableModel?.phases?.length||!contract.tableModel.phases.every(p=>p.matchSchedule!=null))issues.push(issue("MATCH_SCHEDULE_PHASES_INCOMPLETE",path+".tableModel","All declared phases require schedule contracts."));
+  }
+
   const teamCount = contract.teamCount;
   if (!isPlainObject(teamCount)) {
     issues.push(issue("TEAM_COUNT_INVALID", `${path}.teamCount`, "Team-count descriptor must be an object."));
@@ -373,7 +382,7 @@ function validateContract(contract, index, issues, seenContractIds, seenKeys) {
           issues.push(issue("PHASE_INVALID", phasePath, "Phase must be an object."));
           return;
         }
-        validateAllowedKeys(phase, ["key", "required", "participantScope", "teamCount", "authority"], phasePath, issues, "PHASE_UNKNOWN_FIELD");
+        validateAllowedKeys(phase, ["key", "required", "participantScope", "teamCount", "authority", "matchSchedule"], phasePath, issues, "PHASE_UNKNOWN_FIELD");
         const key = clean(phase.key);
         if (!/^[a-z0-9][a-z0-9._-]*$/.test(key)) {
           issues.push(issue("PHASE_KEY_INVALID", `${phasePath}.key`, "Phase key is invalid."));
@@ -392,6 +401,19 @@ function validateContract(contract, index, issues, seenContractIds, seenKeys) {
           issues.push(issue("PHASE_AUTHORITY_INVALID", `${phasePath}.authority`, "Phase authority is invalid."));
         }
         if (phase.teamCount != null) validateCountRule(phase.teamCount, `${phasePath}.teamCount`, issues);
+        if(phase.matchSchedule!=null){
+          const m=phase.matchSchedule,mp=phasePath+".matchSchedule";
+          if(!isPlainObject(m)){issues.push(issue("MATCH_SCHEDULE_INVALID",mp,"Expected schedule must be an object."));return;}
+          if(!scopes.has("MATCH_SCHEDULE")||!scopes.has("PHASE_STRUCTURE")||phase.authority!=="VERIFIED")issues.push(issue("MATCH_SCHEDULE_AUTHORITY_REQUIRED",mp,"Official phase and match schedule authority required."));
+          if(m.mode==="ROUND_ROBIN"){
+            validateAllowedKeys(m,["mode","meetingsPerPair","completedOn"],mp,issues);
+            if(!Number.isSafeInteger(m.meetingsPerPair)||m.meetingsPerPair<1||m.meetingsPerPair>12)issues.push(issue("MATCH_SCHEDULE_ROUNDS_INVALID",mp,"Meetings per pair must be an integer from 1 to 12."));
+            if(m.completedOn!=null&&!isIsoDate(m.completedOn))issues.push(issue("MATCH_SCHEDULE_DATE_INVALID",mp,"Invalid completion date."));
+          }else if(m.mode==="OFFICIAL_DATED_SCHEDULE"){
+            validateAllowedKeys(m,["mode","matchDates","completeThrough","completeSeason"],mp,issues);
+            if(!Array.isArray(m.matchDates)||!m.matchDates.every(isIsoDate)||!isIsoDate(m.completeThrough)||typeof m.completeSeason!=="boolean")issues.push(issue("MATCH_SCHEDULE_DATES_INVALID",mp,"Invalid dated schedule."));
+          }else issues.push(issue("MATCH_SCHEDULE_MODE_INVALID",mp,"Unsupported schedule mode."));
+        }
       });
     }
 
@@ -674,6 +696,40 @@ export function registryAuthoritySummary(registry) {
     unverified: contracts.filter(contract => ["UNVERIFIED", "NO_BASELINE"].includes(contract?.authority?.status)).length,
     validation
   };
+}
+
+// Expected fixtures are an authority question, not an observed row count.
+// Only explicit season/phase contracts with official evidence may supply a
+// denominator. A completed round robin is distinct from a cutoff schedule.
+export function expectedCompetitionPhaseMatches(registryOrIndex,slug,seasonReference,phaseKey,{cutoffDay=null}={}){
+  const unknown=reason=>({expected:null,status:"UNKNOWN",reason,coverageCertified:false});
+  if(!clean(slug)||!clean(seasonReference)||!clean(phaseKey)||phaseKey==="UNKNOWN")return unknown("EXACT_SCOPE_REQUIRED");
+  let index;
+  try { index=registryOrIndex?.bySlug instanceof Map?registryOrIndex:buildCompetitionFormatRegistryIndex(registryOrIndex); }
+  catch(error){ if(error.code==="COMPETITION_FORMAT_REGISTRY_INVALID")return unknown("REGISTRY_INVALID"); throw error; }
+  if(!index.validation?.ok)return unknown("REGISTRY_INVALID");
+  const c=resolveCompetitionFormatContract(index,slug,seasonReference);
+  if(!c||!c.competition.enabled)return unknown("EXACT_ACTIVE_SEASON_CONTRACT_REQUIRED");
+  if(!c.authority.scopes.includes("PHASE_STRUCTURE")||!c.authority.scopes.includes("MATCH_SCHEDULE"))return unknown("OFFICIAL_PHASE_AND_SCHEDULE_AUTHORITY_REQUIRED");
+  const p=c.tableModel.phases.find(x=>x.key===phaseKey);
+  if(!p||p.authority!=="VERIFIED"||!p.matchSchedule)return unknown("EXACT_PHASE_SCHEDULE_REQUIRED");
+  const rule=p.matchSchedule;
+  if(cutoffDay!==null&&!isIsoDate(cutoffDay))return unknown("INVALID_CUTOFF");
+  if(rule.mode==="ROUND_ROBIN"){
+    if(cutoffDay!==null&&(!rule.completedOn||cutoffDay<rule.completedOn))return unknown("CUTOFF_REQUIRES_OFFICIAL_DATED_SCHEDULE");
+    const count=p.teamCount?.mode==="EXACT"?p.teamCount.value:p.participantScope==="FULL_COMPETITION"&&c.authority.scopes.includes("TEAM_COUNT")&&c.teamCount.rule.mode==="EXACT"?c.teamCount.rule.value:null;
+    if(!Number.isSafeInteger(count)||count<2)return unknown("EXACT_PHASE_PARTICIPANTS_REQUIRED");
+    const expected=count*(count-1)*rule.meetingsPerPair/2;
+    if(!Number.isSafeInteger(expected)||expected<1)return unknown("INVALID_EXPECTED_COUNT");
+    return {expected,status:"OFFICIAL_RULE_DERIVED",contractId:c.contractId,coverageCertified:false};
+  }
+  if(rule.mode==="OFFICIAL_DATED_SCHEDULE"){
+    const dates=rule.matchDates;
+    if(cutoffDay!==null&&(!rule.completeThrough||cutoffDay>rule.completeThrough))return unknown("SCHEDULE_CUTOFF_NOT_COVERED");
+    if(cutoffDay===null&&!rule.completeSeason)return unknown("FULL_PHASE_SCHEDULE_NOT_CERTIFIED");
+    return {expected:dates.filter(d=>cutoffDay===null||d<=cutoffDay).length,status:"OFFICIAL_SCHEDULE_DERIVED",contractId:c.contractId,coverageCertified:false};
+  }
+  return unknown("UNSUPPORTED_SCHEDULE_RULE");
 }
 
 export { REGISTRY_SCHEMA };

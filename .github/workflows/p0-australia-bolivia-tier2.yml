@@ -1,0 +1,74 @@
+name: P0 Australia Bolivia second tier discovery evidence
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-australia-bolivia-tier2.yml'
+permissions:
+  contents: read
+jobs:
+  discover:
+    if: github.event.pull_request.number == 417 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Discover actual provider country competition links without assuming tier
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tier2-discovery"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import crypto from 'node:crypto';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          const out=path.join(process.env.RUNNER_TEMP,'tier2-discovery');
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
+          const results=[];
+          for(const country of ['australia','bolivia']){
+            const url='https://www.flashscore.com/football/'+country+'/';
+            const result={country,url,status:'HOLD_NATIVE_IDENTITY_AND_COMPETITION_STRUCTURE',productionAdmissionAuthorized:false};
+            try{
+              const response=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{'user-agent':'Mozilla/5.0',accept:'text/html'}});
+              result.httpStatus=response.status;
+              if(response.ok){
+                const html=await response.text();
+                if(Buffer.byteLength(html)>5*1024*1024)throw Error('SOURCE_TOO_LARGE');
+                result.sha256=crypto.createHash('sha256').update(html).digest('hex');
+                result.acquiredAt=new Date().toISOString();
+                const links=new Set();
+                for(const m of html.matchAll(/href=["']([^"']+)["']/g)){
+                  let u;try{u=new URL(m[1],url);}catch{continue;}
+                  if(u.hostname!=='www.flashscore.com')continue;
+                  const seg=u.pathname.split('/').filter(Boolean);
+                  if(seg.length===3&&seg[0]==='football'&&seg[1]===country&&/^[a-z0-9-]+$/.test(seg[2]))links.add(u.pathname.endsWith('/')?u.pathname:u.pathname+'/');
+                }
+                result.observedCompetitionPaths=[...links].sort();
+                result.sourceStatus=links.size?'PROVIDER_COUNTRY_LINKS_OBSERVED':'NO_COUNTRY_LINKS_OBSERVED';
+                // Country links alone never establish senior national tier.
+                // Keep state-league, cup, reserve, and national candidates
+                // distinct until an official competition structure is bound.
+              }else result.sourceStatus='HTTP_ERROR';
+            }catch(e){result.sourceStatus='REQUEST_OR_PARSE_FAILED';result.error=e.message;}
+            save(country+'.json',result);results.push(result);
+          }
+          assert.equal(results.length,2);
+          assert.equal(execFileSync('git',['status','--porcelain'],{encoding:'utf8'}).trim(),'');
+          const receipt={status:'TWO_COUNTRY_DISCOVERY_ATTEMPT_COMPLETE_NOT_TIER_QUALIFICATION',results,productionWrites:0,productionAdmissionAuthorized:false};
+          save('receipt.json',receipt);console.log(JSON.stringify(receipt));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: australia-bolivia-tier2-discovery
+          path: ${{ runner.temp }}/tier2-discovery
+          if-no-files-found: warn
+          retention-days: 14

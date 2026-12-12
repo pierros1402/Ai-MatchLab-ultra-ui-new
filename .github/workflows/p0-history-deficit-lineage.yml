@@ -1,0 +1,188 @@
+name: P0 history deficit source lineage audit
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-history-deficit-lineage.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.event.pull_request.number == 417 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Checkout pinned production evidence separately
+        uses: actions/checkout@v4
+        with:
+          ref: 5904617ec84b635302a4a1eb7a55e2262f8ec7ee
+          path: .production-evidence
+          persist-credentials: false
+          sparse-checkout: |
+            data/canonical-fixtures
+            data/final-results
+            data/value-data-acquisition
+            data/value-data-readiness
+            data/history-index
+          sparse-checkout-cone-mode: true
+      - name: Checkout Master Plan pinned reference data
+        uses: actions/checkout@v4
+        with:
+          ref: a769ee69c5eaf16a3ef4275272236fedaf3fa4d9
+          path: .current-evidence
+          persist-credentials: false
+          sparse-checkout: |
+            data/canonical-fixtures
+            data/final-results
+            data/history-index
+            data/history
+            data/history-archive
+            data/history-foundation
+            data/competition-format-registry
+            data/competition-discovery
+          sparse-checkout-cone-mode: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Trace published statistical gaps to exact source and stored facts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/history-lineage"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {canonicalRowsInCheckout} from './engine-v1/jobs/apply-reviewed-archived-match-import.js';
+          import {validatePrematchFinalForm} from './engine-v1/core/prematch-verified-final-form.js';
+          import {athensDayFromKickoff} from './engine-v1/core/daykey.js';
+          import {currentSeason} from './engine-v1/core/season.js';
+          const out=path.join(process.env.RUNNER_TEMP,'history-lineage');
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
+          const evidenceRoot=path.resolve('.production-evidence');
+          const evidenceCommit=execFileSync('git',['-C',evidenceRoot,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+          assert.equal(evidenceCommit,'5904617ec84b635302a4a1eb7a55e2262f8ec7ee');
+          const read=p=>fs.existsSync(path.join(evidenceRoot,p))?JSON.parse(fs.readFileSync(path.join(evidenceRoot,p),'utf8')):null;
+          const day='2026-12-11',readiness=read('data/value-data-readiness/'+day+'.json');
+          assert(readiness?.rows?.length);
+          const canonical=canonicalRowsInCheckout(evidenceRoot);
+          const byNative=new Map();
+          for(const row of canonical){
+            const native=row.providerIds?.flashscore||(row.source==='flashscore'?(row.sourceMatchId||row.sourceId):null);
+            if(native){if(!byNative.has(native))byNative.set(native,[]);byNative.get(native).push(row);}
+          }
+          const documents=[];
+          const root='data/value-data-acquisition';
+          for(const date of fs.readdirSync(path.join(evidenceRoot,root)).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=day).sort()){
+            for(const name of fs.readdirSync(path.join(evidenceRoot,root,date)).filter(n=>n.endsWith('.results.research.json'))){
+              const file=root+'/'+date+'/'+name,d=read(file);
+              if(d?.schema==='ai-matchlab.recent-results-research.v1'&&d.source==='flashscore'&&Array.isArray(d.rows))documents.push({file,d});
+            }
+          }
+          const reports=[];
+          for(const gap of readiness.rows.filter(r=>r.reasons?.includes('minimum_recent_sample'))){
+            const fixtures=canonical.filter(r=>r.canonicalId===gap.canonicalId);
+            assert.equal(fixtures.length,1,'ambiguous target fixture '+gap.canonicalId);
+            const fixture=fixtures[0],cutoff=Date.parse(fixture.kickoffUtc),season=currentSeason(new Date(cutoff));
+            const index=read('data/history-index/team-form/'+season+'.json')||{};
+            const indexIds=new Set(Object.values(index).flatMap(e=>(e.matches||[]).map(r=>r.canonicalId||r.matchId||r.id)));
+            for(const side of ['home','away']){
+              const team=fixture[side+'Team'],nativeTeam=fixture.providerTeamIds?.flashscore?.[side]||null;
+              const observed=new Map(),conflicts=new Set();
+              if(nativeTeam)for(const {file,d} of documents){
+                if(!Number.isFinite(Date.parse(d.acquiredAt))||Date.parse(d.acquiredAt)>cutoff)continue;
+                for(const row of d.rows){
+                  if(![row.homeProviderTeamId,row.awayProviderTeamId].includes(nativeTeam)||!row.providerMatchId)continue;
+                  const t=Date.parse(row.kickoffUtc);
+                  if(!Number.isFinite(t)||t>=cutoff||t<cutoff-(gap.recentHistory?.formMaxAgeDays||35)*86400000)continue;
+                  const signature=JSON.stringify([row.leagueSlug,row.kickoffUtc,row.homeProviderTeamId,row.awayProviderTeamId,row.scoreHome,row.scoreAway,row.status]);
+                  const prior=observed.get(row.providerMatchId);
+                  if(prior&&prior.signature!==signature)conflicts.add(row.providerMatchId);
+                  observed.set(row.providerMatchId,{row,signature,file});
+                }
+              }
+              const facts=[];
+              for(const [id,{row,file}] of observed){
+                const matches=byNative.get(id)||[];
+                let status=conflicts.has(id)?'SOURCE_FACT_CONFLICT':matches.length===0?'CANONICAL_NATIVE_NOT_FOUND':matches.length>1?'CANONICAL_NATIVE_AMBIGUOUS':null;
+                let finalId=null;
+                if(!status){
+                  const c=matches[0],date=athensDayFromKickoff(c.kickoffUtc);
+                  const f=read('data/final-results/'+date+'/'+c.canonicalId+'.json');
+                  finalId=c.canonicalId;
+                  const checked=validatePrematchFinalForm(row,c,f,cutoff);
+                  status=!checked.ok?checked.reason:indexIds.has(c.canonicalId)?'VERIFIED_FINAL_PRESENT_IN_CURRENT_INDEX':'VERIFIED_FINAL_NOT_IN_CURRENT_INDEX';
+                }
+                facts.push({native:id,canonicalId:finalId,status,sourceFile:file,leagueSlug:row.leagueSlug,kickoffUtc:row.kickoffUtc});
+              }
+              reports.push({fixtureId:gap.canonicalId,side,team,nativeTeam,cutoff:fixture.kickoffUtc,season,reportedRawSample:gap.recentHistory?.[side+'RawSample'],observedSourceRows:facts.length,facts,externalCompletenessCertified:false});
+            }
+          }
+          assert.equal(reports.length,2*readiness.rows.filter(r=>r.reasons?.includes('minimum_recent_sample')).length);
+          assert.equal(execFileSync('git',['-C',evidenceRoot,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
+          assert.equal(execFileSync('git',['diff','--name-only','HEAD'],{encoding:'utf8'}).trim(),'');
+          const counts={};
+          for(const t of reports)for(const f of t.facts)counts[f.status]=(counts[f.status]||0)+1;
+          const receipt={status:'SOURCE_LINEAGE_AUDIT_COMPLETE_NOT_COVERAGE_CERTIFICATION',commit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),evidenceCommit,day,teamSlots:reports.length,nativeBoundSlots:reports.filter(r=>r.nativeTeam).length,sourceDocuments:documents.length,counts,productionWrites:0,fullCoverageCertified:false};
+          save('readiness-source.json',readiness);save('receipt.json',receipt);save('team-lineage.json',reports);console.log(JSON.stringify(receipt));
+          // Reproduce the exact historical anchor before comparing a later
+          // pinned data tree. These are observations, not necessarily unique IDs.
+          assert.equal(counts.VERIFIED_FINAL_NOT_IN_CURRENT_INDEX,12,'ANCHOR_MISSING_INDEX_OBSERVATIONS_DRIFT');
+          const currentRoot=path.resolve('.current-evidence');
+          const currentCommit=execFileSync('git',['-C',currentRoot,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+          assert.equal(currentCommit,'a769ee69c5eaf16a3ef4275272236fedaf3fa4d9');
+          const {createHash}=await import('node:crypto');
+          const evidence=[];
+          const boundRead=(base,rel)=>{
+            const target=path.join(base,rel);
+            if(!fs.existsSync(target)){evidence.push({root:base===currentRoot?'current':'anchor',path:rel,status:'ABSENT'});return null;}
+            const bytes=fs.readFileSync(target);
+            evidence.push({root:base===currentRoot?'current':'anchor',path:rel,status:'PRESENT',sha256:createHash('sha256').update(bytes).digest('hex')});
+            return JSON.parse(bytes.toString('utf8'));
+          };
+          const currentRows=canonicalRowsInCheckout(currentRoot);
+          const anchorIds=new Map();
+          for(const t of reports)for(const fact of t.facts.filter(f=>f.status==='VERIFIED_FINAL_NOT_IN_CURRENT_INDEX')){
+            const list=anchorIds.get(fact.canonicalId)||[];list.push({fixtureId:t.fixtureId,side:t.side,team:t.team,season:t.season,...fact});anchorIds.set(fact.canonicalId,list);
+          }
+          const comparisons=[];
+          for(const [id,observations] of anchorIds){
+            const old=canonical.filter(c=>c.canonicalId===id);
+            assert.equal(old.length,1);
+            const c=old[0],day=athensDayFromKickoff(c.kickoffUtc),season=observations[0].season;
+            const rel='data/final-results/'+day+'/'+id+'.json';
+            const originalFinal=boundRead(evidenceRoot,rel),currentFinal=boundRead(currentRoot,rel);
+            const current=currentRows.filter(c=>c.canonicalId===id);
+            const originalIndex=boundRead(evidenceRoot,'data/history-index/team-form/'+season+'.json');
+            const currentIndex=boundRead(currentRoot,'data/history-index/team-form/'+season+'.json');
+            const currentMatchups=boundRead(currentRoot,'data/history-index/matchups/'+season+'.json');
+            const history=boundRead(currentRoot,'data/history/'+season+'.json');
+            const originalMember=Object.values(originalIndex||{}).flatMap(e=>e.matches||[]).filter(r=>(r.canonicalId||r.matchId||r.id)===id);
+            assert.equal(originalMember.length,0);
+            const sameFact=r=>r.leagueSlug===c.leagueSlug&&r.homeTeam===c.homeTeam&&r.awayTeam===c.awayTeam&&r.scoreHome===c.scoreHome&&r.scoreAway===c.scoreAway&&(Number(r.kickoff_ms)||Date.parse(r.kickoffUtc||r.kickoff))===Date.parse(c.kickoffUtc);
+            const refs=index=>Object.entries(index||{}).flatMap(([key,e])=>(e.matches||e.lastMatches||[]).filter(r=>[r.canonicalId||r.matchId||r.id,...(r.legacyMatchIds||[]),...(r.sourceMatchIds||[])].includes(id)).map(row=>({key,row})));
+            const teamRefs=refs(currentIndex),matchupRefs=refs(currentMatchups);
+            const stored=(history?.days||[]).flatMap(d=>d.rows||[]).filter(r=>(r.canonicalId||r.matchId||r.id)===id);
+            const truthSame=current.length===1&&sameFact(current[0])&&JSON.stringify(originalFinal)===JSON.stringify(currentFinal);
+            comparisons.push({id,observations,anchorIndexRows:0,currentCanonicalClaims:current.length,truthUnchanged:truthSame,historyRows:stored.length,historyExactRows:stored.filter(sameFact).length,teamIndexRows:teamRefs.length,exactTeamIndexKeys:[...new Set(teamRefs.filter(x=>sameFact(x.row)).map(x=>x.key))],matchupRows:matchupRefs.length,exactMatchupRows:matchupRefs.filter(x=>sameFact(x.row)).length,diagnosis:!truthSame?'HOLD_TRUTH_OR_IDENTITY_DRIFT':!stored.length?'HISTORY_MEMBERSHIP_MISSING':!teamRefs.length?'TEAM_INDEX_MEMBERSHIP_MISSING':!matchupRefs.length?'MATCHUP_INDEX_MEMBERSHIP_MISSING':'INDEX_MEMBERSHIP_OBSERVED_REQUIRES_ENGINE_READBACK',engineReadback:'UNKNOWN'});
+          }
+          assert.equal(comparisons.reduce((n,r)=>n+r.observations.length,0),12);
+          assert.equal(execFileSync('git',['-C',currentRoot,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
+          save('anchor-current-comparison.json',{anchorCommit:evidenceCommit,currentCommit,observations:12,uniqueMatches:comparisons.length,comparisons,sourceEvidence:evidence,productionWrites:0,engineReadbackCertified:false});
+          console.log(JSON.stringify({status:'PINNED_ANCHOR_CURRENT_DIAGNOSIS_ONLY',anchorCommit:evidenceCommit,currentCommit,observations:12,uniqueMatches:comparisons.length,diagnoses:comparisons.map(r=>({id:r.id,diagnosis:r.diagnosis,historyRows:r.historyRows,teamIndexRows:r.teamIndexRows,matchupRows:r.matchupRows}))}));
+
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: history-deficit-lineage
+          path: ${{ runner.temp }}/history-lineage
+          if-no-files-found: warn
+          retention-days: 14

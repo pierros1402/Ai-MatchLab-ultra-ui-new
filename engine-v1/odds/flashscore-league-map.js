@@ -393,9 +393,14 @@ export const DOMESTIC_PATH_SLUG = {
   "/football/wales/cymru-north/": "wal.2",
 };
 
+// Audit-only lookup preserves disabled mappings without granting acquisition.
+export function configuredSlugFromPath(leaguePath) {
+  return PATH_SLUG_MAP[leaguePath] || DOMESTIC_PATH_SLUG[leaguePath] || null;
+}
+
 export function resolveSlugFromPath(leaguePath) {
   if (!leaguePath) return null;
-  const slug = PATH_SLUG_MAP[leaguePath] || DOMESTIC_PATH_SLUG[leaguePath] || null;
+  const slug = configuredSlugFromPath(leaguePath);
   if (slug && isDisabledLeague(slug)) return null;
   return slug;
 }

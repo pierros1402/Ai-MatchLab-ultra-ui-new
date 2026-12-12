@@ -117,37 +117,78 @@ jobs:
           M="$PRODUCTION_INPUT_SHA"
           B="$(gh api "/repos/$GITHUB_REPOSITORY/compare/$M...$C" --jq .merge_base_commit.sha)"
           [[ "$B" =~ ^[0-9a-f]{40}$ ]]
-          BT="$(gh api "/repos/$GITHUB_REPOSITORY/git/commits/$B" --jq .tree.sha)"
-          [[ "$BT" =~ ^[0-9a-f]{40}$ ]]
-          gh api "/repos/$GITHUB_REPOSITORY/git/trees/$BT" > "$RUNNER_TEMP/release-base-tree.json"
-          jq -e --arg sha "$BT" '.sha == $sha and .truncated == false' "$RUNNER_TEMP/release-base-tree.json"
-          jq -r '.tree[] | "\(.mode) \(.type) \(.sha)\t\(.path)"' "$RUNNER_TEMP/release-base-tree.json" | LC_ALL=C sort > "$RUNNER_TEMP/release-base-tree"
-          git ls-tree "$C" | LC_ALL=C sort > "$RUNNER_TEMP/release-candidate-tree"
-          git ls-tree "$M" | LC_ALL=C sort > "$RUNNER_TEMP/release-main-tree"
-          for label in base candidate main; do
-            awk -F '\t' '$2 == "data"' "$RUNNER_TEMP/release-$label-tree" > "$RUNNER_TEMP/release-$label-data"
-            awk -F '\t' '$2 != "data"' "$RUNNER_TEMP/release-$label-tree" > "$RUNNER_TEMP/release-$label-nondata"
-            test "$(wc -l < "$RUNNER_TEMP/release-$label-data")" -eq 1
-          done
-          cmp "$RUNNER_TEMP/release-base-data" "$RUNNER_TEMP/release-candidate-data"
-          cmp "$RUNNER_TEMP/release-base-nondata" "$RUNNER_TEMP/release-main-nondata"
-          git restore --source="$PRODUCTION_INPUT_SHA" --staged --worktree -- data
-          TREE="$(git write-tree)"
+          # Compare complete leaf inventories, not root directory OIDs:
+          # independently changed files inside a shared directory may coexist.
+          # Retrieve the common ancestor through a separate shallow checkout.
+          test "$(gh api "/repos/$GITHUB_REPOSITORY/compare/$B...$C" --jq .merge_base_commit.sha)" = "$B"
+          test "$(gh api "/repos/$GITHUB_REPOSITORY/compare/$B...$M" --jq .merge_base_commit.sha)" = "$B"
+          git fetch --no-tags --no-recurse-submodules --depth=1 origin "$B"
+          test "$(git rev-parse "$B^{commit}")" = "$B"
+          export C M B OUT
+          python3 - <<'PY'
+          import json,os,subprocess
+          from pathlib import Path
+          def git(*args,env=None):
+              return subprocess.check_output(['git',*args],env=env)
+          def tree(ref):
+              rows={}
+              for item in git('ls-tree','-r','-z',ref).split(b'\0'):
+                  if not item: continue
+                  meta,p=item.split(b'\t',1)
+                  assert p not in rows
+                  rows[p]=meta
+              return rows
+          b,c,m=map(tree,(os.environ['B'],os.environ['C'],os.environ['M']))
+          paths=set(b)|set(c)|set(m)
+          candidate={p for p in paths if b.get(p)!=c.get(p)}
+          remote={p for p in paths if b.get(p)!=m.get(p)}
+          divergent={p for p in candidate&remote if c.get(p)!=m.get(p)}
+          data={p for p in candidate if p.startswith(b'data/')}
+          out=Path(os.environ['OUT'])
+          report={'base':os.environ['B'],'candidate':os.environ['C'],'main':os.environ['M'],'candidatePaths':len(candidate),'mainPaths':len(remote),'divergentOverlap':[os.fsdecode(p) for p in sorted(divergent)],'candidateDataChanges':[os.fsdecode(p) for p in sorted(data)],'productionWrites':0}
+          (out/'exact-release-inventory.json').write_text(json.dumps(report,indent=2)+'\n')
+          assert not divergent,'DIVERGENT_RELEASE_PATHS'
+          assert not data,'CANDIDATE_DATA_CHANGES'
+          assert candidate,'EMPTY_CANDIDATE'
+          expected=dict(m)
+          for p in candidate:
+              if p in c: expected[p]=c[p]
+              else: expected.pop(p,None)
+          index=out/'validation.index'
+          env=dict(os.environ,GIT_INDEX_FILE=str(index))
+          git('read-tree',os.environ['M'],env=env)
+          records=[]
+          for p in sorted(candidate):
+              if p not in c: records.append(b'0 '+b'0'*40+b'\t'+p+b'\0')
+              else:
+                  mode,typ,oid=c[p].split()
+                  assert typ==b'blob'
+                  records.append(mode+b' '+oid+b'\t'+p+b'\0')
+          subprocess.run(['git','update-index','-z','--index-info'],input=b''.join(records),env=env,check=True)
+          composed=git('write-tree',env=env).decode().strip()
+          assert tree(composed)==expected,'COMPOSED_TREE_MISMATCH'
+          assert all(expected.get(p)==m.get(p) for p in remote),'MAIN_PATH_LOST'
+          assert all(expected.get(p)==c.get(p) for p in candidate),'CANDIDATE_PATH_LOST'
+          assert {p:v for p,v in expected.items() if p.startswith(b'data/')}=={p:v for p,v in m.items() if p.startswith(b'data/')}
+          index.unlink()
+          (out/'composed-tree.txt').write_text(composed+'\n')
+          PY
+          TREE="$(cat "$OUT/composed-tree.txt")"
+          git read-tree --reset -u "$TREE"
+          test "$(git write-tree)" = "$TREE"
           test "$(git rev-parse "$TREE:data")" = "$PROD_DATA"
-          git diff --cached --exit-code "$CANDIDATE_SHA" -- . ':(exclude)data'
           git diff --exit-code "$M" "$TREE" -- data
           git diff --name-only "$M" "$TREE" > "$RUNNER_TEMP/release-merged-paths"
           CANDIDATE_PATHS="$(wc -l < "$RUNNER_TEMP/release-merged-paths")"
           test "$CANDIDATE_PATHS" -gt 0
           test -z "$(grep '^data/' "$RUNNER_TEMP/release-merged-paths" || true)"
           printf '%s\n' "CANDIDATE=$C" "MAIN=$M" "MERGE_BASE=$B" "MERGED_TREE=$TREE" "MAIN_DATA_TREE=$PROD_DATA" "MERGED_DATA_TREE=$(git rev-parse "$TREE:data")" "CANDIDATE_PATHS=$CANDIDATE_PATHS" "NONDATA_EXACT=PASS" "DATA_TREE_IDENTICAL=PASS" "EXACT_RELEASE_TREE_PASS" | tee "$OUT/exact-release-tree.txt"
-          # All tracked data are exactly one production tree; all non-data paths
-          # are exactly the candidate tree. No mix of independently timed inputs.
+          # The exact composed tree preserves both sides' nonoverlapping changes.
           git -c user.name="AI MatchLab Validation" -c user.email=validation@invalid -c core.hooksPath=/dev/null commit --allow-empty --no-gpg-sign -m "Private operational validation input"
           VALIDATION_SHA="$(git rev-parse HEAD)"
           test "$(git rev-parse HEAD^)" = "$CANDIDATE_SHA"
           test "$(git rev-parse HEAD:data)" = "$PROD_DATA"
-          git diff --exit-code "$CANDIDATE_SHA" HEAD -- . ':(exclude)data'
+          test "$(git rev-parse HEAD^{tree})" = "$TREE"
           test -z "$(git status --porcelain --untracked-files=all)"
           printf '%s\n' "validation_source=$VALIDATION_SHA" "validation_tree=$(git rev-parse HEAD^{tree})" "production_data_tree=$PROD_DATA" "CODE_AND_DATA_TREE_PARITY=PASS" >> "$OUT/binding.txt"
           echo "VALIDATION_SHA=$VALIDATION_SHA" >> "$GITHUB_ENV"

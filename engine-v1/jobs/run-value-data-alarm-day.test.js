@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { runValueDataAlarmDay } from "./run-value-data-alarm-day.js";
+import { runValueDataAlarmDay, createFixtureDayAcquisitionCaller } from "./run-value-data-alarm-day.js";
 test("catch-up research rejects invalid or unbounded league limits before work", async () => {
   for (const maxResearchLeagues of [0, -1, 13, 1.5, NaN]) {
     await assert.rejects(runValueDataAlarmDay("2099-10-04", { maxResearchLeagues }), /invalid_research_league_limit/);
@@ -170,4 +170,189 @@ test('source-policy recovery runs after native profile persistence and cannot cl
  }});
  assert.equal(recoveryCalls,1);assert.equal(report.postResearchReevaluation,true);assert.equal(report.verifiedHistoryRecovery.appliedMatches,0);
  assert.equal(report.futureOpen,1);assert.notEqual(queue.incidents[fixture.canonicalId].status,'RESOLVED');
+});
+
+
+test('prospective raw history deficit opens an incident without a Value coverage artifact',async t=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'alarm-prospective-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const day='2099-10-04',nowMs=Date.parse(day+'T08:00Z');
+ const fixture={canonicalId:'cid_prospective_history',leagueSlug:'eng.1',homeTeam:'H',awayTeam:'A',kickoffUtc:day+'T18:00Z'};
+ const dependencies={queueRoot:root,fixtures:()=>[fixture],standings:()=>({ok:true}),
+  assessments:()=>[{...fixture,aiAssessment:{markets:{OU25:{probs:{over:.8}}}}}],valueCoverage:()=>null,
+  recentSampleDiagnosis:async()=>({ok:false,homeRawSample:1,awayRawSample:5,minRequiredRecentMatches:3})};
+ const first=await runValueDataAlarmDay(day,{write:true,lookAheadDays:0,nowMs,dependencies});
+ assert.equal(first.report.futureOpen,1);
+ assert.equal(first.queue.incidents[fixture.canonicalId].modelInputDiagnosis.homeSample,1);
+ assert.equal(first.queue.incidents[fixture.canonicalId].modelInputDiagnosis.awaySample,5);
+ const disk=JSON.parse(fs.readFileSync(path.join(root,'queue.json')));
+ assert.notEqual(disk.incidents[fixture.canonicalId].status,'RESOLVED');
+ const second=await runValueDataAlarmDay(day,{write:true,lookAheadDays:0,nowMs:nowMs+1000,dependencies:{...dependencies,recentSampleDiagnosis:async()=>({ok:true})}});
+ assert.equal(second.queue.incidents[fixture.canonicalId].status,'RESOLVED');
+});
+
+test('prospective diagnostic failure holds even an assessment join and skips historical fixtures',async t=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'alarm-prospective-hold-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const day='2099-10-04',nowMs=Date.parse(day+'T08:00Z');
+ const fixtures=[{canonicalId:'cid_future_hold',leagueSlug:'eng.1',homeTeam:'H',awayTeam:'A',kickoffUtc:day+'T18:00Z'},
+ {canonicalId:'cid_past_skip',leagueSlug:'eng.1',homeTeam:'B',awayTeam:'C',kickoffUtc:day+'T06:00Z'}];
+ const calls=[];
+ const result=await runValueDataAlarmDay(day,{write:true,lookAheadDays:0,nowMs,dependencies:{
+ queueRoot:root,fixtures:()=>fixtures,standings:()=>({ok:true}),valueCoverage:()=>null,
+ assessments:()=>fixtures.map(f=>({...f,aiAssessment:{markets:{OU25:{probs:{over:.8}}}}})),
+ recentSampleDiagnosis:async f=>{calls.push(f.canonicalId);throw Error('FOUNDATION_UNAVAILABLE');}}});
+ assert.deepEqual(calls,['cid_future_hold']);
+ assert.equal(result.report.futureOpen,1);
+ assert.equal(result.report.acquisitionErrors[0].stage,'prospective_history_diagnosis');
+ assert.notEqual(result.queue.incidents.cid_future_hold.status,'RESOLVED');
+ assert.equal(result.report.frozenPredictionsRegenerated,false);
+});
+
+
+test('post-research reevaluation refreshes history indexes before checking recovered inputs',async t=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'alarm-index-refresh-'));
+ t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const day='2099-10-04',nowMs=Date.parse(day+'T08:00Z');
+ const fixture={canonicalId:'cid_index_refresh',leagueSlug:'eng.1',homeTeam:'H',awayTeam:'A',kickoffUtc:day+'T18:00Z'};
+ let invalidations=0,acquired=false;
+ const observed=[];
+ const result=await runValueDataAlarmDay(day,{write:true,research:true,lookAheadDays:0,nowMs,dependencies:{
+  queueRoot:root,fixtures:()=>[fixture],standings:()=>({ok:true}),valueCoverage:()=>null,
+  assessments:()=>[{...fixture,aiAssessment:{markets:{OU25:{probs:{over:.8}}}}}],
+  invalidateHistoryIndexes:()=>{invalidations++;},
+  recentSampleDiagnosis:async()=>{observed.push({invalidations,acquired});return {ok:acquired&&invalidations===2,homeRawSample:acquired?4:1,awayRawSample:5};},
+  supplement:()=>({assessmentRowsWritten:0}),
+  primarySearch:async()=>({ok:true}),search:async()=>({status:'NO_SOURCE'}),
+  resultsSearch:async()=>{acquired=true;return {rows:[{providerMatchId:'past0001'}]};}
+ }});
+ assert.deepEqual(observed,[{invalidations:1,acquired:false},{invalidations:2,acquired:true}]);
+ assert.equal(result.report.postResearchReevaluation,true);
+ assert.equal(result.queue.incidents[fixture.canonicalId].status,'RESOLVED');
+ assert.equal(result.report.frozenPredictionsRegenerated,false);
+});
+
+test("missing canonical day obligations survive rollover and require actual canonical rows",async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),"aiml-alarm-discovery-"));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const firstDay="2099-10-04",nextDay="2099-10-05";
+  const fixture={canonicalId:"cid_discovered",leagueSlug:"eng.1",homeTeam:"H",awayTeam:"A",kickoffUtc:firstDay+"T18:00Z"};
+  let recovered=false;
+  const dependencies={queueRoot:root,fixtures:day=>recovered&&day===firstDay?[fixture]:[],
+    standings:()=>({ok:true}),assessments:()=>[],valueCoverage:()=>null,
+    supplement:()=>({assessmentRowsWritten:0})};
+  const run=(day,write=true)=>runValueDataAlarmDay(day,{write,lookAheadDays:0,nowMs:Date.parse(day+"T08:00Z"),dependencies});
+  const dry=await run(firstDay,false);
+  assert.deepEqual(dry.report.durableFixtureDiscoveryPendingDays,[firstDay]);
+  assert.equal(fs.existsSync(path.join(root,"queue.json")),false);
+  await run(firstDay);
+  const rollover=await run(nextDay);
+  assert.deepEqual(rollover.report.durableFixtureDiscoveryPendingDays,[firstDay,nextDay]);
+  assert.equal(rollover.queue.fixtureDiscovery[firstDay].firstSeenAt,firstDay+"T08:00:00.000Z");
+  recovered=true;
+  const observed=await run(firstDay);
+  assert.deepEqual(observed.report.durableFixtureDiscoveryPendingDays,[nextDay]);
+  assert.equal(observed.queue.fixtureDiscovery[firstDay].status,"CANONICAL_ROWS_OBSERVED_COMPLETENESS_UNVERIFIED");
+  assert.equal(observed.queue.fixtureDiscovery[firstDay].observedRows,1);
+  assert.equal(observed.report.fullValueInputCoverageCertified,false);
+  recovered=false;
+  const lost=await run(firstDay);
+  assert.deepEqual(lost.report.durableFixtureDiscoveryPendingDays,[firstDay,nextDay]);
+  assert.equal(lost.queue.fixtureDiscovery[firstDay].firstSeenAt,firstDay+"T08:00:00.000Z");
+});
+
+test("fixture day acquisition checkpoints before request and retries only after cooldown",async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),"aiml-discovery-consume-"));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const day="2099-10-04",nowMs=Date.parse(day+"T08:00Z");
+  let calls=0;
+  const dependencies={queueRoot:root,fixtures:()=>[],supplement:()=>({assessmentRowsWritten:0}),
+    acquireFixtureDay:async target=>{
+      calls++;assert.equal(target,day);
+      const queue=JSON.parse(fs.readFileSync(path.join(root,"queue.json")));
+      assert.equal(queue.fixtureDiscovery[day].lastAttemptStatus,"STARTED_UNVERIFIED");
+      if(calls===1)throw Error("PROVIDER_UNAVAILABLE");
+      return {ok:true};
+    }};
+  const run=(time,research=true)=>runValueDataAlarmDay(day,{write:true,research,lookAheadDays:0,nowMs:time,dependencies});
+  const first=await run(nowMs);
+  assert.equal(first.report.fixtureDiscoveryAttempts[0].status,"REQUEST_FAILED");
+  assert.deepEqual(first.report.durableFixtureDiscoveryPendingDays,[day]);
+  await run(nowMs+1000);assert.equal(calls,1);
+  await run(nowMs+900000,false);assert.equal(calls,1);
+  const retry=await run(nowMs+900000);
+  assert.equal(calls,2);
+  assert.equal(retry.report.fixtureDiscoveryAttempts[0].status,"REQUEST_COMPLETED_UNVERIFIED");
+  assert.deepEqual(retry.report.durableFixtureDiscoveryPendingDays,[day]);
+  assert.equal(retry.report.fullValueInputCoverageCertified,false);
+});
+
+test("opt-in discovery caller uses existing bounded canonical acquisition without downstream publication",async()=>{
+  const calls=[];
+  const acquire=createFixtureDayAcquisitionCaller(async opts=>{calls.push(opts);return {ok:true};},"2026-12-10");
+  for(const invalid of ["2026-12-09","2026-12-25","2026-12-32","bad"]){
+    await assert.rejects(acquire(invalid),/FIXTURE_DISCOVERY_TARGET_OUTSIDE_PROSPECTIVE_SCOPE/);
+  }
+  assert.equal(calls.length,0);
+  await assert.rejects(acquire("2026-12-10",-1),/INVALID_DISCOVERY_CURSOR/);
+  await acquire("2026-12-10");await acquire("2026-12-24",4);
+  assert.deepEqual(calls.map(x=>x.dayKey),["2026-12-10","2026-12-24"]);
+  assert.deepEqual(calls.map(x=>x.discoveryCursor),[0,4]);
+  for(const opts of calls)assert.deepEqual({...opts,dayKey:null,discoveryCursor:null},{dayKey:null,daysBack:0,daysForward:0,chunkSize:4,discoveryCursor:null,fullPass:false,reset:false,writeLeagueAdmission:false,refreshDownstreamAfterCanonicalChange:false});
+});
+
+test("discovery cursor persists across retry without using global acquisition state",async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),"aiml-discovery-cursor-"));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const day="2099-10-04",nowMs=Date.parse(day+"T08:00Z");
+  const cursors=[];
+  const dependencies={queueRoot:root,fixtures:()=>[],supplement:()=>({assessmentRowsWritten:0}),
+    acquireFixtureDay:async(target,cursor)=>{
+      assert.equal(target,day);cursors.push(cursor);
+      return {ok:true,discoveryOnly:true,nextCursor:cursor+4,summary:{failedFetches:0,noAdapter:0}};
+    }};
+  const run=time=>runValueDataAlarmDay(day,{write:true,research:true,lookAheadDays:0,nowMs:time,dependencies});
+  await run(nowMs);await run(nowMs+900000);
+  assert.deepEqual(cursors,[0,4]);
+  const queue=JSON.parse(fs.readFileSync(path.join(root,"queue.json")));
+  assert.equal(queue.fixtureDiscovery[day].discoveryCursor,8);
+  assert.equal(queue.fixtureDiscovery[day].status,"FIXTURE_DISCOVERY_PENDING");
+});
+
+test("discovery cannot advance past a partially failed provider chunk",async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),"aiml-discovery-partial-"));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const day="2099-10-04",nowMs=Date.parse(day+"T08:00Z");
+  const cursors=[];
+  const dependencies={queueRoot:root,fixtures:()=>[],supplement:()=>({assessmentRowsWritten:0}),
+    acquireFixtureDay:async(target,cursor)=>{
+      assert.equal(target,day);cursors.push(cursor);
+      return {ok:true,discoveryOnly:true,nextCursor:cursor+4,summary:{failedFetches:cursors.length===1?1:0,noAdapter:0}};
+    }};
+  const run=time=>runValueDataAlarmDay(day,{write:true,research:true,lookAheadDays:0,nowMs:time,dependencies});
+  const first=await run(nowMs);
+  assert.equal(first.report.fixtureDiscoveryAttempts[0].status,"REQUEST_FAILED");
+  const second=await run(nowMs+900000);
+  assert.deepEqual(cursors,[0,0]);
+  assert.equal(second.queue.fixtureDiscovery[day].discoveryCursor,4);
+  assert.equal(second.queue.fixtureDiscovery[day].status,"FIXTURE_DISCOVERY_PENDING");
+});
+
+test("partial fixture rows cannot close a failed discovery obligation on reevaluation",async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),"aiml-discovery-partial-rows-"));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const day="2099-10-04",nowMs=Date.parse(day+"T08:00Z");
+  const fixture={canonicalId:"cid_partial_rows",leagueSlug:"eng.1",homeTeam:"H",awayTeam:"A",kickoffUtc:day+"T18:00Z"};
+  let acquired=false,calls=0;
+  const dependencies={queueRoot:root,fixtures:()=>acquired?[fixture]:[],
+    standings:()=>({ok:true}),assessments:()=>[],valueCoverage:()=>null,
+    supplement:()=>({assessmentRowsWritten:0}),primarySearch:async()=>({ok:true}),
+    search:async()=>({status:"NO_SOURCE"}),resultsSearch:async()=>({rows:[]}),
+    acquireFixtureDay:async()=>{calls++;acquired=true;return {ok:true,discoveryOnly:true,nextCursor:4,summary:{failedFetches:1,noAdapter:0}};}};
+  const first=await runValueDataAlarmDay(day,{write:true,research:true,lookAheadDays:0,nowMs,dependencies});
+  assert.equal(first.report.postResearchReevaluation,true);
+  assert.deepEqual(first.report.durableFixtureDiscoveryPendingDays,[day]);
+  assert.equal(first.queue.fixtureDiscovery[day].observedRows,1);
+  assert.equal(first.queue.fixtureDiscovery[day].discoveryCursor,undefined);
+  const second=await runValueDataAlarmDay(day,{write:true,research:false,lookAheadDays:0,nowMs:nowMs+1000,dependencies});
+  assert.deepEqual(second.report.durableFixtureDiscoveryPendingDays,[day]);
+  assert.equal(calls,1);
 });

@@ -1,0 +1,415 @@
+name: P0 universal native fixture and final obligation census
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-universal-native-obligations.yml'
+      - 'engine-v1/core/universal-history-obligations.js'
+      - 'engine-v1/core/verified-final-provider-identity.js'
+permissions:
+  contents: read
+jobs:
+  census:
+    if: github.event.pull_request.number == 417 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/heads/main
+          path: .production-evidence
+          persist-credentials: false
+          sparse-checkout: |
+            data/canonical-fixtures
+            data/final-results
+            data/competition-discovery
+            data/competition-admission
+            data/coverage-reports
+          sparse-checkout-cone-mode: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Inventory exact historical current and prospective obligations
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/native-obligations"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import crypto from 'node:crypto';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {athensDayKey,athensDayFromKickoff} from './engine-v1/core/daykey.js';
+          import {isDisabledLeague} from './engine-v1/source-discovery/disabled-leagues.js';
+          import {isPlayedFinal} from './engine-v1/core/non-played-state.js';
+          import {LEAGUE_SEEDS} from './engine-v1/config.js';
+          import {buildDailyLeagueAdmission,effectiveLeagueSeedsForDay} from './engine-v1/core/daily-league-admission.js';
+          import {reconcileVerifiedFinalProviderIdentity} from './engine-v1/core/verified-final-provider-identity.js';
+          import {buildVerifiedHistoryDay} from './engine-v1/jobs/append-finalized-day-to-history.js';
+          const root=path.resolve('.production-evidence'),out=path.join(process.env.RUNNER_TEMP,'native-obligations');
+          const now=Date.now(),today=athensDayKey(new Date(now));
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
+          const sha=raw=>crypto.createHash('sha256').update(raw).digest('hex');
+          const sourceHashes=[],readErrors=[];
+          const read=rel=>{
+            const file=path.join(root,rel);
+            if(!fs.existsSync(file))return null;
+            try{const b=fs.readFileSync(file);sourceHashes.push({path:rel,sha256:sha(b)});return JSON.parse(b);}
+            catch(e){readErrors.push({path:rel,reason:e.message});return null;}
+          };
+          const names=rel=>fs.existsSync(path.join(root,rel))?fs.readdirSync(path.join(root,rel)).sort():[];
+          const dateOk=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T00:00Z'))&&new Date(d+'T00:00Z').toISOString().slice(0,10)===d;
+          const dayFiles=rel=>names(rel).filter(n=>n.endsWith('.json')&&dateOk(n.slice(0,-5))).map(n=>n.slice(0,-5));
+          let days=[...new Set([...names('data/canonical-fixtures').filter(dateOk),...names('data/final-results').filter(dateOk),...dayFiles('data/competition-discovery'),...Array.from({length:15},(_,i)=>athensDayKey(new Date(now+i*86400000)))])].sort();
+          // Include holes between the earliest observed operational date and today.
+          // No assumption of zero matches for days absent from every store.
+          const first=days[0],calendar=[];
+          for(let t=Date.parse(first+'T12:00Z');t<=Date.parse(today+'T12:00Z');t+=86400000)calendar.push(new Date(t).toISOString().slice(0,10));
+          days=[...new Set([...days,...calendar])].sort();
+          const reports=dayFiles('data/coverage-reports').map(dayKey=>({dayKey,report:read('data/coverage-reports/'+dayKey+'.json')})).filter(x=>x.report);
+          const admissionLatest=read('data/competition-admission/latest.json');
+          const inventories=new Map(),nativeOwners=new Map();
+          const native=c=>{
+            const ids=[c.providerIds?.flashscore,c.source==='flashscore'?(c.sourceMatchId||c.sourceId):null].filter(Boolean);
+            return ids.length&&ids.every(id=>id===ids[0]&&/^[A-Za-z0-9]{6,16}$/.test(id))?ids[0]:null;
+          };
+          for(const day of days){
+            const rows=names('data/canonical-fixtures/'+day).filter(n=>n.endsWith('.json')).flatMap(n=>{
+              const doc=read('data/canonical-fixtures/'+day+'/'+n);
+              if(!Array.isArray(doc?.fixtures)){readErrors.push({path:day+'/'+n,reason:'INVALID_PARTITION'});return [];}
+              return doc.fixtures;
+            });
+            inventories.set(day,rows);
+            for(const c of rows){const id=native(c);if(id){const a=nativeOwners.get(id)||[];a.push({day,slug:c.leagueSlug,id:c.canonicalId});nativeOwners.set(id,a);}}
+          }
+          function exactMembership(day,expected,rows,owners){
+            const matches=rows.filter(c=>native(c)===expected.native);
+            const claims=owners.get(expected.native)||[];
+            if(claims.length>1)return 'NATIVE_GLOBAL_COLLISION';
+            if(!matches.length)return claims.length?'NATIVE_PRESENT_OTHER_DAY':'EXPECTED_NATIVE_NOT_BOUND';
+            const c=matches[0];
+            if(c.dayKey!==day||c.leagueSlug!==expected.slug||c.hasConflict===true)return 'CANONICAL_SCOPE_OR_CONFLICT';
+            try{if(athensDayFromKickoff(c.kickoffUtc)!==day)return 'CANONICAL_KICKOFF_DAY_MISMATCH';}catch{return 'CANONICAL_KICKOFF_INVALID';}
+            return 'EXACT_NATIVE_MEMBERSHIP';
+          }
+          // Independent equal-count wrong-ID and cross-day/collision negatives.
+          const testDay='2026-01-02',testRow={canonicalId:'cid_test',dayKey:testDay,leagueSlug:'eng.1',kickoffUtc:testDay+'T12:00Z',providerIds:{flashscore:'aaaaaa'}};
+          const testOwners=new Map([['aaaaaa',[{day:testDay}]]]);
+          assert.equal(exactMembership(testDay,{native:'bbbbbb',slug:'eng.1'},[testRow],testOwners),'EXPECTED_NATIVE_NOT_BOUND');
+          assert.equal(exactMembership(testDay,{native:'aaaaaa',slug:'eng.1'},[testRow],testOwners),'EXACT_NATIVE_MEMBERSHIP');
+          assert.equal(exactMembership(testDay,{native:'aaaaaa',slug:'eng.2'},[testRow],testOwners),'CANONICAL_SCOPE_OR_CONFLICT');
+          assert.equal(exactMembership(testDay,{native:'aaaaaa',slug:'eng.1'},[],testOwners),'NATIVE_PRESENT_OTHER_DAY');
+          assert.equal(exactMembership(testDay,{native:'aaaaaa',slug:'eng.1'},[testRow],new Map([['aaaaaa',[{},{}]]])),'NATIVE_GLOBAL_COLLISION');
+          // Final source claims are evidence, not canonical admission.
+          // Reuse the strict cross-provider verifier over complete inventories.
+          const allCanonical=[...inventories.values()].flat();
+          const canonicalById=new Map(),finalsByDay=new Map(),finalClaims=new Map(),allFinals=[];
+          for(const c of allCanonical){const a=canonicalById.get(c.canonicalId)||[];a.push(c);canonicalById.set(c.canonicalId,a);}
+          for(const day of days){
+            const finals=names('data/final-results/'+day).filter(n=>n.endsWith('.json')).map(n=>read('data/final-results/'+day+'/'+n)).filter(Boolean);
+            finalsByDay.set(day,finals);allFinals.push(...finals);
+            for(const f of finals)for(const source of f.sources||[]){
+              if(source.provider!=='flashscore'||!source.providerMatchId)continue;
+              const a=finalClaims.get(source.providerMatchId)||[];a.push({f,source});finalClaims.set(source.providerMatchId,a);
+            }
+          }
+          function classifyUnbound(day,id,slug){
+            const claims=finalClaims.get(id)||[];
+            if(!claims.length)return {kind:'EXPECTED_NATIVE_NOT_BOUND',detail:{slug,native:id,finalSourceClaims:0}};
+            if(claims.length!==1)return {kind:'FINAL_NATIVE_CLAIM_COLLISION',detail:{slug,native:id,canonicalIds:claims.map(x=>x.f.canonicalId||x.f.matchId).sort()}};
+            const {f,source}=claims[0],canonicalId=f.canonicalId||f.matchId,cs=canonicalById.get(canonicalId)||[];
+            const detail={slug,native:id,canonicalId,canonicalClaims:cs.length,finalKickoff:f.kickoffUtc||null,sourceKickoff:source.kickoffUtc||null};
+            if(cs.length!==1)return {kind:'FINAL_SOURCE_CANONICAL_UNRESOLVED',detail};
+            const c=cs[0];detail.canonicalKickoff=c.kickoffUtc||null;detail.canonicalDay=c.dayKey||null;detail.canonicalLeague=c.leagueSlug||null;
+            if(c.dayKey!==day||c.leagueSlug!==slug)return {kind:'FINAL_SOURCE_SCOPE_CONFLICT',detail};
+            const proof=reconcileVerifiedFinalProviderIdentity(c,f,id,allCanonical,allFinals);
+            if(proof.ok)return {kind:'VERIFIED_EXISTING_IDENTITY_BINDING_REQUIRED',detail:{...detail,proof}};
+            const ct=Date.parse(c.kickoffUtc),st=Date.parse(source.kickoffUtc);
+            return {kind:'FINAL_SOURCE_IDENTITY_REVIEW_REQUIRED',detail:{...detail,reason:proof.reason,kickoffDeltaMs:Number.isFinite(ct)&&Number.isFinite(st)?st-ct:null}};
+          }
+          const obligations=new Map(),dayReports=[];
+          function add(kind,day,identity,detail){
+            const key=sha(JSON.stringify([kind,day,identity]));
+            const old=obligations.get(key);
+            if(old){assert.deepEqual(old.detail,detail,'DIVERGENT_OBLIGATION_FACT');return;}
+            obligations.set(key,{key,kind,day,period:day<today?'historical':day===today?'current':'prospective',identity,detail,authority:'REVIEW_REQUIRED',productionWrites:0});
+          }
+          for(const day of days){
+            const rows=inventories.get(day),discovery=read('data/competition-discovery/'+day+'.json');
+            const prior=read('data/competition-admission/'+day+'.json')||((admissionLatest?.dayKey||'9999')<=day?admissionLatest:null);
+            const artifact=buildDailyLeagueAdmission({dayKey:day,reports,previousArtifact:prior});
+            const enabled=new Set(effectiveLeagueSeedsForDay(day,{artifact,write:false}).effectiveSeeds);
+            let expected=0,exact=0,finalChecked=0;
+            if(!discovery||discovery.ok!==true||discovery.dayKey!==day||discovery.provider!=='flashscore'||!Array.isArray(discovery.competitions)){
+              add('DISCOVERY_BASELINE_UNAVAILABLE',day,'day',{canonicalRows:rows.length});
+            }else{
+              const claims=new Map();
+              for(const c of discovery.competitions){
+                if(!c.canonicalSlug||!enabled.has(c.canonicalSlug)||isDisabledLeague(c.canonicalSlug)||c.classification!=='known_active'||c.acquisitionEligible!==true||c.publicationEligible!==true)continue;
+                const ids=c.targetDaySourceIds;
+                if(!Array.isArray(ids)||ids.length!==c.targetDayFixtureCount||new Set(ids).size!==ids.length||ids.some(id=>!(/^[A-Za-z0-9]{6,16}$/.test(id)))){
+                  add('DISCOVERY_NATIVE_SET_INVALID',day,c.canonicalSlug,{providerCompetitionId:c.providerCompetitionId||null});continue;
+                }
+                for(const id of ids){const a=claims.get(id)||[];a.push(c.canonicalSlug);claims.set(id,a);}
+              }
+              for(const [id,slugs] of claims){
+                expected++;
+                if(slugs.length!==1){add('DISCOVERY_NATIVE_CLAIM_COLLISION',day,id,{slugs:slugs.sort()});continue;}
+                const status=exactMembership(day,{native:id,slug:slugs[0]},rows,nativeOwners);
+                if(status==='EXACT_NATIVE_MEMBERSHIP')exact++;
+                else if(status==='EXPECTED_NATIVE_NOT_BOUND'){const classified=classifyUnbound(day,id,slugs[0]);add(classified.kind,day,id,classified.detail);}
+                else add(status,day,id,{slug:slugs[0],native:id});
+              }
+            }
+            const finals=finalsByDay.get(day);
+            for(const c of rows.filter(c=>enabled.has(c.leagueSlug)&&!isDisabledLeague(c.leagueSlug)&&isPlayedFinal(c))){
+              const id=c.canonicalId;
+              if(!id){add('FINAL_CANONICAL_ID_MISSING',day,native(c)||JSON.stringify([c.homeTeam,c.awayTeam,c.kickoffUtc]),{slug:c.leagueSlug});continue;}
+              const matches=finals.filter(f=>(f.canonicalId||f.matchId)===id);
+              finalChecked++;
+              if(matches.length!==1){add(matches.length?'FINAL_ID_AMBIGUOUS':'FINAL_ARTIFACT_MISSING',day,id,{slug:c.leagueSlug,native:native(c),claims:matches.length});continue;}
+              const f=matches[0];
+              const result=buildVerifiedHistoryDay({dayKey:day,canonicalRows:[c],finalResultRows:[f]});
+              if(!result.ok||c.homeTeam!==f.homeTeam||c.awayTeam!==f.awayTeam||Date.parse(c.kickoffUtc)!==Date.parse(f.kickoffUtc))add('FINAL_FACT_RECONCILIATION_REQUIRED',day,id,{slug:c.leagueSlug,native:native(c),errors:result.errors||[],metadataExact:c.homeTeam===f.homeTeam&&c.awayTeam===f.awayTeam&&Date.parse(c.kickoffUtc)===Date.parse(f.kickoffUtc)});
+            }
+            dayReports.push({day,canonicalRows:rows.length,expected,exact,finalChecked,enabled:enabled.size});
+          }
+          const list=[...obligations.values()].sort((a,b)=>a.key.localeCompare(b.key));
+          const counts={};for(const o of list){const key=o.period+'/'+o.kind;counts[key]=(counts[key]||0)+1;}
+          assert.equal(new Set(list.map(o=>o.key)).size,list.length);
+          save('obligations.json',list);save('day-inventory.json',dayReports);save('source-hashes.json',sourceHashes);save('read-errors.json',readErrors);
+          assert.equal(execFileSync('git',['-C',root,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
+          const receipt={status:'UNIVERSAL_OBSERVED_NATIVE_OBLIGATION_CENSUS_NOT_FULL_COVERAGE',today,evidenceCommit:execFileSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8'}).trim(),codeCommit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),days:days.length,obligations:list.length,counts,readErrors:readErrors.length,negativeAndPositiveMembershipTests:5,externalCompletenessCertified:false,durableQueueIntegrated:false,productionWrites:0};
+          save('receipt.json',receipt);console.log(JSON.stringify(receipt));assert.equal(readErrors.length,0);
+          const {emptyObligationLedger,mergeObligationCensus,selectDueObligations,startObligation,finishObligation,readObligationLedger,checkpointObligationLedger}=await import('./engine-v1/core/universal-history-obligations.js');
+          const file=path.join(out,'isolated-obligation-ledger.json');
+          const opts={today,nowMs:now,evidenceCommit:receipt.evidenceCommit,completeRead:true};
+          let ledger=mergeObligationCensus(emptyObligationLedger(),list,opts);
+          assert.equal(Object.keys(ledger.entries).length,list.length);
+          const initial=selectDueObligations(ledger,{today,nowMs:now,budget:30});
+          assert(initial.selected.length>0);
+          const periods=new Set(initial.selected.map(r=>r.day<today?'historical':r.day===today?'current':'prospective'));
+          for(const period of new Set(list.map(r=>r.period)))assert(periods.has(period));
+          const item=initial.selected[0],attemptId=sha(Buffer.from('isolated:'+item.key));
+          ledger=startObligation(ledger,item.key,{nowMs:now,attemptId,cursor:initial.cursor});
+          await checkpointObligationLedger(file,ledger);
+          ledger=await readObligationLedger(file);
+          assert.equal(ledger.entries[item.key].status,'STARTED_UNVERIFIED');
+          assert.throws(()=>startObligation(ledger,item.key,{nowMs:now,attemptId,cursor:0}),/OBLIGATION_START_DENIED/);
+          const readback=selectDueObligations(ledger,{today,nowMs:now,budget:100});
+          assert.equal(readback.selected.find(r=>r.key===item.key)?.action,'READBACK_REQUIRED');
+          ledger=mergeObligationCensus(ledger,[],{...opts,nowMs:now+1});
+          assert.equal(Object.keys(ledger.entries).length,list.length);
+          assert.equal(ledger.entries[item.key].status,'STARTED_UNVERIFIED');
+          const proof={key:item.key,attemptId,revision:ledger.entries[item.key].attemptRevision,evidenceSha256:sha(Buffer.from('test-only-receipt')),readbackCommit:receipt.evidenceCommit,verdict:'VERIFIED_NO_WRITE_RETRY'};
+          assert.throws(()=>finishObligation(ledger,item.key,{nowMs:now+2,receipt:proof,verifyReceipt:()=>false}),/OBLIGATION_READBACK_REQUIRED/);
+          assert.throws(()=>finishObligation(ledger,item.key,{nowMs:now+2,receipt:{...proof,attemptId:'0'.repeat(64)},verifyReceipt:()=>true}),/OBLIGATION_READBACK_REQUIRED/);
+          ledger=finishObligation(ledger,item.key,{nowMs:now+2,receipt:proof,verifyReceipt:()=>true});
+          assert.equal(ledger.entries[item.key].status,'OPEN');
+          assert(ledger.entries[item.key].nextAttemptMs>now+2);
+          assert(!selectDueObligations(ledger,{today,nowMs:now+2,budget:100}).selected.some(r=>r.key===item.key));
+          assert.throws(()=>mergeObligationCensus(ledger,list,{...opts,completeRead:false}),/UNVERIFIED_CENSUS/);
+          assert.throws(()=>mergeObligationCensus(ledger,[list[0],list[0]],opts),/INVALID_CENSUS_OBLIGATION/);
+          await checkpointObligationLedger(file,ledger);
+          assert.deepEqual(await readObligationLedger(file),ledger);
+          // Exercise the new coordinator with an actual child-process termination.
+          // The fake handler records a side effect, then dies before receipt.
+          // No native provider or production write is authorized by this test.
+          const {executeObligationCycle,obligationRecoveryRoute}=await import('./engine-v1/core/universal-history-obligations.js');
+          const {spawnSync}=await import('node:child_process');
+          const crashItem=list.find(r=>r.kind==='VERIFIED_EXISTING_IDENTITY_BINDING_REQUIRED');
+          assert(crashItem,'REAL_BINDING_CANDIDATE_REQUIRED');
+          const crashFile=path.join(out,'crash-ledger.json'),marker=path.join(out,'isolated-side-effect.json');
+          await checkpointObligationLedger(crashFile,mergeObligationCensus(emptyObligationLedger(),[crashItem],opts));
+          const moduleUrl=new URL('./engine-v1/core/universal-history-obligations.js',import.meta.url).href;
+          const childSource=[
+            "import fs from 'node:fs';",
+            "import {executeObligationCycle} from "+JSON.stringify(moduleUrl)+";",
+            "const opts="+JSON.stringify({file:crashFile,today,nowMs:now,marker,attemptId:sha(Buffer.from('crash:'+crashItem.key))})+";",
+            "await executeObligationCycle({...opts,budget:1,exclusiveCoordinator:fn=>fn(),attemptIdFor:()=>opts.attemptId,verifyReceipt:()=>false,readback:()=>{throw Error('UNREACHABLE')},handlers:{EXISTING_PROVIDER_IDENTITY_RECONCILIATION:async row=>{fs.writeFileSync(opts.marker,JSON.stringify({key:row.key,attemptId:row.attemptId,revision:row.attemptRevision}),{flag:'wx',flush:true});process.kill(process.pid,'SIGKILL')}}});"
+          ].join('\n');
+          const killed=spawnSync(process.execPath,['--input-type=module','-e',childSource],{encoding:'utf8',timeout:30000});
+          assert.equal(killed.signal,'SIGKILL',killed.stderr||'CHILD_NOT_KILLED');
+          const crashed=await readObligationLedger(crashFile);
+          assert.equal(crashed.entries[crashItem.key].status,'STARTED_UNVERIFIED');
+          const beforeMarker=fs.readFileSync(marker),fact=JSON.parse(beforeMarker);
+          let duplicateCalls=0,readbacks=0;
+          const restarted=await executeObligationCycle({file:crashFile,today,nowMs:now+1,budget:1,
+            exclusiveCoordinator:fn=>fn(),attemptIdFor:()=>{throw Error('NEW_ATTEMPT_FORBIDDEN')},
+            handlers:{EXISTING_PROVIDER_IDENTITY_RECONCILIATION:()=>{duplicateCalls++;throw Error('DUPLICATE_WRITE')}},
+            readback:row=>{readbacks++;return {...fact,evidenceSha256:sha(beforeMarker),readbackCommit:receipt.evidenceCommit,verdict:'VERIFIED_RESOLVED'};},
+            verifyReceipt:(r,row)=>r.evidenceSha256===sha(fs.readFileSync(marker))&&r.key===fact.key&&r.attemptId===fact.attemptId&&r.revision===fact.revision});
+          assert.equal(restarted.results[0].status,'RESOLVED');
+          assert.equal(restarted.remaining,0);assert.equal(duplicateCalls,0);assert.equal(readbacks,1);
+          assert(fs.readFileSync(marker).equals(beforeMarker));
+          assert.equal((await readObligationLedger(crashFile)).entries[crashItem.key].attempts,1);
+          const routes={};
+          for(const row of list){const route=obligationRecoveryRoute(row,today);routes[route]=(routes[route]||0)+1;}
+          assert.equal(Object.values(routes).reduce((a,b)=>a+b,0),list.length);
+          // Qualify every eligible existing binding, not merely a selected example.
+          // Only the native provider map changes in this disposable read view.
+          // No canonical truth store or frozen prediction is written.
+          const bindingRows=list.filter(r=>r.kind==='VERIFIED_EXISTING_IDENTITY_BINDING_REQUIRED');
+          const candidateBindings=[],blockedBindings=[];
+          const candidateOwners=new Map();
+          for(const row of bindingRows){
+            const d=row.detail,cs=canonicalById.get(d.canonicalId)||[],claims=finalClaims.get(d.native)||[];
+            assert.equal(cs.length,1);assert.equal(claims.length,1);
+            const c=cs[0],f=claims[0].f;
+            const proof=reconcileVerifiedFinalProviderIdentity(c,f,d.native,allCanonical,allFinals);
+            assert(proof.ok,proof.reason);
+            const prior=candidateOwners.get(c.canonicalId)||[];
+            prior.push(d.native);candidateOwners.set(c.canonicalId,prior);
+            const corrected={...c,providerIds:proof.providerIds};
+            const {providerIds:beforeIds,...beforeTruth}=c;
+            const {providerIds:afterIds,...afterTruth}=corrected;
+            assert.deepEqual(beforeTruth,afterTruth);
+            assert.deepEqual(afterIds,{...beforeIds,flashscore:d.native});
+            candidateBindings.push({key:row.key,canonicalId:c.canonicalId,native:d.native,day:c.dayKey,slug:c.leagueSlug,canonicalBeforeSha256:sha(Buffer.from(JSON.stringify(c))),finalSha256:sha(Buffer.from(JSON.stringify(f))),providerIdsBefore:beforeIds,providerIdsAfter:afterIds,truthUnchanged:true});
+          }
+          const conflictingCanonical=new Set([...candidateOwners].filter(([,ids])=>new Set(ids).size!==1).map(([id])=>id));
+          const eligible=candidateBindings.filter(b=>!conflictingCanonical.has(b.canonicalId));
+          for(const b of candidateBindings)if(conflictingCanonical.has(b.canonicalId))blockedBindings.push({...b,reason:'MULTIPLE_PROPOSED_NATIVE_BINDINGS'});
+          assert.equal(new Set(eligible.map(b=>b.native)).size,eligible.length);
+          assert.equal(new Set(eligible.map(b=>b.canonicalId)).size,eligible.length);
+          const bindingById=new Map(eligible.map(b=>[b.canonicalId,b]));
+          const overlay=allCanonical.map(c=>bindingById.has(c.canonicalId)?{...c,providerIds:bindingById.get(c.canonicalId).providerIdsAfter}:c);
+          const overlayOwners=new Map();
+          for(const c of overlay){const id=native(c);if(id){const a=overlayOwners.get(id)||[];a.push({day:c.dayKey,slug:c.leagueSlug,id:c.canonicalId});overlayOwners.set(id,a);}}
+          const overlayByDay=new Map();
+          for(const c of overlay){const a=overlayByDay.get(c.dayKey)||[];a.push(c);overlayByDay.set(c.dayKey,a);}
+          for(const b of eligible){
+            assert.equal(exactMembership(b.day,{native:b.native,slug:b.slug},overlayByDay.get(b.day)||[],overlayOwners),'EXACT_NATIVE_MEMBERSHIP');
+            const c=(overlayByDay.get(b.day)||[]).find(c=>c.canonicalId===b.canonicalId);
+            const proof=reconcileVerifiedFinalProviderIdentity(c,finalClaims.get(b.native)[0].f,b.native,overlay,allFinals);
+            assert(proof.ok,proof.reason);
+          }
+          const secondPass=eligible.filter(b=>{const c=(overlayByDay.get(b.day)||[]).find(c=>c.canonicalId===b.canonicalId);return native(c)!==b.native;});
+          assert.equal(secondPass.length,0);
+          assert.equal(overlay.length,allCanonical.length);
+          // File-bound application plan for the shared coordinator. Retain the
+          // complete partition, and bind exact on-disk input bytes, not just rows.
+          const partitions=new Map();
+          for(const b of eligible){
+            const rel='data/canonical-fixtures/'+b.day+'/'+b.slug+'.json';
+            const a=partitions.get(rel)||[];a.push(b);partitions.set(rel,a);
+          }
+          const plannedFiles=[],dependentPaths=new Map(),targetIds=new Set(eligible.map(b=>b.canonicalId));
+          const targetNative=new Set(eligible.map(b=>b.native));
+          const candidateRoot=path.join(out,'identity-candidate-files');
+          for(const [rel,bindings] of [...partitions].sort(([a],[b])=>a.localeCompare(b))){
+            const raw=fs.readFileSync(path.join(root,rel)),doc=JSON.parse(raw);
+            const byId=new Map(bindings.map(b=>[b.canonicalId,b]));
+            const seen=new Set();
+            const fixtures=doc.fixtures.map(c=>{
+              const b=byId.get(c.canonicalId);if(!b)return c;
+              assert(!seen.has(c.canonicalId));seen.add(c.canonicalId);
+              assert.equal(sha(Buffer.from(JSON.stringify(c))),b.canonicalBeforeSha256);
+              return {...c,providerIds:b.providerIdsAfter};
+            });
+            assert.equal(seen.size,bindings.length);
+            const after={...doc,fixtures};
+            for(let j=0;j<fixtures.length;j++){
+              const {providerIds:a,...at}=doc.fixtures[j],{providerIds:b,...bt}=fixtures[j];
+              assert.deepEqual(at,bt);
+              if(!byId.has(at.canonicalId))assert.deepEqual(a,b);
+            }
+            const bytes=Buffer.from(JSON.stringify(after,null,2)+'\n');
+            const dest=path.join(candidateRoot,rel);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,bytes,{flag:'wx'});
+            plannedFiles.push({path:rel,beforeSha256:sha(raw),afterSha256:sha(bytes),beforeBytes:raw.length,afterBytes:bytes.length,canonicalIds:[...seen].sort()});
+          }
+          assert.equal(plannedFiles.reduce((n,f)=>n+f.canonicalIds.length,0),eligible.length);
+          // Scan tracked data beyond the sparse input tree using git blobs.
+          // One git grep pass provides exact literal candidates; path inventory
+          // is conservative and does not authorize rewriting dependent files.
+          const patternFile=path.join(out,'identity-search-patterns.txt');
+          fs.writeFileSync(patternFile,[...targetIds,...targetNative].sort().join('\n')+'\n');
+          console.log(JSON.stringify({status:'DEPENDENCY_SCAN_STARTED',files:plannedFiles.length,bindings:eligible.length,patterns:targetIds.size+targetNative.size}));
+          let matches='';
+          try{matches=execFileSync('git',['-C',root,'grep','-l','-F','-f',patternFile,receipt.evidenceCommit,'--','data'],{encoding:'utf8',maxBuffer:64*1024*1024});}
+          catch(e){if(e.status!==1)throw e;}
+          console.log(JSON.stringify({status:'DEPENDENCY_SCAN_COMPLETED',outputBytes:Buffer.byteLength(matches)}));
+          const references=matches.split('\n').filter(Boolean).map(line=>line.slice(receipt.evidenceCommit.length+1)).sort();
+          for(const rel of references){
+            const family=rel.split('/')[1]||'unknown';dependentPaths.set(family,(dependentPaths.get(family)||0)+1);
+          }
+          save('identity-file-application-manifest.json',{schema:'ai-matchlab.identity-binding-file-plan.v1',evidenceCommit:receipt.evidenceCommit,files:plannedFiles,bindings:eligible.length,applicationAuthorized:false,productionWrites:0});
+          save('identity-dependent-path-inventory.json',{evidenceCommit:receipt.evidenceCommit,paths:references,families:Object.fromEntries(dependentPaths),semanticRebuildRequired:true,applicationAuthorized:false});
+          // Bind every dependency to its exact committed blob. Literal hits
+          // are conservative candidates, not authority to replace content.
+          const tracked=new Map();
+          const inventory=execFileSync('git',['-C',root,'ls-tree','-r','-z',receipt.evidenceCommit,'--','data'],{maxBuffer:128*1024*1024});
+          for(const record of inventory.toString('utf8').split('\0').filter(Boolean)){
+            const tab=record.indexOf('\t');assert(tab>0);
+            const [mode,type,oid]=record.slice(0,tab).split(' '),rel=record.slice(tab+1);
+            assert(!tracked.has(rel));tracked.set(rel,{mode,type,oid});
+          }
+          assert.equal(new Set(references).size,references.length);
+          const targetsByPath=new Map(plannedFiles.map(f=>[f.path,f]));
+          const dependencyBindings=references.map(rel=>{
+            const blob=tracked.get(rel);assert(blob?.type==='blob','DEPENDENCY_BLOB_MISSING:'+rel);
+            assert(/^[a-f0-9]{40}$/.test(blob.oid));
+            const family=rel.split('/')[1];
+            const action=targetsByPath.has(rel)?'CANONICAL_IDENTITY_CANDIDATE':family==='final-results'?'PRESERVE_FINAL_TRUTH_PENDING_SEMANTIC_REVIEW':family==='value-data-acquisition'?'PRESERVE_RAW_SOURCE_EVIDENCE':family==='value-unified'?'PRESERVE_FROZEN_PREDICTIONS': 'SEMANTIC_DEPENDENCY_REVIEW_REQUIRED';
+            return {path:rel,family,...blob,action};
+          });
+          assert(plannedFiles.every(f=>dependencyBindings.some(d=>d.path===f.path&&d.action==='CANONICAL_IDENTITY_CANDIDATE')));
+          const actions={};for(const d of dependencyBindings)actions[d.action]=(actions[d.action]||0)+1;
+          assert.equal(Object.values(actions).reduce((a,b)=>a+b,0),references.length);
+          save('identity-dependency-blob-bindings.json',{schema:'ai-matchlab.identity-dependency-blob-bindings.v1',sourceCommit:receipt.evidenceCommit,bindings:dependencyBindings,actions,semanticRebuildQualified:false,productionWrites:0,applicationAuthorized:false});
+          console.log(JSON.stringify({status:'PASS_EXACT_DEPENDENCY_BLOB_INVENTORY_NOT_REBUILD',paths:dependencyBindings.length,actions,productionWrites:0}));
+
+          console.log(JSON.stringify({status:'PASS_FILE_BOUND_IDENTITY_PLAN_NOT_PRODUCTION',files:plannedFiles.length,bindings:eligible.length,dependentPaths:references.length}));
+          // Exercise the existing ledger with every actual, file-bound
+          // identity candidate. A successful isolated readback must never
+          // resolve the corresponding production obligation.
+          const planByKey=new Map(eligible.map(b=>[b.key,b]));
+          const fileById=new Map(plannedFiles.flatMap(f=>f.canonicalIds.map(id=>[id,f])));
+          const candidateLedgerFile=path.join(out,'identity-candidate-review-ledger.json');
+          const candidateLedger=mergeObligationCensus(emptyObligationLedger(),bindingRows.filter(r=>planByKey.has(r.key)),opts);
+          await checkpointObligationLedger(candidateLedgerFile,candidateLedger);
+          const auditRows=[];
+          for(const [rel,bindings] of [...partitions].sort(([a],[b])=>a.localeCompare(b))){
+            const file=plannedFiles.find(f=>f.path===rel);
+            const bytes=fs.readFileSync(path.join(candidateRoot,rel));
+            assert.equal(sha(bytes),file.afterSha256);
+            assert.equal(sha(fs.readFileSync(path.join(root,rel))),file.beforeSha256);
+            const doc=JSON.parse(bytes);
+            for(const b of bindings){
+              const rows=doc.fixtures.filter(c=>c.canonicalId===b.canonicalId);
+              assert.equal(rows.length,1);
+              assert.deepEqual(rows[0].providerIds,b.providerIdsAfter);
+              const f=finalClaims.get(b.native)[0].f;
+              assert.equal(sha(Buffer.from(JSON.stringify(f))),b.finalSha256);
+              auditRows.push({key:b.key,canonicalId:b.canonicalId,sourceCommit:receipt.evidenceCommit,revision:candidateLedger.entries[b.key].revision,path:rel,beforeSha256:file.beforeSha256,afterSha256:file.afterSha256,finalSha256:b.finalSha256,status:'ISOLATED_CANDIDATE_READBACK_VERIFIED',productionResolved:false,applicationAuthorized:false});
+            }
+          }
+          assert.equal(auditRows.length,eligible.length);
+          assert.equal(new Set(auditRows.map(r=>r.key)).size,eligible.length);
+          assert(auditRows.every(r=>planByKey.has(r.key)&&fileById.get(r.canonicalId).path===r.path));
+          const durable=await readObligationLedger(candidateLedgerFile);
+          assert.deepEqual(durable,candidateLedger);
+          assert(Object.values(durable.entries).every(r=>r.status==='OPEN'));
+          save('identity-candidate-readback-receipts.json',{schema:'ai-matchlab.identity-candidate-readback.v1',sourceCommit:receipt.evidenceCommit,rows:auditRows,productionResolved:0,applicationAuthorized:false});
+          console.log(JSON.stringify({status:'PASS_ALL_FILE_BOUND_IDENTITY_CANDIDATE_READBACKS',verified:auditRows.length,productionResolved:0,applicationAuthorized:false}));
+          save('reviewed-identity-binding-candidates.json',eligible);
+          save('blocked-identity-binding-candidates.json',blockedBindings);
+          save('identity-binding-batch-receipt.json',{status:'PASS_READ_ONLY_IDENTITY_BINDING_BATCH_NOT_PRODUCTION',evidenceCommit:receipt.evidenceCommit,requested:bindingRows.length,eligible:eligible.length,blocked:blockedBindings.length,canonicalCountBefore:allCanonical.length,canonicalCountAfter:overlay.length,secondPassChanges:secondPass.length,productionWrites:0,applicationAuthorized:false});
+          console.log(JSON.stringify({status:'PASS_READ_ONLY_IDENTITY_BINDING_BATCH_NOT_PRODUCTION',eligible:eligible.length,blocked:blockedBindings.length,secondPassChanges:secondPass.length}));
+          save('obligation-process-interruption-receipt.json',{status:'PASS_REAL_PROCESS_KILL_SYNTHETIC_SIDE_EFFECT_READBACK',signal:killed.signal,duplicateCalls,readbacks,attempts:1,routes,productionWrites:0,realProviderHandlerExecuted:false,productionLockRecoveryQualified:false});
+          save('obligation-lifecycle-receipt.json',{status:'PASS_ISOLATED_REAL_CENSUS_LEDGER_AND_SYNTHETIC_READBACK',entries:list.length,selected:initial.selected.length,periods:[...periods],omissionPreserved:true,interruptedAttemptReadbackRequired:true,duplicateStartRejected:true,invalidReceiptRejected:true,cooldownEnforced:true,productionWrites:0,productionCoordinatorIntegrated:false,realRecoveryReceiptVerified:false});
+
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: universal-native-obligations
+          path: ${{ runner.temp }}/native-obligations
+          retention-days: 30

@@ -20,6 +20,22 @@ function save(file, data) {
   const temporary = `${file}.tmp`; fs.writeFileSync(temporary, bytes); fs.renameSync(temporary, file);
 }
 
+// Production binding is opt-in until the shared writer orchestration is qualified.
+export function createFixtureDayAcquisitionCaller(acquire, operationalDay) {
+  if(typeof acquire!=="function"||!/^\d{4}-\d{2}-\d{2}$/.test(operationalDay))throw Error("INVALID_FIXTURE_DISCOVERY_CALLER");
+  return async (target, discoveryCursor=0)=>{
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(target)||target<operationalDay||
+      !Number.isFinite(Date.parse(target+"T12:00Z"))||
+      new Date(target+"T12:00Z").toISOString().slice(0,10)!==target||
+      Date.parse(target+"T12:00Z")-Date.parse(operationalDay+"T12:00Z")>14*86400000)
+      throw Error("FIXTURE_DISCOVERY_TARGET_OUTSIDE_PROSPECTIVE_SCOPE");
+    if(!Number.isSafeInteger(discoveryCursor)||discoveryCursor<0)throw Error('INVALID_DISCOVERY_CURSOR');
+    return acquire({dayKey:target,daysBack:0,daysForward:0,chunkSize:4,discoveryCursor,
+      fullPass:false,reset:false,writeLeagueAdmission:false,
+      refreshDownstreamAfterCanonicalChange:false});
+  };
+}
+
 export async function runValueDataAlarmDay(dayKey, { write = false, research = false, applyVerifiedContracts = false, verifiedHistoryPolicy = null, nowMs = Date.now(), lookAheadDays = 7, maxResearchLeagues = 12, researchBudgetMs = 600000, dependencies = {} } = {}) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dayKey) || lookAheadDays < 0 || lookAheadDays > 14) throw new Error("invalid_alarm_window");
   if (!Number.isInteger(maxResearchLeagues) || maxResearchLeagues < 1 || maxResearchLeagues > 12) throw new Error("invalid_research_league_limit");
@@ -27,6 +43,12 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
   if (!Number.isFinite(researchBudgetMs) || researchBudgetMs < 0 || researchBudgetMs > 1200000) throw new Error("invalid_research_budget");
   if(verifiedHistoryPolicy&&verifiedHistoryPolicy!==VERIFIED_HISTORY_POLICY)throw Error('invalid_verified_history_policy');
   const researchStarted = Date.now();
+  // Each evaluation pass starts with a fresh history-index read boundary.
+  // In particular, the recursive post-research pass must not reuse old indexes.
+  if (!dependencies.fixtures || dependencies.invalidateHistoryIndexes) {
+    const invalidate = dependencies.invalidateHistoryIndexes || (await import("../core/value-engine-v1.js")).invalidateValueIndexes;
+    await invalidate();
+  }
   const attemptedResearchTasks = [];
   const root = dependencies.queueRoot || resolveDataPath("value-data-acquisition");
   const queueFile = path.join(root, "queue.json");
@@ -63,7 +85,24 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
     const day = new Date(Date.parse(`${dayKey}T12:00:00Z`) + offset * 86400000).toISOString().slice(0, 10);
     const fixtures = (dependencies.fixtures || canonicalFixturesForDay)(day);
     researchFixtures.push(...fixtures);
-    if (!fixtures.length) { days.push({ day, fixtures: 0, status: "FIXTURE_DISCOVERY_PENDING" }); continue; }
+    // Retain day-level discovery obligations in the existing alarm queue,
+    // even when there are no canonical match IDs to create incidents for.
+    queue.fixtureDiscovery ||= {};
+    if (!fixtures.length) {
+      const previous=queue.fixtureDiscovery[day];
+      queue.fixtureDiscovery[day]={...previous,dayKey:day,status:"FIXTURE_DISCOVERY_PENDING",
+        firstSeenAt:previous?.firstSeenAt||new Date(nowMs).toISOString(),
+        lastObservedAt:new Date(nowMs).toISOString()};
+      if(write)save(queueFile,queue);
+      days.push({ day, fixtures: 0, status: "FIXTURE_DISCOVERY_PENDING" }); continue;
+    }
+    if(queue.fixtureDiscovery[day]){
+      // Fixture presence is not proof of provider inventory completeness.
+      queue.fixtureDiscovery[day]={...queue.fixtureDiscovery[day],
+        status:queue.fixtureDiscovery[day].lastAttemptStatus==="REQUEST_FAILED"||queue.fixtureDiscovery[day].lastAttemptStatus==="STARTED_UNVERIFIED"?"FIXTURE_DISCOVERY_PENDING":"CANONICAL_ROWS_OBSERVED_COMPLETENESS_UNVERIFIED",
+        lastObservedAt:new Date(nowMs).toISOString(),observedRows:fixtures.length};
+      if(write)save(queueFile,queue);
+    }
     for (const row of fixtures) {
       const slug = row.leagueSlug;
       const researchSeason = currentSeasonLabel(slug, getLeagueMeta(slug), new Date(row.kickoffUtc || `${day}T12:00Z`));
@@ -81,13 +120,39 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
     const coverageFile=resolveDataPath("value","_coverage-reports",`${day}.json`);
     const valueCoverage=dependencies.valueCoverage ? dependencies.valueCoverage(day) : fs.existsSync(coverageFile) ? load(coverageFile) : null;
     const insufficientHistory=new Map((valueCoverage?.rows||[]).filter(row=>row.nullReason==='minimum_recent_sample').map(row=>[row.matchId,row]));
-    const usableJoinedIds=join.joinedMatches.filter(row=>!insufficientHistory.has(row.canonicalId)).map(row=>row.canonicalId);
+    // Diagnose future fixtures directly at the existing statistical read boundary.
+    // Missing or invalid foundation is a HOLD, never proof of readiness.
+    const diagnostic = dependencies.recentSampleDiagnosis ||
+      (!dependencies.fixtures ? async fixture => {
+        const {diagnoseValueRecentSample,loadValueIndexes}=await import('../core/value-engine-v1.js');
+        const {currentSeason}=await import('../core/season.js');
+        const season=currentSeason(new Date(fixture.kickoffUtc));
+        const indexes=await loadValueIndexes(season);
+        if(indexes.foundationGate)throw Error(indexes.foundationGate);
+        return diagnoseValueRecentSample(fixture,indexes,season);
+      } : null);
+    const prospectiveHolds=new Set();
+    if(diagnostic)for(const fixture of fixtures){
+      if(!(Date.parse(fixture.kickoffUtc)>nowMs)||/POSTPONED|CANCELLED|CANCELED/.test(String(fixture.status||'').toUpperCase()))continue;
+      try{
+        const result=await diagnostic(fixture);
+        if(typeof result?.ok!=='boolean')throw Error('INVALID_RECENT_SAMPLE_DIAGNOSIS');
+        if(!result.ok)insufficientHistory.set(fixture.canonicalId,{minimumSample:result});
+      }catch(error){
+        prospectiveHolds.add(fixture.canonicalId);
+        acquisitionErrors.push({day,canonicalId:fixture.canonicalId,stage:'prospective_history_diagnosis',error:error.message});
+      }
+    }
+    const eligibleJoin=row=>!insufficientHistory.has(row.canonicalId)&&!prospectiveHolds.has(row.canonicalId);
+    const usableJoinedIds=join.joinedMatches.filter(eligibleJoin).map(row=>row.canonicalId);
     queue = updateValueDataAlarm(queue, { dayKey: day, fixtures, joinedIds: usableJoinedIds, nowMs, diagnoses });
     for(const fixture of fixtures){
       const incident=queue.incidents[fixture.canonicalId];
       if(incident&&insufficientHistory.has(fixture.canonicalId)){
         incident.requiredInputs=["model_assessment","recent_team_history"];
         incident.recentHistoryDiagnosis=insufficientHistory.get(fixture.canonicalId).minimumSample||null;
+        const sample=incident.recentHistoryDiagnosis;
+        if(Number.isFinite(sample?.homeRawSample)&&Number.isFinite(sample?.awayRawSample))incident.modelInputDiagnosis={...incident.modelInputDiagnosis,homeSample:sample.homeRawSample,awaySample:sample.awayRawSample};
       }
     }
     if (write) save(queueFile, queue); // Durable alarm is checkpointed before attempting acquisition.
@@ -113,7 +178,7 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
         const persisted = dependencies.persistedOdds ? dependencies.persistedOdds(day) : load(resolveDataPath("deploy-snapshots", day, "odds.json"));
         const verified = joinCanonicalFixturesWithModelAssessments(fixtures, persisted.matches || []);
         persistedJoined = verified.summary.joinedMatches;
-        queue = updateValueDataAlarm(queue, { dayKey: day, fixtures, joinedIds: verified.joinedMatches.filter(row=>!insufficientHistory.has(row.canonicalId)).map(row => row.canonicalId), nowMs, diagnoses });
+        queue = updateValueDataAlarm(queue, { dayKey: day, fixtures, joinedIds: verified.joinedMatches.filter(eligibleJoin).map(row => row.canonicalId), nowMs, diagnoses });
         save(queueFile, queue);
       }
       } catch (error) {
@@ -138,6 +203,46 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
     days.push({ day, fixtures: fixtures.length, joined: persistedJoined, joinedBefore: join.summary.joinedMatches, supplement });
   }
   queue ||= { schema: "ai-matchlab.value-data-alarm.v1", incidents: {}, research: {} };
+  // A separately bound acquisition caller can consume the existing durable
+  // day obligations. Never treat a successful request as verified coverage.
+  const fixtureDiscoveryAttempts=[];
+  const acquireFixtureDay=dependencies.acquireFixtureDay;
+  if(write&&research&&acquireFixtureDay){
+    const due=Object.values(queue.fixtureDiscovery||{})
+      .filter(row=>row.status==="FIXTURE_DISCOVERY_PENDING"&&
+        /^\d{4}-\d{2}-\d{2}$/.test(row.dayKey)&&
+        (!row.nextAttemptAt||Date.parse(row.nextAttemptAt)<=nowMs))
+      .sort((a,b)=>Number(a.dayKey<dayKey)-Number(b.dayKey<dayKey)||a.dayKey.localeCompare(b.dayKey));
+    // Reserve most of the existing research budget for team/league history.
+    for(const row of due.slice(0,2)){
+      if(Date.now()-researchStarted>=researchBudgetMs/4)break;
+      const attempts=(row.attempts||0)+1;
+      const delay=Math.min(24*3600000,15*60000*2**Math.min(attempts-1,7));
+      Object.assign(row,{attempts,lastAttemptAt:new Date(nowMs).toISOString(),
+        nextAttemptAt:new Date(nowMs+delay).toISOString(),lastAttemptStatus:"STARTED_UNVERIFIED"});
+      save(queueFile,queue);
+      try{
+        const result=await acquireFixtureDay(row.dayKey,row.discoveryCursor??0);
+        // The acquisition report's top-level ok can coexist with failed provider
+        // requests. Do not advance past an incomplete chunk.
+        const chunkComplete=result?.discoveryOnly===true&&result?.ok===true&&
+          result.summary?.failedFetches===0&&result.summary?.noAdapter===0;
+        if(chunkComplete&&Number.isSafeInteger(result.nextCursor)&&result.nextCursor>=0)row.discoveryCursor=result.nextCursor;
+        row.lastAttemptStatus=result?.ok===true&&(!result.discoveryOnly||chunkComplete)?"REQUEST_COMPLETED_UNVERIFIED":"REQUEST_FAILED";
+        const observed=await (dependencies.fixtures||canonicalFixturesForDay)(row.dayKey);
+        if(Array.isArray(observed)&&observed.length){
+          if(row.lastAttemptStatus==="REQUEST_COMPLETED_UNVERIFIED")row.status="CANONICAL_ROWS_OBSERVED_COMPLETENESS_UNVERIFIED";
+          if(row.observedRows!==observed.length)researchDocumentsWritten++;
+          row.observedRows=observed.length;
+        }
+      }catch(error){
+        row.lastAttemptStatus="REQUEST_FAILED";
+        acquisitionErrors.push({day:row.dayKey,stage:"fixture_discovery_recovery",error:error.message});
+      }
+      fixtureDiscoveryAttempts.push({dayKey:row.dayKey,status:row.lastAttemptStatus,attempts});
+      save(queueFile,queue);
+    }
+  }
   const researchPlan = planValueDataResearch(queue, nowMs, maxResearchLeagues);
   const researchTasks = researchPlan.selected;
   if (research && researchTasks.length && Date.now()-researchStarted<researchBudgetMs) {
@@ -236,6 +341,8 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
       deferredByBudget:researchTasks.filter(task=>!attemptedResearchTasks.includes(task.key)).map(task=>task.key)},
     researchBudgetMs,
     fixtureDiscoveryPendingDays: days.filter(row => row.status === "FIXTURE_DISCOVERY_PENDING").map(row => row.day),
+    fixtureDiscoveryAttempts,
+    durableFixtureDiscoveryPendingDays: Object.values(queue.fixtureDiscovery||{}).filter(row=>row.status==="FIXTURE_DISCOVERY_PENDING").map(row=>row.dayKey).sort(),
     fullValueInputCoverageCertified: false,
     readinessCompleteScope: "assessment_join_and_known_recent_history_gaps; not all optional data",
     readinessComplete: open.length === 0 && days.every(row => row.status !== "FIXTURE_DISCOVERY_PENDING"),
@@ -250,7 +357,7 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
     const consumed = await runValueDataAlarmDay(dayKey, { write, research: false, nowMs: Math.max(nowMs, Date.now()),
       lookAheadDays, maxResearchLeagues, verifiedHistoryPolicy, dependencies });
     Object.assign(consumed.report, { research: true, researchTasks: report.researchTasks, attemptedResearchTasks, deferredResearchTasks: report.deferredResearchTasks, researchBacklog:report.researchBacklog, researchBudgetMs, teamHistoryResearch,
-      postResearchReevaluation: true, oddsWrittenDays: [...new Set([...oddsWrittenDays, ...consumed.report.oddsWrittenDays])],
+      postResearchReevaluation: true, fixtureDiscoveryAttempts, oddsWrittenDays: [...new Set([...oddsWrittenDays, ...consumed.report.oddsWrittenDays])],
       acquisitionErrors: [...acquisitionErrors, ...consumed.report.acquisitionErrors], competitionContractPreparation,verifiedHistoryRecovery,
       historicalFormPreparation: historicalFormPreparation?.changed ? historicalFormPreparation : consumed.report.historicalFormPreparation });
     save(path.join(root, `${dayKey}.json`), consumed.report);
@@ -261,7 +368,13 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const limitIndex = process.argv.indexOf("--max-research-leagues");
-  const { report } = await runValueDataAlarmDay(process.argv[2], { write: process.argv.includes("--write"), research: process.argv.includes("--research"), applyVerifiedContracts: process.argv.includes("--apply-verified-contracts"),
+  const cliDay=process.argv[2];
+  const enableDiscovery=process.argv.includes("--recover-fixture-days");
+  if(enableDiscovery&&(!process.argv.includes("--write")||!process.argv.includes("--research")))
+    throw Error("FIXTURE_DISCOVERY_REQUIRES_WRITE_AND_RESEARCH");
+  const dependencies=enableDiscovery?{acquireFixtureDay:createFixtureDayAcquisitionCaller(
+    (await import("./run-fixture-acquisition-chunk.js")).runFixtureAcquisitionChunk,cliDay)}:{};
+  const { report } = await runValueDataAlarmDay(cliDay, { dependencies, write: process.argv.includes("--write"), research: process.argv.includes("--research"), applyVerifiedContracts: process.argv.includes("--apply-verified-contracts"),
     verifiedHistoryPolicy:process.env.VALUE_VERIFIED_HISTORY_POLICY||null,
     maxResearchLeagues: limitIndex < 0 ? 12 : Number(process.argv[limitIndex + 1]) });
   console.log(JSON.stringify(report, null, 2));

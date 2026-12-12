@@ -1,0 +1,78 @@
+name: P0 targeted history index repair qualification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-targeted-history-index-repair.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.number == 417 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Trace eight verified missing index facts and run existing bounded recovery
+        shell: bash
+        env:
+          HISTORY_PRESERVATION_REQUIRED: '0'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/index-repair"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {auditGlobalHistoryCoverage} from './engine-v1/jobs/audit-global-history-coverage.js';
+          import {runGlobalHistoryCoverageDay} from './engine-v1/jobs/run-global-history-coverage-day.js';
+          const out=path.join(process.env.RUNNER_TEMP,'index-repair');
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
+          const ids=['cid_chi2_antofagasta_copiapo_20261128','cid_chi2_antofagasta_sanmarcosarica_20261207','cid_chi2_sanluis_recoleta_20261207','cid_tun1_monastir_asmarsa_20261206','cid_tun1_cssfaxien_jsomrane_20261121','cid_cafconfed_cssfaxientun_blackbullsmoz_20261129','cid_cafchampions_pyramidsegy_maghrebfezmar_20261128','cid_cafconfed_alahly_primeiroagosto_20261129'];
+          const dayKey='2026-12-10';
+          const audit=auditGlobalHistoryCoverage({dayKey,lookAheadDays:0});
+          const trace=report=>ids.map(id=>({id,gaps:report.gaps.filter(g=>g.id===id),canonicalResolutions:report.canonicalResolutions.filter(g=>g.id===id),lineageResolutions:report.lineageResolutions.filter(g=>g.id===id)}));
+          const before=trace(audit);save('before.json',before);
+          const repairable=new Set(before.flatMap(r=>r.gaps.filter(g=>g.reason==='VERIFIED_CANONICAL_RESULT_NOT_IN_HISTORY').map(g=>g.id)));
+          const result=await runGlobalHistoryCoverageDay(dayKey,{recover:true,maxTasks:7,lookAheadDays:0,dependencies:{audit:opts=>{
+            const report=auditGlobalHistoryCoverage(opts);
+            return {...report,gaps:report.gaps.filter(g=>repairable.has(g.id))};
+          }}});
+          save('recovery.json',result);
+          const afterAudit=auditGlobalHistoryCoverage({dayKey,lookAheadDays:0});
+          const after=trace(afterAudit);save('after.json',after);
+          const writes=[...new Set([...execFileSync('git',['diff','--name-only','HEAD'],{encoding:'utf8'}).trim().split('\n'),...execFileSync('git',['ls-files','--others','--exclude-standard'],{encoding:'utf8'}).trim().split('\n')])].filter(Boolean).sort();
+          save('write-set.json',writes);
+          assert(writes.every(p=>/^data\/(history\/|history-index\/|history-coverage\/|history-recovery-journal\/|history-foundation\/)/.test(p)),'unexpected write set '+writes.join(','));
+          const season='2026-2027';
+          const teamForm=JSON.parse(fs.readFileSync('data/history-index/team-form/'+season+'.json','utf8'));
+          const matchups=JSON.parse(fs.readFileSync('data/history-index/matchups/'+season+'.json','utf8'));
+          const rowId=r=>r.canonicalId||r.matchId||r.id;
+          const allTeamRows=Object.values(teamForm).flatMap(e=>e.matches||[]);
+          const allMatchups=Object.values(matchups).flatMap(e=>e.matches||e.lastMatches||[]);
+          const membership=ids.map(id=>({id,teamFormEntries:allTeamRows.filter(r=>rowId(r)===id).length,matchupEntries:allMatchups.filter(r=>rowId(r)===id).length}));
+          save('index-membership.json',membership);
+          console.log(JSON.stringify({status:'TARGET_INDEX_MEMBERSHIP',membership}));
+          assert(membership.every(r=>r.teamFormEntries>=2&&r.matchupEntries>=1),'exact target index membership incomplete');
+          const remaining=after.flatMap(r=>r.gaps.filter(g=>g.reason==='VERIFIED_CANONICAL_RESULT_NOT_IN_HISTORY'));
+          const receipt={status:'ISOLATED_TARGETED_REPAIR_EXECUTED',targets:ids.length,repairable:repairable.size,remainingAcquiredNotStored:remaining.length,attempts:result.attempts,rebuilds:result.rebuilds,pending:result.pendingRebuildSeasons,productionWrites:0,fullCoverageCertified:false};
+          save('receipt.json',receipt);console.log(JSON.stringify({...receipt,attempts:receipt.attempts.map(a=>({dayKey:a.dayKey,ok:a.ok,reason:a.reason,errorCount:a.errors?.length||0})),rebuilds:receipt.rebuilds.map(a=>({ok:a.ok,season:a.season,teamCount:a.teamCount,leagueCount:a.leagueCount,matchupCount:a.matchupCount}))}));
+          assert.equal(remaining.length,0,'targeted history append remains incomplete');
+          assert.equal(result.pendingRebuildSeasons.length,0,'index rebuild remains pending');
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: targeted-history-index-repair
+          path: ${{ runner.temp }}/index-repair
+          if-no-files-found: warn
+          retention-days: 14
