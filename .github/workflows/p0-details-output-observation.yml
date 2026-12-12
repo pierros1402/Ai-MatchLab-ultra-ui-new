@@ -100,6 +100,15 @@ jobs:
             if(JSON.stringify(left)===JSON.stringify(right)) replayExact++;else replayDifferent++;
           }
           assert.equal(replayExact+replayDifferent+replayUnmatched+replayRejected,delta.changed.length);
+          // Frozen historical replay is a regression gate, not a production skip grant.
+          assert.equal(delta.changed.length,264);
+          assert.equal(delta.unchanged.length,13);
+          assert.equal(delta.added.length,0);
+          assert.equal(delta.removed.length,0);
+          assert.equal(replayExact,264);
+          assert.equal(replayDifferent,0);
+          assert.equal(replayUnmatched,0);
+          assert.equal(replayRejected,0);
           console.log(JSON.stringify({diagnostic:'existing-status-sync-replay',replayExact,replayDifferent,replayUnmatched,replayRejected,skipAuthorized:false,realProducerExecuted:false}));
           const fields=new Map();
           let semanticEqual=0;
