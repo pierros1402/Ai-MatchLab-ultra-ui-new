@@ -39,3 +39,29 @@ test("invalid cwd cannot be reported as success", async () => {
 test("invalid budgets fail before launch", () => {
   assert.throws(() => runBoundedNodeJob([], "invalid", {...quiet, timeoutMs: 0}), /invalid_job_budget/);
 });
+
+test("timeout escalates even when the group leader exits before a resistant descendant", {skip: process.platform === "win32"}, async () => {
+  const {mkdtempSync, readFileSync, rmSync, existsSync} = await import("node:fs");
+  const {tmpdir} = await import("node:os");
+  const {join} = await import("node:path");
+  const dir = mkdtempSync(join(tmpdir(), "daily-group-"));
+  const pidFile = join(dir, "pid");
+  const marker = join(dir, "survived");
+  let pid;
+  try {
+    const descendant = "process.on('SIGTERM',()=>{}); require('fs').writeFileSync(process.argv[1],String(process.pid)); setTimeout(()=>require('fs').writeFileSync(process.argv[2],'alive'),2500); setInterval(()=>{},1000)";
+    const leader = "require('child_process').spawn(process.execPath,['-e',process.argv[1],process.argv[2],process.argv[3]],{stdio:'ignore'}); setInterval(()=>{},1000)";
+    const result = await runBoundedNodeJob(["-e", leader, descendant, pidFile, marker], "group-timeout", {...quiet, timeoutMs: 1200, graceMs: 200});
+    assert.equal(result.error, "job_timeout");
+    assert.ok(existsSync(pidFile), "descendant must have started");
+    pid = Number(readFileSync(pidFile,"utf8"));
+    await new Promise(resolve => setTimeout(resolve, 1800));
+    assert.equal(existsSync(marker), false, "resistant descendant must not survive escalation");
+  } finally {
+    if (!pid && existsSync(pidFile)) pid = Number(readFileSync(pidFile,"utf8"));
+    if (Number.isSafeInteger(pid) && pid > 0) {
+      try { process.kill(pid,"SIGKILL"); } catch (e) { if(e.code !== "ESRCH") throw e; }
+    }
+    rmSync(dir,{recursive:true,force:true});
+  }
+});
