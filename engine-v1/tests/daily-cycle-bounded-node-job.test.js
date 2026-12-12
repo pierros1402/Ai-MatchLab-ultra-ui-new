@@ -65,3 +65,25 @@ test("timeout escalates even when the group leader exits before a resistant desc
     rmSync(dir,{recursive:true,force:true});
   }
 });
+
+test("missing close after escalation terminates the runner fail closed", async () => {
+  const {spawnSync} = await import("node:child_process");
+  const url = new URL("../jobs/daily-cycle-bounded-node-job.js", import.meta.url).href;
+  const script = [
+    'import { ChildProcess } from "node:child_process";',
+    'import { runBoundedNodeJob } from ' + JSON.stringify(url) + ';',
+    'const emit = ChildProcess.prototype.emit;',
+    'ChildProcess.prototype.emit = function(event, ...args) { if (event === "close") return false; return emit.call(this,event,...args); };',
+    'await runBoundedNodeJob(["-e","setInterval(()=>{},1000)"],"missing-close",{timeoutMs:300,heartbeatMs:50,graceMs:100,closeGraceMs:100,log(){},warn(){}});',
+    'console.log("UNSAFE_CONTINUATION");'
+  ].join("\n");
+  const result = spawnSync(process.execPath, ["--input-type=module", "-e", script], {encoding:"utf8",timeout:5000});
+  assert.equal(result.error, undefined);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /node-job:termination-unconfirmed/);
+  assert.doesNotMatch(result.stdout, /UNSAFE_CONTINUATION/);
+});
+
+test("invalid terminal confirmation budget is rejected before launch", () => {
+  assert.throws(() => runBoundedNodeJob([], "invalid-close", {...quiet, closeGraceMs: 0}), /invalid_job_budget:closeGraceMs/);
+});
