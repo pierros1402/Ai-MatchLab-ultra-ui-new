@@ -32,7 +32,7 @@ test("real Daily source partial journal is auditable but nonresumable",()=>fixtu
   f.save([f.event("provider-competition-discovery","start")]);
   const r=audit(f);
   assert.equal(r.accepted,true);
-  assert.equal(r.sourcePairedMarkerCount,63);
+  assert.equal(r.sourcePairedMarkerCount,64);
   assert.equal(r.observedIncompletePairs,1);
   assert.equal(r.readOnly,true);
   assert.equal(r.originalRunnerExitVerified,false);
