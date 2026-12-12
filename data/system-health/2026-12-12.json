@@ -1,57 +1,26 @@
 {
   "schema": "ai-matchlab.system-health-alerts.v1",
   "dayKey": "2026-12-12",
-  "generatedAt": "2026-12-12T08:04:42.946Z",
+  "generatedAt": "2026-12-12T10:57:50.462Z",
   "severity": "warning",
   "issueCounts": {
     "error": 0,
     "warning": 8,
-    "info": 10
+    "info": 9
   },
-  "alert": true,
+  "alert": false,
   "alertCounts": {
     "error": 0,
-    "warning": 7,
+    "warning": 0,
     "info": 0
   },
-  "activeIssueCount": 18,
+  "activeIssueCount": 17,
   "actionableIssueCount": 8,
-  "newIssueCount": 14,
-  "newActionableIssueCount": 7,
-  "resolvedIssueCount": 14,
-  "persistentIssueCount": 4,
+  "newIssueCount": 0,
+  "newActionableIssueCount": 0,
+  "resolvedIssueCount": 1,
+  "persistentIssueCount": 17,
   "activeIssues": [
-    {
-      "severity": "info",
-      "source": "manifest",
-      "type": "frozen_value_age_preserved",
-      "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
-      "details": {
-        "fixtures": 277,
-        "valuePicks": 0,
-        "valueSource": "canonical_fixtures",
-        "latestCanonicalUpdatedAt": "2026-12-12T07:07:34.306Z",
-        "valueArtifactAt": "2026-12-12T06:06:01.697Z",
-        "valueFreshAgainstCanonical": false,
-        "mode": "frozen_snapshot",
-        "frozenIdentityBound": true,
-        "frozenReleaseSafe": true,
-        "frozenPickCount": 0,
-        "orphanPickCount": 0,
-        "orphanPickIds": [],
-        "missingMatchIdPickCount": 0,
-        "missingMatchIdPickIndexes": [],
-        "dayBound": true,
-        "canonicalSourceBound": true,
-        "recoveryContractBound": false,
-        "recoveryPublishedUniverseBound": false,
-        "recoveryUniverseEvidenceSource": null,
-        "recoveryUniverseEvidenceCount": null,
-        "recoveryUniverseEvidenceHash": null,
-        "recoveryUniverseEvidencePlans": [],
-        "ok": true
-      }
-    },
     {
       "severity": "info",
       "source": "freshness-report",
@@ -212,7 +181,7 @@
       "details": {
         "component": "historySemantic",
         "reason": "age_expired_results_rows_present",
-        "count": 29028,
+        "count": 29032,
         "informational": true
       }
     },
@@ -2065,7 +2034,9 @@
       }
     }
   ],
-  "newIssues": [
+  "newIssues": [],
+  "newActionableIssues": [],
+  "resolvedIssues": [
     {
       "severity": "info",
       "source": "manifest",
@@ -2095,6 +2066,83 @@
         "recoveryUniverseEvidenceHash": null,
         "recoveryUniverseEvidencePlans": [],
         "ok": true
+      }
+    }
+  ],
+  "persistentIssues": [
+    {
+      "severity": "info",
+      "source": "freshness-report",
+      "type": "skipped_freshness_input",
+      "message": "Freshness report skipped an optional/missing input.",
+      "details": {
+        "kind": "expected_matches",
+        "artifact": "expected-matches/2026-12-12.json",
+        "at": null,
+        "staleReason": "snapshot_stale_against_expected_matches",
+        "skipped": "artifact_missing_or_no_timestamp"
+      }
+    },
+    {
+      "severity": "info",
+      "source": "freshness-report",
+      "type": "skipped_freshness_input",
+      "message": "Freshness report skipped an optional/missing input.",
+      "details": {
+        "kind": "plan_b",
+        "artifact": "value-plans/2026-12-12/plan-b.json",
+        "at": null,
+        "staleReason": "plan_b_stale_against_canonical",
+        "preservation": {
+          "reason": "frozen_value_observation_cohort_identity_preserved",
+          "requestedDay": "2026-12-12",
+          "currentAthensDay": "2026-12-12",
+          "fixtureCount": 277,
+          "frozenHash": "7c89b5bcf7ca67211f942843a25500af3b9d3207d35592dee0def57b7088e7f7",
+          "currentHash": "7c89b5bcf7ca67211f942843a25500af3b9d3207d35592dee0def57b7088e7f7",
+          "strictFrozenParity": true,
+          "membershipParity": true,
+          "descriptorDrift": false,
+          "publicationMembershipPreserved": false,
+          "authorizedShrink": false,
+          "removedFixtureIds": [],
+          "deferredCurrentFixtureIds": [],
+          "publishedOutsideFrozenFixtureIds": [],
+          "resolvedFrozenAliasMappings": [],
+          "removalEvidenceSource": "exact_current_frozen_membership"
+        },
+        "skipped": "artifact_missing_or_no_timestamp"
+      }
+    },
+    {
+      "severity": "info",
+      "source": "freshness-report",
+      "type": "skipped_freshness_input",
+      "message": "Freshness report skipped an optional/missing input.",
+      "details": {
+        "kind": "plan_b2",
+        "artifact": "value-plans/2026-12-12/plan-b2.json",
+        "at": null,
+        "staleReason": "plan_b2_stale_against_canonical",
+        "preservation": {
+          "reason": "frozen_value_observation_cohort_identity_preserved",
+          "requestedDay": "2026-12-12",
+          "currentAthensDay": "2026-12-12",
+          "fixtureCount": 277,
+          "frozenHash": "7c89b5bcf7ca67211f942843a25500af3b9d3207d35592dee0def57b7088e7f7",
+          "currentHash": "7c89b5bcf7ca67211f942843a25500af3b9d3207d35592dee0def57b7088e7f7",
+          "strictFrozenParity": true,
+          "membershipParity": true,
+          "descriptorDrift": false,
+          "publicationMembershipPreserved": false,
+          "authorizedShrink": false,
+          "removedFixtureIds": [],
+          "deferredCurrentFixtureIds": [],
+          "publishedOutsideFrozenFixtureIds": [],
+          "resolvedFrozenAliasMappings": [],
+          "removalEvidenceSource": "exact_current_frozen_membership"
+        },
+        "skipped": "artifact_missing_or_no_timestamp"
       }
     },
     {
@@ -2182,7 +2230,7 @@
       "details": {
         "component": "historySemantic",
         "reason": "age_expired_results_rows_present",
-        "count": 29028,
+        "count": 29032,
         "informational": true
       }
     },
@@ -2311,503 +2359,6 @@
           "rejectedCount": 20,
           "alreadyDeclaredCount": 0
         }
-      }
-    },
-    {
-      "severity": "info",
-      "source": "value-comparison",
-      "type": "value_plan_comparison_summary",
-      "message": "Four-plan Value comparison artifact is available.",
-      "details": {
-        "complete": true,
-        "requiredPlans": [
-          "A",
-          "A2",
-          "B",
-          "B2"
-        ],
-        "presentPlans": [
-          "A",
-          "A2",
-          "B",
-          "B2"
-        ],
-        "missingPlans": [],
-        "planA": {
-          "count": 0,
-          "summary": {
-            "picks": 0,
-            "uniqueMatches": 0,
-            "settled": 0,
-            "wins": 0,
-            "losses": 0,
-            "voids": 0,
-            "unresolved": 0,
-            "unsupported": 0,
-            "hitRate": null,
-            "oddsAvailable": 0,
-            "averageOdds": null,
-            "totalStake": null,
-            "totalReturn": null,
-            "profit": null,
-            "roi": null
-          }
-        },
-        "planA2": {
-          "count": 0,
-          "summary": {
-            "picks": 0,
-            "uniqueMatches": 0,
-            "settled": 0,
-            "wins": 0,
-            "losses": 0,
-            "voids": 0,
-            "unresolved": 0,
-            "unsupported": 0,
-            "hitRate": null,
-            "oddsAvailable": 0,
-            "averageOdds": null,
-            "totalStake": null,
-            "totalReturn": null,
-            "profit": null,
-            "roi": null
-          }
-        },
-        "planB": {
-          "count": 0,
-          "summary": {
-            "picks": 0,
-            "uniqueMatches": 0,
-            "settled": 0,
-            "wins": 0,
-            "losses": 0,
-            "voids": 0,
-            "unresolved": 0,
-            "unsupported": 0,
-            "hitRate": null,
-            "oddsAvailable": 0,
-            "averageOdds": null,
-            "totalStake": null,
-            "totalReturn": null,
-            "profit": null,
-            "roi": null
-          }
-        },
-        "planB2": {
-          "count": 0,
-          "summary": {
-            "picks": 0,
-            "uniqueMatches": 0,
-            "settled": 0,
-            "wins": 0,
-            "losses": 0,
-            "voids": 0,
-            "unresolved": 0,
-            "unsupported": 0,
-            "hitRate": null,
-            "oddsAvailable": 0,
-            "averageOdds": null,
-            "totalStake": null,
-            "totalReturn": null,
-            "profit": null,
-            "roi": null
-          }
-        }
-      }
-    }
-  ],
-  "newActionableIssues": [
-    {
-      "severity": "warning",
-      "source": "history-coverage",
-      "type": "global_history_coverage_unresolved",
-      "message": "Global historical coverage has unresolved gaps or an unverified provider baseline.",
-      "details": {
-        "dayKey": "2026-12-12",
-        "gaps": 4669,
-        "readErrors": 0,
-        "expectedProviderBaseline": "NOT_VERIFIED",
-        "artifact": "data/history-coverage/2026-12-12/after.json"
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "value-input",
-      "type": "plan_b_assessment_coverage_incomplete",
-      "message": "Plan B ran with incomplete model-assessment coverage; its output is not proof of a fully evaluated zero-pick day.",
-      "details": {
-        "plan": "B",
-        "missing": 11,
-        "ambiguous": 0,
-        "canonicalFixtures": 277,
-        "joinedMatches": 266,
-        "orphanAssessmentRows": 0,
-        "missingCanonicalIds": [
-          "cid_aus1_centralcoastmariners_brisbaneroar_20261212",
-          "cid_bol1_aurora_blooming_20261212",
-          "cid_bol1_thestrongest_guabira_20261212",
-          "cid_cafconfed_crbelouizdad_redarrows_20261212",
-          "cid_cze1_hradeckralove_zbrojovkabrno_20261212",
-          "cid_gab1_bitam_missile_20261212",
-          "cid_gab1_libreville_ogooue_20261212",
-          "cid_gab1_mangasport_stademandji_20261212",
-          "cid_gab1_mberisportif_stademigoveen_20261212",
-          "cid_gab1_oyem_lozo_20261212",
-          "cid_gab1_pelicanlambarene_usoyem_20261212"
-        ]
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "value-input",
-      "type": "plan_b2_assessment_coverage_incomplete",
-      "message": "Plan B2 ran with incomplete model-assessment coverage; its output is not proof of a fully evaluated zero-pick day.",
-      "details": {
-        "plan": "B2",
-        "missing": 11,
-        "ambiguous": 0,
-        "canonicalFixtures": 277,
-        "joinedMatches": 266,
-        "orphanAssessmentRows": 0,
-        "missingCanonicalIds": [
-          "cid_aus1_centralcoastmariners_brisbaneroar_20261212",
-          "cid_bol1_aurora_blooming_20261212",
-          "cid_bol1_thestrongest_guabira_20261212",
-          "cid_cafconfed_crbelouizdad_redarrows_20261212",
-          "cid_cze1_hradeckralove_zbrojovkabrno_20261212",
-          "cid_gab1_bitam_missile_20261212",
-          "cid_gab1_libreville_ogooue_20261212",
-          "cid_gab1_mangasport_stademandji_20261212",
-          "cid_gab1_mberisportif_stademigoveen_20261212",
-          "cid_gab1_oyem_lozo_20261212",
-          "cid_gab1_pelicanlambarene_usoyem_20261212"
-        ]
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "value-input",
-      "type": "plan_b2_opponent_adjustment_unavailable",
-      "message": "Plan B2 lacks trusted opponent standings for 258 evaluated fixtures.",
-      "details": {
-        "plan": "B2",
-        "fixtures": 258
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "build-report",
-      "type": "acquisition_skipped_slugs",
-      "message": "Acquisition skipped slugs during fixture acquisition.",
-      "details": {
-        "slugs": [
-          "aus.w.1",
-          "eng.w.1",
-          "eng.w.fa",
-          "esp.w.1",
-          "fifa.intercontinental_cup",
-          "fifa.w.champions_cup",
-          "fra.w.1",
-          "mex.w.1",
-          "ned.w.knvb_cup",
-          "par.1.supercopa",
-          "usa.ncaa.m.1",
-          "usa.w.usl.1"
-        ],
-        "raw": "acquisition_skipped_slugs:aus.w.1,eng.w.1,eng.w.fa,esp.w.1,fifa.intercontinental_cup,fifa.w.champions_cup,fra.w.1,mex.w.1,ned.w.knvb_cup,par.1.supercopa,usa.ncaa.m.1,usa.w.usl.1",
-        "contextOnly": false
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "build-report",
-      "type": "build_not_strict_clean",
-      "message": "Build report is clean but not strict-clean.",
-      "details": {
-        "clean": true,
-        "cleanStrict": false,
-        "contextOnlyWarnings": false
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "build-report",
-      "type": "acquisition_failed_fetches",
-      "message": "Fixture acquisition had failed provider fetches.",
-      "details": {
-        "failedFetches": 1110
-      }
-    }
-  ],
-  "resolvedIssues": [
-    {
-      "severity": "error",
-      "source": "manifest",
-      "type": "value_gate_failed",
-      "message": "Manifest Value gate failed.",
-      "details": {
-        "fixtures": 276,
-        "valuePicks": 0,
-        "valueSource": "missing_local_value_file",
-        "latestCanonicalUpdatedAt": "2026-12-12T02:41:14.026Z",
-        "valueArtifactAt": null,
-        "valueFreshAgainstCanonical": null,
-        "mode": "current_value",
-        "frozenIdentityBound": false,
-        "frozenReleaseSafe": false,
-        "frozenPickCount": 0,
-        "orphanPickCount": 0,
-        "orphanPickIds": [],
-        "missingMatchIdPickCount": 0,
-        "missingMatchIdPickIndexes": [],
-        "dayBound": false,
-        "canonicalSourceBound": false,
-        "recoveryContractBound": false,
-        "recoveryPublishedUniverseBound": false,
-        "recoveryUniverseEvidenceSource": null,
-        "recoveryUniverseEvidenceCount": null,
-        "recoveryUniverseEvidenceHash": null,
-        "recoveryUniverseEvidencePlans": [],
-        "ok": false
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "freshness-report",
-      "type": "freshness_not_ok",
-      "message": "Freshness report is not OK.",
-      "details": {
-        "reasons": [
-          "four_plan_artifacts_missing_or_invalid"
-        ]
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "coverage_report",
-        "artifact": "coverage-reports/2026-12-12.json",
-        "at": null,
-        "staleReason": "snapshot_stale_against_coverage_report",
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "snapshot_value",
-        "artifact": "deploy-snapshots/2026-12-12/value.json",
-        "at": null,
-        "staleReason": "snapshot_value_stale_against_canonical",
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "snapshot_value_audit",
-        "artifact": "deploy-snapshots/2026-12-12/value-audit.json",
-        "at": null,
-        "staleReason": "snapshot_value_audit_stale_against_canonical",
-        "preservation": null,
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "plan_a2",
-        "artifact": "value-plans/2026-12-12/plan-a2.json",
-        "at": null,
-        "staleReason": "plan_a2_stale_against_canonical",
-        "preservation": null,
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "plan_a2_audit",
-        "artifact": "value-plans/2026-12-12/plan-a2-audit.json",
-        "at": null,
-        "staleReason": "plan_a2_audit_stale_against_canonical",
-        "preservation": null,
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "plan_b_audit",
-        "artifact": "value-plans/2026-12-12/plan-b-audit.json",
-        "at": null,
-        "staleReason": "plan_b_audit_stale_against_canonical",
-        "preservation": null,
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "plan_b2_audit",
-        "artifact": "value-plans/2026-12-12/plan-b2-audit.json",
-        "at": null,
-        "staleReason": "plan_b2_audit_stale_against_canonical",
-        "preservation": null,
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "value_plan_comparison",
-        "artifact": "value-comparison/2026-12-12.json",
-        "at": null,
-        "staleReason": "value_plan_comparison_stale_against_canonical",
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "error",
-      "source": "foundation-integrity",
-      "type": "artifact_missing",
-      "message": "Foundation integrity report is missing.",
-      "details": {
-        "artifact": "data/foundation-integrity/2026-12-12.json"
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "build-report",
-      "type": "artifact_missing",
-      "message": "Build report is missing.",
-      "details": {
-        "artifact": "data/build-reports/2026-12-12.json"
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "value-audit",
-      "type": "artifact_missing",
-      "message": "Production value audit artifact is missing.",
-      "details": {
-        "artifact": "data/deploy-snapshots/2026-12-12/value-audit.json"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "value-comparison",
-      "type": "artifact_missing",
-      "message": "Four-plan Value comparison artifact is missing.",
-      "details": {
-        "artifact": "data/value-comparison/2026-12-12.json",
-        "requiredPlans": [
-          "A",
-          "A2",
-          "B",
-          "B2"
-        ]
-      }
-    }
-  ],
-  "persistentIssues": [
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "expected_matches",
-        "artifact": "expected-matches/2026-12-12.json",
-        "at": null,
-        "staleReason": "snapshot_stale_against_expected_matches",
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "plan_b",
-        "artifact": "value-plans/2026-12-12/plan-b.json",
-        "at": null,
-        "staleReason": "plan_b_stale_against_canonical",
-        "preservation": {
-          "reason": "frozen_value_observation_cohort_identity_preserved",
-          "requestedDay": "2026-12-12",
-          "currentAthensDay": "2026-12-12",
-          "fixtureCount": 277,
-          "frozenHash": "7c89b5bcf7ca67211f942843a25500af3b9d3207d35592dee0def57b7088e7f7",
-          "currentHash": "7c89b5bcf7ca67211f942843a25500af3b9d3207d35592dee0def57b7088e7f7",
-          "strictFrozenParity": true,
-          "membershipParity": true,
-          "descriptorDrift": false,
-          "publicationMembershipPreserved": false,
-          "authorizedShrink": false,
-          "removedFixtureIds": [],
-          "deferredCurrentFixtureIds": [],
-          "publishedOutsideFrozenFixtureIds": [],
-          "resolvedFrozenAliasMappings": [],
-          "removalEvidenceSource": "exact_current_frozen_membership"
-        },
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "plan_b2",
-        "artifact": "value-plans/2026-12-12/plan-b2.json",
-        "at": null,
-        "staleReason": "plan_b2_stale_against_canonical",
-        "preservation": {
-          "reason": "frozen_value_observation_cohort_identity_preserved",
-          "requestedDay": "2026-12-12",
-          "currentAthensDay": "2026-12-12",
-          "fixtureCount": 277,
-          "frozenHash": "7c89b5bcf7ca67211f942843a25500af3b9d3207d35592dee0def57b7088e7f7",
-          "currentHash": "7c89b5bcf7ca67211f942843a25500af3b9d3207d35592dee0def57b7088e7f7",
-          "strictFrozenParity": true,
-          "membershipParity": true,
-          "descriptorDrift": false,
-          "publicationMembershipPreserved": false,
-          "authorizedShrink": false,
-          "removedFixtureIds": [],
-          "deferredCurrentFixtureIds": [],
-          "publishedOutsideFrozenFixtureIds": [],
-          "resolvedFrozenAliasMappings": [],
-          "removalEvidenceSource": "exact_current_frozen_membership"
-        },
-        "skipped": "artifact_missing_or_no_timestamp"
       }
     },
     {
@@ -3556,6 +3107,108 @@
             ]
           }
         ]
+      }
+    },
+    {
+      "severity": "info",
+      "source": "value-comparison",
+      "type": "value_plan_comparison_summary",
+      "message": "Four-plan Value comparison artifact is available.",
+      "details": {
+        "complete": true,
+        "requiredPlans": [
+          "A",
+          "A2",
+          "B",
+          "B2"
+        ],
+        "presentPlans": [
+          "A",
+          "A2",
+          "B",
+          "B2"
+        ],
+        "missingPlans": [],
+        "planA": {
+          "count": 0,
+          "summary": {
+            "picks": 0,
+            "uniqueMatches": 0,
+            "settled": 0,
+            "wins": 0,
+            "losses": 0,
+            "voids": 0,
+            "unresolved": 0,
+            "unsupported": 0,
+            "hitRate": null,
+            "oddsAvailable": 0,
+            "averageOdds": null,
+            "totalStake": null,
+            "totalReturn": null,
+            "profit": null,
+            "roi": null
+          }
+        },
+        "planA2": {
+          "count": 0,
+          "summary": {
+            "picks": 0,
+            "uniqueMatches": 0,
+            "settled": 0,
+            "wins": 0,
+            "losses": 0,
+            "voids": 0,
+            "unresolved": 0,
+            "unsupported": 0,
+            "hitRate": null,
+            "oddsAvailable": 0,
+            "averageOdds": null,
+            "totalStake": null,
+            "totalReturn": null,
+            "profit": null,
+            "roi": null
+          }
+        },
+        "planB": {
+          "count": 0,
+          "summary": {
+            "picks": 0,
+            "uniqueMatches": 0,
+            "settled": 0,
+            "wins": 0,
+            "losses": 0,
+            "voids": 0,
+            "unresolved": 0,
+            "unsupported": 0,
+            "hitRate": null,
+            "oddsAvailable": 0,
+            "averageOdds": null,
+            "totalStake": null,
+            "totalReturn": null,
+            "profit": null,
+            "roi": null
+          }
+        },
+        "planB2": {
+          "count": 0,
+          "summary": {
+            "picks": 0,
+            "uniqueMatches": 0,
+            "settled": 0,
+            "wins": 0,
+            "losses": 0,
+            "voids": 0,
+            "unresolved": 0,
+            "unsupported": 0,
+            "hitRate": null,
+            "oddsAvailable": 0,
+            "averageOdds": null,
+            "totalStake": null,
+            "totalReturn": null,
+            "profit": null,
+            "roi": null
+          }
+        }
       }
     }
   ]
