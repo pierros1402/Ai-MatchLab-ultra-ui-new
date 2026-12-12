@@ -187,6 +187,9 @@ PY
 }
 
 for i in $(seq 1 "${ATTEMPTS}"); do
+  if [[ "${AIML_VERIFY_SNAPSHOT_POINTER:-0}" == "1" ]]; then
+    node engine-v1/jobs/verify-snapshot-publication-pointer.mjs verify-commit HEAD
+  fi
   if git push origin "HEAD:${BRANCH}"; then
     exit 0
   fi
@@ -235,6 +238,9 @@ for i in $(seq 1 "${ATTEMPTS}"); do
     node ./engine-v1/jobs/verify-daily-publish-contract.js --date="${DAY_KEY}" --gate
     echo "PLAN_C_AUDIT_ONLY_REBASE_REVALIDATED=true"
     # Even on the last configured attempt, submit the validated commit once.
+    if [[ "${AIML_VERIFY_SNAPSHOT_POINTER:-0}" == "1" ]]; then
+      node engine-v1/jobs/verify-snapshot-publication-pointer.mjs verify-commit HEAD
+    fi
     if git push origin "HEAD:${BRANCH}"; then
       exit 0
     fi

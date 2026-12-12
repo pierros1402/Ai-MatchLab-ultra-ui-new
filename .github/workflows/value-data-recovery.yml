@@ -164,11 +164,18 @@ jobs:
           fi
           node tools/stage-bounded-value-recovery.mjs
           node engine-v1/jobs/guard-staged-data-boundary.js --label=value-data-recovery --dayKey="$DAY_KEY" --allow="^(data/deploy-snapshots/${DAY_KEY}/|data/foundation-integrity/${DAY_KEY}\.json$|data/build-reports/${DAY_KEY}\.json$|data/odds-memory/cid_[A-Za-z0-9_]+\.json$|data/bounded-value-recovery-attempts/${DAY_KEY}\.json$)"
+          # Separate, manifest-bound pointer admission after the exact recovery write-set guard.
+          # Historical recovery never repoints the active day.
+          node engine-v1/jobs/verify-snapshot-publication-pointer.mjs repair-index "$DAY_KEY"
+          # Persist publication intent atomically with the repair; custody is a separate admission gate.
+          node tools/bounded-publication-intent.mjs record "$DAY_KEY"
           if ! git diff --cached --quiet; then
             git commit -m "Recover verified Value data artifacts for ${DAY_KEY} without rescoring predictions"
+            node engine-v1/jobs/verify-snapshot-publication-pointer.mjs verify-commit HEAD
             git push origin HEAD:main
           fi
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
+          node engine-v1/jobs/verify-snapshot-publication-pointer.mjs verify-commit HEAD
           echo "PUBLISHED_REF=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
       - name: Bind committed snapshot for publication-only replay
         if: steps.replay.outputs.republish == 'true'
