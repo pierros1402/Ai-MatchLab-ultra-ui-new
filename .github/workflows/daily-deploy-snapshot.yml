@@ -756,7 +756,7 @@ jobs:
       - name: Refresh value artifacts after final canonical snapshot
         if: env.SKIP_BUILD != 'true'
         # Candidate stage budget; calibrate against observed production durations.
-        timeout-minutes: 90
+        timeout-minutes: 110
         shell: bash
         run: |
           set -euo pipefail
@@ -785,7 +785,7 @@ jobs:
           set -e
 
           if [ "$REFRESH_STATUS" -ne 0 ]; then
-            # Only the producer\x27s explicit exit 1 may authorize this narrow repair.
+            # Only the producer's explicit exit 1 may authorize this narrow repair.
             # Timeouts, signals and runner errors must never trigger a retry on partial writes.
             if [ "$REFRESH_STATUS" -ne 1 ]; then
               echo "Value refresh terminated outside the recoverable producer contract."
