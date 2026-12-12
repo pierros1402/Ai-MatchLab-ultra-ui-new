@@ -17,7 +17,7 @@ test('generation is byte-verified and never replaces existing versions',()=>env(
  await fs.stat(path.join(one.directory,'runtime','value-comparison.json'));
 }));
 test('pointer remains absent before activation',()=>env(async({root,src})=>{
- await prep(root,src); await assert.rejects(readPinnedImmutableGeneration(root,day),/pointer_missing_or_invalid/);
+ await prep(root,src); await assert.rejects(readPinnedImmutableGeneration(root,day),/pointer_missing$/);
 }));
 test('one activation switches pointer while an already-open generation remains readable',()=>env(async({root,src})=>{
  const one=await prep(root,src);await activateImmutableGeneration(root,one);
@@ -34,13 +34,13 @@ test('failure before pointer leaves prior pointer unchanged',()=>env(async({root
 }));
 test('a staging failure does not publish a pointer',()=>env(async({root,src})=>{
  await assert.rejects(prep(root,src,{faultAt:'before_receipt'}),/injected_before_receipt/);
- await assert.rejects(readPinnedImmutableGeneration(root,day),/pointer_missing_or_invalid/);
+ await assert.rejects(readPinnedImmutableGeneration(root,day),/pointer_missing$/);
 }));
 test('post-rename failure retains immutable evidence and no pointer',()=>env(async({root,src})=>{
  await assert.rejects(prep(root,src,{faultAt:'after_rename'}),/injected_after_rename/);
  const dir=path.join(root,'.snapshot-sync','immutable-generations',day,'versions');
  assert.equal((await fs.readdir(dir)).length,1);
- await assert.rejects(readPinnedImmutableGeneration(root,day),/pointer_missing_or_invalid/);
+ await assert.rejects(readPinnedImmutableGeneration(root,day),/pointer_missing$/);
 }));
 test('tampered generation never returns as verified',()=>env(async({root,src})=>{
  const g=await prep(root,src);await activateImmutableGeneration(root,g);
@@ -70,3 +70,9 @@ test('writer integration contains pre-guard capture and post-witness activation'
  const finish=src.indexOf('await finishPublication(',activation);
  assert.ok(capture>0&&guard>capture&&witness>guard&&activation>witness&&finish>activation);
 });
+
+test('malformed pointer is not absent',()=>env(async({root,src})=>{
+ const g=await prep(root,src);await activateImmutableGeneration(root,g);
+ await fs.writeFile(path.join(root,'.snapshot-sync','immutable-generations',day,'current.json'),'{');
+ await assert.rejects(readPinnedImmutableGeneration(root,day),/pointer_missing_or_invalid$/);
+}));

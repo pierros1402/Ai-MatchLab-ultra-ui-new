@@ -208,3 +208,38 @@ test("retainBackup rejects an existing backup without deleting it", async t => {
     "KEEP"
   );
 });
+
+// Ordering checks use the exact production predicate.
+import { publicationOrderRejection } from "./sync-deploy-snapshot-from-github.js";
+import { test as orderTest } from "node:test";
+import orderAssert from "node:assert/strict";
+const orderDay = "2026-12-01";
+const orderManifest = { hash: "a".repeat(64), generatedAt: "2026-12-01T10:00:00Z" };
+for (const [name, overrides, expected] of [
+  ["bootstrap", {}, null],
+  ["same release", {activeManifest: orderManifest}, null],
+  ["newer release", {activeManifest: {...orderManifest, generatedAt:"2026-12-01T09:00:00Z"}}, null],
+  ["older day", {activeLatest:{date:"2026-12-02"}}, "publication_order_latest_day_regression"],
+  ["historical day", {promoteLatest:false,activeLatest:{date:"2026-12-02"}}, null],
+  ["older manifest", {activeManifest:{...orderManifest,generatedAt:"2026-12-01T11:00:00Z"}}, "publication_order_manifest_regression_or_conflict"],
+  ["equal time conflict", {activeManifest:{...orderManifest,hash:"b".repeat(64)}}, "publication_order_manifest_regression_or_conflict"],
+  ["null pointer", {activeLatest:null}, "publication_order_invalid_active_day"],
+  ["invalid date", {activeLatest:{date:"2026-02-30"}}, "publication_order_invalid_active_day"],
+  ["null manifest", {activeManifest:null}, "publication_order_invalid_manifest_evidence"],
+  ["missing timestamp", {activeManifest:{hash:orderManifest.hash}}, "publication_order_invalid_manifest_evidence"],
+  ["invalid incoming", {manifest:{}}, "publication_order_invalid_incoming"]
+]) orderTest("publication order: "+name,()=>orderAssert.equal(publicationOrderRejection({day:orderDay,promoteLatest:true,manifest:orderManifest,...overrides}),expected));
+
+import { publicationAncestryProven } from "./sync-deploy-snapshot-from-github.js";
+const ancestryRef = "a".repeat(40);
+const ancestryProof = {status:"ahead",behind_by:0,merge_base_commit:{sha:ancestryRef}};
+for (const [name, proof, ref, expected] of [
+ ["descendant",ancestryProof,ancestryRef,true],
+ ["ancestor",{...ancestryProof,status:"behind"},ancestryRef,false],
+ ["diverged",{...ancestryProof,status:"diverged"},ancestryRef,false],
+ ["behind count",{...ancestryProof,behind_by:1},ancestryRef,false],
+ ["wrong merge base",{...ancestryProof,merge_base_commit:{sha:"b".repeat(40)}},ancestryRef,false],
+ ["missing merge base",{...ancestryProof,merge_base_commit:null},ancestryRef,false],
+ ["missing proof",null,ancestryRef,false],
+ ["invalid ref",ancestryProof,"invalid",false]
+]) orderTest("publication ancestry: "+name,()=>orderAssert.equal(publicationAncestryProven(proof,ref),expected));
