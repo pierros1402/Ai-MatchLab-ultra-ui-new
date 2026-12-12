@@ -68,6 +68,8 @@ jobs:
           import {canonicalRowsInCheckout} from './engine-v1/jobs/apply-reviewed-archived-match-import.js';
           import {verifiedFinalRowsInCheckout} from './engine-v1/jobs/apply-verified-history-recovery.js';
           import {validatePrematchFinalForm} from './engine-v1/core/prematch-verified-final-form.js';
+          import {resolveTerminalScoreConvergence,buildConvergedVerifiedFinalResult} from './engine-v1/jobs/export-verified-final-results-day.js';
+          import {reconcileVerifiedFinalProviderIdentity} from './engine-v1/core/verified-final-provider-identity.js';
           import {selectHistoryQualificationTarget} from './engine-v1/jobs/select-history-qualification-target.js';
           const out=path.join(process.env.RUNNER_TEMP,'team-history');
           const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
@@ -453,9 +455,39 @@ jobs:
                 assert(!finalRows.some(x=>(x.canonicalId||x.matchId)!==c.canonicalId&&x.sources?.some(y=>(y.provider==='flashscore'&&y.providerMatchId===native)||(y.provider==='espn'&&String(y.providerMatchId)===espn))),'COMPETING_FINAL_CLAIM');
                 assert.equal(ff.verifiedFinalTruth,true);
                 review.factValidation={status:'PASS_INDEPENDENT_NATIVE_FACTS',canonicalAlias:fc.canonicalId,espnId:espn,flashscoreId:native,score:[c.scoreHome,c.scoreAway],kickoffUtc:c.kickoffUtc,productionWrites:0,authorityPromoted:false};
+                // Construct a review-only final via the existing convergence
+                // exporter; never backdate newly acquired independent proof.
+                const source=ff.sources?.find(x=>x.provider==='flashscore'&&x.providerMatchId===native);
+                assert(source?.playedFinal===true&&source.finished===true);
+                const flashRow={...source,matchId:native};
+                const target={...c,matchId:c.canonicalId,canonicalFixture:c};
+                const convergence=resolveTerminalScoreConvergence({target,dayKey:c.dayKey,flashscoreMatch:{ok:true,row:flashRow}});
+                assert.equal(convergence.state,'converged');
+                const finalCandidate=buildConvergedVerifiedFinalResult(c.dayKey,target,flashRow,convergence);
+                assert.equal(finalCandidate.independentSourceCount,2);
+                assert(Date.parse(finalCandidate.generatedAt)>=Date.parse(f.generatedAt||f.verification?.generatedAt));
+                finalCandidate.verification.checks.flashscoreFinishedMatchAbsent=false;
+                finalCandidate.reviewedSourceEvidence={schema:'ai-matchlab.independent-native-convergence-review.v1',sources:review.sources,originalFinalGeneratedAt:f.generatedAt||f.verification?.generatedAt,canonicalCommit:currentCommit,applicationAuthorized:false};
+                const newFinalUniverse=finalRows.map(x=>x===f?finalCandidate:x);
+                const linked=reconcileVerifiedFinalProviderIdentity(c,finalCandidate,native,canonicalRows,newFinalUniverse);
+                assert(linked.ok,linked.reason);
+                const view={...c,providerIds:linked.providerIds};
+                const checked=validatePrematchFinalForm(row,view,finalCandidate,Date.now());
+                assert(checked.ok,checked.reason);
+                // Reject conflicting provider claims and modified scores.
+                assert.equal(reconcileVerifiedFinalProviderIdentity(c,{...finalCandidate,scoreHome:c.scoreHome+1},native,canonicalRows,newFinalUniverse).ok,false);
+                assert.equal(reconcileVerifiedFinalProviderIdentity(c,finalCandidate,native,[...canonicalRows,{...c,canonicalId:'cid_conflicting_review',providerIds:{flashscore:native}}],newFinalUniverse).ok,false);
+                const originalPath=path.join(currentRoot,'data/final-results',c.dayKey,c.canonicalId+'.json');
+                const originalBytes=fs.readFileSync(originalPath);
+                assert.deepEqual(JSON.parse(originalBytes.toString('utf8')),f);
+                const candidateBytes=Buffer.from(JSON.stringify(finalCandidate,null,2)+'\n');
+                const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
+                save(native+'.convergence-handoff.json',{status:'PASS_REVIEW_ONLY_CONVERGED_FINAL_AND_CONSUMER',canonicalId:c.canonicalId,currentCommit,originalFinalSha256:hash(originalBytes),candidateSha256:hash(candidateBytes),originalFinal:f,candidate:finalCandidate,providerIdentity:linked,consumerValidation:checked,productionWrites:0,applicationAuthorized:false});
+                assert.deepEqual(fs.readFileSync(originalPath),originalBytes);
+                review.convergenceQualification={status:'PASS_REVIEW_ONLY_CONVERGED_FINAL_AND_CONSUMER',originalFinalSha256:hash(originalBytes),candidateSha256:hash(candidateBytes),applicationAuthorized:false};
               }
               review.canonical=c;review.storedFinal=f;review.observation=row;
-              review.status=review.factValidation?.status==='PASS_INDEPENDENT_NATIVE_FACTS'?'PASS_NATIVE_FACTS_PENDING_REVIEWED_CONVERGENCE_HANDOFF':'HOLD_SOURCE_RETRIEVAL_INCOMPLETE';
+              review.status=review.convergenceQualification?.status==='PASS_REVIEW_ONLY_CONVERGED_FINAL_AND_CONSUMER'?'PASS_REVIEW_ONLY_CONVERGED_FINAL_AND_CONSUMER':'HOLD_SOURCE_RETRIEVAL_INCOMPLETE';
             }catch(error){review.reason=error.message;review.diagnostic={code:error.code||null,actual:error.actual??null,expected:error.expected??null,operator:error.operator||null,stack:error.stack};}
             save(native+'.cross-provider-source-review.json',review);
             crossProviderReviews.push({native,canonicalId:review.canonicalId,status:review.status,sources:review.sources||[],reason:review.reason||null});
@@ -586,7 +618,7 @@ jobs:
           // Independently retrieve both native event sources for every rejected
           // cross-provider link. Evidence only: never synthesize convergence
           // flags or promote a stored single-source final in this workflow.
-          assert(crossProviderReviews.every(r=>r.status==='PASS_NATIVE_FACTS_PENDING_REVIEWED_CONVERGENCE_HANDOFF'),'HOLD_PERSISTENT_CROSS_PROVIDER_FACTS');
+          assert(crossProviderReviews.every(r=>r.status==='PASS_REVIEW_ONLY_CONVERGED_FINAL_AND_CONSUMER'),'HOLD_PERSISTENT_CROSS_PROVIDER_FACTS');
           assert.equal(prepared.rejected.length,0,'unresolved provider evidence');
           assert.equal(prepared.deferred,0,'unprocessed recovery candidates');
           assert(receipt.profileRows.every(r=>r.rows>0),'empty provider profile');
