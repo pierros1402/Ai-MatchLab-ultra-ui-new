@@ -755,19 +755,42 @@ jobs:
 
       - name: Refresh value artifacts after final canonical snapshot
         if: env.SKIP_BUILD != 'true'
+        # Candidate stage budget; calibrate against observed production durations.
+        timeout-minutes: 90
         shell: bash
         run: |
           set -euo pipefail
+
+          run_bounded() {
+            local budget="$1"
+            shift
+            echo "[daily-workflow] bounded:start budget=$budget script=$2"
+            local started=$SECONDS status=0
+            timeout --signal=TERM --kill-after=15s "$budget" "$@" || status=$?
+            echo "[daily-workflow] bounded:done status=$status elapsed_seconds=$((SECONDS-started)) script=$2"
+            return "$status"
+          }
 
           REFRESH_OUTPUT="$(mktemp)"
           trap 'rm -f "$REFRESH_OUTPUT"' EXIT
 
           set +e
-          node ./engine-v1/jobs/refresh-value-artifacts-day.js --date="$DAY_KEY" --no-update-latest | tee "$REFRESH_OUTPUT"
-          REFRESH_STATUS=${PIPESTATUS[0]}
+          run_bounded 30m node ./engine-v1/jobs/refresh-value-artifacts-day.js --date="$DAY_KEY" --no-update-latest | tee "$REFRESH_OUTPUT"
+          PIPE_RESULTS=("${PIPESTATUS[@]}")
+          REFRESH_STATUS=${PIPE_RESULTS[0]}
+          if [ "${PIPE_RESULTS[1]}" -ne 0 ]; then
+            echo "Value refresh diagnostic capture failed."
+            exit 1
+          fi
           set -e
 
           if [ "$REFRESH_STATUS" -ne 0 ]; then
+            # Only the producer\x27s explicit exit 1 may authorize this narrow repair.
+            # Timeouts, signals and runner errors must never trigger a retry on partial writes.
+            if [ "$REFRESH_STATUS" -ne 1 ]; then
+              echo "Value refresh terminated outside the recoverable producer contract."
+              exit "$REFRESH_STATUS"
+            fi
             FULL_EXPORT_REQUIRED=false
 
             if grep -q '"reason": "snapshot_fixtures_missing_canonical_rows_full_export_required"' "$REFRESH_OUTPUT"; then
@@ -782,9 +805,9 @@ jobs:
             echo "Canonical fixture coverage changed after the first export."
             echo "Rebuilding all details and the complete deploy snapshot before retrying Value."
 
-            node ./engine-v1/jobs/build-details-day.js "$DAY_KEY" --rebuild
-            node ./engine-v1/jobs/export-deploy-snapshot-day.js "$DAY_KEY" --no-update-latest
-            node ./engine-v1/jobs/refresh-value-artifacts-day.js --date="$DAY_KEY" --no-update-latest
+            run_bounded 30m node ./engine-v1/jobs/build-details-day.js "$DAY_KEY" --rebuild
+            run_bounded 15m node ./engine-v1/jobs/export-deploy-snapshot-day.js "$DAY_KEY" --no-update-latest
+            run_bounded 30m node ./engine-v1/jobs/refresh-value-artifacts-day.js --date="$DAY_KEY" --no-update-latest
           fi
 
       # Immutable Plan A observations stay immutable by default. This narrow
