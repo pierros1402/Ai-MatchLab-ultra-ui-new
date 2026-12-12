@@ -655,7 +655,19 @@ jobs:
           // cross-provider link. Evidence only: never synthesize convergence
           // flags or promote a stored single-source final in this workflow.
           assert(crossProviderReviews.every(r=>r.status==='PASS_REVIEW_ONLY_CONVERGED_FINAL_AND_CONSUMER'),'HOLD_PERSISTENT_CROSS_PROVIDER_FACTS');
-          assert.equal(prepared.rejected.length,0,'unresolved provider evidence');
+          // A rejected preparation can have a subsequently certified review
+          // candidate, but it is still an unresolved production obligation.
+          const reviewByNative=new Map(crossProviderReviews.map(r=>[r.native,r]));
+          const reviewOnlyRejections=prepared.rejected.filter(r=>{
+            const proof=reviewByNative.get(r.providerMatchId);
+            return r.reason==='CROSS_PROVIDER_EVENT_RECONCILIATION_REQUIRED'&&proof?.canonicalId===r.existingCanonicalId&&proof.status==='PASS_REVIEW_ONLY_CONVERGED_FINAL_AND_CONSUMER';
+          });
+          const unresolvedRejections=prepared.rejected.filter(r=>!reviewOnlyRejections.includes(r));
+          receipt.reviewOnlyRejections=reviewOnlyRejections;
+          receipt.unresolvedPreparationRejections=unresolvedRejections;
+          receipt.productionReviewObligationsOpen=reviewOnlyRejections.length;
+          save('receipt.json',receipt);
+          assert.equal(unresolvedRejections.length,0,'unresolved provider evidence');
           assert.equal(prepared.deferred,0,'unprocessed recovery candidates');
           assert(receipt.profileRows.every(r=>r.rows>0),'empty provider profile');
           assert.equal(prepared.productionWrites,0);
@@ -672,7 +684,7 @@ jobs:
           }
           if(receipt.reconciliationQualification!=='PASS_EXACT_EXISTING_NATIVE_NOOP')receipt.reconciliationQualification=receipt.reconciledExisting.length?'PASS_EXACT_EXISTING_IDENTITY_RECONCILIATION':'NOT_EXERCISED_NEW_HISTORY_ONLY';
           receipt.historicalRegressionObligations=historicalObligations.map(({observations,...r})=>({...r,observations:observations.length}));
-          receipt.historicalRegressionStatus=historicalObligations.every(r=>r.status==='VERIFIED_EXACT_HISTORICAL_FACT')?'PASS':'HOLD';
+          receipt.historicalRegressionStatus=historicalObligations.every(r=>r.status==='VERIFIED_EXACT_HISTORICAL_FACT')&&reviewOnlyRejections.length===0?'PASS':'HOLD';
           receipt.fullCoverageCertified=false;
           save('receipt.json',receipt);
           assert.equal(receipt.historicalRegressionStatus,'PASS','HOLD_PERSISTENT_HISTORICAL_REGRESSION_OBLIGATIONS');
