@@ -1,0 +1,46 @@
+name: P0 Details persisted output observation (isolated)
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Capture actual tracked published Details twice
+        shell: bash
+        run: |
+          set -euo pipefail
+          day=2026-12-12
+          dir="data/deploy-snapshots/$day/details"
+          test -d "$dir"
+          evidence="$(mktemp -d)"
+          node engine-v1/jobs/observe-details-outputs.mjs capture "$day" "$dir" > "$evidence/before.json"
+          node engine-v1/jobs/observe-details-outputs.mjs capture "$day" "$dir" > "$evidence/after.json"
+          node engine-v1/jobs/observe-details-outputs.mjs compare "$evidence/before.json" "$evidence/after.json" > "$evidence/delta.json"
+          node --input-type=module - "$evidence" "$day" <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const [dir,day]=process.argv.slice(2);
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const before=read(dir+'/before.json'), after=read(dir+'/after.json'), delta=read(dir+'/delta.json');
+          const manifest=read('data/deploy-snapshots/'+day+'/manifest.json');
+          assert.equal(manifest.date,day);
+          assert.ok(before.outputCount>0);
+          assert.equal(before.outputCount,manifest.counts.details);
+          assert.deepEqual(before,after);
+          for(const k of ['added','removed','changed']) assert.deepEqual(delta[k],[]);
+          assert.equal(delta.unchanged.length,before.outputCount);
+          for(const row of [before,after,delta]) for(const k of ['inputCoverageVerified','skipAuthorized','publicationAuthorized']) assert.equal(row[k],false);
+          console.log(JSON.stringify({day,observed:before.outputCount,unchanged:delta.unchanged.length,realProducerExecuted:false,publicationAuthorized:false}));
+          NODE
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
