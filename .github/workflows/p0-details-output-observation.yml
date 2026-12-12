@@ -44,3 +44,39 @@ jobs:
           NODE
           git diff --exit-code
           test -z "$(git status --porcelain)"
+      - name: Compare two immutable published snapshots
+        shell: bash
+        run: |
+          set -euo pipefail
+          day=2026-12-12
+          older=c1621d2ba85fac28f7f8368e86b4d177bbe66f34
+          newer=3defe26a49a09c12a5ea3fb14584b599863522fe
+          evidence="$(mktemp -d)"
+          for ref in "$older" "$newer"; do
+            git fetch --no-tags --depth=1 origin "$ref"
+            test "$(git rev-parse FETCH_HEAD)" = "$ref"
+            mkdir "$evidence/$ref"
+            git archive "$ref" "data/deploy-snapshots/$day/details" "data/deploy-snapshots/$day/manifest.json" | tar -xf - -C "$evidence/$ref"
+            node engine-v1/jobs/observe-details-outputs.mjs capture "$day" "$evidence/$ref/data/deploy-snapshots/$day/details" > "$evidence/$ref.json"
+          done
+          node engine-v1/jobs/observe-details-outputs.mjs compare "$evidence/$older.json" "$evidence/$newer.json" > "$evidence/delta.json"
+          node --input-type=module - "$evidence" "$older" "$newer" "$day" <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const [dir,a,b,day]=process.argv.slice(2);
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const before=read(dir+'/'+a+'.json'), after=read(dir+'/'+b+'.json'), delta=read(dir+'/delta.json');
+          for(const [ref,obs] of [[a,before],[b,after]]){
+            const manifest=read(dir+'/'+ref+'/data/deploy-snapshots/'+day+'/manifest.json');
+            assert.equal(manifest.date,day);
+            assert.equal(obs.outputCount,manifest.counts.details);
+            assert.equal(obs.outputCount,277);
+          }
+          assert.equal(delta.removed.length+delta.changed.length+delta.unchanged.length,before.outputCount);
+          assert.equal(delta.added.length+delta.changed.length+delta.unchanged.length,after.outputCount);
+          assert.equal(delta.skipAuthorized,false);
+          assert.equal(delta.publicationAuthorized,false);
+          console.log(JSON.stringify({day,older:a,newer:b,before:before.outputCount,after:after.outputCount,added:delta.added.length,removed:delta.removed.length,changed:delta.changed.length,unchanged:delta.unchanged.length,realProducerExecuted:false,publicationAuthorized:false}));
+          NODE
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
