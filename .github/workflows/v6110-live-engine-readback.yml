@@ -1,0 +1,29 @@
+name: v6.11.0 live Engine readback
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/v6110-live-engine-readback.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'work/v6110-live-engine-readback-20261209'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ace2299d036d26e5b2dc66fd5c1901377509dfea
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Verify live public runtime without triggering another deploy
+        run: node tools/verify-public-engine-runtime.mjs ace2299d036d26e5b2dc66fd5c1901377509dfea
+      - name: Read current System Health
+        run: |
+          set -euo pipefail
+          DAY="$(TZ=Europe/Athens date +%F)"
+          curl --fail --silent --show-error --max-time 30 "https://ai-matchlab-engine.onrender.com/system-health?day=$DAY" > "$RUNNER_TEMP/health.json"
+          node -e 'const p=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));console.log(JSON.stringify({ok:p.ok,severity:p.severity,status:p.status,issueCounts:p.issueCounts}));if(p.ok!==true||p.severity==="error"||p.status==="error")process.exit(1)' "$RUNNER_TEMP/health.json"
