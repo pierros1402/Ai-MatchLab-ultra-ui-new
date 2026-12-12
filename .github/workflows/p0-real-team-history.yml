@@ -395,8 +395,48 @@ jobs:
                 const doc=JSON.parse(results[1].value.bytes.toString('utf8'));
                 review.espnHeader=doc.header||null;
               }
+              // Qualify facts from the actual response bodies, not the HTTP
+              // success flag. Alias membership must already exist in canonical
+              // truth; never infer a link solely from kickoff or score.
+              if(results.every(r=>r.status==='fulfilled')){
+                const proposal=review.flashscoreProposal;
+                assert(proposal?.ok,proposal?.reason||'FLASH_NATIVE_PAGE_INVALID');
+                const fc=proposal.canonicalProposal,ff=proposal.finalProposal;
+                assert.equal(fc.providerIds.flashscore,native);
+                assert.equal(fc.leagueSlug,c.leagueSlug);
+                assert.equal(Date.parse(fc.kickoffUtc),Date.parse(c.kickoffUtc));
+                assert.equal(fc.scoreHome,c.scoreHome);assert.equal(fc.scoreAway,c.scoreAway);
+                assert(fc.canonicalId===c.canonicalId||c.canonicalAliases?.includes(fc.canonicalId),'EXISTING_CANONICAL_ALIAS_REQUIRED');
+                assert.equal(c.status,'FT');assert.notEqual(c.hasConflict,true);
+                assert.equal(f.matchId,c.canonicalId);assert.equal(f.verifiedFinalTruth,true);
+                assert.equal(f.homeTeam,c.homeTeam);assert.equal(f.awayTeam,c.awayTeam);
+                assert.equal(f.leagueSlug,c.leagueSlug);assert.equal(Date.parse(f.kickoffUtc),Date.parse(c.kickoffUtc));
+                assert.equal(f.scoreHome,c.scoreHome);assert.equal(f.scoreAway,c.scoreAway);
+                const header=review.espnHeader;
+                assert.equal(String(header?.id),espn,'ESPN_EVENT_ID_MISMATCH');
+                assert.equal(header.competitions?.length,1,'ESPN_COMPETITION_NOT_UNIQUE');
+                const event=header.competitions[0];
+                assert.equal(String(event.id),espn);
+                assert.equal(Date.parse(event.date),Date.parse(c.kickoffUtc));
+                assert.equal(event.status?.type?.completed,true);
+                assert(['STATUS_FULL_TIME','STATUS_FINAL'].includes(event.status?.type?.name),'ESPN_REGULATION_FINAL_REQUIRED');
+                assert.equal(event.competitors?.length,2);
+                for(const side of ['home','away']){
+                  const teams=event.competitors.filter(x=>x.homeAway===side);
+                  assert.equal(teams.length,1);
+                  const team=teams[0];
+                  assert.equal(team.team?.displayName,c[side+'Team'],'ESPN_TEAM_LABEL_MISMATCH');
+                  assert(/^\d+$/.test(String(team.score)),'ESPN_SCORE_INVALID');
+                  assert.equal(Number(team.score),c[side==='home'?'scoreHome':'scoreAway']);
+                }
+                assert.equal(canonicalRows.filter(x=>x.canonicalId===c.canonicalId).length,1);
+                assert(!canonicalRows.some(x=>x.canonicalId!==c.canonicalId&&(String(x.providerIds?.espn||'')===espn||x.providerIds?.flashscore===native||(x.source==='flashscore'&&(x.sourceMatchId||x.sourceId)===native))),'COMPETING_CANONICAL_CLAIM');
+                assert(!finalRows.some(x=>(x.canonicalId||x.matchId)!==c.canonicalId&&x.sources?.some(y=>(y.provider==='flashscore'&&y.providerMatchId===native)||(y.provider==='espn'&&String(y.providerMatchId)===espn))),'COMPETING_FINAL_CLAIM');
+                assert.equal(ff.verifiedFinalTruth,true);
+                review.factValidation={status:'PASS_INDEPENDENT_NATIVE_FACTS',canonicalAlias:fc.canonicalId,espnId:espn,flashscoreId:native,score:[c.scoreHome,c.scoreAway],kickoffUtc:c.kickoffUtc,productionWrites:0,authorityPromoted:false};
+              }
               review.canonical=c;review.storedFinal=f;review.observation=row;
-              review.status=results.every(r=>r.status==='fulfilled')?'SOURCE_BYTES_CAPTURED_PENDING_INDEPENDENT_FACT_VALIDATION':'HOLD_SOURCE_RETRIEVAL_INCOMPLETE';
+              review.status=review.factValidation?.status==='PASS_INDEPENDENT_NATIVE_FACTS'?'PASS_NATIVE_FACTS_PENDING_REVIEWED_CONVERGENCE_HANDOFF':'HOLD_SOURCE_RETRIEVAL_INCOMPLETE';
             }catch(error){review.reason=error.message;}
             save(native+'.cross-provider-source-review.json',review);
             crossProviderReviews.push({native,canonicalId:review.canonicalId,status:review.status,sources:review.sources||[],reason:review.reason||null});
