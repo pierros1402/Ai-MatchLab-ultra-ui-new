@@ -81,12 +81,12 @@ jobs:
           // fixture selector moves on. Recover exact original source rows from
           // pinned acquisition evidence, never turn a different team PASS into
           // closure of an older rejected native ID.
-          const historicalIds=['OvxR2Du3','bTzf4ZZj','Oj2RRlkC','A9PE0CjD','I1ZKR355','GrUSIMtT','42akMzWN','QRxTPszI'];
+          const historicalIds=['OvxR2Du3','bTzf4ZZj','Oj2RRlkC','A9PE0CjD','I1ZKR355','GrUSIMtT','42akMzWN','QRxTPszI','lIkqvwt9'];
           const historicalCanonical=canonicalRowsInCheckout(evidenceRoot),historicalFinals=verifiedFinalRowsInCheckout(evidenceRoot);
           const historicalRows=new Map(historicalIds.map(id=>[id,[]]));
           const acquisition=path.join(evidenceRoot,'data/value-data-acquisition');
           for(const date of fs.readdirSync(acquisition).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort()){
-            for(const name of fs.readdirSync(path.join(acquisition,date)).filter(n=>(n.startsWith('aut.2.')||n.startsWith('gab.1.')||n.startsWith('mys.1.'))&&n.endsWith('.results.research.json')).sort()){
+            for(const name of fs.readdirSync(path.join(acquisition,date)).filter(n=>(n.startsWith('aut.2.')||n.startsWith('gab.1.')||n.startsWith('mys.1.')||n.startsWith('mar.1.'))&&n.endsWith('.results.research.json')).sort()){
               const file=path.join(acquisition,date,name),bytes=fs.readFileSync(file),doc=JSON.parse(bytes.toString('utf8'));
               if(doc.source!=='flashscore'||!Array.isArray(doc.rows))continue;
               for(const row of doc.rows)if(historicalRows.has(row.providerMatchId))historicalRows.get(row.providerMatchId).push({row,file:path.relative(evidenceRoot,file),sha256:crypto.createHash('sha256').update(bytes).digest('hex')});
@@ -426,6 +426,13 @@ jobs:
                 assert.equal(fc.providerIds.flashscore,native);
                 assert.equal(fc.leagueSlug,c.leagueSlug);
                 assert.equal(Date.parse(fc.kickoffUtc),Date.parse(c.kickoffUtc));
+                // Before interpreting a score difference, establish whether
+                // the observed event is even the same ordered team pair.
+                // A simultaneous match in the same competition is not a link.
+                const headerIdentity=review.espnHeader;
+                const eventIdentity=headerIdentity?.competitions?.[0];
+                review.identityComparison={flashscore:{canonicalId:fc.canonicalId,home:fc.homeTeam,away:fc.awayTeam,score:[fc.scoreHome,fc.scoreAway],native},canonical:{canonicalId:c.canonicalId,home:c.homeTeam,away:c.awayTeam,score:[c.scoreHome,c.scoreAway]},espn:{id:headerIdentity?.id,teams:eventIdentity?.competitors?.map(x=>({side:x.homeAway,id:x.team?.id,name:x.team?.displayName,score:x.score}))},aliasMatched:fc.canonicalId===c.canonicalId||Boolean(c.canonicalAliases?.includes(fc.canonicalId))};
+                assert(review.identityComparison.aliasMatched,'CROSS_PROVIDER_EVENT_IDENTITY_NOT_ESTABLISHED');
                 assert.equal(fc.scoreHome,c.scoreHome,'FLASHSCORE_CANONICAL_HOME_SCORE_CONFLICT');assert.equal(fc.scoreAway,c.scoreAway,'FLASHSCORE_CANONICAL_AWAY_SCORE_CONFLICT');
                 assert(fc.canonicalId===c.canonicalId||c.canonicalAliases?.includes(fc.canonicalId),'EXISTING_CANONICAL_ALIAS_REQUIRED');
                 assert.equal(c.status,'FT');assert.notEqual(c.hasConflict,true);
@@ -490,7 +497,7 @@ jobs:
               review.status=review.convergenceQualification?.status==='PASS_REVIEW_ONLY_CONVERGED_FINAL_AND_CONSUMER'?'PASS_REVIEW_ONLY_CONVERGED_FINAL_AND_CONSUMER':'HOLD_SOURCE_RETRIEVAL_INCOMPLETE';
             }catch(error){review.reason=error.message;review.diagnostic={code:error.code||null,actual:error.actual??null,expected:error.expected??null,operator:error.operator||null,stack:error.stack};}
             save(native+'.cross-provider-source-review.json',review);
-            crossProviderReviews.push({native,canonicalId:review.canonicalId,status:review.status,sources:review.sources||[],reason:review.reason||null});
+            crossProviderReviews.push({native,canonicalId:review.canonicalId,status:review.status,sources:review.sources||[],reason:review.reason||null,identityComparison:review.identityComparison||null});
           }
           receipt.crossProviderReviews=crossProviderReviews;
           save('receipt.json',receipt);
