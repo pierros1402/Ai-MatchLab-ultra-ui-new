@@ -145,6 +145,35 @@ jobs:
                 checked=validatePrematchFinalForm(observed,existing[0],f,now);
                 if(checked.ok)status='CANDIDATE_CREATE_MISSING_FINAL_RETAIN_CANONICAL';
               }
+              // A previously stored native final may contain stale top-level
+              // metadata. Require the original terminal source and freshly
+              // parsed native page to agree, before qualifying a private view.
+              let metadataCandidate=null;
+              if(existing.length===1&&direct.length===1&&finals.length===1){
+                const old=finals[0],stored=existing[0];
+                const sources=old.sources?.filter(x=>x.provider==='flashscore'&&x.providerMatchId===native)||[];
+                const source=sources[0];
+                const sameTruth=stored.status==='FT'&&stored.hasConflict!==true&&old.verifiedFinalTruth===true&&old.matchId===c.canonicalId&&old.leagueSlug===c.leagueSlug&&stored.leagueSlug===c.leagueSlug&&stored.homeTeam===c.homeTeam&&stored.awayTeam===c.awayTeam&&stored.scoreHome===c.scoreHome&&stored.scoreAway===c.scoreAway&&old.scoreHome===c.scoreHome&&old.scoreAway===c.scoreAway;
+                const sourceParity=sources.length===1&&source.finished===true&&source.playedFinal===true&&source.nonPlayedTerminal===false&&source.home===c.homeTeam&&source.away===c.awayTeam&&source.scoreHome===c.scoreHome&&source.scoreAway===c.scoreAway&&Date.parse(source.kickoffUtc)===Date.parse(c.kickoffUtc);
+                const sameDay=stored.dayKey===c.dayKey&&old.dayKey===c.dayKey&&athensDayKey(new Date(stored.kickoffUtc))===c.dayKey&&athensDayKey(new Date(old.kickoffUtc))===c.dayKey;
+                if(sameTruth&&sourceParity&&sameDay){
+                  const canonicalView={...stored,kickoffUtc:c.kickoffUtc};
+                  const finalView={...old,homeTeam:c.homeTeam,awayTeam:c.awayTeam,kickoffUtc:c.kickoffUtc};
+                  const validation=validatePrematchFinalForm(observed,canonicalView,finalView,now);
+                  if(validation.ok){
+                    const originalCanonical=fs.readFileSync(path.join(evidenceRoot,'data/canonical-fixtures',c.dayKey,c.leagueSlug+'.json'));
+                    const originalFinal=fs.readFileSync(path.join(evidenceRoot,'data/final-results',c.dayKey,c.canonicalId+'.json'));
+                    const digest=b=>crypto.createHash('sha256').update(b).digest('hex');
+                    assert.equal(finalView.generatedAt,old.generatedAt);
+                    assert.deepEqual(finalView.sources,old.sources);
+                    assert.equal(validatePrematchFinalForm({...observed,scoreHome:observed.scoreHome+1},canonicalView,finalView,now).ok,false);
+                    const kickoffChanged=Date.parse(stored.kickoffUtc)!==Date.parse(c.kickoffUtc)||Date.parse(old.kickoffUtc)!==Date.parse(c.kickoffUtc);
+                    metadataCandidate={status:kickoffChanged?'HOLD_INDEPENDENT_KICKOFF_AUTHORITY_REQUIRED':'PASS_REVIEW_ONLY_FINAL_METADATA_VIEW',canonicalView,finalView,validation,baselineCanonicalSha256:digest(originalCanonical),baselineFinalSha256:digest(originalFinal),sourceSha256:c.archivedSourceEvidence.sourceSha256,originalKickoffUtc:stored.kickoffUtc,observedKickoffUtc:c.kickoffUtc,independentProviderCount:1,applicationAuthorized:false,productionWrites:0};
+                    status=metadataCandidate.status;
+                    checked=validation;
+                  }
+                }
+              }
               // Qualify postponed occurrences without deleting them or treating
               // a scheduled-only row as proven postponed. An exact native
               // match page and a unique played canonical occurrence are required.
@@ -171,7 +200,7 @@ jobs:
                   assert.equal(new Set(occurrenceCandidate.links.map(r=>r.priorCanonicalId)).size,priorOccurrences.length);
                 }
               }
-              const review={native,status,sourceSha256:c.archivedSourceEvidence.sourceSha256,sourceUrl:url,proposal,existingCanonical:existing,allNativeOccurrences:direct,existingFinals:finals,occurrenceCandidate,consumerValidation:checked,applicationAuthorized:false,productionWrites:0};
+              const review={native,status,sourceSha256:c.archivedSourceEvidence.sourceSha256,sourceUrl:url,proposal,existingCanonical:existing,allNativeOccurrences:direct,existingFinals:finals,occurrenceCandidate,metadataCandidate,consumerValidation:checked,applicationAuthorized:false,productionWrites:0};
               if(status==='CANDIDATE_EXACT_POSTPONED_OCCURRENCE_LINK'){
                 const temp=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'occurrence-link-'));
                 try{
