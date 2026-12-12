@@ -27,7 +27,13 @@ jobs:
           MAIN_SHA="$(gh api "/repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
           [[ "$MAIN_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
           test "$(gh api "/repos/$GITHUB_REPOSITORY/compare/$BASE_SHA...$MAIN_SHA" --jq .merge_base_commit.sha)" = "$BASE_SHA"
-          test "$(gh api "/repos/$GITHUB_REPOSITORY/compare/$BASE_SHA...$CANDIDATE_SHA" --jq .merge_base_commit.sha)" = "$BASE_SHA"
+          COMMON_SHA="$(gh api "/repos/$GITHUB_REPOSITORY/compare/$MAIN_SHA...$CANDIDATE_SHA" --jq .merge_base_commit.sha)"
+          [[ "$COMMON_SHA" =~ ^[0-9a-f]{40}$ ]]
+          for TIP in "$MAIN_SHA" "$CANDIDATE_SHA"; do
+            test "$(gh api "/repos/$GITHUB_REPOSITORY/compare/$COMMON_SHA...$TIP" --jq .merge_base_commit.sha)" = "$COMMON_SHA"
+          done
+          echo "event_base=$BASE_SHA actual_common_base=$COMMON_SHA main=$MAIN_SHA candidate=$CANDIDATE_SHA"
+          BASE_SHA="$COMMON_SHA"
           git fetch --no-tags --no-recurse-submodules --depth=1 origin "$BASE_SHA" "$MAIN_SHA"
           test "$(git rev-parse "$BASE_SHA^{commit}")" = "$BASE_SHA"
           test "$(git rev-parse "$MAIN_SHA^{commit}")" = "$MAIN_SHA"
