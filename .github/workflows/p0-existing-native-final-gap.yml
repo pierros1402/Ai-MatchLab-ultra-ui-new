@@ -180,7 +180,38 @@ jobs:
             const actual=fs.existsSync(file)?sha(fs.readFileSync(file)):null;
             assert.equal(cs.length,1,'CURRENT_CANONICAL_IDENTITY_NOT_UNIQUE');
             assert.deepEqual(cs[0],p.canonical,'CURRENT_CANONICAL_DRIFT');
-            assert.equal(actual,p.baselineSha256,'CURRENT_FINAL_BASELINE_DRIFT');
+            if(actual!==p.baselineSha256){
+              // A concurrently created final is not permission to overwrite it.
+              // Reconcile only the exact independently reviewed fact and retain
+              // every original source, availability and settlement field.
+              assert(p.baselineSha256===null&&actual!==null,'CURRENT_FINAL_BASELINE_DRIFT');
+              assert.equal(fsRows.length,1,'CURRENT_FINAL_CLAIM_DRIFT');
+              const stored=JSON.parse(fs.readFileSync(file,'utf8'));
+              assert.deepEqual(stored,fsRows[0],'CURRENT_FINAL_PATH_CLAIM_MISMATCH');
+              assert.equal(stored.matchId,id);
+              assert.equal(stored.verifiedFinalTruth,true);
+              assert.equal(stored.leagueSlug,p.canonical.leagueSlug);
+              assert.equal(Date.parse(stored.kickoffUtc),Date.parse(p.canonical.kickoffUtc));
+              assert.equal(stored.scoreHome,p.canonical.scoreHome);
+              assert.equal(stored.scoreAway,p.canonical.scoreAway);
+              const sources=stored.sources.filter(s=>s.provider==='flashscore'&&s.providerMatchId===native);
+              assert.equal(sources.length,1);
+              const source=sources[0];
+              assert.equal(source.playedFinal,true);
+              assert.equal(source.home,p.canonical.homeTeam);
+              assert.equal(source.away,p.canonical.awayTeam);
+              assert.equal(source.scoreHome,p.canonical.scoreHome);
+              assert.equal(source.scoreAway,p.canonical.scoreAway);
+              assert.equal(Date.parse(source.kickoffUtc),Date.parse(p.canonical.kickoffUtc));
+              assert.equal(stored.homeTeam,p.canonical.homeTeam);
+              assert([p.canonical.awayTeam,'Melaka'].includes(stored.awayTeam)&&native==='WCoc7Sxg','UNREVIEWED_CURRENT_FINAL_METADATA');
+              const corrected={...stored,awayTeam:p.canonical.awayTeam};
+              assert.equal(validatePrematchFinalForm(p.target,p.canonical,corrected,Date.now()).ok,true);
+              save(native+'.concurrent-final-reconciliation.json',{oldBaselineSha256:p.baselineSha256,currentBaselineSha256:actual,retained:stored,candidate:corrected,changedFields:Object.keys(corrected).filter(k=>JSON.stringify(corrected[k])!==JSON.stringify(stored[k])),productionWrites:0,applicationAuthorized:false});
+              // Stop here: a new baseline needs its own isolated application,
+              // rather than reusing the historical create-only qualification.
+              throw Error('HOLD_CONCURRENT_FINAL_RECONCILED_REQUALIFICATION_REQUIRED');
+            }
             assert.equal(fsRows.length,p.baselineSha256===null?0:1,'CURRENT_FINAL_CLAIM_DRIFT');
             drift.push({id,native,path:p.path,baselineSha256:actual,canonicalUnchanged:true,claimCount:fsRows.length});
           }
