@@ -234,10 +234,25 @@ export function dedupeHistoryMatches(rows) {
   return out;
 }
 
+// Memoize ordered name pairs only within one synchronous history scan.
+// No result survives alias updates or crosses a scan boundary.
+function createScopedHistoryMatcher() {
+  const targets = new Map();
+  return (a, b) => {
+    const left = String(a || "").trim();
+    const right = String(b || "").trim();
+    let results = targets.get(right);
+    if (!results) targets.set(right, results = new Map());
+    if (!results.has(left)) results.set(left, isSameTeamName(left, right));
+    return results.get(left);
+  };
+}
+
 export function getRecentTeamMatches(rows, teamName, { limit = 5, leagueSlug = null } = {}) {
+  const matchesName = createScopedHistoryMatcher();
   const filtered = rows.filter(row => {
     if (leagueSlug && String(row?.leagueSlug || "") !== String(leagueSlug)) return false;
-    return isSameTeamName(row?.homeTeam, teamName) || isSameTeamName(row?.awayTeam, teamName);
+    return matchesName(row?.homeTeam, teamName) || matchesName(row?.awayTeam, teamName);
   });
 
   return dedupeHistoryMatches(filtered)
@@ -246,11 +261,12 @@ export function getRecentTeamMatches(rows, teamName, { limit = 5, leagueSlug = n
 }
 
 export function getHeadToHeadMatches(rows, homeTeam, awayTeam, { limit = 5, leagueSlug = null } = {}) {
+  const matchesName = createScopedHistoryMatcher();
   const filtered = rows.filter(row => {
     if (leagueSlug && String(row?.leagueSlug || "") !== String(leagueSlug)) return false;
 
-    const sameDirection = isSameTeamName(row?.homeTeam, homeTeam) && isSameTeamName(row?.awayTeam, awayTeam);
-    const reverseDirection = isSameTeamName(row?.homeTeam, awayTeam) && isSameTeamName(row?.awayTeam, homeTeam);
+    const sameDirection = matchesName(row?.homeTeam, homeTeam) && matchesName(row?.awayTeam, awayTeam);
+    const reverseDirection = matchesName(row?.homeTeam, awayTeam) && matchesName(row?.awayTeam, homeTeam);
 
     return sameDirection || reverseDirection;
   });
@@ -267,11 +283,12 @@ function excludeTargetFixture(rows, match) {
   const away = match?.awayTeam;
   if (!targetDay || !home || !away) return [...rows];
 
+  const matchesName = createScopedHistoryMatcher();
   return rows.filter(row => {
     const rowDay = String(row?.kickoff || row?.dayKey || "").slice(0, 10);
     if (rowDay !== targetDay) return true;
-    const sameDirection = isSameTeamName(row?.homeTeam, home) && isSameTeamName(row?.awayTeam, away);
-    const reverseDirection = isSameTeamName(row?.homeTeam, away) && isSameTeamName(row?.awayTeam, home);
+    const sameDirection = matchesName(row?.homeTeam, home) && matchesName(row?.awayTeam, away);
+    const reverseDirection = matchesName(row?.homeTeam, away) && matchesName(row?.awayTeam, home);
     // A result/history row for today's exact pair can be a date-only or prematurely
     // imported final record. It must never enter pre-match form/H2H context.
     return !(sameDirection || reverseDirection);
