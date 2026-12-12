@@ -32,6 +32,19 @@ jobs:
             data/value-data-acquisition
             data/value-data-readiness
           sparse-checkout-cone-mode: true
+      - name: Checkout current production for rotating prematch qualification
+        uses: actions/checkout@v4
+        with:
+          ref: refs/heads/main
+          path: .current-production
+          persist-credentials: false
+          sparse-checkout: |
+            data/canonical-fixtures
+            data/final-results
+            data/competition-discovery
+            data/value-data-acquisition
+            data/value-data-readiness
+          sparse-checkout-cone-mode: true
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -184,7 +197,10 @@ jobs:
 
           save('persistent-historical-obligations.json',{evidenceCommit,obligations:historicalObligations,productionWrites:0,fullCoverageCertified:false});
           console.log(JSON.stringify({status:'PERSISTENT_HISTORICAL_OBLIGATION_DIAGNOSIS',obligations:historicalObligations.map(({observations,...r})=>({...r,observations:observations.length}))}));
-          const chosen=selectHistoryQualificationTarget({root:evidenceRoot,mode:'team'});
+          const currentRoot=path.resolve('.current-production');
+          const currentCommit=execFileSync('git',['-C',currentRoot,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+          save('rotating-evidence-binding.json',{historicalEvidenceCommit:evidenceCommit,currentCommit,productionWrites:0,applicationAuthorized:false});
+          const chosen=selectHistoryQualificationTarget({root:currentRoot,mode:'team'});
           if(chosen.status!=='SELECTED'){save('receipt.json',{...chosen,productionWrites:0,fullCoverageCertified:false});throw Error(chosen.status);}
           const {day,slug,native,fixture,selection}=chosen;
           save('selection.json',selection);
@@ -196,13 +212,14 @@ jobs:
             save(target.providerTeamId+'.profile.json',result);
             bindings.push({target,documents:result.documents});
           }
-          const canonicalRows=canonicalRowsInCheckout(evidenceRoot);
-          const finalRows=verifiedFinalRowsInCheckout(evidenceRoot);
+          const canonicalRows=canonicalRowsInCheckout(currentRoot);
+          const finalRows=verifiedFinalRowsInCheckout(currentRoot);
           const legacy=finalRows.find(r=>r.canonicalId==='cid_bol1_realoruro_independientepetrolero_20260801');
           assert.equal(legacy?.matchId,'401873326','legacy native identity must remain intact');
           assert.equal(legacy?.scoreAway,3);
-          const prepared=await prepareVerifiedHistoryRecovery(bindings,{fixtures:[fixture],canonicalRows,finalRows,pathExists:p=>fs.existsSync(path.join(evidenceRoot,p)),maxCandidates:12});
+          const prepared=await prepareVerifiedHistoryRecovery(bindings,{fixtures:[fixture],canonicalRows,finalRows,pathExists:p=>fs.existsSync(path.join(currentRoot,p)),maxCandidates:12});
           save('prepared.json',prepared);
+          assert.equal(execFileSync('git',['-C',currentRoot,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
           const changed=execFileSync('git',['status','--porcelain','--untracked-files=no'],{encoding:'utf8'}).trim();
           assert.equal(changed,'','read-only qualification altered checkout');
           assert(Date.parse(fixture.kickoffUtc)>Date.now(),'prematch scope expired');
@@ -290,7 +307,7 @@ jobs:
                   assert.equal(c.scoreHome,row.scoreHome);assert.equal(c.scoreAway,row.scoreAway);
                   assert.equal(Date.parse(c.kickoffUtc),Date.parse(row.kickoffUtc),'KICKOFF_AUTHORITY_REVIEW_REQUIRED');
                   const claims=finalRows.filter(f=>(f.canonicalId||f.matchId)===c.canonicalId||f.sources?.some(x=>x.provider==='flashscore'&&x.providerMatchId===failure.native));
-                  const finalPath=path.join(evidenceRoot,'data/final-results',c.dayKey,c.canonicalId+'.json');
+                  const finalPath=path.join(currentRoot,'data/final-results',c.dayKey,c.canonicalId+'.json');
                   const url='https://www.flashscore.com/match/'+failure.native+'/';
                   const response=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{'user-agent':'Mozilla/5.0',accept:'text/html'}});
                   assert(response.ok,'SOURCE_HTTP_FAILURE');
