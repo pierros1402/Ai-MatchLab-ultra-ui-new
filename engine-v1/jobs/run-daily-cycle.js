@@ -188,29 +188,25 @@ function compactFixtureAcquisitionReadiness(report) {
 }
 
 function runDailyCycleNodeJob(args, label) {
+  const startedAt = Date.now();
+  console.log("[daily-cycle] node-job:start", { label, script: args[0] });
   const result = spawnSync(globalThis.process.execPath, args, {
     cwd: globalThis.process.cwd(),
-    encoding: "utf8",
+    stdio: "inherit",
     windowsHide: true
   });
 
-  if (result.stdout) {
-    for (const line of result.stdout.trim().split(/\r?\n/u).filter(Boolean)) {
-      console.log(`[daily-cycle] ${label}:stdout`, line);
-    }
+  const elapsedMs = Date.now() - startedAt;
+  if (result.error || result.signal || result.status !== 0) {
+    const error = result.error?.message ||
+      (result.signal ? `signal ${result.signal}` : `exit code ${result.status}`);
+    console.warn("[daily-cycle] node-job:failed", {
+      label, elapsedMs, status: result.status, signal: result.signal, error
+    });
+    return { status: result.status, error };
   }
 
-  if (result.stderr) {
-    for (const line of result.stderr.trim().split(/\r?\n/u).filter(Boolean)) {
-      console.warn(`[daily-cycle] ${label}:stderr`, line);
-    }
-  }
-
-  if (result.status !== 0) {
-    console.warn(`[daily-cycle] ${label}:failed exit code ${result.status} — skipping`);
-    return { status: result.status, error: `exit code ${result.status}` };
-  }
-
+  console.log("[daily-cycle] node-job:done", { label, elapsedMs, status: result.status });
   return result;
 }
 
