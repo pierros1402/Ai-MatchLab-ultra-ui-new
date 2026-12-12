@@ -704,7 +704,9 @@ export function registryAuthoritySummary(registry) {
 export function expectedCompetitionPhaseMatches(registryOrIndex,slug,seasonReference,phaseKey,{cutoffDay=null}={}){
   const unknown=reason=>({expected:null,status:"UNKNOWN",reason,coverageCertified:false});
   if(!clean(slug)||!clean(seasonReference)||!clean(phaseKey)||phaseKey==="UNKNOWN")return unknown("EXACT_SCOPE_REQUIRED");
-  const index=registryOrIndex?.bySlug instanceof Map?registryOrIndex:buildCompetitionFormatRegistryIndex(registryOrIndex);
+  let index;
+  try { index=registryOrIndex?.bySlug instanceof Map?registryOrIndex:buildCompetitionFormatRegistryIndex(registryOrIndex); }
+  catch(error){ if(error.code==="COMPETITION_FORMAT_REGISTRY_INVALID")return unknown("REGISTRY_INVALID"); throw error; }
   if(!index.validation?.ok)return unknown("REGISTRY_INVALID");
   const c=resolveCompetitionFormatContract(index,slug,seasonReference);
   if(!c||!c.competition.enabled)return unknown("EXACT_ACTIVE_SEASON_CONTRACT_REQUIRED");
