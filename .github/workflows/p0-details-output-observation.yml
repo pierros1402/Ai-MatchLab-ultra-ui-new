@@ -78,6 +78,19 @@ jobs:
           // ignoring any field, granting reuse, or modifying either snapshot.
           const fields=new Map();
           let semanticEqual=0;
+          const nested=new Map();
+          const kinds=new Map();
+          const count=(map,key)=>map.set(key,(map.get(key)||0)+1);
+          const descend=(left,right,segments)=>{
+            if(equal(left,right)) return;
+            if(left!==null&&right!==null&&typeof left==='object'&&typeof right==='object'&&!Array.isArray(left)&&!Array.isArray(right)){
+              for(const k of [...new Set([...Object.keys(left),...Object.keys(right)])].sort()){
+                if(!Object.hasOwn(left,k)||!Object.hasOwn(right,k)){
+                  count(nested,JSON.stringify([...segments,k]));
+                } else descend(left[k],right[k],[...segments,k]);
+              }
+            } else count(nested,JSON.stringify(segments));
+          };
           const canonical=v=>Array.isArray(v)?v.map(canonical):v!==null&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
           const equal=(x,y)=>JSON.stringify(canonical(x))===JSON.stringify(canonical(y));
           for(const file of delta.changed){
@@ -85,9 +98,12 @@ jobs:
             const right=read(dir+'/'+b+'/data/deploy-snapshots/'+day+'/details/'+file);
             const changed=[...new Set([...Object.keys(left),...Object.keys(right)])].filter(k=>!equal(left[k],right[k]));
             if(!changed.length) semanticEqual++;
+            count(kinds,JSON.stringify(changed.sort()));
+            for(const k of changed) descend(left[k],right[k],[k]);
             for(const k of changed) fields.set(k,(fields.get(k)||0)+1);
           }
           console.log(JSON.stringify({diagnostic:'details-field-attribution',changedBytes:delta.changed.length,semanticEqual,semanticChanged:delta.changed.length-semanticEqual,fieldCounts:Object.fromEntries([...fields].sort(([a],[b])=>a<b?-1:a>b?1:0)),reuseAuthorized:false}));
+          console.log(JSON.stringify({diagnostic:'details-nested-field-attribution',changedFiles:delta.changed.length,topLevelChangeSets:Object.fromEntries([...kinds].sort()),nestedPathCounts:Object.fromEntries([...nested].sort()),reuseAuthorized:false,realProducerExecuted:false}));
           assert.equal(delta.skipAuthorized,false);
           assert.equal(delta.publicationAuthorized,false);
           console.log(JSON.stringify({day,older:a,newer:b,before:before.outputCount,after:after.outputCount,added:delta.added.length,removed:delta.removed.length,changed:delta.changed.length,unchanged:delta.unchanged.length,realProducerExecuted:false,publicationAuthorized:false}));
