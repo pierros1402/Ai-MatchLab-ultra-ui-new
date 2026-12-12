@@ -143,7 +143,33 @@ jobs:
                 checked=validatePrematchFinalForm(observed,existing[0],f,now);
                 if(checked.ok)status='CANDIDATE_CREATE_MISSING_FINAL_RETAIN_CANONICAL';
               }
-              const review={native,status,sourceSha256:c.archivedSourceEvidence.sourceSha256,sourceUrl:url,proposal,existingCanonical:existing,allNativeOccurrences:direct,existingFinals:finals,consumerValidation:checked,applicationAuthorized:false,productionWrites:0};
+              // Qualify postponed occurrences without deleting them or treating
+              // a scheduled-only row as proven postponed. An exact native
+              // match page and a unique played canonical occurrence are required.
+              const priorOccurrences=direct.filter(r=>r.canonicalId!==c.canonicalId);
+              let occurrenceCandidate=null;
+              if(existing.length===1&&existing[0].status==='FT'&&sameFact(existing[0])&&priorOccurrences.length>0){
+                const priorReview=priorOccurrences.map(r=>{
+                  const p=r.statusCorrection?.providerEvidence;
+                  const samePair=r.leagueSlug===c.leagueSlug&&r.homeTeam===c.homeTeam&&r.awayTeam===c.awayTeam&&Date.parse(r.kickoffUtc)<Date.parse(c.kickoffUtc);
+                  const noFinal=!historicalFinals.some(x=>(x.canonicalId||x.matchId)===r.canonicalId);
+                  const nonplayed=r.scoreHome===null&&r.scoreAway===null&&r.status==='STATUS_POSTPONED'&&p?.providerMatchId===native&&p.nonPlayedTerminal===true&&p.playedFinal===false&&Date.parse(p.kickoffUtc)===Date.parse(r.kickoffUtc)&&p.home===r.homeTeam&&p.away===r.awayTeam;
+                  return {canonicalId:r.canonicalId,samePair,noFinal,nonplayed,status:r.status};
+                });
+                const finalCandidate=finals.length===0?f:finals.length===1&&finals[0].matchId===c.canonicalId?finals[0]:null;
+                const validation=finalCandidate?validatePrematchFinalForm(observed,existing[0],finalCandidate,now):{ok:false,reason:'FINAL_CLAIM_NOT_UNIQUE'};
+                occurrenceCandidate={playedCanonicalId:c.canonicalId,priorReview,finalMode:finals.length===0?'CREATE_ONLY_AFTER_REVIEW':'RETAIN_EXISTING',validation,applicationAuthorized:false};
+                if(priorReview.every(r=>r.samePair&&r.noFinal&&r.nonplayed)&&validation.ok){
+                  status='CANDIDATE_EXACT_POSTPONED_OCCURRENCE_LINK';
+                  checked=validation;
+                  // Isolated proposal only: preserve every existing row and
+                  // original nonplayed evidence; record the link separately.
+                  occurrenceCandidate.links=priorOccurrences.map(r=>({native,priorCanonicalId:r.canonicalId,playedCanonicalId:c.canonicalId,priorKickoffUtc:r.kickoffUtc,playedKickoffUtc:c.kickoffUtc,sourceSha256:c.archivedSourceEvidence.sourceSha256}));
+                  occurrenceCandidate.finalCandidate=finalCandidate;
+                  assert.equal(new Set(occurrenceCandidate.links.map(r=>r.priorCanonicalId)).size,priorOccurrences.length);
+                }
+              }
+              const review={native,status,sourceSha256:c.archivedSourceEvidence.sourceSha256,sourceUrl:url,proposal,existingCanonical:existing,allNativeOccurrences:direct,existingFinals:finals,occurrenceCandidate,consumerValidation:checked,applicationAuthorized:false,productionWrites:0};
               if(status==='CANDIDATE_RESTORE_CANONICAL_RETAIN_EXISTING_FINAL'){
                 // Exercise exact on-disk restoration in a disposable copy.
                 // No existing final or canonical row may be overwritten.
