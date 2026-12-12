@@ -208,9 +208,32 @@ jobs:
               const corrected={...stored,awayTeam:p.canonical.awayTeam};
               assert.equal(validatePrematchFinalForm(p.target,p.canonical,corrected,Date.now()).ok,true);
               save(native+'.concurrent-final-reconciliation.json',{oldBaselineSha256:p.baselineSha256,currentBaselineSha256:actual,retained:stored,candidate:corrected,changedFields:Object.keys(corrected).filter(k=>JSON.stringify(corrected[k])!==JSON.stringify(stored[k])),productionWrites:0,applicationAuthorized:false});
-              // Stop here: a new baseline needs its own isolated application,
-              // rather than reusing the historical create-only qualification.
-              throw Error('HOLD_CONCURRENT_FINAL_RECONCILED_REQUALIFICATION_REQUIRED');
+              // Requalify the new exact baseline in a disposable tree.
+              const temp=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'concurrent-final-'));
+              try{
+                const dest=path.join(temp,'final.json'),raw=fs.readFileSync(file);
+                fs.writeFileSync(dest,raw,{flag:'wx'});
+                const candidate=Buffer.from(JSON.stringify(corrected,null,2)+'\n');
+                const apply=()=>{
+                  assert.equal(sha(fs.readFileSync(dest)),actual,'CURRENT_BASELINE_CHANGED');
+                  fs.writeFileSync(dest+'.tmp',candidate,{flag:'wx'});
+                  fs.renameSync(dest+'.tmp',dest);
+                };
+                fs.appendFileSync(dest,' ');
+                const drifted=sha(fs.readFileSync(dest));
+                assert.throws(apply,/CURRENT_BASELINE_CHANGED/);
+                assert.equal(sha(fs.readFileSync(dest)),drifted);
+                fs.writeFileSync(dest,raw);
+                apply();
+                assert.deepEqual(JSON.parse(fs.readFileSync(dest,'utf8')),corrected);
+                assert.equal(sha(fs.readFileSync(dest)),sha(candidate));
+                assert.equal(validatePrematchFinalForm(p.target,p.canonical,corrected,Date.now()).ok,true);
+                if(sha(candidate)!==actual)assert.throws(apply,/CURRENT_BASELINE_CHANGED/);
+                assert.deepEqual(fs.readFileSync(file),raw);
+                save(native+'.current-baseline-isolated.json',{status:'PASS_CURRENT_BASELINE_ISOLATED_REPLACEMENT',baselineSha256:actual,candidateSha256:sha(candidate),productionWrites:0,applicationAuthorized:false,durableCrashRecoveryQualified:false});
+              }finally{fs.rmSync(temp,{recursive:true,force:true});}
+              p.baselineSha256=actual;
+              p.payload=corrected;
             }
             assert.equal(fsRows.length,p.baselineSha256===null?0:1,'CURRENT_FINAL_CLAIM_DRIFT');
             drift.push({id,native,path:p.path,baselineSha256:actual,canonicalUnchanged:true,claimCount:fsRows.length});
@@ -247,11 +270,11 @@ jobs:
               const facts=r=>[r.id,r.dayKey,r.leagueSlug,r.kickoff_ms,r.homeTeam,r.awayTeam,r.scoreHome,r.scoreAway,r.status];
               if(JSON.stringify(facts(stored[0]))!==JSON.stringify(facts(build.rows[0]))){
                 // Exact reviewed metadata repair only; no generic alias or score rewrite.
-                assert.equal(p.target.id,'cid_mys1_melaka_kualalumpurcity_20261017');
-                assert.equal(p.target.kind,'METADATA');
-                assert.equal(stored[0].homeTeam,'Melaka');
-                assert.equal(build.rows[0].homeTeam,'Melaka FC');
-                const corrected={...stored[0],homeTeam:build.rows[0].homeTeam};
+                const field=p.target.id==='cid_mys1_melaka_kualalumpurcity_20261017'?'homeTeam':p.target.id==='cid_mys1_sabah_melaka_20261205'?'awayTeam':null;
+                assert(field,'UNREVIEWED_HISTORY_METADATA_TARGET');
+                assert.equal(stored[0][field],'Melaka');
+                assert.equal(build.rows[0][field],'Melaka FC');
+                const corrected={...stored[0],[field]:build.rows[0][field]};
                 assert.deepEqual(facts(corrected),facts(build.rows[0]),'UNREVIEWED_HISTORY_FACT_DIFFERENCE');
                 const current=JSON.parse(fs.readFileSync(historyPath,'utf8'));
                 const matches=current.days.flatMap(d=>d.rows).filter(r=>r.id===p.target.id);
@@ -260,7 +283,7 @@ jobs:
                 for(const d of current.days)d.rows=d.rows.map(r=>r.id===p.target.id?corrected:r);
                 fs.writeFileSync(historyPath,JSON.stringify(current,null,2)+'\n');
                 reviewedHistoryChanges.set(p.target.id,corrected);
-                save('reviewed-history-metadata-change.json',{id:p.target.id,field:'homeTeam',before:stored[0],after:corrected,baselineSha256:preHash,candidateSha256:sha(fs.readFileSync(historyPath)),isolatedOnly:true,applicationAuthorized:false});
+                save('reviewed-history-metadata-change.json',{id:p.target.id,field,before:stored[0],after:corrected,baselineSha256:preHash,candidateSha256:sha(fs.readFileSync(historyPath)),isolatedOnly:true,applicationAuthorized:false});
               }
             }
             const result=await persistVerifiedHistoryBuild(build,{historyPath,journalRoot:path.join(historySandbox,'journal'),recoveryMatchIds:[p.target.id]});
