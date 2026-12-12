@@ -2,8 +2,8 @@
   "ok": true,
   "dayKey": "2026-12-12",
   "season": "2026-2027",
-  "generatedAt": "2026-12-12T08:27:53.398Z",
-  "startedAt": "2026-12-12T08:21:45.711Z",
+  "generatedAt": "2026-12-12T09:33:57.971Z",
+  "startedAt": "2026-12-12T09:23:59.577Z",
   "source": {
     "inputSource": "canonical_fixtures",
     "canonicalMatches": 277,
@@ -21,25 +21,26 @@
     "totalRows": 276,
     "detailsFound": 276,
     "intelligenceOk": 276,
-    "valueReturned": 207,
-    "valueNull": 69,
+    "valueReturned": 199,
+    "valueNull": 77,
     "valueFailed": 0,
-    "minimumRecentSampleNull": 69
+    "minimumRecentSampleNull": 77
   },
   "breakdown": {
     "nullByReason": {
-      "minimum_recent_sample": 69
+      "minimum_recent_sample": 77
     },
     "nullByClass": {
-      "low_recent_sample_prior_backed": 64,
-      "low_recent_sample": 4,
-      "missing_team_history_and_prior": 1
+      "low_recent_sample_prior_backed": 69,
+      "low_recent_sample": 5,
+      "missing_team_history_and_prior": 3
     },
     "nullByLeague": {
       "eng.4": 12,
       "eng.3": 9,
       "eng.2": 7,
       "gab.1": 6,
+      "rou.2": 6,
       "jpn.2": 5,
       "aus.1": 3,
       "bol.1": 3,
@@ -48,6 +49,7 @@
       "ksa.1": 3,
       "mar.1": 3,
       "bel.1": 2,
+      "idn.2": 2,
       "mys.1": 2,
       "bel.2": 1,
       "ecu.1": 1,
@@ -59,12 +61,10 @@
       "ven.1": 1
     },
     "returnedByLeague": {
-      "rou.2": 7,
       "cyp.2": 6,
       "ger.3": 6,
       "and.1": 5,
       "fra.1": 5,
-      "idn.2": 5,
       "ita.2": 5,
       "nir.1": 5,
       "nir.2": 5,
@@ -90,6 +90,7 @@
       "fra.2": 3,
       "gre.1": 3,
       "hun.1": 3,
+      "idn.2": 3,
       "ita.1": 3,
       "ned.1": 3,
       "pol.1": 3,
@@ -124,6 +125,7 @@
       "caf.confed": 1,
       "ecu.1": 1,
       "ksa.2": 1,
+      "rou.2": 1,
       "sui.2": 1
     }
   },
@@ -1340,9 +1342,9 @@
         "fixtureDate": "2026-12-12T08:40:00.000Z",
         "homeResolvedKey": "Melbourne Victory",
         "awayResolvedKey": "Newcastle Jets",
-        "homeRawSample": 4,
+        "homeRawSample": 2,
         "awayRawSample": 2,
-        "homeBlendedSample": 7,
+        "homeBlendedSample": 5,
         "awayBlendedSample": 5,
         "homeSideRawSample": 0,
         "awaySideRawSample": 2,
@@ -9185,15 +9187,18 @@
       "nullClass": null,
       "minimumSample": null,
       "valuePreview": {
-        "confidence": 0.751,
-        "homeWinScore": 0.359,
+        "confidence": 0.655,
+        "homeWinScore": 0.335,
         "drawScore": 0.179,
-        "awayWinScore": 0.462,
-        "over15Score": 0.636,
-        "over25Score": 0.518,
-        "bttsScore": 0.46,
+        "awayWinScore": 0.486,
+        "over15Score": 0.346,
+        "over25Score": 0.311,
+        "bttsScore": 0.28,
         "signals": [
           "away_edge",
+          "under25_lean",
+          "btts_no_lean",
+          "form_influence_reduced",
           "priors_applied",
           "close_strength_gap",
           "home_rest_3",
@@ -9203,8 +9208,8 @@
           "1X2": {
             "eligible": false,
             "pick": "AWAY",
-            "score": 0.462,
-            "gap": 0.10300000000000004,
+            "score": 0.486,
+            "gap": 0.15099999999999997,
             "drawScore": 0.179,
             "reasons": [
               "best_below_0.68"
@@ -9213,38 +9218,42 @@
           "Over / Under 1.5": {
             "eligible": false,
             "pick": "Over 1.5",
-            "score": 0.636,
+            "score": 0.346,
             "reasons": [
-              "score_below_0.70"
+              "score_below_0.70",
+              "goals_blocker"
             ]
           },
           "Over / Under 2.5": {
             "eligible": false,
             "pick": "Over 2.5",
-            "score": 0.518,
-            "expectedTotalGoals": 2.6,
+            "score": 0.311,
+            "expectedTotalGoals": 1.449,
             "reasons": [
               "score_below_0.65",
               "expected_goals_below_2.75",
-              "missing_goal_support"
+              "missing_goal_support",
+              "goals_blocker"
             ]
           },
           "Over / Under 3.5": {
             "eligible": false,
             "pick": "Over 3.5",
-            "score": 0.484,
+            "score": 0.263,
             "reasons": [
               "score_below_0.74",
-              "missing_strong_goal_support"
+              "missing_strong_goal_support",
+              "goals_blocker"
             ]
           },
           "BTTS": {
             "eligible": false,
             "pick": "BTTS YES",
-            "score": 0.46,
+            "score": 0.28,
             "reasons": [
               "score_below_0.68",
-              "missing_btts_support"
+              "missing_btts_support",
+              "btts_blocker"
             ]
           }
         }
@@ -9417,75 +9426,37 @@
       "detailsFound": true,
       "intelligenceOk": true,
       "intelligenceError": null,
-      "valueReturned": true,
+      "valueReturned": false,
       "valueError": null,
-      "nullReason": null,
-      "nullClass": null,
-      "minimumSample": null,
-      "valuePreview": {
-        "confidence": 0.92,
-        "homeWinScore": 0.484,
-        "drawScore": 0.13,
-        "awayWinScore": 0.386,
-        "over15Score": 0.648,
-        "over25Score": 0.653,
-        "bttsScore": 0.503,
-        "signals": [
-          "home_edge",
-          "away_edge",
-          "priors_applied",
-          "close_strength_gap"
-        ],
-        "marketDiagnostics": {
-          "1X2": {
-            "eligible": false,
-            "pick": "HOME",
-            "score": 0.484,
-            "gap": 0.09799999999999998,
-            "drawScore": 0.13,
-            "reasons": [
-              "best_below_0.68",
-              "gap_below_0.10"
-            ]
-          },
-          "Over / Under 1.5": {
-            "eligible": false,
-            "pick": "Over 1.5",
-            "score": 0.648,
-            "reasons": [
-              "score_below_0.70"
-            ]
-          },
-          "Over / Under 2.5": {
-            "eligible": false,
-            "pick": "Over 2.5",
-            "score": 0.653,
-            "expectedTotalGoals": 2.509,
-            "reasons": [
-              "expected_goals_below_2.75",
-              "missing_goal_support"
-            ]
-          },
-          "Over / Under 3.5": {
-            "eligible": false,
-            "pick": "Over 3.5",
-            "score": 0.497,
-            "reasons": [
-              "score_below_0.74",
-              "missing_strong_goal_support"
-            ]
-          },
-          "BTTS": {
-            "eligible": false,
-            "pick": "BTTS YES",
-            "score": 0.503,
-            "reasons": [
-              "score_below_0.68",
-              "missing_btts_support"
-            ]
-          }
-        }
-      }
+      "nullReason": "minimum_recent_sample",
+      "nullClass": "low_recent_sample_prior_backed",
+      "minimumSample": {
+        "minRequiredRecentMatches": 3,
+        "sampleBasis": "current_season_raw",
+        "formMaxAgeDays": 35,
+        "formWindow": 5,
+        "homeTeam": "Persipura Jayapura",
+        "awayTeam": "Persela Lamongan",
+        "leagueSlug": "idn.2",
+        "fixtureDate": "2026-12-12T08:30:00.000Z",
+        "homeResolvedKey": "Persipura Jayapura",
+        "awayResolvedKey": "Persela Lamongan",
+        "homeRawSample": 1,
+        "awayRawSample": 1,
+        "homeBlendedSample": 4,
+        "awayBlendedSample": 4,
+        "homeSideRawSample": 1,
+        "awaySideRawSample": 1,
+        "homeSideBlendedSample": 4,
+        "awaySideBlendedSample": 4,
+        "homePriorSample": 67,
+        "awayPriorSample": 66,
+        "homeRecentSelected": null,
+        "awayRecentSelected": null,
+        "homeSideSelected": null,
+        "awaySideSelected": null
+      },
+      "valuePreview": null
     },
     {
       "matchId": "cid_idn2_pspsriau_semenpadang_20261212",
@@ -9497,74 +9468,37 @@
       "detailsFound": true,
       "intelligenceOk": true,
       "intelligenceError": null,
-      "valueReturned": true,
+      "valueReturned": false,
       "valueError": null,
-      "nullReason": null,
-      "nullClass": null,
-      "minimumSample": null,
-      "valuePreview": {
-        "confidence": 0.898,
-        "homeWinScore": 0.376,
-        "drawScore": 0.141,
-        "awayWinScore": 0.482,
-        "over15Score": 0.634,
-        "over25Score": 0.506,
-        "bttsScore": 0.491,
-        "signals": [
-          "away_edge",
-          "priors_applied",
-          "close_strength_gap"
-        ],
-        "marketDiagnostics": {
-          "1X2": {
-            "eligible": false,
-            "pick": "AWAY",
-            "score": 0.482,
-            "gap": 0.10599999999999998,
-            "drawScore": 0.141,
-            "reasons": [
-              "best_below_0.68"
-            ]
-          },
-          "Over / Under 1.5": {
-            "eligible": false,
-            "pick": "Over 1.5",
-            "score": 0.634,
-            "reasons": [
-              "score_below_0.70"
-            ]
-          },
-          "Over / Under 2.5": {
-            "eligible": false,
-            "pick": "Over 2.5",
-            "score": 0.506,
-            "expectedTotalGoals": 2.503,
-            "reasons": [
-              "score_below_0.65",
-              "expected_goals_below_2.75",
-              "missing_goal_support"
-            ]
-          },
-          "Over / Under 3.5": {
-            "eligible": false,
-            "pick": "Over 3.5",
-            "score": 0.483,
-            "reasons": [
-              "score_below_0.74",
-              "missing_strong_goal_support"
-            ]
-          },
-          "BTTS": {
-            "eligible": false,
-            "pick": "BTTS YES",
-            "score": 0.491,
-            "reasons": [
-              "score_below_0.68",
-              "missing_btts_support"
-            ]
-          }
-        }
-      }
+      "nullReason": "minimum_recent_sample",
+      "nullClass": "low_recent_sample_prior_backed",
+      "minimumSample": {
+        "minRequiredRecentMatches": 3,
+        "sampleBasis": "current_season_raw",
+        "formMaxAgeDays": 35,
+        "formWindow": 5,
+        "homeTeam": "PSPS Riau",
+        "awayTeam": "Semen Padang",
+        "leagueSlug": "idn.2",
+        "fixtureDate": "2026-12-12T08:30:00.000Z",
+        "homeResolvedKey": "PSPS Riau",
+        "awayResolvedKey": "Semen Padang",
+        "homeRawSample": 1,
+        "awayRawSample": 1,
+        "homeBlendedSample": 4,
+        "awayBlendedSample": 4,
+        "homeSideRawSample": 1,
+        "awaySideRawSample": 0,
+        "homeSideBlendedSample": 4,
+        "awaySideBlendedSample": 3,
+        "homePriorSample": 17,
+        "awayPriorSample": 20,
+        "homeRecentSelected": null,
+        "awayRecentSelected": null,
+        "homeSideSelected": null,
+        "awaySideSelected": null
+      },
+      "valuePreview": null
     },
     {
       "matchId": "cid_idn2_red_deltrassidoarjo_20261212",
@@ -13028,7 +12962,7 @@
       "valueReturned": false,
       "valueError": null,
       "nullReason": "minimum_recent_sample",
-      "nullClass": "low_recent_sample_prior_backed",
+      "nullClass": "missing_team_history_and_prior",
       "minimumSample": {
         "minRequiredRecentMatches": 3,
         "sampleBasis": "current_season_raw",
@@ -13040,13 +12974,13 @@
         "fixtureDate": "2026-12-12T08:45:00.000Z",
         "homeResolvedKey": "Penang",
         "awayResolvedKey": "Johor DT",
-        "homeRawSample": 2,
-        "awayRawSample": 1,
-        "homeBlendedSample": 5,
-        "awayBlendedSample": 1,
-        "homeSideRawSample": 1,
+        "homeRawSample": 1,
+        "awayRawSample": 0,
+        "homeBlendedSample": 4,
+        "awayBlendedSample": 0,
+        "homeSideRawSample": 0,
         "awaySideRawSample": 0,
-        "homeSideBlendedSample": 4,
+        "homeSideBlendedSample": 3,
         "awaySideBlendedSample": 0,
         "homePriorSample": 105,
         "awayPriorSample": null,
@@ -15255,70 +15189,37 @@
       "detailsFound": true,
       "intelligenceOk": true,
       "intelligenceError": null,
-      "valueReturned": true,
+      "valueReturned": false,
       "valueError": null,
-      "nullReason": null,
-      "nullClass": null,
-      "minimumSample": null,
-      "valuePreview": {
-        "confidence": 0.594,
-        "homeWinScore": 0.291,
-        "drawScore": 0.096,
-        "awayWinScore": 0.613,
-        "over15Score": 0.877,
-        "over25Score": 0.77,
-        "bttsScore": 0.576,
-        "signals": [
-          "away_edge",
-          "over25_support",
-          "priors_applied",
-          "close_strength_gap"
-        ],
-        "marketDiagnostics": {
-          "1X2": {
-            "eligible": false,
-            "pick": "AWAY",
-            "score": 0.613,
-            "gap": 0.322,
-            "drawScore": 0.096,
-            "reasons": [
-              "best_below_0.68"
-            ]
-          },
-          "Over / Under 1.5": {
-            "eligible": false,
-            "pick": "Over 1.5",
-            "score": 0.877,
-            "reasons": [
-              "suppressed_by_over25"
-            ]
-          },
-          "Over / Under 2.5": {
-            "eligible": true,
-            "pick": "Over 2.5",
-            "score": 0.77,
-            "expectedTotalGoals": 4,
-            "reasons": []
-          },
-          "Over / Under 3.5": {
-            "eligible": false,
-            "pick": "Over 3.5",
-            "score": 0.753,
-            "reasons": [
-              "missing_strong_goal_support"
-            ]
-          },
-          "BTTS": {
-            "eligible": false,
-            "pick": "BTTS YES",
-            "score": 0.576,
-            "reasons": [
-              "score_below_0.68",
-              "missing_btts_support"
-            ]
-          }
-        }
-      }
+      "nullReason": "minimum_recent_sample",
+      "nullClass": "missing_team_history_and_prior",
+      "minimumSample": {
+        "minRequiredRecentMatches": 3,
+        "sampleBasis": "current_season_raw",
+        "formMaxAgeDays": 35,
+        "formWindow": 5,
+        "homeTeam": "FC ASA Tg. Mures",
+        "awayTeam": "Popesti Leordeni",
+        "leagueSlug": "rou.2",
+        "fixtureDate": "2026-12-12T09:00:00.000Z",
+        "homeResolvedKey": "FC ASA Tg. Mures",
+        "awayResolvedKey": "Popesti Leordeni",
+        "homeRawSample": 1,
+        "awayRawSample": 0,
+        "homeBlendedSample": 1,
+        "awayBlendedSample": 0,
+        "homeSideRawSample": 0,
+        "awaySideRawSample": 0,
+        "homeSideBlendedSample": 0,
+        "awaySideBlendedSample": 0,
+        "homePriorSample": null,
+        "awayPriorSample": null,
+        "homeRecentSelected": null,
+        "awayRecentSelected": null,
+        "homeSideSelected": null,
+        "awaySideSelected": null
+      },
+      "valuePreview": null
     },
     {
       "matchId": "cid_rou2_chindiatargoviste_cscdumbravita_20261212",
@@ -15330,74 +15231,37 @@
       "detailsFound": true,
       "intelligenceOk": true,
       "intelligenceError": null,
-      "valueReturned": true,
+      "valueReturned": false,
       "valueError": null,
-      "nullReason": null,
-      "nullClass": null,
-      "minimumSample": null,
-      "valuePreview": {
-        "confidence": 0.917,
-        "homeWinScore": 0.605,
-        "drawScore": 0.111,
-        "awayWinScore": 0.285,
-        "over15Score": 0.633,
-        "over25Score": 0.6360000000000001,
-        "bttsScore": 0.48600000000000004,
-        "signals": [
-          "home_edge_strong",
-          "priors_applied",
-          "close_strength_gap"
-        ],
-        "marketDiagnostics": {
-          "1X2": {
-            "eligible": false,
-            "pick": "HOME",
-            "score": 0.605,
-            "gap": 0.32,
-            "drawScore": 0.111,
-            "reasons": [
-              "best_below_0.68"
-            ]
-          },
-          "Over / Under 1.5": {
-            "eligible": false,
-            "pick": "Over 1.5",
-            "score": 0.633,
-            "reasons": [
-              "score_below_0.70"
-            ]
-          },
-          "Over / Under 2.5": {
-            "eligible": false,
-            "pick": "Over 2.5",
-            "score": 0.6360000000000001,
-            "expectedTotalGoals": 2.428,
-            "reasons": [
-              "score_below_0.65",
-              "expected_goals_below_2.75",
-              "missing_goal_support"
-            ]
-          },
-          "Over / Under 3.5": {
-            "eligible": false,
-            "pick": "Over 3.5",
-            "score": 0.481,
-            "reasons": [
-              "score_below_0.74",
-              "missing_strong_goal_support"
-            ]
-          },
-          "BTTS": {
-            "eligible": false,
-            "pick": "BTTS YES",
-            "score": 0.48600000000000004,
-            "reasons": [
-              "score_below_0.68",
-              "missing_btts_support"
-            ]
-          }
-        }
-      }
+      "nullReason": "minimum_recent_sample",
+      "nullClass": "low_recent_sample_prior_backed",
+      "minimumSample": {
+        "minRequiredRecentMatches": 3,
+        "sampleBasis": "current_season_raw",
+        "formMaxAgeDays": 35,
+        "formWindow": 5,
+        "homeTeam": "Chindia Targoviste",
+        "awayTeam": "CSC Dumbravita",
+        "leagueSlug": "rou.2",
+        "fixtureDate": "2026-12-12T09:00:00.000Z",
+        "homeResolvedKey": "Chindia Targoviste",
+        "awayResolvedKey": "CSC Dumbravita",
+        "homeRawSample": 1,
+        "awayRawSample": 1,
+        "homeBlendedSample": 4,
+        "awayBlendedSample": 4,
+        "homeSideRawSample": 0,
+        "awaySideRawSample": 1,
+        "homeSideBlendedSample": 3,
+        "awaySideBlendedSample": 4,
+        "homePriorSample": 84,
+        "awayPriorSample": 106,
+        "homeRecentSelected": null,
+        "awayRecentSelected": null,
+        "homeSideSelected": null,
+        "awaySideSelected": null
+      },
+      "valuePreview": null
     },
     {
       "matchId": "cid_rou2_csmsatumare_stefanesti_20261212",
@@ -15409,71 +15273,37 @@
       "detailsFound": true,
       "intelligenceOk": true,
       "intelligenceError": null,
-      "valueReturned": true,
+      "valueReturned": false,
       "valueError": null,
-      "nullReason": null,
-      "nullClass": null,
-      "minimumSample": null,
-      "valuePreview": {
-        "confidence": 0.789,
-        "homeWinScore": 0.344,
-        "drawScore": 0.13,
-        "awayWinScore": 0.526,
-        "over15Score": 0.771,
-        "over25Score": 0.631,
-        "bttsScore": 0.478,
-        "signals": [
-          "away_edge",
-          "over25_support",
-          "priors_applied",
-          "close_strength_gap"
-        ],
-        "marketDiagnostics": {
-          "1X2": {
-            "eligible": false,
-            "pick": "AWAY",
-            "score": 0.526,
-            "gap": 0.18200000000000005,
-            "drawScore": 0.13,
-            "reasons": [
-              "best_below_0.68"
-            ]
-          },
-          "Over / Under 1.5": {
-            "eligible": true,
-            "pick": "Over 1.5",
-            "score": 0.771,
-            "reasons": []
-          },
-          "Over / Under 2.5": {
-            "eligible": false,
-            "pick": "Over 2.5",
-            "score": 0.631,
-            "expectedTotalGoals": 3.033,
-            "reasons": [
-              "score_below_0.65"
-            ]
-          },
-          "Over / Under 3.5": {
-            "eligible": false,
-            "pick": "Over 3.5",
-            "score": 0.586,
-            "reasons": [
-              "score_below_0.74",
-              "missing_strong_goal_support"
-            ]
-          },
-          "BTTS": {
-            "eligible": false,
-            "pick": "BTTS YES",
-            "score": 0.478,
-            "reasons": [
-              "score_below_0.68",
-              "missing_btts_support"
-            ]
-          }
-        }
-      }
+      "nullReason": "minimum_recent_sample",
+      "nullClass": "low_recent_sample_prior_backed",
+      "minimumSample": {
+        "minRequiredRecentMatches": 3,
+        "sampleBasis": "current_season_raw",
+        "formMaxAgeDays": 35,
+        "formWindow": 5,
+        "homeTeam": "CSM Satu Mare",
+        "awayTeam": "Stefanesti",
+        "leagueSlug": "rou.2",
+        "fixtureDate": "2026-12-12T09:00:00.000Z",
+        "homeResolvedKey": "CSM Satu Mare",
+        "awayResolvedKey": "Stefanesti",
+        "homeRawSample": 1,
+        "awayRawSample": 1,
+        "homeBlendedSample": 4,
+        "awayBlendedSample": 1,
+        "homeSideRawSample": 0,
+        "awaySideRawSample": 1,
+        "homeSideBlendedSample": 3,
+        "awaySideBlendedSample": 1,
+        "homePriorSample": 28,
+        "awayPriorSample": null,
+        "homeRecentSelected": null,
+        "awayRecentSelected": null,
+        "homeSideSelected": null,
+        "awaySideSelected": null
+      },
+      "valuePreview": null
     },
     {
       "matchId": "cid_rou2_metaloglobusbucharest_gloriabistrita_20261212",
@@ -15485,76 +15315,37 @@
       "detailsFound": true,
       "intelligenceOk": true,
       "intelligenceError": null,
-      "valueReturned": true,
+      "valueReturned": false,
       "valueError": null,
-      "nullReason": null,
-      "nullClass": null,
-      "minimumSample": null,
-      "valuePreview": {
-        "confidence": 0.75,
-        "homeWinScore": 0.455,
-        "drawScore": 0.144,
-        "awayWinScore": 0.401,
-        "over15Score": 0.658,
-        "over25Score": 0.549,
-        "bttsScore": 0.525,
-        "signals": [
-          "away_edge",
-          "priors_applied",
-          "close_strength_gap",
-          "away_rest_3"
-        ],
-        "marketDiagnostics": {
-          "1X2": {
-            "eligible": false,
-            "pick": "HOME",
-            "score": 0.455,
-            "gap": 0.05399999999999999,
-            "drawScore": 0.144,
-            "reasons": [
-              "best_below_0.68",
-              "gap_below_0.10"
-            ]
-          },
-          "Over / Under 1.5": {
-            "eligible": false,
-            "pick": "Over 1.5",
-            "score": 0.658,
-            "reasons": [
-              "score_below_0.70"
-            ]
-          },
-          "Over / Under 2.5": {
-            "eligible": false,
-            "pick": "Over 2.5",
-            "score": 0.549,
-            "expectedTotalGoals": 2.527,
-            "reasons": [
-              "score_below_0.65",
-              "expected_goals_below_2.75",
-              "missing_goal_support"
-            ]
-          },
-          "Over / Under 3.5": {
-            "eligible": false,
-            "pick": "Over 3.5",
-            "score": 0.504,
-            "reasons": [
-              "score_below_0.74",
-              "missing_strong_goal_support"
-            ]
-          },
-          "BTTS": {
-            "eligible": false,
-            "pick": "BTTS YES",
-            "score": 0.525,
-            "reasons": [
-              "score_below_0.68",
-              "missing_btts_support"
-            ]
-          }
-        }
-      }
+      "nullReason": "minimum_recent_sample",
+      "nullClass": "low_recent_sample",
+      "minimumSample": {
+        "minRequiredRecentMatches": 3,
+        "sampleBasis": "current_season_raw",
+        "formMaxAgeDays": 35,
+        "formWindow": 5,
+        "homeTeam": "Metaloglobus Bucharest",
+        "awayTeam": "Gloria Bistrița",
+        "leagueSlug": "rou.2",
+        "fixtureDate": "2026-12-12T09:00:00.000Z",
+        "homeResolvedKey": "Metaloglobus Bucharest",
+        "awayResolvedKey": "Gloria Bistrița",
+        "homeRawSample": 1,
+        "awayRawSample": 3,
+        "homeBlendedSample": 1,
+        "awayBlendedSample": 6,
+        "homeSideRawSample": 1,
+        "awaySideRawSample": 1,
+        "homeSideBlendedSample": 1,
+        "awaySideBlendedSample": 4,
+        "homePriorSample": null,
+        "awayPriorSample": 28,
+        "homeRecentSelected": null,
+        "awayRecentSelected": null,
+        "homeSideSelected": null,
+        "awaySideSelected": null
+      },
+      "valuePreview": null
     },
     {
       "matchId": "cid_rou2_metalulbuzau_csmresita_20261212",
@@ -15645,76 +15436,37 @@
       "detailsFound": true,
       "intelligenceOk": true,
       "intelligenceError": null,
-      "valueReturned": true,
+      "valueReturned": false,
       "valueError": null,
-      "nullReason": null,
-      "nullClass": null,
-      "minimumSample": null,
-      "valuePreview": {
-        "confidence": 0.894,
-        "homeWinScore": 0.418,
-        "drawScore": 0.124,
-        "awayWinScore": 0.459,
-        "over15Score": 0.669,
-        "over25Score": 0.556,
-        "bttsScore": 0.475,
-        "signals": [
-          "home_edge",
-          "away_edge",
-          "priors_applied",
-          "close_strength_gap"
-        ],
-        "marketDiagnostics": {
-          "1X2": {
-            "eligible": false,
-            "pick": "AWAY",
-            "score": 0.459,
-            "gap": 0.041000000000000036,
-            "drawScore": 0.124,
-            "reasons": [
-              "best_below_0.68",
-              "gap_below_0.10"
-            ]
-          },
-          "Over / Under 1.5": {
-            "eligible": false,
-            "pick": "Over 1.5",
-            "score": 0.669,
-            "reasons": [
-              "score_below_0.70"
-            ]
-          },
-          "Over / Under 2.5": {
-            "eligible": false,
-            "pick": "Over 2.5",
-            "score": 0.556,
-            "expectedTotalGoals": 2.661,
-            "reasons": [
-              "score_below_0.65",
-              "expected_goals_below_2.75",
-              "missing_goal_support"
-            ]
-          },
-          "Over / Under 3.5": {
-            "eligible": false,
-            "pick": "Over 3.5",
-            "score": 0.507,
-            "reasons": [
-              "score_below_0.74",
-              "missing_strong_goal_support"
-            ]
-          },
-          "BTTS": {
-            "eligible": false,
-            "pick": "BTTS YES",
-            "score": 0.475,
-            "reasons": [
-              "score_below_0.68",
-              "missing_btts_support"
-            ]
-          }
-        }
-      }
+      "nullReason": "minimum_recent_sample",
+      "nullClass": "low_recent_sample_prior_backed",
+      "minimumSample": {
+        "minRequiredRecentMatches": 3,
+        "sampleBasis": "current_season_raw",
+        "formMaxAgeDays": 35,
+        "formWindow": 5,
+        "homeTeam": "Selimbar",
+        "awayTeam": "FC Bacau",
+        "leagueSlug": "rou.2",
+        "fixtureDate": "2026-12-12T09:00:00.000Z",
+        "homeResolvedKey": "Selimbar",
+        "awayResolvedKey": "FC Bacau",
+        "homeRawSample": 1,
+        "awayRawSample": 1,
+        "homeBlendedSample": 4,
+        "awayBlendedSample": 4,
+        "homeSideRawSample": 1,
+        "awaySideRawSample": 1,
+        "homeSideBlendedSample": 4,
+        "awaySideBlendedSample": 4,
+        "homePriorSample": 134,
+        "awayPriorSample": 28,
+        "homeRecentSelected": null,
+        "awayRecentSelected": null,
+        "homeSideSelected": null,
+        "awaySideSelected": null
+      },
+      "valuePreview": null
     },
     {
       "matchId": "cid_rou2_unireaslobozia_ramnicuvalcea_20261212",
@@ -15726,76 +15478,37 @@
       "detailsFound": true,
       "intelligenceOk": true,
       "intelligenceError": null,
-      "valueReturned": true,
+      "valueReturned": false,
       "valueError": null,
-      "nullReason": null,
-      "nullClass": null,
-      "minimumSample": null,
-      "valuePreview": {
-        "confidence": 0.806,
-        "homeWinScore": 0.386,
-        "drawScore": 0.13,
-        "awayWinScore": 0.484,
-        "over15Score": 0.638,
-        "over25Score": 0.531,
-        "bttsScore": 0.442,
-        "signals": [
-          "home_edge",
-          "away_edge",
-          "priors_applied",
-          "close_strength_gap"
-        ],
-        "marketDiagnostics": {
-          "1X2": {
-            "eligible": false,
-            "pick": "AWAY",
-            "score": 0.484,
-            "gap": 0.09799999999999998,
-            "drawScore": 0.13,
-            "reasons": [
-              "best_below_0.68",
-              "gap_below_0.10"
-            ]
-          },
-          "Over / Under 1.5": {
-            "eligible": false,
-            "pick": "Over 1.5",
-            "score": 0.638,
-            "reasons": [
-              "score_below_0.70"
-            ]
-          },
-          "Over / Under 2.5": {
-            "eligible": false,
-            "pick": "Over 2.5",
-            "score": 0.531,
-            "expectedTotalGoals": 2.54,
-            "reasons": [
-              "score_below_0.65",
-              "expected_goals_below_2.75",
-              "missing_goal_support"
-            ]
-          },
-          "Over / Under 3.5": {
-            "eligible": false,
-            "pick": "Over 3.5",
-            "score": 0.482,
-            "reasons": [
-              "score_below_0.74",
-              "missing_strong_goal_support"
-            ]
-          },
-          "BTTS": {
-            "eligible": false,
-            "pick": "BTTS YES",
-            "score": 0.442,
-            "reasons": [
-              "score_below_0.68",
-              "missing_btts_support"
-            ]
-          }
-        }
-      }
+      "nullReason": "minimum_recent_sample",
+      "nullClass": "low_recent_sample_prior_backed",
+      "minimumSample": {
+        "minRequiredRecentMatches": 3,
+        "sampleBasis": "current_season_raw",
+        "formMaxAgeDays": 35,
+        "formWindow": 5,
+        "homeTeam": "Unirea Slobozia",
+        "awayTeam": "Ramnicu Valcea",
+        "leagueSlug": "rou.2",
+        "fixtureDate": "2026-12-12T09:00:00.000Z",
+        "homeResolvedKey": "Unirea Slobozia",
+        "awayResolvedKey": "Ramnicu Valcea",
+        "homeRawSample": 1,
+        "awayRawSample": 2,
+        "homeBlendedSample": 4,
+        "awayBlendedSample": 2,
+        "homeSideRawSample": 1,
+        "awaySideRawSample": 1,
+        "homeSideBlendedSample": 4,
+        "awaySideBlendedSample": 1,
+        "homePriorSample": 83,
+        "awayPriorSample": null,
+        "homeRecentSelected": null,
+        "awayRecentSelected": null,
+        "homeSideSelected": null,
+        "awaySideSelected": null
+      },
+      "valuePreview": null
     },
     {
       "matchId": "cid_rsa2_gomora_realnative_20261212",
