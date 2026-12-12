@@ -13,16 +13,30 @@ export function runBoundedNodeJob(args, label, {
   return new Promise(resolve => {
     const started = Date.now();
     let timedOut = false, error = null, escalation, deadline, heartbeat;
-    let child;
+    let child, closed = false, closeStatus, closeSignal, escalationFinished = false;
+    const groupMode = process.platform !== "win32";
+    const signalJob = signal => {
+      try {
+        if (groupMode && child.pid) process.kill(-child.pid, signal);
+        else child.kill(signal);
+      } catch (e) {
+        if (e.code !== "ESRCH") {
+          error = "job_signal_failed:" + (e.code || e.message);
+          warn("[daily-cycle] node-job:signal-failed", {label, signal, error});
+        }
+      }
+    };
     log("[daily-cycle] node-job:start", {label, script: args[0], timeoutMs});
     try {
-      child = spawn(process.execPath, args, {cwd, stdio: "inherit", windowsHide: true});
+      child = spawn(process.execPath, args, {cwd, stdio: "inherit", windowsHide: true, detached: groupMode});
     } catch (e) {
       resolve({status: null, error: String(e.message || e)});
       return;
     }
     child.once("error", e => { error = String(e.message || e); });
-    child.once("close", (status, signal) => {
+    const finish = () => {
+      if (!closed || (timedOut && !escalationFinished)) return;
+      const status = closeStatus, signal = closeSignal;
       clearTimeout(deadline);
       clearTimeout(escalation);
       clearInterval(heartbeat);
@@ -31,13 +45,24 @@ export function runBoundedNodeJob(args, label, {
       const result = {status: failure ? (status === 0 ? null : status) : 0, signal, elapsedMs, timedOut, ...(failure ? {error: failure} : {})};
       (failure ? warn : log)("[daily-cycle] node-job:" + (failure ? "failed" : "done"), {label, ...result});
       resolve(result);
+    };
+    child.once("close", (status, signal) => {
+      closed = true;
+      closeStatus = status;
+      closeSignal = signal;
+      finish();
     });
     heartbeat = setInterval(() => log("[daily-cycle] node-job:heartbeat", {label, elapsedMs: Date.now() - started, pid: child.pid}), heartbeatMs);
     deadline = setTimeout(() => {
       timedOut = true;
       warn("[daily-cycle] node-job:timeout", {label, timeoutMs});
-      child.kill("SIGTERM");
-      escalation = setTimeout(() => child.kill("SIGKILL"), graceMs);
+      signalJob("SIGTERM");
+      escalation = setTimeout(() => {
+        // The group may outlive its leader. Do not cancel escalation on leader exit.
+        signalJob("SIGKILL");
+        escalationFinished = true;
+        finish();
+      }, graceMs);
     }, timeoutMs);
   });
 }
