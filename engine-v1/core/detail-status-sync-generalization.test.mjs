@@ -20,13 +20,13 @@ test("status synchronization is identity independent, preserves analytics and is
    const row={...state,canonicalId:id,homeTeam:"Home "+i,awayTeam:"Away "+i};
    const result=synchronizeDetailStatusState(detail,row,{patchedAt:stamp});
    assert.equal(result.ok,true);
-   for(const [key,value] of Object.entries(state)) assert.deepEqual(detail.basic[key],value);
+   for(const [key,value] of Object.entries(state)) assert.deepEqual(detail.basic[key],key==="minute"&&state.status==="FT"?"90+3":value);
    assert.equal(detail.basic.canonicalId,id);
    assert.equal(detail.basic.homeTeam,"Home "+i);
    assert.equal(detail.basic.awayTeam,"Away "+i);
    assert.equal(JSON.stringify({analytics:detail.analytics,history:detail.history}),protectedFields);
    const signature=JSON.parse(detail.meta.signature);
-   for(const [key,value] of Object.entries(state)) assert.deepEqual(signature[key],value);
+   for(const [key,value] of Object.entries(state)) assert.deepEqual(signature[key],key==="minute"&&state.status==="FT"?"90+3":value);
    const snapshot=JSON.stringify(detail);
    assert.equal(synchronizeDetailStatusState(detail,row,{patchedAt:"2026-12-13T12:00:00.000Z"}).changed,false);
    assert.equal(JSON.stringify(detail),snapshot);
@@ -40,5 +40,20 @@ test("malformed signatures fail without mutating details across identities",()=>
   const result=synchronizeDetailStatusState(detail,states[2],{patchedAt:stamp});
   assert.equal(result.ok,false);assert.equal(result.changed,false);
   assert.equal(JSON.stringify(detail),before);
+ }
+});
+
+test("terminal clock equivalence never excuses incorrect score or nonterminal status",()=>{
+ for(const minute of ["27","89","90+3","FT"]){
+  const basic={status:"LIVE",rawStatus:"LIVE",minute,scoreHome:1,scoreAway:1};
+  const detail={basic:{...basic},meta:{signature:JSON.stringify(basic)}};
+  const result=synchronizeDetailStatusState(detail,states[2],{patchedAt:stamp});
+  assert.equal(result.ok,true);
+  assert.equal(detail.basic.status,"FT");
+  assert.equal(detail.basic.rawStatus,"FT");
+  assert.equal(detail.basic.scoreHome,3);
+  assert.equal(detail.basic.scoreAway,2);
+  assert.equal(detail.basic.minute,minute==="90+3"?"90+3":"FT");
+  assert.deepEqual(JSON.parse(detail.meta.signature),Object.fromEntries(Object.keys(basic).map(k=>[k,detail.basic[k]])));
  }
 });
