@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/p0-universal-native-obligations.yml'
+      - 'engine-v1/core/universal-history-obligations.js'
+      - 'engine-v1/core/verified-final-provider-identity.js'
 permissions:
   contents: read
 jobs:
@@ -339,6 +341,38 @@ jobs:
           save('identity-file-application-manifest.json',{schema:'ai-matchlab.identity-binding-file-plan.v1',evidenceCommit:receipt.evidenceCommit,files:plannedFiles,bindings:eligible.length,applicationAuthorized:false,productionWrites:0});
           save('identity-dependent-path-inventory.json',{evidenceCommit:receipt.evidenceCommit,paths:references,families:Object.fromEntries(dependentPaths),semanticRebuildRequired:true,applicationAuthorized:false});
           console.log(JSON.stringify({status:'PASS_FILE_BOUND_IDENTITY_PLAN_NOT_PRODUCTION',files:plannedFiles.length,bindings:eligible.length,dependentPaths:references.length}));
+          // Exercise the existing ledger with every actual, file-bound
+          // identity candidate. A successful isolated readback must never
+          // resolve the corresponding production obligation.
+          const planByKey=new Map(eligible.map(b=>[b.key,b]));
+          const fileById=new Map(plannedFiles.flatMap(f=>f.canonicalIds.map(id=>[id,f])));
+          const candidateLedgerFile=path.join(out,'identity-candidate-review-ledger.json');
+          const candidateLedger=mergeObligationCensus(emptyObligationLedger(),bindingRows.filter(r=>planByKey.has(r.key)),opts);
+          await checkpointObligationLedger(candidateLedgerFile,candidateLedger);
+          const auditRows=[];
+          for(const [rel,bindings] of [...partitions].sort(([a],[b])=>a.localeCompare(b))){
+            const file=plannedFiles.find(f=>f.path===rel);
+            const bytes=fs.readFileSync(path.join(candidateRoot,rel));
+            assert.equal(sha(bytes),file.afterSha256);
+            assert.equal(sha(fs.readFileSync(path.join(root,rel))),file.beforeSha256);
+            const doc=JSON.parse(bytes);
+            for(const b of bindings){
+              const rows=doc.fixtures.filter(c=>c.canonicalId===b.canonicalId);
+              assert.equal(rows.length,1);
+              assert.deepEqual(rows[0].providerIds,b.providerIdsAfter);
+              const f=finalClaims.get(b.native)[0].f;
+              assert.equal(sha(Buffer.from(JSON.stringify(f))),b.finalSha256);
+              auditRows.push({key:b.key,canonicalId:b.canonicalId,sourceCommit:receipt.evidenceCommit,revision:candidateLedger.entries[b.key].revision,path:rel,beforeSha256:file.beforeSha256,afterSha256:file.afterSha256,finalSha256:b.finalSha256,status:'ISOLATED_CANDIDATE_READBACK_VERIFIED',productionResolved:false,applicationAuthorized:false});
+            }
+          }
+          assert.equal(auditRows.length,eligible.length);
+          assert.equal(new Set(auditRows.map(r=>r.key)).size,eligible.length);
+          assert(auditRows.every(r=>planByKey.has(r.key)&&fileById.get(r.canonicalId).path===r.path));
+          const durable=await readObligationLedger(candidateLedgerFile);
+          assert.deepEqual(durable,candidateLedger);
+          assert(Object.values(durable.entries).every(r=>r.status==='OPEN'));
+          save('identity-candidate-readback-receipts.json',{schema:'ai-matchlab.identity-candidate-readback.v1',sourceCommit:receipt.evidenceCommit,rows:auditRows,productionResolved:0,applicationAuthorized:false});
+          console.log(JSON.stringify({status:'PASS_ALL_FILE_BOUND_IDENTITY_CANDIDATE_READBACKS',verified:auditRows.length,productionResolved:0,applicationAuthorized:false}));
           save('reviewed-identity-binding-candidates.json',eligible);
           save('blocked-identity-binding-candidates.json',blockedBindings);
           save('identity-binding-batch-receipt.json',{status:'PASS_READ_ONLY_IDENTITY_BINDING_BATCH_NOT_PRODUCTION',evidenceCommit:receipt.evidenceCommit,requested:bindingRows.length,eligible:eligible.length,blocked:blockedBindings.length,canonicalCountBefore:allCanonical.length,canonicalCountAfter:overlay.length,secondPassChanges:secondPass.length,productionWrites:0,applicationAuthorized:false});
