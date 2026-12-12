@@ -342,6 +342,30 @@ jobs:
           }
           save('identity-file-application-manifest.json',{schema:'ai-matchlab.identity-binding-file-plan.v1',evidenceCommit:receipt.evidenceCommit,files:plannedFiles,bindings:eligible.length,applicationAuthorized:false,productionWrites:0});
           save('identity-dependent-path-inventory.json',{evidenceCommit:receipt.evidenceCommit,paths:references,families:Object.fromEntries(dependentPaths),semanticRebuildRequired:true,applicationAuthorized:false});
+          // Bind every dependency to its exact committed blob. Literal hits
+          // are conservative candidates, not authority to replace content.
+          const tracked=new Map();
+          const inventory=execFileSync('git',['-C',root,'ls-tree','-r','-z',receipt.evidenceCommit,'--','data'],{maxBuffer:128*1024*1024});
+          for(const record of inventory.toString('utf8').split('\0').filter(Boolean)){
+            const tab=record.indexOf('\t');assert(tab>0);
+            const [mode,type,oid]=record.slice(0,tab).split(' '),rel=record.slice(tab+1);
+            assert(!tracked.has(rel));tracked.set(rel,{mode,type,oid});
+          }
+          assert.equal(new Set(references).size,references.length);
+          const targetsByPath=new Map(plannedFiles.map(f=>[f.path,f]));
+          const dependencyBindings=references.map(rel=>{
+            const blob=tracked.get(rel);assert(blob?.type==='blob','DEPENDENCY_BLOB_MISSING:'+rel);
+            assert(/^[a-f0-9]{40}$/.test(blob.oid));
+            const family=rel.split('/')[1];
+            const action=targetsByPath.has(rel)?'CANONICAL_IDENTITY_CANDIDATE':family==='final-results'?'PRESERVE_FINAL_TRUTH_PENDING_SEMANTIC_REVIEW':family==='value-data-acquisition'?'PRESERVE_RAW_SOURCE_EVIDENCE':family==='value-unified'?'PRESERVE_FROZEN_PREDICTIONS': 'SEMANTIC_DEPENDENCY_REVIEW_REQUIRED';
+            return {path:rel,family,...blob,action};
+          });
+          assert(plannedFiles.every(f=>dependencyBindings.some(d=>d.path===f.path&&d.action==='CANONICAL_IDENTITY_CANDIDATE')));
+          const actions={};for(const d of dependencyBindings)actions[d.action]=(actions[d.action]||0)+1;
+          assert.equal(Object.values(actions).reduce((a,b)=>a+b,0),references.length);
+          save('identity-dependency-blob-bindings.json',{schema:'ai-matchlab.identity-dependency-blob-bindings.v1',sourceCommit:receipt.evidenceCommit,bindings:dependencyBindings,actions,semanticRebuildQualified:false,productionWrites:0,applicationAuthorized:false});
+          console.log(JSON.stringify({status:'PASS_EXACT_DEPENDENCY_BLOB_INVENTORY_NOT_REBUILD',paths:dependencyBindings.length,actions,productionWrites:0}));
+
           console.log(JSON.stringify({status:'PASS_FILE_BOUND_IDENTITY_PLAN_NOT_PRODUCTION',files:plannedFiles.length,bindings:eligible.length,dependentPaths:references.length}));
           // Exercise the existing ledger with every actual, file-bound
           // identity candidate. A successful isolated readback must never
