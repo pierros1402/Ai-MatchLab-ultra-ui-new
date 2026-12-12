@@ -1362,7 +1362,8 @@ export async function runDailyCycle(options = {}) {
     "fixture-acquisition-v2-readiness"
   );
 
-  fixtureAcquisitionReadiness = readJsonIfExists(fixtureAcquisitionReadinessPath) || {
+  fixtureAcquisitionReadiness = (fixtureAcquisitionReadinessRun.status === 0 && !fixtureAcquisitionReadinessRun.error
+    ? readJsonIfExists(fixtureAcquisitionReadinessPath) : null) || {
     ok: false,
     stage: "fixture_acquisition_v2_readiness_missing_output",
     dayKey,
@@ -1437,11 +1438,14 @@ export async function runDailyCycle(options = {}) {
     `data/football-truth/_settlement-statistics/value-settlement-statistics-${dayKey}_to_${dayKey}.json`;
 
   try {
-    runDailyCycleNodeJob([
+    const settlementBundleRun = runDailyCycleNodeJob([
       "./engine-v1/jobs/build-four-plan-settlement-bundle-day.js",
       "--date",
       dayKey
     ], "four-plan-value-settlement-bundle");
+    if (settlementBundleRun.status !== 0 || settlementBundleRun.error) {
+      throw new Error(`four_plan_settlement_bundle_execution_failed:${settlementBundleRun.error || settlementBundleRun.status}`);
+    }
 
     valueSettlementReport =
       readJsonIfExists(
@@ -1477,7 +1481,7 @@ export async function runDailyCycle(options = {}) {
       );
     }
 
-    runDailyCycleNodeJob([
+    const settlementStatisticsRun = runDailyCycleNodeJob([
       "./engine-v1/jobs/build-value-settlement-statistics-range.js",
       "--start",
       dayKey,
@@ -1486,6 +1490,9 @@ export async function runDailyCycle(options = {}) {
       "--output",
       valueSettlementStatisticsPath
     ], "four-plan-value-settlement-statistics");
+    if (settlementStatisticsRun.status !== 0 || settlementStatisticsRun.error) {
+      throw new Error(`four_plan_settlement_statistics_execution_failed:${settlementStatisticsRun.error || settlementStatisticsRun.status}`);
+    }
 
     valueSettlementStatistics =
       readJsonIfExists(
