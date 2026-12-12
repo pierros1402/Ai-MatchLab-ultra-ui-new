@@ -4,6 +4,7 @@ import {prepareArchivedMatchImport} from './prepare-archived-match-import.js';
 import {reconcileVerifiedFinalProviderIdentity} from '../core/verified-final-provider-identity.js';
 import {validatePrematchFinalForm} from '../core/prematch-verified-final-form.js';
 import {planArchivedMatchImportBatch} from '../core/archived-match-page-import.js';
+import {buildCanonicalId} from '../core/canonical-id.js';
 
 export {VERIFIED_HISTORY_POLICY} from '../core/verified-history-recovery-boundary.js';
 import {VERIFIED_HISTORY_POLICY} from '../core/verified-history-recovery-boundary.js';
@@ -59,7 +60,16 @@ export function selectVerifiedHistoryRecovery(bindings,{fixtures,canonicalRows=[
         continue;
       }
       const overlaps=canonicalRows.filter(old=>old.leagueSlug===row.leagueSlug&&Date.parse(old.kickoffUtc)===Date.parse(row.kickoffUtc)&&!nativeId(old));
-      const overlap=claimedCanonical[0]||overlaps.find(old=>Array.isArray(finalRows)&&finalRows.some(f=>f.matchId===old.canonicalId&&f.sources?.some(s=>s.provider==='flashscore'&&s.providerMatchId===row.providerMatchId)))||overlaps[0];
+      // A provider-native source claim remains authoritative for selection.
+      // Otherwise use an existing canonical identity/alias, never the first
+      // simultaneous event in an arbitrary inventory order.
+      const candidateId=buildCanonicalId(row.leagueSlug,row.home,row.away,row.kickoffUtc);
+      const identityMatches=overlaps.filter(old=>candidateId&&(old.canonicalId===candidateId||old.canonicalAliases?.includes(candidateId)));
+      if(!claimedCanonical.length&&(identityMatches.length>1||(!identityMatches.length&&overlaps.length>1))){
+        rejected.push({canonicalId:target.canonicalId,providerMatchId:row.providerMatchId,reason:'CROSS_PROVIDER_EVENT_IDENTITY_AMBIGUOUS',candidateCanonicalId:candidateId,existingCanonicalIds:overlaps.map(old=>old.canonicalId).sort()});
+        continue;
+      }
+      const overlap=claimedCanonical[0]||identityMatches[0]||overlaps[0];
       if(overlap){
         // A proven existing event is not a new historical result. Keep its
         // read-only identity evidence separate from additive import proposals.
