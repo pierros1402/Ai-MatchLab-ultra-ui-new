@@ -1,0 +1,31 @@
+name: v6.11.0 live UI readback
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/v6110-live-ui-readback.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'work/v6110-live-ui-readback-20261209'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 6b2cfc250909f4caa3877c9f5995ce7d44040967
+          persist-credentials: false
+      - name: Verify published release bytes
+        env:
+          UI_VERIFY_MAX_ATTEMPTS: '3'
+        run: bash tools/verify-public-ui-release.sh 6b2cfc250909f4caa3877c9f5995ce7d44040967
+      - name: Verify version and both Value scripts
+        run: |
+          set -euo pipefail
+          for file in version.json assets/js/ui/value-picks.js assets/js/live/value-adapter.js; do
+            curl --fail --silent --show-error --max-time 30 "https://ai-matchlab-ultra-ui-new.onrender.com/$file?verify=6b2cfc250909f4caa3877c9f5995ce7d44040967" > "$RUNNER_TEMP/observed"
+            cmp "$file" "$RUNNER_TEMP/observed"
+            echo "EXACT_PUBLIC_BYTES=$file"
+          done
+          node -e 'const v=require("./version.json");if(v.version!=="6.11.0")process.exit(1);console.log("PUBLIC_VERSION="+v.version)'
