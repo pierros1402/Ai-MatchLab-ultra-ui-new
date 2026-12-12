@@ -353,6 +353,57 @@ jobs:
           }
           assert.equal(new Set(receipt.reconciledExisting.map(r=>r.providerMatchId)).size,receipt.reconciledExisting.length,'duplicate native reconciliation');
           assert.equal(prepared.batch.ok,true,'invalid preparation batch');
+          // Independently retrieve both native event sources for every rejected
+          // cross-provider link. Evidence only: never synthesize convergence
+          // flags or promote a stored single-source final in this workflow.
+          const crossProviderReviews=[];
+          for(const rejection of prepared.rejected.filter(r=>r.reason==='CROSS_PROVIDER_EVENT_RECONCILIATION_REQUIRED')){
+            const native=rejection.providerMatchId;
+            const cs=canonicalRows.filter(c=>c.canonicalId===rejection.existingCanonicalId);
+            const fsRows=finalRows.filter(f=>(f.canonicalId||f.matchId)===rejection.existingCanonicalId);
+            const observed=bindings.flatMap(b=>b.documents.flatMap(d=>d.rows||[])).filter(r=>r.providerMatchId===native);
+            const review={native,canonicalId:rejection.existingCanonicalId,canonicalClaims:cs.length,finalClaims:fsRows.length,observations:observed.length,status:'HOLD',productionWrites:0,applicationAuthorized:false};
+            try{
+              assert.equal(cs.length,1);assert.equal(fsRows.length,1);assert(observed.length>0);
+              const c=cs[0],f=fsRows[0],row=observed[0],espn=String(c.providerIds?.espn||'');
+              assert(/^[A-Za-z0-9]{6,16}$/.test(native));assert(/^\d+$/.test(espn));
+              assert.equal(c.source,'espn');assert.equal(String(c.sourceMatchId),espn);
+              const signature=r=>JSON.stringify([r.leagueSlug,r.home,r.away,r.homeProviderTeamId,r.awayProviderTeamId,Date.parse(r.kickoffUtc),r.scoreHome,r.scoreAway,r.status]);
+              assert(observed.every(r=>signature(r)===signature(row)),'PROFILE_OBSERVATION_CONFLICT');
+              const flashUrl='https://www.flashscore.com/match/'+native+'/';
+              const espnUrl='https://site.api.espn.com/apis/site/v2/sports/soccer/'+encodeURIComponent(c.leagueSlug)+'/summary?event='+espn;
+              const get=async url=>{
+                const response=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{'user-agent':'Mozilla/5.0',accept:'*/*'}});
+                assert(response.ok,'SOURCE_HTTP_'+response.status);
+                const bytes=Buffer.from(await response.arrayBuffer());
+                assert(bytes.length>0&&bytes.length<=10*1024*1024,'SOURCE_SIZE_INVALID');
+                return {bytes,url,sha256:crypto.createHash('sha256').update(bytes).digest('hex')};
+              };
+              const results=await Promise.allSettled([get(flashUrl),get(espnUrl)]);
+              review.sources=results.map((result,i)=>{
+                if(result.status==='rejected')return {provider:i?'espn':'flashscore',error:result.reason.message};
+                const v=result.value,provider=i?'espn':'flashscore';
+                fs.writeFileSync(path.join(out,native+'.'+provider+'.raw'),v.bytes);
+                return {provider,url:v.url,sha256:v.sha256,bytes:v.bytes.length};
+              });
+              if(results[0].status==='fulfilled'){
+                const v=results[0].value,now=Date.now();
+                const proposal=proposeArchivedMatchImport({html:v.bytes.toString('utf8'),candidate:row,sourceUrl:flashUrl,acquiredAt:new Date(now).toISOString(),nowMs:now});
+                review.flashscoreProposal=proposal;
+              }
+              if(results[1].status==='fulfilled'){
+                const doc=JSON.parse(results[1].value.bytes.toString('utf8'));
+                review.espnHeader=doc.header||null;
+              }
+              review.canonical=c;review.storedFinal=f;review.observation=row;
+              review.status=results.every(r=>r.status==='fulfilled')?'SOURCE_BYTES_CAPTURED_PENDING_INDEPENDENT_FACT_VALIDATION':'HOLD_SOURCE_RETRIEVAL_INCOMPLETE';
+            }catch(error){review.reason=error.message;}
+            save(native+'.cross-provider-source-review.json',review);
+            crossProviderReviews.push({native,canonicalId:review.canonicalId,status:review.status,sources:review.sources||[],reason:review.reason||null});
+          }
+          receipt.crossProviderReviews=crossProviderReviews;
+          save('receipt.json',receipt);
+          console.log(JSON.stringify({status:'CROSS_PROVIDER_SOURCE_REVIEW',reviews:crossProviderReviews,productionWrites:0,applicationAuthorized:false}));
           assert.equal(prepared.rejected.length,0,'unresolved provider evidence');
           assert.equal(prepared.deferred,0,'unprocessed recovery candidates');
           assert(receipt.profileRows.every(r=>r.rows>0),'empty provider profile');
