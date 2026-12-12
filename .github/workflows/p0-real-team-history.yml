@@ -170,6 +170,50 @@ jobs:
                 }
               }
               const review={native,status,sourceSha256:c.archivedSourceEvidence.sourceSha256,sourceUrl:url,proposal,existingCanonical:existing,allNativeOccurrences:direct,existingFinals:finals,occurrenceCandidate,consumerValidation:checked,applicationAuthorized:false,productionWrites:0};
+              if(status==='CANDIDATE_EXACT_POSTPONED_OCCURRENCE_LINK'){
+                const temp=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'occurrence-link-'));
+                try{
+                  const paths=[...new Set(direct.map(r=>path.join('data/canonical-fixtures',r.dayKey,r.leagueSlug+'.json')))];
+                  const originals=new Map();
+                  for(const rel of paths){
+                    const raw=fs.readFileSync(path.join(evidenceRoot,rel));
+                    originals.set(rel,raw);
+                    const dest=path.join(temp,rel);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,raw,{flag:'wx'});
+                  }
+                  const finalRel=path.join('data/final-results',c.dayKey,c.canonicalId+'.json');
+                  const originalFinal=fs.existsSync(path.join(evidenceRoot,finalRel))?fs.readFileSync(path.join(evidenceRoot,finalRel)):null;
+                  const finalDest=path.join(temp,finalRel);fs.mkdirSync(path.dirname(finalDest),{recursive:true});
+                  if(originalFinal)fs.writeFileSync(finalDest,originalFinal,{flag:'wx'});
+                  const finalBytes=originalFinal||Buffer.from(JSON.stringify(occurrenceCandidate.finalCandidate,null,2)+'\n');
+                  const linkFile=path.join(temp,'occurrence-links.json');
+                  const linkBytes=Buffer.from(JSON.stringify(occurrenceCandidate.links,null,2)+'\n');
+                  function apply(){
+                    for(const [rel,raw] of originals)assert.deepEqual(fs.readFileSync(path.join(temp,rel)),raw,'CANONICAL_BASELINE_DRIFT');
+                    if(fs.existsSync(finalDest))assert.deepEqual(fs.readFileSync(finalDest),finalBytes,'FINAL_BASELINE_DRIFT');
+                    if(fs.existsSync(linkFile))assert.deepEqual(fs.readFileSync(linkFile),linkBytes,'LINK_BASELINE_DRIFT');
+                    let writes=0;
+                    if(!fs.existsSync(finalDest)){fs.writeFileSync(finalDest,finalBytes,{flag:'wx'});writes++;}
+                    if(!fs.existsSync(linkFile)){fs.writeFileSync(linkFile,linkBytes,{flag:'wx'});writes++;}
+                    return writes;
+                  }
+                  const first=apply();assert.equal(first,originalFinal?1:2);
+                  assert.equal(apply(),0);
+                  assert.equal(validatePrematchFinalForm(observed,existing[0],JSON.parse(fs.readFileSync(finalDest,'utf8')),now).ok,true);
+                  const rel=paths[0],dest=path.join(temp,rel);
+                  fs.appendFileSync(dest,' ');
+                  assert.throws(apply,/CANONICAL_BASELINE_DRIFT/);
+                  assert.deepEqual(fs.readFileSync(linkFile),linkBytes);
+                  assert.deepEqual(fs.readFileSync(finalDest),finalBytes);
+                  fs.writeFileSync(dest,originals.get(rel));
+                  for(const [rel,raw] of originals){
+                    assert.deepEqual(fs.readFileSync(path.join(temp,rel)),raw);
+                    assert.deepEqual(fs.readFileSync(path.join(evidenceRoot,rel)),raw);
+                  }
+                  assert.equal(fs.existsSync(path.join(evidenceRoot,finalRel)),Boolean(originalFinal));
+                  if(originalFinal)assert.deepEqual(fs.readFileSync(path.join(evidenceRoot,finalRel)),originalFinal);
+                  review.isolatedRestoration={status:'PASS_ISOLATED_OCCURRENCE_LINK_AND_FINAL_REPLAY',firstWrites:first,replayWrites:0,canonicalFilesPreserved:paths.length,linkSha256:crypto.createHash('sha256').update(linkBytes).digest('hex'),finalSha256:crypto.createHash('sha256').update(finalBytes).digest('hex'),productionWrites:0,durableCrashRecoveryQualified:false};
+                }finally{fs.rmSync(temp,{recursive:true,force:true});}
+              }
               if(status==='CANDIDATE_RESTORE_CANONICAL_RETAIN_EXISTING_FINAL'){
                 // Exercise exact on-disk restoration in a disposable copy.
                 // No existing final or canonical row may be overwritten.
