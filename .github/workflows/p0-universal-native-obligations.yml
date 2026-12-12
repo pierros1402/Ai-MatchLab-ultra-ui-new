@@ -12,7 +12,7 @@ jobs:
   census:
     if: github.event.pull_request.number == 417 && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -331,9 +331,11 @@ jobs:
           // is conservative and does not authorize rewriting dependent files.
           const patternFile=path.join(out,'identity-search-patterns.txt');
           fs.writeFileSync(patternFile,[...targetIds,...targetNative].sort().join('\n')+'\n');
+          console.log(JSON.stringify({status:'DEPENDENCY_SCAN_STARTED',files:plannedFiles.length,bindings:eligible.length,patterns:targetIds.size+targetNative.size}));
           let matches='';
           try{matches=execFileSync('git',['-C',root,'grep','-l','-F','-f',patternFile,receipt.evidenceCommit,'--','data'],{encoding:'utf8',maxBuffer:64*1024*1024});}
           catch(e){if(e.status!==1)throw e;}
+          console.log(JSON.stringify({status:'DEPENDENCY_SCAN_COMPLETED',outputBytes:Buffer.byteLength(matches)}));
           const references=matches.split('\n').filter(Boolean).map(line=>line.slice(receipt.evidenceCommit.length+1)).sort();
           for(const rel of references){
             const family=rel.split('/')[1]||'unknown';dependentPaths.set(family,(dependentPaths.get(family)||0)+1);
