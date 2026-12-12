@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { spawnSync } from "node:child_process";
+import { runBoundedNodeJob } from "./daily-cycle-bounded-node-job.js";
 import { athensDayKey, shiftDay } from "../core/daykey.js";
 import { discoverWindow } from "./discover-window.js";
 import { discoverProviderCompetitionsDay } from "./discover-provider-competitions-day.js";
@@ -188,36 +189,32 @@ function compactFixtureAcquisitionReadiness(report) {
 }
 
 function runDailyCycleNodeJob(args, label) {
+  const startedAt = Date.now();
+  console.log("[daily-cycle] node-job:start", { label, script: args[0] });
   const result = spawnSync(globalThis.process.execPath, args, {
     cwd: globalThis.process.cwd(),
-    encoding: "utf8",
+    stdio: "inherit",
     windowsHide: true
   });
 
-  if (result.stdout) {
-    for (const line of result.stdout.trim().split(/\r?\n/u).filter(Boolean)) {
-      console.log(`[daily-cycle] ${label}:stdout`, line);
-    }
+  const elapsedMs = Date.now() - startedAt;
+  if (result.error || result.signal || result.status !== 0) {
+    const error = result.error?.message ||
+      (result.signal ? `signal ${result.signal}` : `exit code ${result.status}`);
+    console.warn("[daily-cycle] node-job:failed", {
+      label, elapsedMs, status: result.status, signal: result.signal, error
+    });
+    return { status: result.status, error };
   }
 
-  if (result.stderr) {
-    for (const line of result.stderr.trim().split(/\r?\n/u).filter(Boolean)) {
-      console.warn(`[daily-cycle] ${label}:stderr`, line);
-    }
-  }
-
-  if (result.status !== 0) {
-    console.warn(`[daily-cycle] ${label}:failed exit code ${result.status} — skipping`);
-    return { status: result.status, error: `exit code ${result.status}` };
-  }
-
+  console.log("[daily-cycle] node-job:done", { label, elapsedMs, status: result.status });
   return result;
 }
 
-function refreshVerifiedFinalTruthAllFixtures(dayKey, label, offsetDays = 0) {
+async function refreshVerifiedFinalTruthAllFixtures(dayKey, label, offsetDays = 0) {
   const offsets = [...new Set([offsetDays - 1, offsetDays, offsetDays + 1])];
   const offsetsArg = `--offsets=${offsets.join(",")}`;
-  return runDailyCycleNodeJob([
+  return runBoundedNodeJob([
     "./engine-v1/jobs/export-verified-final-results-day.js",
     `--date=${dayKey}`,
     "--write",
@@ -245,7 +242,7 @@ function refreshVerifiedFinalTruthAllFixtures(dayKey, label, offsetDays = 0) {
 // exact offset is safe because findFlashscoreMatch re-filters every
 // candidate row by Athens day equality, so extra offsets can only add
 // same-day-filtered candidates, never a wrong-day match.
-export function resettleValueDay(settleDayKey, label, offsetDays = 0) {
+function* resettleValueJobs(settleDayKey, label, offsetDays = 0) {
   const offsets = [...new Set([offsetDays - 1, offsetDays, offsetDays + 1])];
   const offsetsArg = `--offsets=${offsets.join(",")}`;
 
@@ -254,20 +251,20 @@ export function resettleValueDay(settleDayKey, label, offsetDays = 0) {
   // ([[stuck-live-ft-transition]]) without touching value settlement, which
   // stays strictly picks-scoped in the calls below. Runs first so the picks'
   // final-results are already present when settlement reads them.
-  runDailyCycleNodeJob([
+  yield [ [
     "./engine-v1/jobs/export-verified-final-results-day.js",
     `--date=${settleDayKey}`,
     "--write",
     "--all-fixtures",
     offsetsArg
-  ], `${label}-verified-final-results-all-fixtures`);
+  ], `${label}-verified-final-results-all-fixtures` ];
 
-  runDailyCycleNodeJob([
+  yield [ [
     "./engine-v1/jobs/export-verified-final-results-day.js",
     `--date=${settleDayKey}`,
     "--write",
     offsetsArg
-  ], `${label}-verified-final-results-plan-a`);
+  ], `${label}-verified-final-results-plan-a` ];
 
   const observationPlans = [
     ["plan-a2.json", "plan-a2"],
@@ -286,20 +283,35 @@ export function resettleValueDay(settleDayKey, label, offsetDays = 0) {
       continue;
     }
 
-    runDailyCycleNodeJob([
+    yield [ [
       "./engine-v1/jobs/export-verified-final-results-day.js",
       `--date=${settleDayKey}`,
       "--write",
       offsetsArg,
       `--value-path=data/value-plans/${settleDayKey}/${fileName}`
-    ], `${label}-verified-final-results-${planLabel}`);
+    ], `${label}-verified-final-results-${planLabel}` ];
   }
 
-  runDailyCycleNodeJob([
+  yield [ [
     "./engine-v1/jobs/build-value-plan-comparison-day.js",
     `--date=${settleDayKey}`,
     "--write"
-  ], `${label}-value-plan-comparison`);
+  ], `${label}-value-plan-comparison` ];
+}
+
+// Preserve the existing synchronous exported API for other callers.
+export function resettleValueDay(settleDayKey, label, offsetDays = 0) {
+  for (const [args, jobLabel] of resettleValueJobs(settleDayKey, label, offsetDays)) {
+    const result = runDailyCycleNodeJob(args, jobLabel);
+    if (result.status !== 0 || result.error) throw new Error("resettle_job_failed:" + jobLabel + ":" + result.error);
+  }
+}
+
+async function resettleValueDayBounded(settleDayKey, label, offsetDays = 0) {
+  for (const [args, jobLabel] of resettleValueJobs(settleDayKey, label, offsetDays)) {
+    const result = await runBoundedNodeJob(args, jobLabel);
+    if (result.status !== 0 || result.error) throw new Error("resettle_job_failed:" + jobLabel + ":" + result.error);
+  }
 }
 
 // Unresolved pick count across all plans in a day's committed comparison.
@@ -1355,7 +1367,7 @@ export async function runDailyCycle(options = {}) {
     `football-truth/_diagnostics/fixture-acquisition-v2-readiness/${dayKey}.fixture-acquisition-v2-readiness.json`
   );
 
-  const fixtureAcquisitionReadinessRun = runDailyCycleNodeJob(
+  const fixtureAcquisitionReadinessRun = await runBoundedNodeJob(
     [
       "engine-v1/jobs/build-fixture-acquisition-v2-readiness.js",
       "--date",
@@ -1366,7 +1378,8 @@ export async function runDailyCycle(options = {}) {
     "fixture-acquisition-v2-readiness"
   );
 
-  fixtureAcquisitionReadiness = readJsonIfExists(fixtureAcquisitionReadinessPath) || {
+  fixtureAcquisitionReadiness = (fixtureAcquisitionReadinessRun.status === 0 && !fixtureAcquisitionReadinessRun.error
+    ? readJsonIfExists(fixtureAcquisitionReadinessPath) : null) || {
     ok: false,
     stage: "fixture_acquisition_v2_readiness_missing_output",
     dayKey,
@@ -1441,11 +1454,14 @@ export async function runDailyCycle(options = {}) {
     `data/football-truth/_settlement-statistics/value-settlement-statistics-${dayKey}_to_${dayKey}.json`;
 
   try {
-    runDailyCycleNodeJob([
+    const settlementBundleRun = await runBoundedNodeJob([
       "./engine-v1/jobs/build-four-plan-settlement-bundle-day.js",
       "--date",
       dayKey
     ], "four-plan-value-settlement-bundle");
+    if (settlementBundleRun.status !== 0 || settlementBundleRun.error) {
+      throw new Error(`four_plan_settlement_bundle_execution_failed:${settlementBundleRun.error || settlementBundleRun.status}`);
+    }
 
     valueSettlementReport =
       readJsonIfExists(
@@ -1481,7 +1497,7 @@ export async function runDailyCycle(options = {}) {
       );
     }
 
-    runDailyCycleNodeJob([
+    const settlementStatisticsRun = await runBoundedNodeJob([
       "./engine-v1/jobs/build-value-settlement-statistics-range.js",
       "--start",
       dayKey,
@@ -1490,6 +1506,9 @@ export async function runDailyCycle(options = {}) {
       "--output",
       valueSettlementStatisticsPath
     ], "four-plan-value-settlement-statistics");
+    if (settlementStatisticsRun.status !== 0 || settlementStatisticsRun.error) {
+      throw new Error(`four_plan_settlement_statistics_execution_failed:${settlementStatisticsRun.error || settlementStatisticsRun.status}`);
+    }
 
     valueSettlementStatistics =
       readJsonIfExists(
@@ -1944,7 +1963,7 @@ export async function runDailyCycle(options = {}) {
       // finalize live-status refresh + results-truth sweep above settle the
       // picks.
       console.log("[daily-cycle] finalize-value-resettle:start", { finalizeDayKey });
-      resettleValueDay(finalizeDayKey, "finalize", -1);
+      await resettleValueDayBounded(finalizeDayKey, "finalize", -1);
       console.log("[daily-cycle] finalize-value-resettle:done", { finalizeDayKey });
     } catch (e) {
       console.warn("[daily-cycle] finalize-value-resettle:failed", String(e?.message || e));
@@ -2089,7 +2108,7 @@ export async function runDailyCycle(options = {}) {
 
         if (shouldRefreshVerifiedFinalTruth(historyParity)) {
           historyTruthRefreshAttempted = true;
-          const historyTruthRefresh = refreshVerifiedFinalTruthAllFixtures(
+          const historyTruthRefresh = await refreshVerifiedFinalTruthAllFixtures(
             day,
             `catch-up-history-${day}`,
             -back
@@ -2151,7 +2170,7 @@ export async function runDailyCycle(options = {}) {
             updateLatest: false,
             preserveValue: true
           }));
-          resettleValueDay(day, `catch-up-${day}`, -back);
+          await resettleValueDayBounded(day, `catch-up-${day}`, -back);
           resettled = true;
         }
 

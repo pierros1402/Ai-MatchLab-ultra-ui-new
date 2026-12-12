@@ -66,7 +66,7 @@ test("wrong day, bad timestamp and reverse timeline fail",()=>{
 test("done-only markers can never be reported as start events",()=>{
   assert.equal(run([event("gate","start")]).reason,"stage20_journal_doneonly_invalid");
 });
-test("production source inventory of 63 pairs remains source-bound and nonresumable",()=>{
+test("production source inventory of 64 pairs remains source-bound and nonresumable",()=>{
   const text=fs.readFileSync(path.join(process.cwd(),
     "engine-v1/jobs/run-daily-cycle.js"),"utf8");
   const s=sha(text);
@@ -76,7 +76,7 @@ test("production source inventory of 63 pairs remains source-bound and nonresuma
       observedAt:"2026-11-24T09:00:00.000Z",
       resumeAuthorized:false,publicationAuthorized:false}]});
   assert.equal(x.accepted,true);
-  assert.equal(x.sourcePairedMarkerCount,63);
+  assert.equal(x.sourcePairedMarkerCount,64);
   assert.equal(x.sourceDoneOnlyMarkerCount,7);
   assert.equal(x.observedIncompletePairs,1);
   assert.equal(x.completeCycleProven,false);

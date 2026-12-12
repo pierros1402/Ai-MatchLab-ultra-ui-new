@@ -1,0 +1,146 @@
+name: P0 Details persisted output observation (isolated)
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Capture actual tracked published Details twice
+        shell: bash
+        run: |
+          set -euo pipefail
+          day=2026-12-12
+          dir="data/deploy-snapshots/$day/details"
+          test -d "$dir"
+          evidence="$(mktemp -d)"
+          node engine-v1/jobs/observe-details-outputs.mjs capture "$day" "$dir" > "$evidence/before.json"
+          node engine-v1/jobs/observe-details-outputs.mjs capture "$day" "$dir" > "$evidence/after.json"
+          node engine-v1/jobs/observe-details-outputs.mjs compare "$evidence/before.json" "$evidence/after.json" > "$evidence/delta.json"
+          node --input-type=module - "$evidence" "$day" <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const [dir,day]=process.argv.slice(2);
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const before=read(dir+'/before.json'), after=read(dir+'/after.json'), delta=read(dir+'/delta.json');
+          const manifest=read('data/deploy-snapshots/'+day+'/manifest.json');
+          assert.equal(manifest.date,day);
+          assert.ok(before.outputCount>0);
+          assert.equal(before.outputCount,manifest.counts.details);
+          assert.deepEqual(before,after);
+          for(const k of ['added','removed','changed']) assert.deepEqual(delta[k],[]);
+          assert.equal(delta.unchanged.length,before.outputCount);
+          for(const row of [before,after,delta]) for(const k of ['inputCoverageVerified','skipAuthorized','publicationAuthorized']) assert.equal(row[k],false);
+          console.log(JSON.stringify({day,observed:before.outputCount,unchanged:delta.unchanged.length,realProducerExecuted:false,publicationAuthorized:false}));
+          NODE
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+      - name: Compare two immutable published snapshots
+        shell: bash
+        run: |
+          set -euo pipefail
+          day=2026-12-12
+          older=c1621d2ba85fac28f7f8368e86b4d177bbe66f34
+          newer=3defe26a49a09c12a5ea3fb14584b599863522fe
+          evidence="$(mktemp -d)"
+          for ref in "$older" "$newer"; do
+            git fetch --no-tags --depth=1 origin "$ref"
+            test "$(git rev-parse FETCH_HEAD)" = "$ref"
+            mkdir "$evidence/$ref"
+            git archive "$ref" "data/deploy-snapshots/$day/details" "data/deploy-snapshots/$day/manifest.json" "data/deploy-snapshots/$day/fixtures.json" | tar -xf - -C "$evidence/$ref"
+            node engine-v1/jobs/observe-details-outputs.mjs capture "$day" "$evidence/$ref/data/deploy-snapshots/$day/details" > "$evidence/$ref.json"
+          done
+          node engine-v1/jobs/observe-details-outputs.mjs compare "$evidence/$older.json" "$evidence/$newer.json" > "$evidence/delta.json"
+          node --input-type=module - "$evidence" "$older" "$newer" "$day" <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {synchronizeDetailStatusState} from './engine-v1/core/detail-status-sync.js';
+          const [dir,a,b,day]=process.argv.slice(2);
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const before=read(dir+'/'+a+'.json'), after=read(dir+'/'+b+'.json'), delta=read(dir+'/delta.json');
+          for(const [ref,obs] of [[a,before],[b,after]]){
+            const manifest=read(dir+'/'+ref+'/data/deploy-snapshots/'+day+'/manifest.json');
+            assert.equal(manifest.date,day);
+            assert.equal(obs.outputCount,manifest.counts.details);
+            assert.equal(obs.outputCount,277);
+          }
+          assert.equal(delta.removed.length+delta.changed.length+delta.unchanged.length,before.outputCount);
+          assert.equal(delta.added.length+delta.changed.length+delta.unchanged.length,after.outputCount);
+          // Diagnostic attribution only: compare top-level JSON fields without
+          // ignoring any field, granting reuse, or modifying either snapshot.
+          // Replay the existing status-only synchronizer against the actual
+          // later published fixture rows, not values extracted from Details.
+          const fixturePayload=read(dir+'/'+b+'/data/deploy-snapshots/'+day+'/fixtures.json');
+          const fixtureRows=Array.isArray(fixturePayload)?fixturePayload:fixturePayload.fixtures;
+          assert.ok(Array.isArray(fixtureRows));
+          const fixtureIndex=new Map();
+          for(const row of fixtureRows){
+            for(const id of new Set([row.canonicalId,row.matchId].filter(v=>v!==null&&v!==undefined&&String(v).trim()).map(String))){
+              if(fixtureIndex.has(id)&&fixtureIndex.get(id)!==row) throw Error('ambiguous_fixture_id:'+id);
+              fixtureIndex.set(id,row);
+            }
+          }
+          let replayExact=0,replayDifferent=0,replayUnmatched=0,replayRejected=0;
+          for(const file of delta.changed){
+            const left=read(dir+'/'+a+'/data/deploy-snapshots/'+day+'/details/'+file);
+            const right=read(dir+'/'+b+'/data/deploy-snapshots/'+day+'/details/'+file);
+            const row=fixtureIndex.get(String(left.basic?.canonicalId||left.basic?.matchId||left.matchId||file.slice(0,-5)));
+            if(!row){replayUnmatched++;continue;}
+            const result=synchronizeDetailStatusState(left,row,{patchedAt:right.basic?.lastStatusPatchedAt});
+            if(!result.ok){replayRejected++;continue;}
+            if(JSON.stringify(left)===JSON.stringify(right)) replayExact++;else replayDifferent++;
+          }
+          assert.equal(replayExact+replayDifferent+replayUnmatched+replayRejected,delta.changed.length);
+          // Frozen historical replay is a regression gate, not a production skip grant.
+          assert.equal(delta.changed.length,264);
+          assert.equal(delta.unchanged.length,13);
+          assert.equal(delta.added.length,0);
+          assert.equal(delta.removed.length,0);
+          assert.equal(replayExact,264);
+          assert.equal(replayDifferent,0);
+          assert.equal(replayUnmatched,0);
+          assert.equal(replayRejected,0);
+          console.log(JSON.stringify({diagnostic:'existing-status-sync-replay',replayExact,replayDifferent,replayUnmatched,replayRejected,skipAuthorized:false,realProducerExecuted:false}));
+          const fields=new Map();
+          let semanticEqual=0;
+          const nested=new Map();
+          const kinds=new Map();
+          const count=(map,key)=>map.set(key,(map.get(key)||0)+1);
+          const descend=(left,right,segments)=>{
+            if(equal(left,right)) return;
+            if(left!==null&&right!==null&&typeof left==='object'&&typeof right==='object'&&!Array.isArray(left)&&!Array.isArray(right)){
+              for(const k of [...new Set([...Object.keys(left),...Object.keys(right)])].sort()){
+                if(!Object.hasOwn(left,k)||!Object.hasOwn(right,k)){
+                  count(nested,JSON.stringify([...segments,k]));
+                } else descend(left[k],right[k],[...segments,k]);
+              }
+            } else count(nested,JSON.stringify(segments));
+          };
+          const canonical=v=>Array.isArray(v)?v.map(canonical):v!==null&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
+          const equal=(x,y)=>JSON.stringify(canonical(x))===JSON.stringify(canonical(y));
+          for(const file of delta.changed){
+            const left=read(dir+'/'+a+'/data/deploy-snapshots/'+day+'/details/'+file);
+            const right=read(dir+'/'+b+'/data/deploy-snapshots/'+day+'/details/'+file);
+            const changed=[...new Set([...Object.keys(left),...Object.keys(right)])].filter(k=>!equal(left[k],right[k]));
+            if(!changed.length) semanticEqual++;
+            count(kinds,JSON.stringify(changed.sort()));
+            for(const k of changed) descend(left[k],right[k],[k]);
+            for(const k of changed) fields.set(k,(fields.get(k)||0)+1);
+          }
+          console.log(JSON.stringify({diagnostic:'details-field-attribution',changedBytes:delta.changed.length,semanticEqual,semanticChanged:delta.changed.length-semanticEqual,fieldCounts:Object.fromEntries([...fields].sort(([a],[b])=>a<b?-1:a>b?1:0)),reuseAuthorized:false}));
+          console.log(JSON.stringify({diagnostic:'details-nested-field-attribution',changedFiles:delta.changed.length,topLevelChangeSets:Object.fromEntries([...kinds].sort()),nestedPathCounts:Object.fromEntries([...nested].sort()),reuseAuthorized:false,realProducerExecuted:false}));
+          assert.equal(delta.skipAuthorized,false);
+          assert.equal(delta.publicationAuthorized,false);
+          console.log(JSON.stringify({day,older:a,newer:b,before:before.outputCount,after:after.outputCount,added:delta.added.length,removed:delta.removed.length,changed:delta.changed.length,unchanged:delta.unchanged.length,realProducerExecuted:false,publicationAuthorized:false}));
+          NODE
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
