@@ -368,7 +368,7 @@ test(
     );
 
     const settlement = cycle.indexOf(
-      'resettleValueDay(finalizeDayKey, "finalize", -1)'
+      'await resettleValueDayBounded(finalizeDayKey, "finalize", -1)'
     );
 
     assert.ok(truth >= 0);
