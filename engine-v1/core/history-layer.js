@@ -205,10 +205,17 @@ function filterRowsBeforeKickoff(rows, cutoffMs) {
 export function dedupeHistoryMatches(rows) {
   const seen = new Set();
   const out = [];
+  // Scoped to this synchronous reduction: no alias result survives a call.
+  const normalizedNames = new Map();
+  const normalizedName = name => {
+    const raw = String(name || "").trim();
+    if (!normalizedNames.has(raw)) normalizedNames.set(raw, normalizeTeamName(canonicalHistoryTeamName(raw)));
+    return normalizedNames.get(raw);
+  };
 
   for (const row of rows) {
-    const home = normalizeTeamName(canonicalHistoryTeamName(row?.homeTeam));
-    const away = normalizeTeamName(canonicalHistoryTeamName(row?.awayTeam));
+    const home = normalizedName(row?.homeTeam);
+    const away = normalizedName(row?.awayTeam);
     // kickoff is the cross-provider temporal truth; stored dayKey can differ by
     // timezone/ingest-day (the same 21:00Z match was observed as the next day).
     const day = String(row?.kickoff || row?.dayKey || "").slice(0, 10);
