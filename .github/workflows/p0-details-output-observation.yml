@@ -74,6 +74,20 @@ jobs:
           }
           assert.equal(delta.removed.length+delta.changed.length+delta.unchanged.length,before.outputCount);
           assert.equal(delta.added.length+delta.changed.length+delta.unchanged.length,after.outputCount);
+          // Diagnostic attribution only: compare top-level JSON fields without
+          // ignoring any field, granting reuse, or modifying either snapshot.
+          const fields=new Map();
+          let semanticEqual=0;
+          const canonical=v=>Array.isArray(v)?v.map(canonical):v!==null&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
+          const equal=(x,y)=>JSON.stringify(canonical(x))===JSON.stringify(canonical(y));
+          for(const file of delta.changed){
+            const left=read(dir+'/'+a+'/data/deploy-snapshots/'+day+'/details/'+file);
+            const right=read(dir+'/'+b+'/data/deploy-snapshots/'+day+'/details/'+file);
+            const changed=[...new Set([...Object.keys(left),...Object.keys(right)])].filter(k=>!equal(left[k],right[k]));
+            if(!changed.length) semanticEqual++;
+            for(const k of changed) fields.set(k,(fields.get(k)||0)+1);
+          }
+          console.log(JSON.stringify({diagnostic:'details-field-attribution',changedBytes:delta.changed.length,semanticEqual,semanticChanged:delta.changed.length-semanticEqual,fieldCounts:Object.fromEntries([...fields].sort(([a],[b])=>a<b?-1:a>b?1:0)),reuseAuthorized:false}));
           assert.equal(delta.skipAuthorized,false);
           assert.equal(delta.publicationAuthorized,false);
           console.log(JSON.stringify({day,older:a,newer:b,before:before.outputCount,after:after.outputCount,added:delta.added.length,removed:delta.removed.length,changed:delta.changed.length,unchanged:delta.unchanged.length,realProducerExecuted:false,publicationAuthorized:false}));
