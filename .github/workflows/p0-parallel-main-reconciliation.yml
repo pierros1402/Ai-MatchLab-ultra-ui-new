@@ -13,8 +13,25 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
+          fetch-depth: 1
+          fetch-tags: false
           persist-credentials: false
+      - name: Fetch only immutable baseline and main snapshots
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          MAIN_SHA="$(gh api "/repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          [[ "$MAIN_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$(gh api "/repos/$GITHUB_REPOSITORY/compare/$BASE_SHA...$MAIN_SHA" --jq .merge_base_commit.sha)" = "$BASE_SHA"
+          test "$(gh api "/repos/$GITHUB_REPOSITORY/compare/$BASE_SHA...$CANDIDATE_SHA" --jq .merge_base_commit.sha)" = "$BASE_SHA"
+          git fetch --no-tags --no-recurse-submodules --depth=1 origin "$BASE_SHA" "$MAIN_SHA"
+          test "$(git rev-parse "$BASE_SHA^{commit}")" = "$BASE_SHA"
+          test "$(git rev-parse "$MAIN_SHA^{commit}")" = "$MAIN_SHA"
+          printf '%s\n' "BOUND_MAIN_SHA=$MAIN_SHA" "BOUND_BASE_SHA=$BASE_SHA" >> "$GITHUB_ENV"
       - name: Prove complete tree and exact overlap without API truncation
         shell: bash
         env:
@@ -41,8 +58,8 @@ jobs:
               return result
           head=ref('rev-parse','HEAD')
           assert head==os.environ['CANDIDATE_SHA']
-          main=ref('rev-parse','refs/remotes/origin/main')
-          base=ref('merge-base',head,main)
+          main=ref('rev-parse',os.environ['BOUND_MAIN_SHA']+'^{commit}')
+          base=ref('rev-parse',os.environ['BOUND_BASE_SHA']+'^{commit}')
           b,h,m=map(tree,(base,head,main))
           allpaths=set(b)|set(h)|set(m)
           candidate={p for p in allpaths if b.get(p)!=h.get(p)}
@@ -70,7 +87,7 @@ jobs:
                       assert typ=='blob','UNSUPPORTED_CANDIDATE_TREE_ENTRY'
                       records.append(mode.encode()+b' '+oid.encode()+b'\t'+p+b'\0')
               subprocess.run(['git','update-index','-z','--index-info'],input=b''.join(records),env=env,check=True)
-              composed=ref_with_env=git('write-tree',env=env).decode().strip()
+              composed=git('write-tree',env=env).decode().strip()
               t=tree(composed)
               expected=dict(m)
               for p in candidate:
