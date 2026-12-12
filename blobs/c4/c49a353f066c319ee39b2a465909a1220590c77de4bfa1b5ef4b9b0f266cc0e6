@@ -1,0 +1,267 @@
+{
+  "season": "2026-2027",
+  "leagueSlug": "jpn.2",
+  "homeTeam": "Iwata",
+  "awayTeam": "Albirex Niigata",
+  "homeWinScore": 0.435,
+  "drawScore": 0.099,
+  "awayWinScore": 0.513,
+  "over15Score": 0.698,
+  "over25Score": 0.598,
+  "over35Score": 0.526,
+  "bttsScore": 0.522,
+  "confidence": 0.92,
+  "signals": [
+    "home_edge",
+    "away_edge",
+    "priors_applied",
+    "close_strength_gap",
+    "match_profile_applied"
+  ],
+  "meta": {
+    "model": "value-engine-v1",
+    "mode": "statistical_plus_context",
+    "formWindow": 5,
+    "formRules": {
+      "sameSeasonOnly": true,
+      "maxAgeDays": 35,
+      "fullStrengthDays": 7,
+      "decayStartDays": 8,
+      "heavyDecayDays": 14,
+      "breakdownDays": 21,
+      "gapModerateDays": 14,
+      "gapHeavyDays": 21,
+      "gapStaleDays": 35,
+      "gapPolicy": "form_weight_reduced_not_rejected"
+    },
+    "baseWeights": {
+      "form": 0.5,
+      "homeAway": 0.2,
+      "goals": 0.2,
+      "matchup": 0.1
+    },
+    "effectiveWeights": {
+      "homeOverallFormWeight": 0.45,
+      "awayOverallFormWeight": 0.45,
+      "homeSideFormWeight": 0.12,
+      "awaySideFormWeight": 0.18
+    },
+    "expectedHomeGoals": 1.27,
+    "expectedAwayGoals": 1.352,
+    "expectedTotalGoals": 2.622,
+    "homeStrength": 0.63,
+    "awayStrength": 0.622,
+    "homeEdge": 0.393,
+    "awayPenalty": 0.245,
+    "recency": {
+      "homeOverall": {
+        "sample": 8,
+        "rawSample": 5,
+        "priorSample": 34,
+        "daysSinceLastMatch": 8,
+        "spanDays": 20,
+        "maxInternalGap": 6,
+        "gapSeverity": "normal",
+        "freshnessScore": 0.9,
+        "continuityScore": 1,
+        "formContinuityWeight": 0.965
+      },
+      "awayOverall": {
+        "sample": 8,
+        "rawSample": 5,
+        "priorSample": 76,
+        "daysSinceLastMatch": 8,
+        "spanDays": 21,
+        "maxInternalGap": 7,
+        "gapSeverity": "normal",
+        "freshnessScore": 0.9,
+        "continuityScore": 1,
+        "formContinuityWeight": 0.965
+      },
+      "homeSide": {
+        "sample": 6,
+        "rawSample": 3,
+        "priorSample": 34,
+        "daysSinceLastMatch": 14,
+        "spanDays": 21,
+        "maxInternalGap": 13,
+        "gapSeverity": "normal",
+        "freshnessScore": 0.4,
+        "continuityScore": 0.7,
+        "formContinuityWeight": 0.565
+      },
+      "awaySide": {
+        "sample": 6,
+        "rawSample": 3,
+        "priorSample": 76,
+        "daysSinceLastMatch": 8,
+        "spanDays": 14,
+        "maxInternalGap": 9,
+        "gapSeverity": "normal",
+        "freshnessScore": 0.9,
+        "continuityScore": 1,
+        "formContinuityWeight": 0.845
+      }
+    },
+    "matchupSample": 2,
+    "priorsUsed": true,
+    "priors": {
+      "used": true,
+      "homePriorSample": 34,
+      "awayPriorSample": 76,
+      "leaguePriorSample": 2067,
+      "matchupPriorSample": 2
+    },
+    "resolution": {
+      "homeInput": "Iwata",
+      "awayInput": "Albirex Niigata",
+      "homeResolvedKey": "Iwata",
+      "awayResolvedKey": "Albirex Niigata",
+      "homeResolveScore": 1,
+      "awayResolveScore": 1,
+      "matchupResolvedKey": "Albirex Niigata::Iwata",
+      "matchupResolveScore": 0.93,
+      "homePriorKey": "jpn.2::Iwata",
+      "awayPriorKey": "jpn.2::Albirex Niigata",
+      "matchupPriorKey": "jpn.2|Albirex Niigata|Iwata"
+    },
+    "sourceKeys": {
+      "homeTeamKey": "Iwata",
+      "awayTeamKey": "Albirex Niigata",
+      "leagueKey": "jpn.2",
+      "matchupKey": "Albirex Niigata::Iwata"
+    },
+    "contextModifiers": {
+      "applied": true,
+      "version": "value-context-modifiers-v1.0"
+    },
+    "contextAdjusted": true,
+    "contextDelta": 0,
+    "contextReasons": [
+      {
+        "code": "form_away_stronger",
+        "impact": 0.08,
+        "note": "Away team has significantly stronger form"
+      },
+      {
+        "code": "ai_h2h_home_edge",
+        "impact": 0.06,
+        "note": "AI detected home H2H edge"
+      },
+      {
+        "code": "ai_away_form_signal",
+        "impact": 0.05,
+        "note": "AI confirmed strong away form edge"
+      }
+    ],
+    "aiContext": {
+      "available": true,
+      "importance": "low",
+      "stakes": [],
+      "pressure": [
+        "low_confidence_table"
+      ]
+    },
+    "matchProfileApplied": true,
+    "matchProfileConfidence": 0.67,
+    "matchProfileReasons": [
+      {
+        "code": "match_profile_away_form_edge",
+        "impact": 0.022000000000000002,
+        "note": "MatchProfile last5 points: home 4, away 9"
+      },
+      {
+        "code": "match_profile_h2h_home_edge",
+        "impact": 0.011000000000000001,
+        "note": "MatchProfile H2H trend leans home"
+      }
+    ]
+  },
+  "contextAdjusted": true,
+  "contextReasons": [
+    {
+      "code": "form_away_stronger",
+      "impact": 0.08,
+      "note": "Away team has significantly stronger form"
+    },
+    {
+      "code": "ai_h2h_home_edge",
+      "impact": 0.06,
+      "note": "AI detected home H2H edge"
+    },
+    {
+      "code": "ai_away_form_signal",
+      "impact": 0.05,
+      "note": "AI confirmed strong away form edge"
+    }
+  ],
+  "contextDelta": 0,
+  "band": {
+    "over15": "LOW",
+    "over25": "LOW",
+    "over35": "LOW",
+    "btts": "LOW"
+  },
+  "modifiers": {
+    "reconcile": {
+      "reasons": []
+    },
+    "motivation": {
+      "homeDelta": 0.009,
+      "awayDelta": 0,
+      "drawDelta": 0.01,
+      "reasons": [
+        "close_strength_gap"
+      ]
+    },
+    "fatigue": {
+      "homePenalty": 0,
+      "awayPenalty": 0,
+      "reasons": []
+    },
+    "congestion": {
+      "homePenalty": 0,
+      "awayPenalty": 0,
+      "drawBoost": 0,
+      "reasons": []
+    },
+    "lookAhead": {
+      "homePenalty": 0,
+      "awayPenalty": 0,
+      "reasons": []
+    }
+  },
+  "context": {
+    "season": "2026-2027",
+    "leagueSlug": "jpn.2",
+    "competitionType": "league",
+    "phase": "regular",
+    "leagueTrust": "medium",
+    "leagueTier": 2,
+    "homeRestDays": 17,
+    "awayRestDays": 17,
+    "homeMatchesLast7": 0,
+    "awayMatchesLast7": 0,
+    "homeMatchesLast14": 0,
+    "awayMatchesLast14": 0,
+    "homeNextMatchInDays": null,
+    "awayNextMatchInDays": null
+  },
+  "intelligence": {
+    "applied": true,
+    "mode": "partial",
+    "coverage": {
+      "hasStandings": false,
+      "hasHomeForm": true,
+      "hasAwayForm": true,
+      "hasH2H": true,
+      "hasPhaseContext": false,
+      "coverageCount": 3,
+      "mode": "partial"
+    },
+    "signals": [
+      "form_balanced",
+      "attack_support"
+    ]
+  }
+}
