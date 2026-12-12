@@ -145,3 +145,18 @@ test('same native event cannot survive conflicting kickoff across additive and o
  assert.equal(result.reconciledExisting.length,0);
  assert(result.rejected.some(r=>r.reason==='PROFILE_RESULT_CONFLICT'));
 });
+
+test('simultaneous events select unique existing canonical alias independent of inventory order',()=>{
+ const unrelated={canonicalId:'cid_other_spelling',leagueSlug:candidate.leagueSlug,kickoffUtc:candidate.kickoffUtc,homeTeam:'Other spelling',awayTeam:'Opponent spelling',providerIds:{espn:'401234567'}};
+ const exact={...unrelated,canonicalId:'cid_known_alias',canonicalAliases:['cid_idn1_baliunited_psmmakassar_20261001'],providerIds:{espn:'401234568'}};
+ for(const canonicalRows of [[unrelated,exact],[exact,unrelated]]){
+   const r=selectVerifiedHistoryRecovery([binding()],{...options,canonicalRows});
+   assert.equal(r.selected.length,0);
+   assert.equal(r.rejected[0].existingCanonicalId,exact.canonicalId);
+ }
+ const ambiguous=selectVerifiedHistoryRecovery([binding()],{...options,canonicalRows:[unrelated,{...unrelated,canonicalId:'cid_other_two'}]});
+ assert.equal(ambiguous.selected.length,0);
+ assert.equal(ambiguous.rejected[0].reason,'CROSS_PROVIDER_EVENT_IDENTITY_AMBIGUOUS');
+ const duplicate=selectVerifiedHistoryRecovery([binding()],{...options,canonicalRows:[exact,{...exact,canonicalId:'cid_duplicate_alias'}]});
+ assert.equal(duplicate.rejected[0].reason,'CROSS_PROVIDER_EVENT_IDENTITY_AMBIGUOUS');
+});
