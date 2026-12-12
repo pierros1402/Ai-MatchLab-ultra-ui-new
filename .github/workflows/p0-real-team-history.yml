@@ -233,6 +233,116 @@ jobs:
           // Existing native events are deliberately excluded by preparation.
           // Qualify a natural no-op only with actual exact consumer validation,
           // not merely an empty proposal or a successful HTTP response.
+          const crossProviderReviews=[];
+          const persistentCrossProviderObligations=[
+            {providerMatchId:'O8TditmA',existingCanonicalId:'cid_afcchampions_newcastlejets_shanghaiport_20261103'},
+            {providerMatchId:'vPkNILto',existingCanonicalId:'cid_afcchampions_daejeonhanacitizen_visselkobe_20261027'}
+          ];
+          const crossProviderQueue=new Map(persistentCrossProviderObligations.map(r=>[r.providerMatchId,r]));
+          for(const r of prepared.rejected.filter(r=>r.reason==='CROSS_PROVIDER_EVENT_RECONCILIATION_REQUIRED')){
+            const prior=crossProviderQueue.get(r.providerMatchId);
+            assert(!prior||prior.existingCanonicalId===r.existingCanonicalId,'PERSISTENT_PROVIDER_CLAIM_CONFLICT');
+            crossProviderQueue.set(r.providerMatchId,r);
+          }
+          for(const rejection of crossProviderQueue.values()){
+            const native=rejection.providerMatchId;
+            const cs=canonicalRows.filter(c=>c.canonicalId===rejection.existingCanonicalId);
+            const fsRows=finalRows.filter(f=>(f.canonicalId||f.matchId)===rejection.existingCanonicalId);
+            const observed=bindings.flatMap(b=>b.documents.flatMap(d=>d.rows||[])).filter(r=>r.providerMatchId===native);
+            // Recover prior observations from the current and pinned stores,
+            // not from the rotating target alone. Preserve disagreements.
+            for(const base of [currentRoot,evidenceRoot]){
+              const dir=path.join(base,'data/value-data-acquisition');
+              for(const day of fs.readdirSync(dir).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort()){
+                for(const name of fs.readdirSync(path.join(dir,day)).filter(n=>n.endsWith('.results.research.json')).sort()){
+                  const doc=JSON.parse(fs.readFileSync(path.join(dir,day,name),'utf8'));
+                  if(doc.source!=='flashscore'||!Array.isArray(doc.rows))continue;
+                  for(const row of doc.rows)if(row.providerMatchId===native)observed.push(row);
+                }
+              }
+            }
+            const review={native,canonicalId:rejection.existingCanonicalId,canonicalClaims:cs.length,finalClaims:fsRows.length,observations:observed.length,status:'HOLD',productionWrites:0,applicationAuthorized:false};
+            try{
+              assert.equal(cs.length,1);assert.equal(fsRows.length,1);assert(observed.length>0);
+              const c=cs[0],f=fsRows[0],row=observed[0],espn=String(c.providerIds?.espn||'');
+              assert(/^[A-Za-z0-9]{6,16}$/.test(native));assert(/^\d+$/.test(espn));
+              assert.equal(c.source,'espn');assert.equal(String(c.sourceMatchId),espn);
+              const signature=r=>JSON.stringify([r.leagueSlug,r.home,r.away,r.homeProviderTeamId,r.awayProviderTeamId,Date.parse(r.kickoffUtc),r.scoreHome,r.scoreAway,r.status]);
+              assert(observed.every(r=>signature(r)===signature(row)),'PROFILE_OBSERVATION_CONFLICT');
+              const flashUrl='https://www.flashscore.com/match/'+native+'/';
+              const espnUrl='https://site.api.espn.com/apis/site/v2/sports/soccer/'+encodeURIComponent(c.leagueSlug)+'/summary?event='+espn;
+              const get=async url=>{
+                const response=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{'user-agent':'Mozilla/5.0',accept:'*/*'}});
+                assert(response.ok,'SOURCE_HTTP_'+response.status);
+                const bytes=Buffer.from(await response.arrayBuffer());
+                assert(bytes.length>0&&bytes.length<=10*1024*1024,'SOURCE_SIZE_INVALID');
+                return {bytes,url,sha256:crypto.createHash('sha256').update(bytes).digest('hex')};
+              };
+              const results=await Promise.allSettled([get(flashUrl),get(espnUrl)]);
+              review.sources=results.map((result,i)=>{
+                if(result.status==='rejected')return {provider:i?'espn':'flashscore',error:result.reason.message};
+                const v=result.value,provider=i?'espn':'flashscore';
+                fs.writeFileSync(path.join(out,native+'.'+provider+'.raw'),v.bytes);
+                return {provider,url:v.url,sha256:v.sha256,bytes:v.bytes.length};
+              });
+              if(results[0].status==='fulfilled'){
+                const v=results[0].value,now=Date.now();
+                const proposal=proposeArchivedMatchImport({html:v.bytes.toString('utf8'),candidate:row,sourceUrl:flashUrl,acquiredAt:new Date(now).toISOString(),nowMs:now});
+                review.flashscoreProposal=proposal;
+              }
+              if(results[1].status==='fulfilled'){
+                const doc=JSON.parse(results[1].value.bytes.toString('utf8'));
+                review.espnHeader=doc.header||null;
+              }
+              // Qualify facts from the actual response bodies, not the HTTP
+              // success flag. Alias membership must already exist in canonical
+              // truth; never infer a link solely from kickoff or score.
+              if(results.every(r=>r.status==='fulfilled')){
+                const proposal=review.flashscoreProposal;
+                assert(proposal?.ok,proposal?.reason||'FLASH_NATIVE_PAGE_INVALID');
+                const fc=proposal.canonicalProposal,ff=proposal.finalProposal;
+                assert.equal(fc.providerIds.flashscore,native);
+                assert.equal(fc.leagueSlug,c.leagueSlug);
+                assert.equal(Date.parse(fc.kickoffUtc),Date.parse(c.kickoffUtc));
+                assert.equal(fc.scoreHome,c.scoreHome);assert.equal(fc.scoreAway,c.scoreAway);
+                assert(fc.canonicalId===c.canonicalId||c.canonicalAliases?.includes(fc.canonicalId),'EXISTING_CANONICAL_ALIAS_REQUIRED');
+                assert.equal(c.status,'FT');assert.notEqual(c.hasConflict,true);
+                assert.equal(f.matchId,c.canonicalId);assert.equal(f.verifiedFinalTruth,true);
+                assert.equal(f.homeTeam,c.homeTeam);assert.equal(f.awayTeam,c.awayTeam);
+                assert.equal(f.leagueSlug,c.leagueSlug);assert.equal(Date.parse(f.kickoffUtc),Date.parse(c.kickoffUtc));
+                assert.equal(f.scoreHome,c.scoreHome);assert.equal(f.scoreAway,c.scoreAway);
+                const header=review.espnHeader;
+                assert.equal(String(header?.id),espn,'ESPN_EVENT_ID_MISMATCH');
+                assert.equal(header.competitions?.length,1,'ESPN_COMPETITION_NOT_UNIQUE');
+                const event=header.competitions[0];
+                assert.equal(String(event.id),espn);
+                assert.equal(Date.parse(event.date),Date.parse(c.kickoffUtc));
+                assert.equal(event.status?.type?.completed,true);
+                assert(['STATUS_FULL_TIME','STATUS_FINAL'].includes(event.status?.type?.name),'ESPN_REGULATION_FINAL_REQUIRED');
+                assert.equal(event.competitors?.length,2);
+                for(const side of ['home','away']){
+                  const teams=event.competitors.filter(x=>x.homeAway===side);
+                  assert.equal(teams.length,1);
+                  const team=teams[0];
+                  assert.equal(team.team?.displayName,c[side+'Team'],'ESPN_TEAM_LABEL_MISMATCH');
+                  assert(/^\d+$/.test(String(team.score)),'ESPN_SCORE_INVALID');
+                  assert.equal(Number(team.score),c[side==='home'?'scoreHome':'scoreAway']);
+                }
+                assert.equal(canonicalRows.filter(x=>x.canonicalId===c.canonicalId).length,1);
+                assert(!canonicalRows.some(x=>x.canonicalId!==c.canonicalId&&(String(x.providerIds?.espn||'')===espn||x.providerIds?.flashscore===native||(x.source==='flashscore'&&(x.sourceMatchId||x.sourceId)===native))),'COMPETING_CANONICAL_CLAIM');
+                assert(!finalRows.some(x=>(x.canonicalId||x.matchId)!==c.canonicalId&&x.sources?.some(y=>(y.provider==='flashscore'&&y.providerMatchId===native)||(y.provider==='espn'&&String(y.providerMatchId)===espn))),'COMPETING_FINAL_CLAIM');
+                assert.equal(ff.verifiedFinalTruth,true);
+                review.factValidation={status:'PASS_INDEPENDENT_NATIVE_FACTS',canonicalAlias:fc.canonicalId,espnId:espn,flashscoreId:native,score:[c.scoreHome,c.scoreAway],kickoffUtc:c.kickoffUtc,productionWrites:0,authorityPromoted:false};
+              }
+              review.canonical=c;review.storedFinal=f;review.observation=row;
+              review.status=review.factValidation?.status==='PASS_INDEPENDENT_NATIVE_FACTS'?'PASS_NATIVE_FACTS_PENDING_REVIEWED_CONVERGENCE_HANDOFF':'HOLD_SOURCE_RETRIEVAL_INCOMPLETE';
+            }catch(error){review.reason=error.message;}
+            save(native+'.cross-provider-source-review.json',review);
+            crossProviderReviews.push({native,canonicalId:review.canonicalId,status:review.status,sources:review.sources||[],reason:review.reason||null});
+          }
+          receipt.crossProviderReviews=crossProviderReviews;
+          save('receipt.json',receipt);
+          console.log(JSON.stringify({status:'CROSS_PROVIDER_SOURCE_REVIEW',reviews:crossProviderReviews,productionWrites:0,applicationAuthorized:false}));
           if(prepared.accepted===0&&receipt.reconciledExisting.length===0){
             const observations=new Map(),conflicts=new Set();
             for(const b of bindings)for(const d of b.documents)for(const row of d.rows){
@@ -356,94 +466,7 @@ jobs:
           // Independently retrieve both native event sources for every rejected
           // cross-provider link. Evidence only: never synthesize convergence
           // flags or promote a stored single-source final in this workflow.
-          const crossProviderReviews=[];
-          for(const rejection of prepared.rejected.filter(r=>r.reason==='CROSS_PROVIDER_EVENT_RECONCILIATION_REQUIRED')){
-            const native=rejection.providerMatchId;
-            const cs=canonicalRows.filter(c=>c.canonicalId===rejection.existingCanonicalId);
-            const fsRows=finalRows.filter(f=>(f.canonicalId||f.matchId)===rejection.existingCanonicalId);
-            const observed=bindings.flatMap(b=>b.documents.flatMap(d=>d.rows||[])).filter(r=>r.providerMatchId===native);
-            const review={native,canonicalId:rejection.existingCanonicalId,canonicalClaims:cs.length,finalClaims:fsRows.length,observations:observed.length,status:'HOLD',productionWrites:0,applicationAuthorized:false};
-            try{
-              assert.equal(cs.length,1);assert.equal(fsRows.length,1);assert(observed.length>0);
-              const c=cs[0],f=fsRows[0],row=observed[0],espn=String(c.providerIds?.espn||'');
-              assert(/^[A-Za-z0-9]{6,16}$/.test(native));assert(/^\d+$/.test(espn));
-              assert.equal(c.source,'espn');assert.equal(String(c.sourceMatchId),espn);
-              const signature=r=>JSON.stringify([r.leagueSlug,r.home,r.away,r.homeProviderTeamId,r.awayProviderTeamId,Date.parse(r.kickoffUtc),r.scoreHome,r.scoreAway,r.status]);
-              assert(observed.every(r=>signature(r)===signature(row)),'PROFILE_OBSERVATION_CONFLICT');
-              const flashUrl='https://www.flashscore.com/match/'+native+'/';
-              const espnUrl='https://site.api.espn.com/apis/site/v2/sports/soccer/'+encodeURIComponent(c.leagueSlug)+'/summary?event='+espn;
-              const get=async url=>{
-                const response=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{'user-agent':'Mozilla/5.0',accept:'*/*'}});
-                assert(response.ok,'SOURCE_HTTP_'+response.status);
-                const bytes=Buffer.from(await response.arrayBuffer());
-                assert(bytes.length>0&&bytes.length<=10*1024*1024,'SOURCE_SIZE_INVALID');
-                return {bytes,url,sha256:crypto.createHash('sha256').update(bytes).digest('hex')};
-              };
-              const results=await Promise.allSettled([get(flashUrl),get(espnUrl)]);
-              review.sources=results.map((result,i)=>{
-                if(result.status==='rejected')return {provider:i?'espn':'flashscore',error:result.reason.message};
-                const v=result.value,provider=i?'espn':'flashscore';
-                fs.writeFileSync(path.join(out,native+'.'+provider+'.raw'),v.bytes);
-                return {provider,url:v.url,sha256:v.sha256,bytes:v.bytes.length};
-              });
-              if(results[0].status==='fulfilled'){
-                const v=results[0].value,now=Date.now();
-                const proposal=proposeArchivedMatchImport({html:v.bytes.toString('utf8'),candidate:row,sourceUrl:flashUrl,acquiredAt:new Date(now).toISOString(),nowMs:now});
-                review.flashscoreProposal=proposal;
-              }
-              if(results[1].status==='fulfilled'){
-                const doc=JSON.parse(results[1].value.bytes.toString('utf8'));
-                review.espnHeader=doc.header||null;
-              }
-              // Qualify facts from the actual response bodies, not the HTTP
-              // success flag. Alias membership must already exist in canonical
-              // truth; never infer a link solely from kickoff or score.
-              if(results.every(r=>r.status==='fulfilled')){
-                const proposal=review.flashscoreProposal;
-                assert(proposal?.ok,proposal?.reason||'FLASH_NATIVE_PAGE_INVALID');
-                const fc=proposal.canonicalProposal,ff=proposal.finalProposal;
-                assert.equal(fc.providerIds.flashscore,native);
-                assert.equal(fc.leagueSlug,c.leagueSlug);
-                assert.equal(Date.parse(fc.kickoffUtc),Date.parse(c.kickoffUtc));
-                assert.equal(fc.scoreHome,c.scoreHome);assert.equal(fc.scoreAway,c.scoreAway);
-                assert(fc.canonicalId===c.canonicalId||c.canonicalAliases?.includes(fc.canonicalId),'EXISTING_CANONICAL_ALIAS_REQUIRED');
-                assert.equal(c.status,'FT');assert.notEqual(c.hasConflict,true);
-                assert.equal(f.matchId,c.canonicalId);assert.equal(f.verifiedFinalTruth,true);
-                assert.equal(f.homeTeam,c.homeTeam);assert.equal(f.awayTeam,c.awayTeam);
-                assert.equal(f.leagueSlug,c.leagueSlug);assert.equal(Date.parse(f.kickoffUtc),Date.parse(c.kickoffUtc));
-                assert.equal(f.scoreHome,c.scoreHome);assert.equal(f.scoreAway,c.scoreAway);
-                const header=review.espnHeader;
-                assert.equal(String(header?.id),espn,'ESPN_EVENT_ID_MISMATCH');
-                assert.equal(header.competitions?.length,1,'ESPN_COMPETITION_NOT_UNIQUE');
-                const event=header.competitions[0];
-                assert.equal(String(event.id),espn);
-                assert.equal(Date.parse(event.date),Date.parse(c.kickoffUtc));
-                assert.equal(event.status?.type?.completed,true);
-                assert(['STATUS_FULL_TIME','STATUS_FINAL'].includes(event.status?.type?.name),'ESPN_REGULATION_FINAL_REQUIRED');
-                assert.equal(event.competitors?.length,2);
-                for(const side of ['home','away']){
-                  const teams=event.competitors.filter(x=>x.homeAway===side);
-                  assert.equal(teams.length,1);
-                  const team=teams[0];
-                  assert.equal(team.team?.displayName,c[side+'Team'],'ESPN_TEAM_LABEL_MISMATCH');
-                  assert(/^\d+$/.test(String(team.score)),'ESPN_SCORE_INVALID');
-                  assert.equal(Number(team.score),c[side==='home'?'scoreHome':'scoreAway']);
-                }
-                assert.equal(canonicalRows.filter(x=>x.canonicalId===c.canonicalId).length,1);
-                assert(!canonicalRows.some(x=>x.canonicalId!==c.canonicalId&&(String(x.providerIds?.espn||'')===espn||x.providerIds?.flashscore===native||(x.source==='flashscore'&&(x.sourceMatchId||x.sourceId)===native))),'COMPETING_CANONICAL_CLAIM');
-                assert(!finalRows.some(x=>(x.canonicalId||x.matchId)!==c.canonicalId&&x.sources?.some(y=>(y.provider==='flashscore'&&y.providerMatchId===native)||(y.provider==='espn'&&String(y.providerMatchId)===espn))),'COMPETING_FINAL_CLAIM');
-                assert.equal(ff.verifiedFinalTruth,true);
-                review.factValidation={status:'PASS_INDEPENDENT_NATIVE_FACTS',canonicalAlias:fc.canonicalId,espnId:espn,flashscoreId:native,score:[c.scoreHome,c.scoreAway],kickoffUtc:c.kickoffUtc,productionWrites:0,authorityPromoted:false};
-              }
-              review.canonical=c;review.storedFinal=f;review.observation=row;
-              review.status=review.factValidation?.status==='PASS_INDEPENDENT_NATIVE_FACTS'?'PASS_NATIVE_FACTS_PENDING_REVIEWED_CONVERGENCE_HANDOFF':'HOLD_SOURCE_RETRIEVAL_INCOMPLETE';
-            }catch(error){review.reason=error.message;}
-            save(native+'.cross-provider-source-review.json',review);
-            crossProviderReviews.push({native,canonicalId:review.canonicalId,status:review.status,sources:review.sources||[],reason:review.reason||null});
-          }
-          receipt.crossProviderReviews=crossProviderReviews;
-          save('receipt.json',receipt);
-          console.log(JSON.stringify({status:'CROSS_PROVIDER_SOURCE_REVIEW',reviews:crossProviderReviews,productionWrites:0,applicationAuthorized:false}));
+          assert(crossProviderReviews.every(r=>r.status==='PASS_NATIVE_FACTS_PENDING_REVIEWED_CONVERGENCE_HANDOFF'),'HOLD_PERSISTENT_CROSS_PROVIDER_FACTS');
           assert.equal(prepared.rejected.length,0,'unresolved provider evidence');
           assert.equal(prepared.deferred,0,'unprocessed recovery candidates');
           assert(receipt.profileRows.every(r=>r.rows>0),'empty provider profile');
