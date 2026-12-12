@@ -56,13 +56,14 @@ jobs:
             git fetch --no-tags --depth=1 origin "$ref"
             test "$(git rev-parse FETCH_HEAD)" = "$ref"
             mkdir "$evidence/$ref"
-            git archive "$ref" "data/deploy-snapshots/$day/details" "data/deploy-snapshots/$day/manifest.json" | tar -xf - -C "$evidence/$ref"
+            git archive "$ref" "data/deploy-snapshots/$day/details" "data/deploy-snapshots/$day/manifest.json" "data/deploy-snapshots/$day/fixtures.json" | tar -xf - -C "$evidence/$ref"
             node engine-v1/jobs/observe-details-outputs.mjs capture "$day" "$evidence/$ref/data/deploy-snapshots/$day/details" > "$evidence/$ref.json"
           done
           node engine-v1/jobs/observe-details-outputs.mjs compare "$evidence/$older.json" "$evidence/$newer.json" > "$evidence/delta.json"
           node --input-type=module - "$evidence" "$older" "$newer" "$day" <<'NODE'
           import fs from 'node:fs';
           import assert from 'node:assert/strict';
+          import {synchronizeDetailStatusState} from './engine-v1/core/detail-status-sync.js';
           const [dir,a,b,day]=process.argv.slice(2);
           const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
           const before=read(dir+'/'+a+'.json'), after=read(dir+'/'+b+'.json'), delta=read(dir+'/delta.json');
@@ -76,6 +77,30 @@ jobs:
           assert.equal(delta.added.length+delta.changed.length+delta.unchanged.length,after.outputCount);
           // Diagnostic attribution only: compare top-level JSON fields without
           // ignoring any field, granting reuse, or modifying either snapshot.
+          // Replay the existing status-only synchronizer against the actual
+          // later published fixture rows, not values extracted from Details.
+          const fixturePayload=read(dir+'/'+b+'/data/deploy-snapshots/'+day+'/fixtures.json');
+          const fixtureRows=Array.isArray(fixturePayload)?fixturePayload:fixturePayload.fixtures;
+          assert.ok(Array.isArray(fixtureRows));
+          const fixtureIndex=new Map();
+          for(const row of fixtureRows){
+            for(const id of new Set([row.canonicalId,row.matchId].filter(v=>v!==null&&v!==undefined&&String(v).trim()).map(String))){
+              if(fixtureIndex.has(id)&&fixtureIndex.get(id)!==row) throw Error('ambiguous_fixture_id:'+id);
+              fixtureIndex.set(id,row);
+            }
+          }
+          let replayExact=0,replayDifferent=0,replayUnmatched=0,replayRejected=0;
+          for(const file of delta.changed){
+            const left=read(dir+'/'+a+'/data/deploy-snapshots/'+day+'/details/'+file);
+            const right=read(dir+'/'+b+'/data/deploy-snapshots/'+day+'/details/'+file);
+            const row=fixtureIndex.get(String(left.basic?.canonicalId||left.basic?.matchId||left.matchId||file.slice(0,-5)));
+            if(!row){replayUnmatched++;continue;}
+            const result=synchronizeDetailStatusState(left,row,{patchedAt:right.basic?.lastStatusPatchedAt});
+            if(!result.ok){replayRejected++;continue;}
+            if(JSON.stringify(left)===JSON.stringify(right)) replayExact++;else replayDifferent++;
+          }
+          assert.equal(replayExact+replayDifferent+replayUnmatched+replayRejected,delta.changed.length);
+          console.log(JSON.stringify({diagnostic:'existing-status-sync-replay',replayExact,replayDifferent,replayUnmatched,replayRejected,skipAuthorized:false,realProducerExecuted:false}));
           const fields=new Map();
           let semanticEqual=0;
           const nested=new Map();
