@@ -126,7 +126,13 @@ const sourceSha = canonicalBufferSha256(sourceBuffer);
 const source = JSON.parse(sourceBuffer.toString('utf8'));
 assert.equal(source.ok, true);
 assert.equal(source.date, day);
-if (day >= '2026-10-18') requireValuePublicationIntegrity(source);
+let publicationOptions;
+if (day >= '2026-10-18') {
+  const snapshotUrl = `https://raw.githubusercontent.com/${repo}/${ref}/data/deploy-snapshots/${day}/fixtures.json`;
+  const snapshot = await fetchJson(snapshotUrl);
+  publicationOptions = {snapshot};
+  requireValuePublicationIntegrity(source, publicationOptions);
+}
 
 const start =
   await fetchJson(
@@ -300,8 +306,8 @@ assert.deepStrictEqual(
 // Byte parity does not establish that the coverage and selection claims agree.
 // An honestly incomplete day passes; contradictory certification must fail.
 if (day >= '2026-10-18') {
-  requireValuePublicationIntegrity(source);
-  const audit = requireValuePublicationIntegrity(served);
+  requireValuePublicationIntegrity(source, publicationOptions);
+  const audit = requireValuePublicationIntegrity(served, publicationOptions);
   console.log(`VALUE_PUBLICATION_COVERAGE=${audit.coverageStatus}`);
   console.log(`VALUE_PUBLICATION_OPEN_INPUTS=${audit.summary.insufficient}`);
 }

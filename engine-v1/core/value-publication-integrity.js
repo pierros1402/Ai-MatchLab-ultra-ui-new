@@ -1,6 +1,44 @@
 // Cross-check published claims against per-fixture diagnostics. Partial input
 // coverage is a reported state, never a reason to invent inputs or hide picks.
-export function auditValuePublication(payload) {
+// The snapshot is supplied separately by a trusted caller, never by the
+// publication payload. Resolution is one hop and does not rewrite evidence.
+function publicationAliasIndex(snapshot, day, readinessIds, fail) {
+  const aliases = new Map();
+  if (snapshot === undefined) return aliases;
+  const rows = snapshot?.fixtures;
+  if (snapshot?.ok !== true || snapshot.date !== day ||
+      !Array.isArray(rows) || snapshot.count !== rows.length) {
+    fail('PUBLICATION_SNAPSHOT_INVALID'); return aliases;
+  }
+  const valid = id => typeof id === 'string' && id.length > 0 && id === id.trim();
+  const ids = rows.map(row => row?.canonicalId || row?.matchId);
+  const current = new Set(ids);
+  if (ids.some(id => !valid(id)) || current.size !== ids.length ||
+      ids.some(id => !readinessIds.has(id))) {
+    fail('PUBLICATION_SNAPSHOT_IDENTITY_INVALID'); return aliases;
+  }
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i], id = ids[i];
+    if (row.canonicalId && row.matchId && row.canonicalId !== row.matchId) {
+      fail('PUBLICATION_SNAPSHOT_IDENTITY_INVALID'); continue;
+    }
+    const list = row.canonicalAliases === undefined ? [] : row.canonicalAliases;
+    if (!Array.isArray(list) || list.some(alias => !valid(alias)) ||
+        new Set(list).size !== list.length) {
+      fail('PUBLICATION_SNAPSHOT_ALIAS_INVALID'); continue;
+    }
+    for (const alias of list) {
+      if ((current.has(alias) || readinessIds.has(alias)) && alias !== id ||
+          aliases.has(alias) && aliases.get(alias) !== id) {
+        fail('PUBLICATION_SNAPSHOT_ALIAS_CONFLICT'); continue;
+      }
+      aliases.set(alias, id);
+    }
+  }
+  return aliases;
+}
+
+export function auditValuePublication(payload, {snapshot} = {}) {
   const errors = [];
   const readiness = payload?.dataReadiness;
   const plan = payload?.unifiedPlan;
@@ -34,11 +72,15 @@ export function auditValuePublication(payload) {
   const picks = Array.isArray(plan.picks) ? plan.picks : [];
   if (plan.count !== picks.length) fail('PUBLICATION_PICK_COUNT_MISMATCH');
   if (plan.zeroPicksCertified !== (available && complete && picks.length === 0)) fail('ZERO_PICKS_CERTIFICATION_MISMATCH');
+  const readinessIds = new Set(ids);
+  const aliases = publicationAliasIndex(snapshot, payload.date, readinessIds, fail);
+  const resolve = id => readinessIds.has(id) ? id : aliases.get(id);
   const selected = new Set(), markets = new Map();
   for (const pick of picks) {
-    const id = pick.canonicalMatchId || pick.matchId;
+    const id = resolve(pick.canonicalMatchId || pick.matchId);
+    if (pick.canonicalMatchId && pick.matchId && resolve(pick.matchId) !== id) fail('PUBLICATION_PICK_IDENTITY_INVALID');
     const key = [id,pick.market,pick.pick].join('|');
-    if (!ids.includes(id) || selected.has(key)) fail('PUBLICATION_PICK_IDENTITY_INVALID');
+    if (!id || !readinessIds.has(id) || selected.has(key)) fail('PUBLICATION_PICK_IDENTITY_INVALID');
     selected.add(key);
     const market = [id,pick.market].join('|');
     if (markets.has(market) && markets.get(market) !== pick.pick) fail('PUBLICATION_OPPOSING_SELECTIONS');
@@ -58,8 +100,8 @@ export function auditValuePublication(payload) {
     certifies:'publication_consistency_only_not_upstream_model_accuracy',predictionsChanged:false};
 }
 
-export function requireValuePublicationIntegrity(payload) {
-  const audit = auditValuePublication(payload);
+export function requireValuePublicationIntegrity(payload, options) {
+  const audit = auditValuePublication(payload, options);
   if (!audit.ok) throw new Error('VALUE_PUBLICATION_INTEGRITY:'+audit.errors.join(','));
   return audit;
 }
