@@ -365,6 +365,26 @@ jobs:
           assert.equal(Object.values(actions).reduce((a,b)=>a+b,0),references.length);
           save('identity-dependency-blob-bindings.json',{schema:'ai-matchlab.identity-dependency-blob-bindings.v1',sourceCommit:receipt.evidenceCommit,bindings:dependencyBindings,actions,semanticRebuildQualified:false,productionWrites:0,applicationAuthorized:false});
           console.log(JSON.stringify({status:'PASS_EXACT_DEPENDENCY_BLOB_INVENTORY_NOT_REBUILD',paths:dependencyBindings.length,actions,productionWrites:0}));
+          // A dependency family is not a rebuild instruction. Keep all
+          // unclassified families explicitly blocked, and bind their complete
+          // inventory before selecting any existing semantic producer.
+          const familyPlans=new Map();
+          for(const d of dependencyBindings){
+            const f=familyPlans.get(d.family)||{family:d.family,paths:[],actions:{}};
+            f.paths.push({path:d.path,oid:d.oid,action:d.action});
+            f.actions[d.action]=(f.actions[d.action]||0)+1;
+            familyPlans.set(d.family,f);
+          }
+          const familyManifest=[...familyPlans.values()].sort((a,b)=>a.family.localeCompare(b.family)).map(f=>{
+            f.paths.sort((a,b)=>a.path.localeCompare(b.path));
+            const requiresReview=Boolean(f.actions.SEMANTIC_DEPENDENCY_REVIEW_REQUIRED||f.actions.PRESERVE_FINAL_TRUTH_PENDING_SEMANTIC_REVIEW);
+            return {...f,inventorySha256:sha(Buffer.from(JSON.stringify(f.paths))),status:requiresReview?'HOLD_SEMANTIC_PRODUCER_BINDING_REQUIRED':'PRESERVATION_OR_CANONICAL_CANDIDATE_ONLY',rebuildAuthorized:false};
+          });
+          assert.equal(familyManifest.reduce((n,f)=>n+f.paths.length,0),dependencyBindings.length);
+          assert.deepEqual(familyManifest.flatMap(f=>f.paths.map(p=>p.path)).sort(),references);
+          save('identity-semantic-family-manifest.json',{schema:'ai-matchlab.identity-semantic-family-manifest.v1',sourceCommit:receipt.evidenceCommit,families:familyManifest,productionWrites:0,rebuildAuthorized:false});
+          console.log(JSON.stringify({status:'PASS_EXACT_SEMANTIC_FAMILY_PARTITION_NOT_REBUILD',families:familyManifest.map(({family,paths,actions,status})=>({family,count:paths.length,actions,status})),productionWrites:0}));
+
 
           console.log(JSON.stringify({status:'PASS_FILE_BOUND_IDENTITY_PLAN_NOT_PRODUCTION',files:plannedFiles.length,bindings:eligible.length,dependentPaths:references.length}));
           // Exercise the existing ledger with every actual, file-bound
