@@ -144,3 +144,42 @@ jobs:
           NODE
           git diff --exit-code
           test -z "$(git status --porcelain)"
+      - name: Validate strict identity admission on two real publication days
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$(mktemp -d)"
+          for spec in "2026-12-12:3defe26a49a09c12a5ea3fb14584b599863522fe" "2026-12-13:9729fcbf5d3deeb3e7bb37401851d373e111f18b"; do
+            day="${spec%%:*}"
+            ref="${spec#*:}"
+            git fetch --no-tags --depth=1 origin "$ref"
+            test "$(git rev-parse FETCH_HEAD)" = "$ref"
+            mkdir "$evidence/$day"
+            git archive "$ref" "data/deploy-snapshots/$day/details" "data/deploy-snapshots/$day/manifest.json" "data/deploy-snapshots/$day/fixtures.json" | tar -xf - -C "$evidence/$day"
+            node --input-type=module - "$evidence/$day/data/deploy-snapshots/$day" "$day" "$ref" <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {createDetailFixtureIdentityIndex} from './engine-v1/core/detail-fixture-identity-index.mjs';
+          const [dir,day,ref]=process.argv.slice(2);
+          const read=p=>JSON.parse(fs.readFileSync(dir+'/'+p,'utf8'));
+          const payload=read('fixtures.json');
+          const fixtures=Array.isArray(payload)?payload:payload.fixtures;
+          const manifest=read('manifest.json');
+          const index=createDetailFixtureIdentityIndex(fixtures);
+          const files=fs.readdirSync(dir+'/details').filter(f=>f.endsWith('.json')).sort();
+          const seen=new Set();
+          for(const file of files){
+            const detail=read('details/'+file);
+            const row=index.resolve(file.slice(0,-5),detail);
+            assert.ok(!seen.has(row),'duplicate_resolved_fixture:'+file);
+            seen.add(row);
+          }
+          assert.equal(manifest.date,day);
+          assert.equal(files.length,manifest.counts.details);
+          assert.equal(seen.size,fixtures.length);
+          assert.equal(index.primaryCount,fixtures.length);
+          console.log(JSON.stringify({diagnostic:'real-identity-admission',day,ref,fixtures:fixtures.length,resolved:seen.size,ambiguousAliasCount:index.ambiguousAliasCount,productionAuthorized:false}));
+          NODE
+          done
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
