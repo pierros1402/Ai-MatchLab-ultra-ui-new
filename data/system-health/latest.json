@@ -1,24 +1,24 @@
 {
   "schema": "ai-matchlab.system-health-alerts.v1",
   "dayKey": "2026-12-13",
-  "generatedAt": "2026-12-13T13:42:35.088Z",
-  "severity": "warning",
+  "generatedAt": "2026-12-13T15:49:48.076Z",
+  "severity": "error",
   "issueCounts": {
-    "error": 0,
-    "warning": 8,
+    "error": 2,
+    "warning": 7,
     "info": 11
   },
   "alert": true,
   "alertCounts": {
-    "error": 0,
-    "warning": 1,
+    "error": 2,
+    "warning": 0,
     "info": 0
   },
-  "activeIssueCount": 19,
-  "actionableIssueCount": 8,
-  "newIssueCount": 1,
-  "newActionableIssueCount": 1,
-  "resolvedIssueCount": 3,
+  "activeIssueCount": 20,
+  "actionableIssueCount": 9,
+  "newIssueCount": 2,
+  "newActionableIssueCount": 2,
+  "resolvedIssueCount": 1,
   "persistentIssueCount": 18,
   "activeIssues": [
     {
@@ -195,7 +195,7 @@
       "details": {
         "component": "historySemantic",
         "reason": "age_expired_results_rows_present",
-        "count": 29162,
+        "count": 29202,
         "informational": true
       }
     },
@@ -224,6 +224,68 @@
       }
     },
     {
+      "severity": "error",
+      "source": "live-status-completeness",
+      "type": "stale_open_exact_provider_ids",
+      "message": "Exact-provider fixtures remain non-terminal beyond the conservative completeness window.",
+      "details": {
+        "raw": "live_status_stale_open_exact_provider_ids:cid_ind1_mumbaicity_eastbengal_20261213,cid_ita1_lazio_asroma_20261213,cid_ned1_psveindhoven_telstar_20261213",
+        "canonicalIds": [
+          "cid_ind1_mumbaicity_eastbengal_20261213",
+          "cid_ita1_lazio_asroma_20261213",
+          "cid_ned1_psveindhoven_telstar_20261213"
+        ],
+        "count": 3,
+        "staleAfterHours": 4,
+        "exactProviderIdOnly": true,
+        "heuristicFinalPromotion": false,
+        "fixtures": [
+          {
+            "canonicalId": "cid_ind1_mumbaicity_eastbengal_20261213",
+            "providerId": "401925390",
+            "source": "espn",
+            "leagueSlug": "ind.1",
+            "providerLeagueSlug": "ind.1",
+            "kickoffUtc": "2026-12-13T11:30Z",
+            "ageHours": 4.33,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_ita1_lazio_asroma_20261213",
+            "providerId": "401875007",
+            "source": "espn",
+            "leagueSlug": "ita.1",
+            "providerLeagueSlug": "ita.1",
+            "kickoffUtc": "2026-12-13T11:30Z",
+            "ageHours": 4.33,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_ned1_psveindhoven_telstar_20261213",
+            "providerId": "401875514",
+            "source": "espn",
+            "leagueSlug": "ned.1",
+            "providerLeagueSlug": "ned.1",
+            "kickoffUtc": "2026-12-13T11:15Z",
+            "ageHours": 4.58,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          }
+        ]
+      }
+    },
+    {
       "severity": "warning",
       "source": "build-report",
       "type": "acquisition_skipped_slugs",
@@ -248,14 +310,13 @@
       }
     },
     {
-      "severity": "warning",
+      "severity": "error",
       "source": "build-report",
-      "type": "build_not_strict_clean",
-      "message": "Build report is clean but not strict-clean.",
+      "type": "build_not_clean",
+      "message": "Build report is not clean.",
       "details": {
-        "clean": true,
-        "cleanStrict": false,
-        "contextOnlyWarnings": false
+        "clean": false,
+        "cleanStrict": false
       }
     },
     {
@@ -1204,6 +1265,68 @@
       }
     },
     {
+      "severity": "error",
+      "source": "live-status-completeness",
+      "type": "stale_open_exact_provider_ids",
+      "message": "Exact-provider fixtures remain non-terminal beyond the conservative completeness window.",
+      "details": {
+        "raw": "live_status_stale_open_exact_provider_ids:cid_ind1_mumbaicity_eastbengal_20261213,cid_ita1_lazio_asroma_20261213,cid_ned1_psveindhoven_telstar_20261213",
+        "canonicalIds": [
+          "cid_ind1_mumbaicity_eastbengal_20261213",
+          "cid_ita1_lazio_asroma_20261213",
+          "cid_ned1_psveindhoven_telstar_20261213"
+        ],
+        "count": 3,
+        "staleAfterHours": 4,
+        "exactProviderIdOnly": true,
+        "heuristicFinalPromotion": false,
+        "fixtures": [
+          {
+            "canonicalId": "cid_ind1_mumbaicity_eastbengal_20261213",
+            "providerId": "401925390",
+            "source": "espn",
+            "leagueSlug": "ind.1",
+            "providerLeagueSlug": "ind.1",
+            "kickoffUtc": "2026-12-13T11:30Z",
+            "ageHours": 4.33,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_ita1_lazio_asroma_20261213",
+            "providerId": "401875007",
+            "source": "espn",
+            "leagueSlug": "ita.1",
+            "providerLeagueSlug": "ita.1",
+            "kickoffUtc": "2026-12-13T11:30Z",
+            "ageHours": 4.33,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_ned1_psveindhoven_telstar_20261213",
+            "providerId": "401875514",
+            "source": "espn",
+            "leagueSlug": "ned.1",
+            "providerLeagueSlug": "ned.1",
+            "kickoffUtc": "2026-12-13T11:15Z",
+            "ageHours": 4.58,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          }
+        ]
+      }
+    },
+    {
       "severity": "warning",
       "source": "build-report",
       "type": "acquisition_skipped_slugs",
@@ -1228,14 +1351,13 @@
       }
     },
     {
-      "severity": "warning",
+      "severity": "error",
       "source": "build-report",
-      "type": "build_not_strict_clean",
-      "message": "Build report is clean but not strict-clean.",
+      "type": "build_not_clean",
+      "message": "Build report is not clean.",
       "details": {
-        "clean": true,
-        "cleanStrict": false,
-        "contextOnlyWarnings": false
+        "clean": false,
+        "cleanStrict": false
       }
     },
     {
@@ -1902,69 +2024,65 @@
   ],
   "newIssues": [
     {
-      "severity": "warning",
-      "source": "build-report",
-      "type": "build_not_strict_clean",
-      "message": "Build report is clean but not strict-clean.",
-      "details": {
-        "clean": true,
-        "cleanStrict": false,
-        "contextOnlyWarnings": false
-      }
-    }
-  ],
-  "newActionableIssues": [
-    {
-      "severity": "warning",
-      "source": "build-report",
-      "type": "build_not_strict_clean",
-      "message": "Build report is clean but not strict-clean.",
-      "details": {
-        "clean": true,
-        "cleanStrict": false,
-        "contextOnlyWarnings": false
-      }
-    }
-  ],
-  "resolvedIssues": [
-    {
-      "severity": "info",
-      "source": "manifest",
-      "type": "frozen_value_age_preserved",
-      "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
-      "details": {
-        "fixtures": 209,
-        "valuePicks": 0,
-        "valueSource": "canonical_fixtures",
-        "latestCanonicalUpdatedAt": "2026-12-13T06:02:46.544Z",
-        "valueArtifactAt": "2026-12-13T05:03:46.632Z",
-        "valueFreshAgainstCanonical": false,
-        "mode": "frozen_snapshot",
-        "frozenIdentityBound": true,
-        "frozenReleaseSafe": true,
-        "frozenPickCount": 0,
-        "orphanPickCount": 0,
-        "orphanPickIds": [],
-        "missingMatchIdPickCount": 0,
-        "missingMatchIdPickIndexes": [],
-        "dayBound": true,
-        "canonicalSourceBound": true,
-        "recoveryContractBound": false,
-        "recoveryPublishedUniverseBound": false,
-        "recoveryUniverseEvidenceSource": null,
-        "recoveryUniverseEvidenceCount": null,
-        "recoveryUniverseEvidenceHash": null,
-        "recoveryUniverseEvidencePlans": [],
-        "ok": true
-      }
-    },
-    {
       "severity": "error",
-      "source": "build-report",
-      "type": "build_hard_failure",
-      "message": "snapshot_stale",
+      "source": "live-status-completeness",
+      "type": "stale_open_exact_provider_ids",
+      "message": "Exact-provider fixtures remain non-terminal beyond the conservative completeness window.",
       "details": {
-        "failure": "snapshot_stale"
+        "raw": "live_status_stale_open_exact_provider_ids:cid_ind1_mumbaicity_eastbengal_20261213,cid_ita1_lazio_asroma_20261213,cid_ned1_psveindhoven_telstar_20261213",
+        "canonicalIds": [
+          "cid_ind1_mumbaicity_eastbengal_20261213",
+          "cid_ita1_lazio_asroma_20261213",
+          "cid_ned1_psveindhoven_telstar_20261213"
+        ],
+        "count": 3,
+        "staleAfterHours": 4,
+        "exactProviderIdOnly": true,
+        "heuristicFinalPromotion": false,
+        "fixtures": [
+          {
+            "canonicalId": "cid_ind1_mumbaicity_eastbengal_20261213",
+            "providerId": "401925390",
+            "source": "espn",
+            "leagueSlug": "ind.1",
+            "providerLeagueSlug": "ind.1",
+            "kickoffUtc": "2026-12-13T11:30Z",
+            "ageHours": 4.33,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_ita1_lazio_asroma_20261213",
+            "providerId": "401875007",
+            "source": "espn",
+            "leagueSlug": "ita.1",
+            "providerLeagueSlug": "ita.1",
+            "kickoffUtc": "2026-12-13T11:30Z",
+            "ageHours": 4.33,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_ned1_psveindhoven_telstar_20261213",
+            "providerId": "401875514",
+            "source": "espn",
+            "leagueSlug": "ned.1",
+            "providerLeagueSlug": "ned.1",
+            "kickoffUtc": "2026-12-13T11:15Z",
+            "ageHours": 4.58,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          }
+        ]
       }
     },
     {
@@ -1975,6 +2093,93 @@
       "details": {
         "clean": false,
         "cleanStrict": false
+      }
+    }
+  ],
+  "newActionableIssues": [
+    {
+      "severity": "error",
+      "source": "live-status-completeness",
+      "type": "stale_open_exact_provider_ids",
+      "message": "Exact-provider fixtures remain non-terminal beyond the conservative completeness window.",
+      "details": {
+        "raw": "live_status_stale_open_exact_provider_ids:cid_ind1_mumbaicity_eastbengal_20261213,cid_ita1_lazio_asroma_20261213,cid_ned1_psveindhoven_telstar_20261213",
+        "canonicalIds": [
+          "cid_ind1_mumbaicity_eastbengal_20261213",
+          "cid_ita1_lazio_asroma_20261213",
+          "cid_ned1_psveindhoven_telstar_20261213"
+        ],
+        "count": 3,
+        "staleAfterHours": 4,
+        "exactProviderIdOnly": true,
+        "heuristicFinalPromotion": false,
+        "fixtures": [
+          {
+            "canonicalId": "cid_ind1_mumbaicity_eastbengal_20261213",
+            "providerId": "401925390",
+            "source": "espn",
+            "leagueSlug": "ind.1",
+            "providerLeagueSlug": "ind.1",
+            "kickoffUtc": "2026-12-13T11:30Z",
+            "ageHours": 4.33,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_ita1_lazio_asroma_20261213",
+            "providerId": "401875007",
+            "source": "espn",
+            "leagueSlug": "ita.1",
+            "providerLeagueSlug": "ita.1",
+            "kickoffUtc": "2026-12-13T11:30Z",
+            "ageHours": 4.33,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          },
+          {
+            "canonicalId": "cid_ned1_psveindhoven_telstar_20261213",
+            "providerId": "401875514",
+            "source": "espn",
+            "leagueSlug": "ned.1",
+            "providerLeagueSlug": "ned.1",
+            "kickoffUtc": "2026-12-13T11:15Z",
+            "ageHours": 4.58,
+            "status": "SECOND_HALF",
+            "rawStatus": "STATUS_SECOND_HALF",
+            "statusType": null,
+            "operationalState": null,
+            "classification": "stale_open_exact_provider_id"
+          }
+        ]
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_not_clean",
+      "message": "Build report is not clean.",
+      "details": {
+        "clean": false,
+        "cleanStrict": false
+      }
+    }
+  ],
+  "resolvedIssues": [
+    {
+      "severity": "warning",
+      "source": "build-report",
+      "type": "build_not_strict_clean",
+      "message": "Build report is clean but not strict-clean.",
+      "details": {
+        "clean": true,
+        "cleanStrict": false,
+        "contextOnlyWarnings": false
       }
     }
   ],
@@ -2153,7 +2358,7 @@
       "details": {
         "component": "historySemantic",
         "reason": "age_expired_results_rows_present",
-        "count": 29162,
+        "count": 29202,
         "informational": true
       }
     },
