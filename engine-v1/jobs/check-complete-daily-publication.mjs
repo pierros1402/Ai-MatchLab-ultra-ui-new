@@ -32,8 +32,11 @@ export function checkCompleteDailyPublication(root,day){
       if(!fs.lstatSync(file).isFile()||canonicalFileSha256(file)!==row.sha256||canonicalFileBytes(file)!==row.bytes) errors.push("detail_mismatch:"+row.file);
     }
     const report=read(path.join(root,"data","build-reports",day+".json"));
-    // Presence is not proof of successful completion; this candidate remains advisory.
-    if(!report||typeof report!=="object"||Array.isArray(report)) errors.push("build_report_invalid");
+    if(!report||typeof report!=="object"||Array.isArray(report)||report.schema!=="ai-matchlab.day-build-report.v1"||report.dayKey!==day) errors.push("build_report_invalid");
+    if(report?.ok!==true||report?.clean!==true||!Array.isArray(report?.hardFailures)||report.hardFailures.length!==0) errors.push("build_report_not_clean");
+    if(report?.freshness?.ok!==true||report?.invariant?.ok!==true||report?.invariant?.blocked!==0||report?.value?.gateOk!==true) errors.push("build_report_gates_not_ok");
+    if(report?.universe?.canonical!==manifest.canonicalFixtureCount||report?.universe?.published!==counts.fixtures||report?.universe?.details!==counts.details) errors.push("build_report_universe_mismatch");
+    // Still advisory: report and manifest are not yet bound by a release receipt.
   } catch(error){errors.push(String(error.message||error));}
   return {day,artifactChecksPassed:errors.length===0,errors,skipAuthorized:false,publicationAuthorized:false};
 }
