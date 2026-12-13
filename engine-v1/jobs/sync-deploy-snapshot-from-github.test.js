@@ -208,3 +208,50 @@ test("retainBackup rejects an existing backup without deleting it", async t => {
     "KEEP"
   );
 });
+
+
+import { publicationOrderRejection, inspectPublicationOrder } from "./sync-deploy-snapshot-from-github.js";
+import { computeDeploySnapshotManifestHash } from "../core/deploy-snapshot-release-contract.js";
+const orderDay = "2026-12-13";
+const incomingOrder = {date:orderDay, hash:"a".repeat(64), generatedAt:"2026-12-13T12:00:00Z"};
+for (const [label, overrides, expected] of [
+  ["bootstrap", {}, null],
+  ["identical", {activeManifest:incomingOrder}, null],
+  ["newer", {activeManifest:{...incomingOrder,generatedAt:"2026-12-13T11:00:00Z"}}, null],
+  ["latest regression", {activeLatest:{date:"2026-12-14",hash:"b".repeat(64)}}, "publication_order_latest_day_regression"],
+  ["historical nonpromotion", {promoteLatest:false,activeLatest:{date:"2026-12-14",hash:"b".repeat(64)}}, null],
+  ["manifest regression", {activeManifest:{...incomingOrder,generatedAt:"2026-12-13T13:00:00Z"}}, "publication_order_manifest_regression_or_conflict"],
+  ["same time conflict", {activeManifest:{...incomingOrder,hash:"b".repeat(64)}}, "publication_order_manifest_regression_or_conflict"],
+  ["invalid day", {activeLatest:{date:"2026-02-30",hash:"a".repeat(64)}}, "publication_order_invalid_active_day"],
+  ["invalid pointer hash", {activeLatest:{date:orderDay,hash:"bad"}}, "publication_order_invalid_active_day"],
+  ["missing active day", {activeLatest:{date:orderDay,hash:incomingOrder.hash}}, "publication_order_active_pointer_unbound"],
+  ["unbound pointer", {activeLatest:{date:orderDay,hash:"b".repeat(64)},activeManifest:incomingOrder}, "publication_order_active_pointer_unbound"],
+  ["bound pointer", {activeLatest:{date:orderDay,hash:incomingOrder.hash},activeManifest:incomingOrder}, null],
+  ["wrong manifest date", {activeManifest:{...incomingOrder,date:"2026-12-12"}}, "publication_order_invalid_manifest_evidence"],
+  ["null manifest", {activeManifest:null}, "publication_order_invalid_manifest_evidence"],
+  ["invalid incoming", {manifest:{}}, "publication_order_invalid_incoming"]
+]) test("publication order: "+label,()=>assert.equal(publicationOrderRejection({day:orderDay,promoteLatest:true,manifest:incomingOrder,...overrides}),expected));
+
+test("publication order reads active evidence without changing it", async t=>{
+  const root=await fsp.mkdtemp(path.join(os.tmpdir(),"aiml-order-"));
+  t.after(()=>fsp.rm(root,{recursive:true,force:true}));
+  const targetDayDir=path.join(root,"deploy-snapshots",orderDay);
+  const options={dataRoot:root,targetDayDir,day:orderDay,promoteLatest:true,manifest:incomingOrder};
+  assert.equal(await inspectPublicationOrder(options),null);
+  await fsp.mkdir(targetDayDir,{recursive:true});
+  assert.equal(await inspectPublicationOrder(options),"publication_order_missing_active_manifest");
+  const file=path.join(targetDayDir,"manifest.json");
+  await fsp.writeFile(file,"{");
+  await assert.rejects(inspectPublicationOrder(options),SyntaxError);
+  assert.equal(await fsp.readFile(file,"utf8"),"{");
+  const active={ok:true,date:orderDay,counts:{details:0},details:[],generatedAt:"2026-12-13T11:00:00Z"};
+  active.hash=computeDeploySnapshotManifestHash(active);
+  const raw=JSON.stringify(active);
+  await fsp.writeFile(file,raw);
+  assert.equal(await inspectPublicationOrder(options),null);
+  await fsp.writeFile(path.join(root,"deploy-snapshots","latest.json"),JSON.stringify({date:orderDay,hash:active.hash}));
+  assert.equal(await inspectPublicationOrder(options),null);
+  assert.equal(await fsp.readFile(file,"utf8"),raw);
+  await fsp.writeFile(file,JSON.stringify({...active,hash:"f".repeat(64)}));
+  assert.equal(await inspectPublicationOrder(options),"publication_order_invalid_manifest_evidence");
+});
