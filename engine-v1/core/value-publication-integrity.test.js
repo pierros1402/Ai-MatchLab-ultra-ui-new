@@ -52,3 +52,53 @@ test('all excluded and empty universes do not certify a fully analyzed zero',()=
  const p=sample({partial:true});p.dataReadiness.rows[0]={canonicalId:'cid_one',status:'NOT_APPLICABLE',reasons:[]};Object.assign(p.dataReadiness.summary,{applicable:0,ready:0,insufficient:0,byReason:{}});assert.equal(auditValuePublication(p).ok,true);
  p.dataReadiness.rows=[];p.dataReadiness.fixtureUniverse={count:0,canonicalIds:[]};p.dataReadiness.summary.fixtures=0;assert.equal(auditValuePublication(p).ok,true);
 });
+
+function aliasSample() {
+ const p=sample({pick:true});
+ p.unifiedPlan.picks[0].matchId='cid_old';
+ const snapshot={ok:true,date:p.date,count:1,fixtures:[{canonicalId:'cid_one',matchId:'cid_one',canonicalAliases:['cid_old']}]};
+ return {p,snapshot};
+}
+test('trusted same-day snapshot resolves frozen alias without changing publication evidence',()=>{
+ const {p,snapshot}=aliasSample();const before=JSON.stringify(p);
+ assert.equal(auditValuePublication(p).ok,false);
+ assert.equal(requireValuePublicationIntegrity(p,{snapshot}).ok,true);
+ assert.equal(JSON.stringify(p),before);
+ p.snapshot=snapshot;assert.equal(auditValuePublication(p).ok,false);
+});
+test('duplicate and opposing selections across alias and canonical identity fail closed',()=>{
+ for(const side of ['over','under']){
+  const {p,snapshot}=aliasSample();
+  p.unifiedPlan.picks.push({...p.unifiedPlan.picks[0],matchId:'cid_one',pick:side});p.unifiedPlan.count=2;
+  assert.ok(auditValuePublication(p,{snapshot}).errors.includes(side==='over'?'PUBLICATION_PICK_IDENTITY_INVALID':'PUBLICATION_OPPOSING_SELECTIONS'));
+ }
+});
+test('invalid snapshot identity, day, count and alias declarations fail closed',()=>{
+ for(const mutate of [
+  s=>s.date='2099-10-21',s=>s.count=2,s=>s.ok=false,
+  s=>s.fixtures[0].canonicalAliases='cid_old',
+  s=>s.fixtures[0].canonicalAliases=['cid_old','cid_old'],
+  s=>s.fixtures[0].canonicalAliases=[''],
+  s=>s.fixtures[0].matchId='cid_other',
+  s=>s.fixtures[0].canonicalId='cid_other'
+ ]){
+  const {p,snapshot}=aliasSample();mutate(snapshot);
+  assert.throws(()=>requireValuePublicationIntegrity(p,{snapshot}),/VALUE_PUBLICATION_INTEGRITY/);
+ }
+});
+test('alias cannot claim another current readiness identity or be shared by two fixtures',()=>{
+ for(const alias of ['cid_one','cid_old']){
+  const {p,snapshot}=aliasSample();
+  p.dataReadiness.rows.push({canonicalId:'cid_two',status:'READY',reasons:[]});
+  p.dataReadiness.fixtureUniverse={count:2,canonicalIds:['cid_one','cid_two']};
+  Object.assign(p.dataReadiness.summary,{fixtures:2,applicable:2,ready:2});
+  snapshot.fixtures.push({canonicalId:'cid_two',canonicalAliases:[alias]});snapshot.count=2;
+  assert.ok(auditValuePublication(p,{snapshot}).errors.includes('PUBLICATION_SNAPSHOT_ALIAS_CONFLICT'));
+ }
+});
+test('conflicting pick identity fields fail even when one is a valid alias',()=>{
+ const {p,snapshot}=aliasSample();p.unifiedPlan.picks[0].canonicalMatchId='cid_one';
+ assert.equal(auditValuePublication(p,{snapshot}).ok,true);
+ p.unifiedPlan.picks[0].matchId='cid_unknown';
+ assert.ok(auditValuePublication(p,{snapshot}).errors.includes('PUBLICATION_PICK_IDENTITY_INVALID'));
+});
