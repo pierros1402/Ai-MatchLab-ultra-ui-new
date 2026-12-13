@@ -1,4 +1,4 @@
-import {resolveSlugFromPath} from '../odds/flashscore-league-map.js';
+import {resolveResearchCompetition} from '../odds/flashscore-league-map.js';
 
 // Read-only evidence reconciliation. Caller must supply the complete canonical
 // and final-result inventories. Never persists an identity or promotes a source.
@@ -15,7 +15,7 @@ export function reconcileVerifiedFinalProviderIdentity(c, f, native, universe, f
   const sources=Array.isArray(f.sources)?f.sources:[];
   const es=sources.filter(s=>s.provider==='espn'),fl=sources.filter(s=>s.provider==='flashscore');
   if(es.length!==1||fl.length!==1||String(es[0].providerMatchId)!==String(espn)||es[0].canonicalId!==c.canonicalId||fl[0].providerMatchId!==native)return deny('EXACT_SOURCE_ID_REQUIRED');
-  if(es[0].home!==c.homeTeam||es[0].away!==c.awayTeam||!fl[0].home||!fl[0].away||fl[0].home===fl[0].away||!fl[0].leaguePath||resolveSlugFromPath(fl[0].leaguePath)!==c.leagueSlug)return deny('SOURCE_COMPETITION_OR_TEAMS_MISMATCH');
+  if(es[0].home!==c.homeTeam||es[0].away!==c.awayTeam||!fl[0].home||!fl[0].away||fl[0].home===fl[0].away||!fl[0].leaguePath||resolveResearchCompetition(fl[0])!==c.leagueSlug)return deny('SOURCE_COMPETITION_OR_TEAMS_MISMATCH');
   if(![...es,...fl].every(s=>Date.parse(s.kickoffUtc)===t&&s.scoreHome===c.scoreHome&&s.scoreAway===c.scoreAway))return deny('SOURCE_FACT_MISMATCH');
   if(universe.filter(r=>r.canonicalId===c.canonicalId).length!==1||universe.some(r=>r.canonicalId!==c.canonicalId&&(r.providerIds?.flashscore===native||(r.source==='flashscore'&&(r.sourceMatchId||r.sourceId)===native)||String(r.providerIds?.espn||'')===String(espn))))return deny('CANONICAL_IDENTITY_NOT_UNIQUE');
   const claims=finalUniverse.filter(r=>Array.isArray(r.sources)&&r.sources.some(s=>s.provider==='flashscore'&&s.providerMatchId===native));
