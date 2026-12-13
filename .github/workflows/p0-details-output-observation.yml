@@ -203,6 +203,7 @@ jobs:
           import fs from 'node:fs';
           import assert from 'node:assert/strict';
           import {observePublishedFixtureRekeys} from './engine-v1/core/published-fixture-rekey-evidence.mjs';
+          import {retainPublishedFixtureIdentity} from './engine-v1/core/retain-published-fixture-identity.mjs';
           const [dir,day]=process.argv.slice(2);
           const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
           const prior=read(dir+'/published.json');
@@ -223,6 +224,23 @@ jobs:
           for(const [oldId,newId] of expected){
             assert.ok(result.matches.some(m=>m.oldId===oldId&&m.newId===newId&&m.sharedProviders.includes('flashscore')),oldId);
           }
+          const retained=retainPublishedFixtureIdentity({dayKey:day,publishedFixtures,currentFixtures});
+          assert.equal(retained.retained.length,4);
+          assert.deepEqual(retained.unresolved,[]);
+          assert.equal(retained.rows.length,currentFixtures.length);
+          const retainedIds=new Set(retained.rows.map(r=>r.canonicalId||r.matchId));
+          assert.equal(retainedIds.size,currentFixtures.length);
+          for(const row of publishedFixtures) assert.ok(retainedIds.has(row.canonicalId||row.matchId));
+          for(const [oldId,newId] of expected){
+            const original=currentFixtures.find(r=>r.canonicalId===newId);
+            const restored=retained.rows.find(r=>r.canonicalId===oldId);
+            const {canonicalId:oc,matchId:om,canonicalAliases:oa,...oldTruth}=original;
+            const {canonicalId:rc,matchId:rm,canonicalAliases:ra,...newTruth}=restored;
+            assert.deepEqual(newTruth,oldTruth);
+            assert.ok(ra.includes(newId));
+          }
+          assert.deepEqual(retainPublishedFixtureIdentity({dayKey:day,publishedFixtures,currentFixtures:retained.rows}).rows,retained.rows);
+          console.log(JSON.stringify({diagnostic:'real-published-identity-retention',retained:retained.retained.length,oldMembershipPreserved:publishedFixtures.length,canonicalCount:retained.rows.length,netAdditions:retained.rows.length-publishedFixtures.length,unresolved:retained.unresolved.length,productionAuthorized:false}));
           assert.equal(result.removalAuthorized,false);
           assert.equal(result.publicationAuthorized,false);
           console.log(JSON.stringify({diagnostic:'real-provider-backed-rekey-evidence',published:publishedFixtures.length,canonical:currentFixtures.length,expectedVerified:expected.length,...result}));
