@@ -76,7 +76,7 @@ jobs:
           for(const p of seedPaths){fs.mkdirSync(path.dirname(p),{recursive:true});fs.copyFileSync(path.join(evidenceRoot,p),p);}
           save('seed-paths.json',seedPaths);
           fs.writeFileSync(file,JSON.stringify({...original,count:remaining.length,fixtures:remaining},null,2)+'\n');
-          const result=await runFixtureAcquisitionChunk({dayKey:day,explicitLeagues:[slug],coverageTargets:{[slug]:original.fixtures.length},daysBack:0,daysForward:0,writeLeagueAdmission:false,refreshDownstreamAfterCanonicalChange:false,updateLatest:false});
+          const result=await runFixtureAcquisitionChunk({dayKey:day,explicitLeagues:[slug],coverageTargets:{[slug]:original.fixtures.length},recoveryIdentityEvidence:original.fixtures,daysBack:0,daysForward:0,writeLeagueAdmission:false,refreshDownstreamAfterCanonicalChange:false,updateLatest:false});
           save('provider-attempts.json',result);
           const after=JSON.parse(fs.readFileSync(file,'utf8')).fixtures;
           save('after.json',after);
