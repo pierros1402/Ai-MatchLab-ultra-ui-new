@@ -168,6 +168,12 @@ if [[ "$LATEST_PROMOTED" == "true" ]]; then
   ' "$DAY_KEY" "$MANIFEST_HASH"
 fi
 
+# Current releases must independently read back the comparison, not rewrite it.
+# Historical releases before the publication integrity contract may lack it.
+if [[ "$DAY_KEY" > "2026-10-17" ]]; then
+  ENGINE_BASE="$ENGINE_BASE" node "$(dirname "${BASH_SOURCE[0]}")/sync-public-value-comparison.mjs" "$DAY_KEY" "${REF,,}" --readback-only
+fi
+
 echo "SNAPSHOT_SYNC_VERIFIED=true"
 echo "SNAPSHOT_SYNC_DAY=${DAY_KEY}"
 echo "SNAPSHOT_SYNC_REF=${REF,,}"
