@@ -404,6 +404,25 @@ jobs:
           assert.equal(dayParity.reduce((n,r)=>n+r.bindings,0),eligible.length);
           save('identity-full-day-history-parity.json',{schema:'ai-matchlab.identity-full-day-history-parity.v1',sourceCommit:receipt.evidenceCommit,codeCommit:receipt.codeCommit,producerPath,producerBlob,days:dayParity,historyArtifactsWritten:0,applicationAuthorized:false});
           console.log(JSON.stringify({status:'PASS_COMPLETE_AFFECTED_DAY_HISTORY_CONSUMER_PARITY',days:dayParity.length,admittedDays:dayParity.filter(r=>r.admitted).length,heldDays:dayParity.filter(r=>!r.admitted).length,bindings:eligible.length,productionWrites:0}));
+          // Preserve complete day-level holds as actionable obligations, not
+          // as successful history rebuilds. Bind each diagnostic to exact
+          // canonical/final inputs and retain all duplicate diagnostic rows.
+          const dayHoldRows=[];
+          for(const d of dayParity.filter(r=>!r.admitted)){
+            const canonical=inventories.get(d.day),finals=finalsByDay.get(d.day);
+            const inputHashes={canonical:sha(Buffer.from(JSON.stringify(canonical))),finals:sha(Buffer.from(JSON.stringify(finals)))};
+            const diagnostics=d.errors.length?d.errors:[{reason:'NO_ADMITTED_HISTORY_ROWS'}];
+            for(const [index,error] of diagnostics.entries()){
+              const key=sha(Buffer.from(JSON.stringify([d.day,error,index])));
+              const ids=[...new Set([error.matchId,error.otherMatchId].filter(Boolean))].sort();
+              dayHoldRows.push({key,day:d.day,error,index,ids,inputHashes,canonicalClaims:canonical.filter(c=>ids.includes(c.canonicalId)).map(c=>({id:c.canonicalId,sha256:sha(Buffer.from(JSON.stringify(c)))})),finalClaims:finals.filter(f=>ids.includes(f.matchId)).map(f=>({id:f.matchId,sha256:sha(Buffer.from(JSON.stringify(f)))})),status:'OPEN',productionResolved:false,applicationAuthorized:false});
+            }
+          }
+          assert.equal(new Set(dayHoldRows.map(r=>r.key)).size,dayHoldRows.length);
+          assert.deepEqual([...new Set(dayHoldRows.map(r=>r.day))].sort(),dayParity.filter(r=>!r.admitted).map(r=>r.day).sort());
+          const holdReasons={};for(const r of dayHoldRows)holdReasons[r.error.reason]=(holdReasons[r.error.reason]||0)+1;
+          save('identity-history-day-hold-queue.json',{schema:'ai-matchlab.identity-history-day-hold-queue.v1',sourceCommit:receipt.evidenceCommit,producerBlob,rows:dayHoldRows,holdReasons,productionResolved:0,applicationAuthorized:false});
+          console.log(JSON.stringify({status:'PASS_EXACT_DAY_HOLD_QUEUE_NOT_RESOLUTION',heldDays:new Set(dayHoldRows.map(r=>r.day)).size,obligations:dayHoldRows.length,holdReasons,productionResolved:0}));
           const familyPlans=new Map();
           for(const d of dependencyBindings){
             const f=familyPlans.get(d.family)||{family:d.family,paths:[],actions:{}};
