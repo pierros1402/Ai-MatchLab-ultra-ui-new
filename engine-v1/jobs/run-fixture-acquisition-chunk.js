@@ -1,3 +1,4 @@
+import { retainPublishedFixtureIdentity } from "../core/retain-published-fixture-identity.mjs";
 import { retainCertifiedKickoff } from "../core/exact-provider-kickoff-evidence.js";
 import fs from "fs";
 import path from "path";
@@ -475,6 +476,24 @@ function writeCanonicalLeague(dayKey, slug, fixtures, meta = {}) {
       dayKey,
       slug,
       merged: deduped.removed
+    });
+  }
+
+  // A published fixture's proven identity must survive provider enrichment.
+  // Limit this retention to the same day and league; membership remains authoritative.
+  const snapshotFile = resolveDataPath("deploy-snapshots", dayKey, "fixtures.json");
+  if (fs.existsSync(snapshotFile)) {
+    const snapshot = JSON.parse(fs.readFileSync(snapshotFile, "utf8"));
+    const published = Array.isArray(snapshot) ? snapshot : snapshot.fixtures;
+    if (!Array.isArray(published)) throw new Error("invalid_published_fixture_inventory");
+    const retention = retainPublishedFixtureIdentity({
+      dayKey,
+      publishedFixtures: published.filter(row => row.leagueSlug === slug),
+      currentFixtures: deduped.rows
+    });
+    deduped.rows = retention.rows;
+    if (retention.retained.length) console.log("[fixture-acquisition] published_identity_retained", {
+      dayKey, slug, retained: retention.retained
     });
   }
 
