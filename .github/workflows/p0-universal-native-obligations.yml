@@ -454,9 +454,9 @@ jobs:
           assert.equal(new Set(repairCases.map(c=>c.caseId)).size,repairCases.length);
           const caseOwners=new Set();
           for(const c of repairCases)for(const id of c.ids){const key=JSON.stringify([c.day,id]);assert(!caseOwners.has(key));caseOwners.add(key);}
-          const routes={};for(const c of repairCases)routes[c.route]=(routes[c.route]||0)+1;
-          save('identity-history-repair-cases.json',{schema:'ai-matchlab.identity-history-repair-cases.v1',sourceCommit:receipt.evidenceCommit,cases:repairCases,routes,diagnostics:dayHoldRows.length,productionResolved:0,applicationAuthorized:false});
-          console.log(JSON.stringify({status:'PASS_DISJOINT_HISTORY_REPAIR_CASE_PARTITION',cases:repairCases.length,diagnostics:dayHoldRows.length,routes,productionResolved:0}));
+          const repairRoutes={};for(const c of repairCases)repairRoutes[c.route]=(repairRoutes[c.route]||0)+1;
+          save('identity-history-repair-cases.json',{schema:'ai-matchlab.identity-history-repair-cases.v1',sourceCommit:receipt.evidenceCommit,cases:repairCases,repairRoutes,diagnostics:dayHoldRows.length,productionResolved:0,applicationAuthorized:false});
+          console.log(JSON.stringify({status:'PASS_DISJOINT_HISTORY_REPAIR_CASE_PARTITION',cases:repairCases.length,diagnostics:dayHoldRows.length,repairRoutes,productionResolved:0}));
           const familyPlans=new Map();
           for(const d of dependencyBindings){
             const f=familyPlans.get(d.family)||{family:d.family,paths:[],actions:{}};
