@@ -1,7 +1,7 @@
 {
   "ok": true,
   "schema": "ai-matchlab.value-plan-comparison-cumulative.v1",
-  "generatedAt": "2026-12-13T03:47:19.068Z",
+  "generatedAt": "2026-12-13T06:48:05.120Z",
   "note": "Rolled-up immutable Plan A vs Plan B observations for the full trial window. Historical minimum-sample exclusions are applied only to derived statistics; frozen observations remain immutable. Snapshot-integrity warnings remain diagnostics.",
   "historicalStatisticsCorrection": {
     "active": true,
@@ -39,9 +39,9 @@
     "correctedStatisticalPopulation": 401
   },
   "trialStartDay": "2026-07-05",
-  "dayCount": 149,
+  "dayCount": 150,
   "firstDay": "2026-07-05",
-  "lastDay": "2026-12-12",
+  "lastDay": "2026-12-13",
   "requireIntegrityClean": false,
   "requireImmutablePlanA": true,
   "daysIncluded": [
@@ -193,7 +193,8 @@
     "2026-12-09",
     "2026-12-10",
     "2026-12-11",
-    "2026-12-12"
+    "2026-12-12",
+    "2026-12-13"
   ],
   "daysExcluded": [
     {
@@ -256,19 +257,9 @@
         "planBAvailability": null,
         "planBPickCount": 0
       }
-    },
-    {
-      "dayKey": "2026-12-13",
-      "reason": "immutable_plan_a_observation_invalid",
-      "details": {
-        "contractImmutable": true,
-        "planImmutable": false,
-        "observationReason": "plan_a_observation_invalid_json",
-        "observationFile": "/home/runner/work/Ai-MatchLab-ultra-ui-new/Ai-MatchLab-ultra-ui-new/data/value-plans/2026-12-13/plan-a.json"
-      }
     }
   ],
-  "excludedDayCount": 5,
+  "excludedDayCount": 4,
   "integrityDiagnostics": [
     {
       "dayKey": "2026-07-05",
@@ -1711,7 +1702,7 @@
         "ok": false,
         "reason": "invariant_report_stale",
         "checkedAt": "2026-12-08T18:44:50.468Z",
-        "manifestGeneratedAt": "2026-12-12T06:44:24.304Z"
+        "manifestGeneratedAt": "2026-12-13T05:40:12.052Z"
       }
     },
     {
@@ -1723,9 +1714,30 @@
         "checkedAt": "2026-12-12T15:10:09.370Z",
         "manifestGeneratedAt": "2026-12-12T15:14:28.480Z"
       }
+    },
+    {
+      "dayKey": "2026-12-12",
+      "reason": "invariant_report_stale",
+      "details": {
+        "ok": false,
+        "reason": "invariant_report_stale",
+        "checkedAt": "2026-12-12T20:55:30.906Z",
+        "manifestGeneratedAt": "2026-12-13T05:34:09.072Z"
+      }
+    },
+    {
+      "dayKey": "2026-12-13",
+      "reason": "build_report_not_clean",
+      "details": {
+        "ok": false,
+        "reason": "build_report_not_clean",
+        "hardFailures": [
+          "foundation_publication_not_ready"
+        ]
+      }
     }
   ],
-  "integrityWarningDayCount": 128,
+  "integrityWarningDayCount": 130,
   "plans": {
     "A": {
       "id": "plan-a",
@@ -1751,13 +1763,13 @@
       "id": "plan-b",
       "label": "Plan B - strict value-policy-v2.3 observation",
       "totals": {
-        "picks": 270,
-        "uniqueMatches": 165,
+        "picks": 274,
+        "uniqueMatches": 168,
         "settled": 267,
         "wins": 190,
         "losses": 77,
         "voids": 2,
-        "unresolved": 1,
+        "unresolved": 5,
         "unsupported": 0,
         "oddsAvailable": 99,
         "totalStake": 99,
@@ -1769,7 +1781,7 @@
     }
   },
   "comparison": {
-    "picksDeltaPlanBMinusPlanA": -141,
+    "picksDeltaPlanBMinusPlanA": -137,
     "settledDeltaPlanBMinusPlanA": -133,
     "winsDeltaPlanBMinusPlanA": -66,
     "lossesDeltaPlanBMinusPlanA": -67,
