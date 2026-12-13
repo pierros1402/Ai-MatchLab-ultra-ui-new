@@ -392,7 +392,8 @@ jobs:
             {providerMatchId:'Stz7Zwbk',existingCanonicalId:'cid_uefaeuropaconf_egnatia_lincolnredimps_20261126'},
             {providerMatchId:'WAlyu0zS',existingCanonicalId:'cid_uefaeuropaconf_lincolnredimps_hajduksplit_20261105'},
             {providerMatchId:'Ch6BeZN6',existingCanonicalId:'cid_uefaeuropaconf_lincolnredimps_twente_20261022'},
-            {providerMatchId:'hWHYIvlm',existingCanonicalId:'cid_cafchampions_maghrebasfes_alhilalomdurman_20261205'}
+            {providerMatchId:'hWHYIvlm',existingCanonicalId:'cid_cafchampions_maghrebasfes_alhilalomdurman_20261205'},
+            {providerMatchId:'KEXEl82b',existingCanonicalId:'cid_cafconfed_alahlitripoli_asfar_20261205'}
           ];
           const crossProviderQueue=new Map(persistentCrossProviderObligations.map(r=>[r.providerMatchId,r]));
           for(const r of prepared.rejected.filter(r=>r.reason==='CROSS_PROVIDER_EVENT_RECONCILIATION_REQUIRED')){
@@ -491,9 +492,29 @@ jobs:
                   const fsTeamIds={home:fc.archivedSourceEvidence?.homeProviderTeamId,away:fc.archivedSourceEvidence?.awayProviderTeamId};
                   const esTeamIds={home:c.providerTeamIds?.espn?.home,away:c.providerTeamIds?.espn?.away};
                   const matches=(provider,ids)=>canonicalRows.filter(x=>x.providerTeamIds?.[provider]?.home===ids.home&&x.providerTeamIds?.[provider]?.away===ids.away&&ids.home&&ids.away).map(x=>({canonicalId:x.canonicalId,leagueSlug:x.leagueSlug,providerTeamIds:x.providerTeamIds}));
-                  review.aliasAdjudication={status:'HOLD_INDEPENDENT_TEAM_CROSSWALK_REQUIRED',proposedAlias:fc.canonicalId,canonicalId:c.canonicalId,fsTeamIds,esTeamIds,claims:claims.map(x=>x.canonicalId),flashscoreOrderedPairClaims:matches('flashscore',fsTeamIds),espnOrderedPairClaims:matches('espn',esTeamIds),sourceEvidence:review.sources,applicationAuthorized:false};
+                  // Individual team crosswalk evidence can exist even when
+                  // this exact ordered pair has never appeared together.
+                  // Keep all provider-ID co-occurrences, including conflicts.
+                  const teamCrosswalkClaims=[];
+                  for(const side of ['home','away']){
+                    const fsId=fsTeamIds[side],esId=esTeamIds[side];
+                    assert(fsId&&esId,'SOURCE_TEAM_IDS_REQUIRED');
+                    const claimsByProvider={flashscore:[],espn:[]};
+                    for(const x of canonicalRows)for(const position of ['home','away']){
+                      const ids=x.providerTeamIds||{};
+                      if(ids.flashscore?.[position]===fsId||ids.espn?.[position]===esId){
+                        const evidence={canonicalId:x.canonicalId,leagueSlug:x.leagueSlug,position,team:x[position+'Team'],flashscore:ids.flashscore?.[position]||null,espn:ids.espn?.[position]||null};
+                        if(evidence.flashscore===fsId)claimsByProvider.flashscore.push(evidence);
+                        if(evidence.espn===esId)claimsByProvider.espn.push(evidence);
+                      }
+                    }
+                    const observedEspn=[...new Set(claimsByProvider.flashscore.map(x=>x.espn).filter(Boolean))].sort();
+                    const observedFlashscore=[...new Set(claimsByProvider.espn.map(x=>x.flashscore).filter(Boolean))].sort();
+                    teamCrosswalkClaims.push({side,fsId,esId,observedEspn,observedFlashscore,claimsByProvider,status:observedEspn.some(id=>id!==esId)||observedFlashscore.some(id=>id!==fsId)?'HOLD_CONFLICTING_PROVIDER_COCLAIMS':observedEspn.includes(esId)&&observedFlashscore.includes(fsId)?'CANDIDATE_EXISTING_PROVIDER_COCLAIM_REQUIRES_AUTHORITY':'HOLD_NO_BIDIRECTIONAL_PROVIDER_COCLAIM'});
+                  }
+                  review.aliasAdjudication={status:'HOLD_INDEPENDENT_TEAM_CROSSWALK_REQUIRED',proposedAlias:fc.canonicalId,canonicalId:c.canonicalId,fsTeamIds,esTeamIds,claims:claims.map(x=>x.canonicalId),flashscoreOrderedPairClaims:matches('flashscore',fsTeamIds),espnOrderedPairClaims:matches('espn',esTeamIds),sourceEvidence:review.sources,teamCrosswalkClaims,applicationAuthorized:false};
                   save(native+'.alias-adjudication.json',review.aliasAdjudication);
-                  console.log(JSON.stringify({status:'ALIAS_CROSSWALK_DIAGNOSTIC_NOT_AUTHORITY',native,diagnostic:review.aliasAdjudication}));
+                  console.log(JSON.stringify({status:'ALIAS_CROSSWALK_DIAGNOSTIC_NOT_AUTHORITY',native,diagnostic:{...review.aliasAdjudication,teamCrosswalkClaims:teamCrosswalkClaims.map(({claimsByProvider,...x})=>({...x,claimCounts:{flashscore:claimsByProvider.flashscore.length,espn:claimsByProvider.espn.length}}))}}));
                 }
                 assert(review.identityComparison.aliasMatched,'CROSS_PROVIDER_EVENT_IDENTITY_NOT_ESTABLISHED');
                 assert.equal(fc.scoreHome,c.scoreHome,'FLASHSCORE_CANONICAL_HOME_SCORE_CONFLICT');assert.equal(fc.scoreAway,c.scoreAway,'FLASHSCORE_CANONICAL_AWAY_SCORE_CONFLICT');
