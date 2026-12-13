@@ -423,6 +423,40 @@ jobs:
           const holdReasons={};for(const r of dayHoldRows)holdReasons[r.error.reason]=(holdReasons[r.error.reason]||0)+1;
           save('identity-history-day-hold-queue.json',{schema:'ai-matchlab.identity-history-day-hold-queue.v1',sourceCommit:receipt.evidenceCommit,producerBlob,rows:dayHoldRows,holdReasons,productionResolved:0,applicationAuthorized:false});
           console.log(JSON.stringify({status:'PASS_EXACT_DAY_HOLD_QUEUE_NOT_RESOLUTION',heldDays:new Set(dayHoldRows.map(r=>r.day)).size,obligations:dayHoldRows.length,holdReasons,productionResolved:0}));
+          // Collapse overlapping diagnostic claims into connected, day-scoped
+          // repair cases. Never choose a winner from an overlap edge alone.
+          const repairCases=[];
+          for(const day of [...new Set(dayHoldRows.map(r=>r.day))].sort()){
+            const groups=[];
+            for(const row of dayHoldRows.filter(r=>r.day===day)){
+              const hits=groups.filter(g=>row.ids.some(id=>g.ids.has(id)));
+              const group={ids:new Set(row.ids),rows:[row]};
+              for(const hit of hits){
+                for(const id of hit.ids)group.ids.add(id);
+                group.rows.push(...hit.rows);
+                groups.splice(groups.indexOf(hit),1);
+              }
+              groups.push(group);
+            }
+            for(const group of groups){
+              const ids=[...group.ids].sort(),keys=group.rows.map(r=>r.key).sort();
+              const reasons=[...new Set(group.rows.map(r=>r.error.reason))].sort();
+              const route=reasons.includes('history_semantic_identity_overlap')?'REVIEW_OCCURRENCE_IDENTITY_COMPONENT':reasons.length!==1?'REVIEW_COMBINED_TRUTH_CONFLICT':({
+                canonical_final_missing_verified_final:'ACQUIRE_INDEPENDENT_FINAL_EVIDENCE',
+                verified_final_missing_canonical_fixture:'REVIEW_CANONICAL_RESTORATION',
+                canonical_verified_final_score_mismatch:'RECHECK_INDEPENDENT_SCORE_SOURCES',
+                verified_final_canonical_nonterminal:'RECHECK_TERMINAL_STATE_AUTHORITY'
+              }[reasons[0]]||'REVIEW_UNCLASSIFIED_HOLD');
+              repairCases.push({day,ids,diagnosticKeys:keys,reasons,route,caseId:sha(Buffer.from(JSON.stringify([day,ids,ids.length?null:keys]))),status:'OPEN',applicationAuthorized:false});
+            }
+          }
+          assert.deepEqual(repairCases.flatMap(c=>c.diagnosticKeys).sort(),dayHoldRows.map(r=>r.key).sort());
+          assert.equal(new Set(repairCases.map(c=>c.caseId)).size,repairCases.length);
+          const caseOwners=new Set();
+          for(const c of repairCases)for(const id of c.ids){const key=JSON.stringify([c.day,id]);assert(!caseOwners.has(key));caseOwners.add(key);}
+          const routes={};for(const c of repairCases)routes[c.route]=(routes[c.route]||0)+1;
+          save('identity-history-repair-cases.json',{schema:'ai-matchlab.identity-history-repair-cases.v1',sourceCommit:receipt.evidenceCommit,cases:repairCases,routes,diagnostics:dayHoldRows.length,productionResolved:0,applicationAuthorized:false});
+          console.log(JSON.stringify({status:'PASS_DISJOINT_HISTORY_REPAIR_CASE_PARTITION',cases:repairCases.length,diagnostics:dayHoldRows.length,routes,productionResolved:0}));
           const familyPlans=new Map();
           for(const d of dependencyBindings){
             const f=familyPlans.get(d.family)||{family:d.family,paths:[],actions:{}};
