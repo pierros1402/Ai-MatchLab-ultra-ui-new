@@ -81,7 +81,7 @@ jobs:
           // fixture selector moves on. Recover exact original source rows from
           // pinned acquisition evidence, never turn a different team PASS into
           // closure of an older rejected native ID.
-          const historicalIds=['OvxR2Du3','bTzf4ZZj','Oj2RRlkC','A9PE0CjD','I1ZKR355','GrUSIMtT','42akMzWN','QRxTPszI','lIkqvwt9','x20cyFCD','roI0vskB','plyDTPzg'];
+          const historicalIds=['OvxR2Du3','bTzf4ZZj','Oj2RRlkC','A9PE0CjD','I1ZKR355','GrUSIMtT','42akMzWN','QRxTPszI','lIkqvwt9','x20cyFCD','roI0vskB','plyDTPzg','S6wNR8jn'];
           const historicalCanonical=canonicalRowsInCheckout(evidenceRoot),historicalFinals=verifiedFinalRowsInCheckout(evidenceRoot);
           const historicalRows=new Map(historicalIds.map(id=>[id,[]]));
           const acquisition=path.join(evidenceRoot,'data/value-data-acquisition');
@@ -483,6 +483,18 @@ jobs:
                 const headerIdentity=review.espnHeader;
                 const eventIdentity=headerIdentity?.competitions?.[0];
                 review.identityComparison={flashscore:{canonicalId:fc.canonicalId,home:fc.homeTeam,away:fc.awayTeam,score:[fc.scoreHome,fc.scoreAway],native},canonical:{canonicalId:c.canonicalId,home:c.homeTeam,away:c.awayTeam,score:[c.scoreHome,c.scoreAway]},espn:{id:headerIdentity?.id,teams:eventIdentity?.competitors?.map(x=>({side:x.homeAway,id:x.team?.id,name:x.team?.displayName,score:x.score}))},aliasMatched:fc.canonicalId===c.canonicalId||Boolean(c.canonicalAliases?.includes(fc.canonicalId))};
+                if(!review.identityComparison.aliasMatched){
+                  // Capture namespace-scoped ordered team identities for a
+                  // separate crosswalk adjudication. Names, time and score
+                  // alone are never authority to create a canonical alias.
+                  const claims=canonicalRows.filter(x=>x.canonicalId===fc.canonicalId||x.canonicalAliases?.includes(fc.canonicalId)||x.providerIds?.flashscore===native||(x.source==='flashscore'&&(x.sourceMatchId||x.sourceId)===native));
+                  const fsTeamIds={home:fc.archivedSourceEvidence?.homeProviderTeamId,away:fc.archivedSourceEvidence?.awayProviderTeamId};
+                  const esTeamIds={home:c.providerTeamIds?.espn?.home,away:c.providerTeamIds?.espn?.away};
+                  const matches=(provider,ids)=>canonicalRows.filter(x=>x.providerTeamIds?.[provider]?.home===ids.home&&x.providerTeamIds?.[provider]?.away===ids.away&&ids.home&&ids.away).map(x=>({canonicalId:x.canonicalId,leagueSlug:x.leagueSlug,providerTeamIds:x.providerTeamIds}));
+                  review.aliasAdjudication={status:'HOLD_INDEPENDENT_TEAM_CROSSWALK_REQUIRED',proposedAlias:fc.canonicalId,canonicalId:c.canonicalId,fsTeamIds,esTeamIds,claims:claims.map(x=>x.canonicalId),flashscoreOrderedPairClaims:matches('flashscore',fsTeamIds),espnOrderedPairClaims:matches('espn',esTeamIds),sourceEvidence:review.sources,applicationAuthorized:false};
+                  save(native+'.alias-adjudication.json',review.aliasAdjudication);
+                  console.log(JSON.stringify({status:'ALIAS_CROSSWALK_DIAGNOSTIC_NOT_AUTHORITY',native,diagnostic:review.aliasAdjudication}));
+                }
                 assert(review.identityComparison.aliasMatched,'CROSS_PROVIDER_EVENT_IDENTITY_NOT_ESTABLISHED');
                 assert.equal(fc.scoreHome,c.scoreHome,'FLASHSCORE_CANONICAL_HOME_SCORE_CONFLICT');assert.equal(fc.scoreAway,c.scoreAway,'FLASHSCORE_CANONICAL_AWAY_SCORE_CONFLICT');
                 assert(fc.canonicalId===c.canonicalId||c.canonicalAliases?.includes(fc.canonicalId),'EXISTING_CANONICAL_ALIAS_REQUIRED');
