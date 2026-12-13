@@ -391,7 +391,8 @@ jobs:
             {providerMatchId:'YHsyk4un',existingCanonicalId:'cid_uefaeuropaconf_lincolnredimps_midtjylland_20261210'},
             {providerMatchId:'Stz7Zwbk',existingCanonicalId:'cid_uefaeuropaconf_egnatia_lincolnredimps_20261126'},
             {providerMatchId:'WAlyu0zS',existingCanonicalId:'cid_uefaeuropaconf_lincolnredimps_hajduksplit_20261105'},
-            {providerMatchId:'Ch6BeZN6',existingCanonicalId:'cid_uefaeuropaconf_lincolnredimps_twente_20261022'}
+            {providerMatchId:'Ch6BeZN6',existingCanonicalId:'cid_uefaeuropaconf_lincolnredimps_twente_20261022'},
+            {providerMatchId:'hWHYIvlm',existingCanonicalId:'cid_cafchampions_maghrebasfes_alhilalomdurman_20261205'}
           ];
           const crossProviderQueue=new Map(persistentCrossProviderObligations.map(r=>[r.providerMatchId,r]));
           for(const r of prepared.rejected.filter(r=>r.reason==='CROSS_PROVIDER_EVENT_RECONCILIATION_REQUIRED')){
@@ -444,6 +445,22 @@ jobs:
                 const v=results[0].value,now=Date.now();
                 const proposal=proposeArchivedMatchImport({html:v.bytes.toString('utf8'),candidate:row,sourceUrl:flashUrl,acquiredAt:new Date(now).toISOString(),nowMs:now});
                 review.flashscoreProposal=proposal;
+                // Diagnostics only: retain exact profile/page field disagreements.
+                // This must not replace the strict archived import adjudicator.
+                if(proposal.reason==='PROFILE_MATCH_PAGE_PARITY_FAILED'){
+                  try{
+                    const marker='window.environment = ';
+                    const lines=v.bytes.toString('utf8').split('\n').filter(l=>l.includes(marker));
+                    assert.equal(lines.length,1);
+                    const env=JSON.parse(lines[0].slice(lines[0].indexOf(marker)+marker.length).trim().replace(/;$/,''));
+                    const feed=Object.assign({},...(Array.isArray(env.common_feed)?env.common_feed:[]));
+                    const home=env.participantsData?.home?.[0],away=env.participantsData?.away?.[0];
+                    const pageFacts={providerMatchId:env.event_id_c,home:home?.name,away:away?.name,homeProviderTeamId:home?.id,awayProviderTeamId:away?.id,kickoffMs:Number(feed.DC)*1000,scoreHome:Number(feed.DE),scoreAway:Number(feed.DF)};
+                    const profileFacts={providerMatchId:row.providerMatchId,home:row.home,away:row.away,homeProviderTeamId:row.homeProviderTeamId,awayProviderTeamId:row.awayProviderTeamId,kickoffMs:Date.parse(row.kickoffUtc),scoreHome:row.scoreHome,scoreAway:row.scoreAway};
+                    review.profilePageDiagnostic={pageFacts,profileFacts,differences:Object.keys(pageFacts).filter(k=>pageFacts[k]!==profileFacts[k]),profileLeagueSlug:row.leagueSlug,pageLeaguePath:env.header?.tournament?.link,pageLeagueName:env.header?.tournament?.tournament,sourceSha256:v.sha256,authorityPromoted:false};
+                  }catch(error){review.profilePageDiagnostic={status:'DIAGNOSTIC_PARSE_HOLD',reason:error.message,authorityPromoted:false};}
+                  console.log(JSON.stringify({status:'PROFILE_PAGE_PARITY_DIAGNOSTIC_NOT_AUTHORITY',native,diagnostic:review.profilePageDiagnostic}));
+                }
               }
               if(results[1].status==='fulfilled'){
                 const doc=JSON.parse(results[1].value.bytes.toString('utf8'));
