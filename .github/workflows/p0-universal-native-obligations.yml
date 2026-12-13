@@ -385,6 +385,25 @@ jobs:
           const producerBlob=execFileSync('git',['rev-parse','HEAD:'+producerPath],{encoding:'utf8'}).trim();
           save('identity-history-consumer-parity.json',{schema:'ai-matchlab.identity-history-consumer-parity.v1',sourceCommit:receipt.evidenceCommit,codeCommit:receipt.codeCommit,producerPath,producerBlob,rows:historyConsumerProofs,fullHistoryRebuildQualified:false,productionWrites:0,applicationAuthorized:false});
           console.log(JSON.stringify({status:'PASS_PER_BINDING_HISTORY_CONSUMER_PARITY_NOT_FULL_REBUILD',checked:historyConsumerProofs.length,admitted:historyConsumerProofs.filter(r=>r.admitted).length,held:historyConsumerProofs.filter(r=>!r.admitted).length,producerBlob}));
+          // Compare the complete day inputs, including existing holds and
+          // semantic overlaps. Per-binding parity alone cannot prove this.
+          const affectedDays=[...new Set(eligible.map(b=>b.day))].sort();
+          const dayParity=[];
+          for(const day of affectedDays){
+            const original=inventories.get(day),candidate=original.map(c=>{
+              const b=bindingById.get(c.canonicalId);
+              return b?{...c,providerIds:b.providerIdsAfter}:c;
+            });
+            const finals=finalsByDay.get(day);
+            assert.equal(candidate.length,original.length);
+            const before=buildVerifiedHistoryDay({dayKey:day,canonicalRows:original,finalResultRows:finals,rebuiltAt:now});
+            const after=buildVerifiedHistoryDay({dayKey:day,canonicalRows:candidate,finalResultRows:finals,rebuiltAt:now});
+            assert.deepEqual(after,before,'FULL_DAY_HISTORY_CONSUMER_DRIFT:'+day);
+            dayParity.push({day,canonicalRows:original.length,finalRows:finals.length,bindings:eligible.filter(b=>b.day===day).length,admitted:before.ok===true,errors:before.errors||[],resultSha256:sha(Buffer.from(JSON.stringify(before)))});
+          }
+          assert.equal(dayParity.reduce((n,r)=>n+r.bindings,0),eligible.length);
+          save('identity-full-day-history-parity.json',{schema:'ai-matchlab.identity-full-day-history-parity.v1',sourceCommit:receipt.evidenceCommit,codeCommit:receipt.codeCommit,producerPath,producerBlob,days:dayParity,historyArtifactsWritten:0,applicationAuthorized:false});
+          console.log(JSON.stringify({status:'PASS_COMPLETE_AFFECTED_DAY_HISTORY_CONSUMER_PARITY',days:dayParity.length,admittedDays:dayParity.filter(r=>r.admitted).length,heldDays:dayParity.filter(r=>!r.admitted).length,bindings:eligible.length,productionWrites:0}));
           const familyPlans=new Map();
           for(const d of dependencyBindings){
             const f=familyPlans.get(d.family)||{family:d.family,paths:[],actions:{}};
