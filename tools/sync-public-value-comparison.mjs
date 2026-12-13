@@ -54,7 +54,12 @@ if (!/^[0-9a-f]{40}$/u.test(ref)) {
   throw new Error("immutable_ref_required");
 }
 
-if (!secret) {
+const readbackOnly = process.argv[4] === "--readback-only";
+if (process.argv.length > 4 && (!readbackOnly || process.argv.length !== 5)) {
+  throw new Error("invalid_sync_arguments");
+}
+
+if (!readbackOnly && !secret) {
   throw new Error("CRON_SECRET_required");
 }
 
@@ -134,6 +139,7 @@ if (day >= '2026-10-18') {
   requireValuePublicationIntegrity(source, publicationOptions);
 }
 
+if (!readbackOnly) {
 const start =
   await fetchJson(
     `${engineBase}/ops/sync-value-comparison?date=${encodeURIComponent(day)}&ref=${encodeURIComponent(ref)}`,
@@ -253,6 +259,8 @@ assert.equal(
   "comparison sync result/source SHA mismatch"
 );
 
+}
+
 const served =
   await fetchJson(
     `${engineBase}/value-comparison?date=${encodeURIComponent(day)}&_sync=${encodeURIComponent(ref)}`,
@@ -313,17 +321,17 @@ if (day >= '2026-10-18') {
 }
 
 console.log(
-  "VALUE_COMPARISON_SYNC_VERIFIED=true"
+  readbackOnly ? "VALUE_COMPARISON_READBACK_VERIFIED=true" : "VALUE_COMPARISON_SYNC_VERIFIED=true"
 );
 
 console.log(
-  `VALUE_COMPARISON_SYNC_DAY=${day}`
+  `${readbackOnly ? "VALUE_COMPARISON_READBACK" : "VALUE_COMPARISON_SYNC"}_DAY=${day}`
 );
 
 console.log(
-  `VALUE_COMPARISON_SYNC_REF=${ref}`
+  `${readbackOnly ? "VALUE_COMPARISON_READBACK" : "VALUE_COMPARISON_SYNC"}_REF=${ref}`
 );
 
 console.log(
-  `VALUE_COMPARISON_SYNC_SHA256=${sourceSha}`
+  `${readbackOnly ? "VALUE_COMPARISON_READBACK" : "VALUE_COMPARISON_SYNC"}_SHA256=${sourceSha}`
 );
