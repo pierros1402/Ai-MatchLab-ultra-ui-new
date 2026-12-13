@@ -204,6 +204,7 @@ jobs:
           import assert from 'node:assert/strict';
           import {observePublishedFixtureRekeys} from './engine-v1/core/published-fixture-rekey-evidence.mjs';
           import {retainPublishedFixtureIdentity} from './engine-v1/core/retain-published-fixture-identity.mjs';
+          import {recoverCanonicalPublishedIdentity,planCanonicalPublishedIdentityRecovery} from './engine-v1/jobs/plan-canonical-published-identity-recovery.mjs';
           const [dir,day]=process.argv.slice(2);
           const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
           const prior=read(dir+'/published.json');
@@ -241,6 +242,32 @@ jobs:
           }
           assert.deepEqual(retainPublishedFixtureIdentity({dayKey:day,publishedFixtures,currentFixtures:retained.rows}).rows,retained.rows);
           console.log(JSON.stringify({diagnostic:'real-published-identity-retention',retained:retained.retained.length,oldMembershipPreserved:publishedFixtures.length,canonicalCount:retained.rows.length,netAdditions:retained.rows.length-publishedFixtures.length,unresolved:retained.unresolved.length,productionAuthorized:false}));
+          // Exercise the actual filesystem writer on the original broken
+          // immutable input, regardless of today's production recovery.
+          const options={dayKey:day,canonicalDir:root,snapshotFile:dir+'/published.json'};
+          const inventory=()=>Object.fromEntries(fs.readdirSync(root).sort().map(f=>[f,fs.readFileSync(root+'/'+f,'utf8')]));
+          const before=inventory();
+          const publishedBytes=fs.readFileSync(options.snapshotFile,'utf8');
+          const plan=planCanonicalPublishedIdentityRecovery(options);
+          assert.equal(plan.retained.length,4);
+          assert.equal(plan.changes.length,3);
+          assert.deepEqual(plan.unresolved,[]);
+          assert.deepEqual(inventory(),before);
+          const applied=recoverCanonicalPublishedIdentity(options);
+          assert.equal(applied.changedFiles,3);
+          assert.equal(applied.retained.length,4);
+          assert.deepEqual(applied.unresolved,[]);
+          const after=inventory();
+          assert.deepEqual(Object.keys(after),Object.keys(before));
+          assert.equal(Object.keys(after).filter(k=>after[k]!==before[k]).length,3);
+          const actual=Object.values(after).flatMap(raw=>JSON.parse(raw).fixtures);
+          assert.deepEqual(actual.map(r=>r.canonicalId).sort(),retained.rows.map(r=>r.canonicalId).sort());
+          const byId=new Map(retained.rows.map(r=>[r.canonicalId,r]));
+          for(const row of actual)assert.deepEqual(row,byId.get(row.canonicalId));
+          assert.equal(fs.readFileSync(options.snapshotFile,'utf8'),publishedBytes);
+          assert.deepEqual(recoverCanonicalPublishedIdentity(options),{retained:[],unresolved:[],changedFiles:0});
+          assert.deepEqual(inventory(),after);
+          console.log(JSON.stringify({diagnostic:'real-canonical-recovery-applied',retained:4,changedPartitions:3,fixtures:actual.length,originalPublishedMembership:publishedFixtures.length,secondApplicationChanges:0,productionAuthorized:false}));
           assert.equal(result.removalAuthorized,false);
           assert.equal(result.publicationAuthorized,false);
           console.log(JSON.stringify({diagnostic:'real-provider-backed-rekey-evidence',published:publishedFixtures.length,canonical:currentFixtures.length,expectedVerified:expected.length,...result}));
