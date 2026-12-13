@@ -415,7 +415,7 @@ export function resolveResearchCompetition(row) {
   const label=String(row?.leagueName||'').trim().replace(/\s+/g,' ');
   if(/^(?:UEFA )?(?:Europa )?Conference League - Qualification(?: - .+)?$/i.test(label))return 'uecl.q';
   if(row.leaguePath===qualifier)return null;
-  return /^(?:UEFA )?(?:Europa )?Conference League(?: - (?:League phase|Group stage|Round \d+))?$/i.test(label)?'uefa.europa.conf':null;
+  return /^(?:UEFA )?(?:Europa )?Conference League(?: - (?:League phase(?: - Round \d+)?|Group stage(?: - Round \d+)?|Round \d+))?$/i.test(label)?'uefa.europa.conf':null;
 }
 
 /** All leaguePaths we have an explicit mapping for (cups/continental + domestic). */
