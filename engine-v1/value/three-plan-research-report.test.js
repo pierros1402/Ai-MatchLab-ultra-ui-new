@@ -532,7 +532,7 @@ test('research refresh revokes stale preview on failed admission without breakin
  const source=fs.readFileSync(new URL('../../assets/js/live/value-adapter.js',import.meta.url),'utf8');
  const start=source.indexOf('  async function refreshOnce('),end=source.indexOf('  // Only the Engine can settle',start);
  const day='2026-12-07',window={AIML_LIVE_CFG:{threePlanResearchPreviewEnabled:true},__AIML_LAST_VALUE:{date:day,threePlanResearchPreview:{}}},events=[];
- const refresh=vm.runInNewContext('let refreshGeneration=0;'+source.slice(start,end)+'\nrefreshOnce',{window,validDay:()=>true,fetchValueComparison:async()=>null,fetchThreePlanResearchPreview:async()=>null,emitValuePayload:p=>events.push(p),unavailableComparisonPayload:(date,error)=>({date,error})});
+ const refresh=vm.runInNewContext('let refreshGeneration=0;'+source.slice(start,end)+'\nrefreshOnce',{window,validDay:()=>true,fetchValueComparison:async()=>null,fetchThreePlanResearchPreview:async()=>null,fetchThreePlanProspectivePreview:async()=>null,emitValuePayload:p=>events.push(p),unavailableComparisonPayload:(date,error)=>({date,error})});
  await refresh(day,{preserveOnError:true});assert.equal(events.length,1);assert.equal(events[0].threePlanResearchPreview,undefined);
  window.__AIML_LAST_VALUE={date:day};await refresh(day,{preserveOnError:true});assert.equal(events.length,1);
 });
@@ -848,4 +848,20 @@ test('all three research cards share identical structural slots for populated an
   assert(card.indexOf('value-plan-rows')<card.lastIndexOf('value-plan-summary'));
  }
  assert(cards[1].includes('Μη διαθέσιμα στοιχεία.'));
+});
+
+test('prospective refresh preserves same-day legacy comparison but revokes stale research on failure',async()=>{
+ const source=fs.readFileSync(new URL('../../assets/js/live/value-adapter.js',import.meta.url),'utf8');
+ const start=source.indexOf('  async function refreshOnce('),end=source.indexOf('  // Only the Engine can settle',start);
+ const day='2026-12-07',comparison={date:day},events=[];
+ const window={AIML_LIVE_CFG:{threePlanProspectivePreviewEnabled:true},__AIML_LAST_VALUE:{date:day,comparison,threePlanProspectivePreview:{stale:true},threePlanResearchPreview:{stale:true}}};
+ let prospective=null;
+ const refresh=vm.runInNewContext('let refreshGeneration=0;'+source.slice(start,end)+'\nrefreshOnce',{window,validDay:()=>true,fetchValueComparison:async()=>null,fetchThreePlanResearchPreview:async()=>null,fetchThreePlanProspectivePreview:async()=>prospective,emitValuePayload:p=>events.push(p),unavailableComparisonPayload:(date,error)=>({date,error})});
+ await refresh(day,{preserveOnError:true});
+ assert.equal(events[0].comparison,comparison);assert.equal(events[0].threePlanProspectivePreview,null);assert.equal(events[0].threePlanResearchPreview,null);assert.equal(events[0].threePlanProspectiveRequested,true);
+ prospective={date:day,fresh:true};await refresh(day,{preserveOnError:true});assert.equal(events[1].threePlanProspectivePreview,prospective);
+ window.__AIML_LAST_VALUE={date:'2026-12-06',comparison};await refresh(day,{preserveOnError:true});assert.equal(events[2].comparison,undefined);
+ window.__AIML_LAST_VALUE={date:day,comparison,researchRange:{from:day,to:day}};await refresh(day,{preserveOnError:true});assert.equal(events[3].comparison,undefined);
+ await refresh(day);assert.equal(events[4].comparison,undefined);
+ window.AIML_LIVE_CFG.threePlanProspectivePreviewEnabled=false;window.__AIML_LAST_VALUE={date:day,comparison,threePlanProspectiveRequested:true};await refresh(day,{preserveOnError:true});assert.equal(events[5].threePlanProspectiveRequested,undefined);
 });

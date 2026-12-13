@@ -7,16 +7,18 @@ import { readSnapshotManifestGeneration } from "./jobs/runtime-generation-snapsh
 import { qualifyGenerationReadiness } from "./system-health/runtime-generation-readiness.js";
 import { readPinnedRuntimeArtifact } from "./jobs/runtime-generation-artifact-reader.js";
 import { runtimePublicationCoherence } from "./system-health/runtime-publication-coherence.js";
-import { isPublicationProtectedRequest, readPublicationGuard, acquirePublicationReadLease } from "./system-health/runtime-publication-guard.js";
+import { isPublicationProtectedRequest, readPublicationGuard, acquirePublicationReadLease, inspectInterruptedPublication, persistOpsJob, readDurableOpsJob, reconcileInterruptedSnapshotOps, findInterruptedOpsJob } from "./system-health/runtime-publication-guard.js";
 import {VALUE_EXPORT_IDENTITY_FIELDS,VALUE_EXPORT_IDENTITY_LABELS,valueExportIdentityValues} from './core/value-export-identity.js';
 import express from "express";
+import {createThreePlanProspectivePreviewHandler} from "./api/three-plan-prospective-preview.js";
 import {createThreePlanResearchHandler} from "./api/three-plan-research.js";
 import {createThreePlanResearchPreviewHandler,createThreePlanResearchDownloadHandler} from "./api/three-plan-research-preview.js";
 import fs from "fs";
 import { spawn } from "child_process";
+import { randomUUID } from "node:crypto";
 import path from "path";
 import { fileURLToPath } from "url";
-import ExcelJS from "exceljs";
+import {writeResearchWorkbook,createValueReportSheet} from "./value/write-research-workbook.js";
 import { athensDayKey, shiftDay, athensDayFromKickoff } from "./core/daykey.js";
 import { ingestDay } from "./jobs/ingest-day.js";
 import { finalizeDayIfSafe } from "./jobs/finalize-day.js";
@@ -182,7 +184,8 @@ function publicJob(job) {
     stdoutTail: job.stdoutTail || "",
     stderrTail: job.stderrTail || "",
     result: job.result || null,
-    error: job.error || null
+    error: job.error || null,
+    recovery: job.recovery || null
   };
 }
 
@@ -201,7 +204,7 @@ function latestRunningJob(type, dayKey, ref = null) {
   return null;
 }
 
-function startOpsChildJob({ type, dayKey, ref = null, command, args, cwd }) {
+function startOpsChildJob({ type, dayKey, ref = null, command, args, cwd, recoveryOnly = false }) {
   const existing = latestRunningJob(type, dayKey, ref);
 
   if (existing) {
@@ -211,7 +214,14 @@ function startOpsChildJob({ type, dayKey, ref = null, command, args, cwd }) {
     };
   }
 
-  const id = `${type}:${dayKey}:${ref ? String(ref).slice(0, 12) + ":" : ""}${Date.now()}`;
+  // A fresh Engine cannot infer that an old admission had no effect.
+  // Recovery-only snapshot launches use the separately verified marker ticket.
+  if(!recoveryOnly){
+    const interrupted=findInterruptedOpsJob(resolveDataPath(),type,dayKey,ref,[...OPS_JOBS.values()].filter(job=>job.status!=='interrupted').map(job=>job.id));
+    if(interrupted)return {created:false,job:interrupted};
+  }
+
+  const id = `${type}:${dayKey}:${ref ? String(ref).slice(0, 12) + ":" : ""}${Date.now()}:${randomUUID()}`;
 
   const job = {
     id,
@@ -239,6 +249,9 @@ function startOpsChildJob({ type, dayKey, ref = null, command, args, cwd }) {
       ? acquirePublicationReadLease(resolveDataPath())
       : null;
 
+  // Persist admission before spawning a potentially mutating process.
+  try { persistOpsJob(resolveDataPath(),job); }
+  catch(error){releaseBuildLease?.();throw error;}
   OPS_JOBS.set(id, job);
 
   let child;
@@ -250,8 +263,11 @@ function startOpsChildJob({ type, dayKey, ref = null, command, args, cwd }) {
     windowsHide: true
     });
   } catch (error) {
-    OPS_JOBS.delete(id);
+    job.status="failed";
+    job.finishedAt=nowIso();
+    job.error=String(error?.message||error);
     releaseBuildLease?.();
+    persistOpsJob(resolveDataPath(),job);
     throw error;
   }
 
@@ -261,6 +277,9 @@ function startOpsChildJob({ type, dayKey, ref = null, command, args, cwd }) {
 
   job.status = "running";
   job.pid = child.pid;
+  // A persistence failure after spawn is uncertain, not a failed child.
+  // Keep the original queued record for conservative restart readback.
+  try{persistOpsJob(resolveDataPath(),job);}catch(error){console.error("ops_running_record_hold",error);}
 
   child.stdout.on("data", chunk => {
     const text = chunk.toString();
@@ -298,6 +317,16 @@ function startOpsChildJob({ type, dayKey, ref = null, command, args, cwd }) {
       } catch {
         // Keep scanning earlier complete lines.
       }
+    }
+    try{persistOpsJob(resolveDataPath(),job);}catch(error){
+      console.error("ops_terminal_record_hold",error);
+      job.status="interrupted";
+      job.error="terminal_record_persistence_failed";
+    }
+    // Only successful actual recovery children may reconcile earlier observations.
+    if(job.type==="snapshot-sync"&&job.status==="succeeded"&&job.result?.recovered===true){
+      try{reconcileInterruptedSnapshotOps(resolveDataPath(),job);}
+      catch(error){console.error("ops_reconciliation_hold",error);}
     }
   });
 
@@ -346,12 +375,15 @@ function startValueBuildJob(dayKey, { rebuild = false } = {}) {
   });
 }
 
-function startSnapshotSyncJob(dayKey, ref) {
+function startSnapshotSyncJob(dayKey, ref, recoveryProof = null) {
   const args = [
     path.join(__dirname, "jobs", "sync-deploy-snapshot-from-github.js"),
     `--day=${dayKey}`,
     `--ref=${ref}`
   ];
+  if(recoveryProof){
+    args.push("--recover-token="+recoveryProof.token,"--recover-owner="+recoveryProof.ownerToken);
+  }
 
   return startOpsChildJob({
     type: "snapshot-sync",
@@ -359,16 +391,38 @@ function startSnapshotSyncJob(dayKey, ref) {
     ref,
     command: process.execPath,
     args,
-    cwd: __dirname
+    cwd: __dirname,
+    recoveryOnly: recoveryProof!==null
   });
 }
 
-function startPlanCShadowSyncJob(dayKey, ref) {
+// The watchdog resumes only an already admitted snapshot or settlement transaction.
+// It cannot originate a new release, change day/ref, or clear an uncertain marker.
+let snapshotRecoveryLastAttempt = 0;
+function resumeInterruptedSnapshotTick() {
+  try {
+  const proof=inspectInterruptedPublication(resolveDataPath());
+  if(proof.state!=="GONE"||!["snapshot","settlement","plan-c-shadow"].includes(proof.mode))return;
+  if(proof.mode==="snapshot"&&(!proof.generation||!proof.backupName))return;
+  // Do not start another child while an in-process publication job is staging.
+  if([...OPS_JOBS.values()].some(job=>["snapshot-sync","value-comparison-sync","plan-c-shadow-sync"].includes(job.type)&&["queued","running"].includes(job.status)))return;
+  const now=Date.now();
+  if(now-snapshotRecoveryLastAttempt<60000)return;
+  snapshotRecoveryLastAttempt=now;
+    const started=proof.mode==="settlement"?startValueComparisonSyncJob(proof.day,proof.ref,proof):proof.mode==="plan-c-shadow"?startPlanCShadowSyncJob(proof.day,proof.ref,proof):startSnapshotSyncJob(proof.day,proof.ref,proof);
+    console.log("[snapshot-recovery]",JSON.stringify({day:proof.day,ref:proof.ref,mode:proof.mode,created:started.created,jobId:started.job.id}));
+  } catch(error) {
+    console.error("[snapshot-recovery] HOLD",String(error?.message||error));
+  }
+}
+
+function startPlanCShadowSyncJob(dayKey, ref, recoveryProof = null) {
   const args = [
     path.join(__dirname, "jobs", "sync-plan-c-shadow-from-github.js"),
     `--day=${dayKey}`,
     `--ref=${ref}`
   ];
+  if(recoveryProof)args.push("--recover-token="+recoveryProof.token,"--recover-owner="+recoveryProof.ownerToken);
 
   return startOpsChildJob({
     type: "plan-c-shadow-sync",
@@ -376,11 +430,12 @@ function startPlanCShadowSyncJob(dayKey, ref) {
     ref,
     command: process.execPath,
     args,
-    cwd: __dirname
+    cwd: __dirname,
+    recoveryOnly: recoveryProof!==null
   });
 }
 
-function startValueComparisonSyncJob(dayKey, ref) {
+function startValueComparisonSyncJob(dayKey, ref, recoveryProof = null) {
   const args = [
     path.join(
       __dirname,
@@ -391,6 +446,7 @@ function startValueComparisonSyncJob(dayKey, ref) {
     `--ref=${ref}`,
     "--comparison-only"
   ];
+  if(recoveryProof)args.push("--recover-token="+recoveryProof.token,"--recover-owner="+recoveryProof.ownerToken);
 
   return startOpsChildJob({
     type: "value-comparison-sync",
@@ -398,7 +454,8 @@ function startValueComparisonSyncJob(dayKey, ref) {
     ref,
     command: process.execPath,
     args,
-    cwd: __dirname
+    cwd: __dirname,
+    recoveryOnly: recoveryProof!==null
   });
 }
 
@@ -1238,7 +1295,7 @@ app.get("/ops/job-status", (req, res) => {
   const id = String(req.query.id || "");
 
   if (id) {
-    const job = OPS_JOBS.get(id);
+    const job = (OPS_JOBS.get(id) || readDurableOpsJob(resolveDataPath(),id));
 
     if (!job) {
       res.status(404).json({
@@ -1372,6 +1429,8 @@ app.get("/ops/three-plan-research", async (req,res) => {
 });
 
 // Explicitly admitted research-only bytes; no request-time Git replay or browser secrets.
+app.get("/three-plan-prospective-preview", createThreePlanProspectivePreviewHandler({enabled:()=>process.env.AIML_THREE_PLAN_PROSPECTIVE_PREVIEW_ENABLED==="1"}));
+
 app.get("/three-plan-research-preview", createThreePlanResearchPreviewHandler({enabled:()=>process.env.AIML_THREE_PLAN_RESEARCH_PREVIEW_ENABLED==="1"}));
 
 app.get("/three-plan-research-download", createThreePlanResearchDownloadHandler({enabled:()=>process.env.AIML_THREE_PLAN_RESEARCH_PREVIEW_ENABLED==="1"&&process.env.AIML_THREE_PLAN_RESEARCH_DOWNLOAD_ENABLED==="1"}));
@@ -1413,7 +1472,7 @@ app.post("/ops/sync-snapshot", (req, res) => {
 app.get("/ops/sync-snapshot/status", (req, res) => {
   if (!authorizeCronRequest(req, res)) return;
   const id = String(req.query.id || "");
-  const job = OPS_JOBS.get(id);
+  const job = (OPS_JOBS.get(id) || readDurableOpsJob(resolveDataPath(),id));
   if (!job || job.type !== "snapshot-sync") {
     return res.status(404).json({ ok: false, error: "snapshot_sync_job_not_found" });
   }
@@ -1449,7 +1508,7 @@ app.post("/ops/sync-plan-c-shadow", (req, res) => {
 app.get("/ops/sync-plan-c-shadow/status", (req, res) => {
   if (!authorizeCronRequest(req, res)) return;
   const id = String(req.query.id || "");
-  const job = OPS_JOBS.get(id);
+  const job = (OPS_JOBS.get(id) || readDurableOpsJob(resolveDataPath(),id));
   if (!job || job.type !== "plan-c-shadow-sync") {
     return res.status(404).json({ ok: false, error: "plan_c_shadow_sync_job_not_found" });
   }
@@ -1519,7 +1578,7 @@ app.get("/ops/sync-value-comparison/status", (req, res) => {
     String(req.query.id || "");
 
   const job =
-    OPS_JOBS.get(id);
+    (OPS_JOBS.get(id) || readDurableOpsJob(resolveDataPath(),id));
 
   if (
     !job ||
@@ -3899,8 +3958,7 @@ app.get("/value-export/range", async (req, res) => {
   }
 
   if (format === "xlsx") {
-    const workbook = new ExcelJS.Workbook();
-    const sheet = workbook.addWorksheet("Value Report");
+    const sheet = createValueReportSheet();
     const compactDaily = from === to;
 
     if (compactDaily) {
@@ -3940,6 +3998,9 @@ app.get("/value-export/range", async (req, res) => {
       }
     }
 
+    let bytes;
+    try { bytes = await sheet.toBuffer(); }
+    catch { return res.status(503).json({ok:false,reason:"value_xlsx_unavailable"}); }
     res.setHeader(
       "Content-Type",
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -3948,8 +4009,7 @@ app.get("/value-export/range", async (req, res) => {
       "Content-Disposition",
       `attachment; filename="value-picks-${from}_to_${to}.xlsx"`
     );
-    await workbook.xlsx.write(res);
-    return res.end();
+    return res.send(bytes);
   }
 
   if (format !== "csv") {
@@ -3986,9 +4046,7 @@ app.get("/assessment-export/range", async (req, res) => {
   }
 
   if (format === "xlsx") {
-    const workbook = new ExcelJS.Workbook();
-    const sheet = workbook.addWorksheet("AI Assessment");
-    sheet.columns = [
+    const columns = [
       { header: "Date", key: "date", width: 14 },
       { header: "Kickoff", key: "kickoff", width: 22 },
       { header: "League", key: "league", width: 14 },
@@ -4001,22 +4059,20 @@ app.get("/assessment-export/range", async (req, res) => {
       { header: "Actual", key: "actual", width: 10 },
       { header: "Verified", key: "verified", width: 10 }
     ];
-    for (const row of rows) {
-      sheet.addRow({
+    try {
+      const bytes = await writeResearchWorkbook([["AI Assessment",columns.map(c=>c.key),rows.map(row=>({
         date: row.date, kickoff: row.kickoff, league: row.league,
         home: row.home, away: row.away, market: row.market, pick: row.pick,
         odds: row.odds != null ? Number(row.odds) : "",
         prob: row.prob != null ? Number(row.prob) : "",
         actual: row.actual || "", verified: row.verified || ""
-      });
+      })),{labels:Object.fromEntries(columns.map(c=>[c.key,c.header])),widths:Object.fromEntries(columns.map(c=>[c.key,c.width]))}]]);
+      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      res.setHeader("Content-Disposition", `attachment; filename="ai-assessment-${from}_to_${to}.xlsx"`);
+      return res.send(bytes);
+    } catch {
+      return res.status(503).json({ok:false,reason:"assessment_xlsx_unavailable"});
     }
-    sheet.getRow(1).font = { bold: true };
-    sheet.views = [{ state: "frozen", ySplit: 1 }];
-    sheet.autoFilter = { from: "A1", to: "K1" };
-    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    res.setHeader("Content-Disposition", `attachment; filename="ai-assessment-${from}_to_${to}.xlsx"`);
-    await workbook.xlsx.write(res);
-    return res.end();
   }
 
   const header = ["date", "kickoff", "league", "home", "away", "market", "pick", "odds", "prob", "actual", "verified"];
@@ -5137,4 +5193,8 @@ if (runtimeBuildsDisabled() || snapshotOnlyMode()) {
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`engine-v1 listening on ${PORT}`);
   console.log("[snapshot-sync] boot sync disabled; releases are promoted only by authenticated commit-pinned workflow jobs");
+  // No normal boot sync: resume only a previously admitted interrupted writer.
+  const recoveryTimer=setInterval(resumeInterruptedSnapshotTick,30000);
+  recoveryTimer.unref();
+  resumeInterruptedSnapshotTick();
 });

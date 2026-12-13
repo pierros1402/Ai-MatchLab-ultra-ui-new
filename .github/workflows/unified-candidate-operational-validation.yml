@@ -130,7 +130,69 @@ jobs:
             test "$(wc -l < "$RUNNER_TEMP/release-$label-data")" -eq 1
           done
           cmp "$RUNNER_TEMP/release-base-data" "$RUNNER_TEMP/release-candidate-data"
-          cmp "$RUNNER_TEMP/release-base-nondata" "$RUNNER_TEMP/release-main-nondata"
+          # Allow only explicitly reviewed, exact production hotfixes already
+          # present in the candidate. Traverse complete changed non-data
+          # subtrees; the compare API's capped file list is not authority.
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          const tmp=process.env.RUNNER_TEMP;
+          const repo=process.env.GITHUB_REPOSITORY;
+          const approved=new Map([
+            ['tools/publication-recovery-admission.sh','eeca9490e5a29f66c93a13da142fd9d0e596115e'],
+            ['.github/workflows/current-day-publication-guard.yml','cd9e760431d4b84ff04074970f95794a941e59a5']
+          ]);
+          const parse=raw=>{
+            const rows=new Map();
+            for(const line of raw.split('\0').filter(Boolean)){
+              const match=/^([0-7]{6}) (blob|tree|commit) ([a-f0-9]{40})\t([^\r\n\t]+)$/.exec(line);
+              assert(match,'invalid local tree entry');
+              const [,mode,type,sha,name]=match;
+              assert(!rows.has(name),'duplicate tree path');
+              rows.set(name,{mode,type,sha});
+            }
+            return rows;
+          };
+          const gitTree=(ref,root,recursive=false)=>parse(execFileSync('git',['ls-tree',...(recursive?['-r']:[]),'-z',ref,...(root?['--',root]:[])],{encoding:'utf8',maxBuffer:32*1024*1024}));
+          const main=gitTree(process.env.PRODUCTION_INPUT_SHA);
+          const basePayload=JSON.parse(fs.readFileSync(tmp+'/release-base-tree.json','utf8'));
+          const apiTree=rows=>{
+            const result=new Map();
+            for(const x of rows){
+              assert(typeof x.path==='string' && !result.has(x.path),'invalid or duplicate API tree path');
+              assert(/^[a-f0-9]{40}$/.test(x.sha)&&/^[0-7]{6}$/.test(x.mode),'invalid API tree entry');
+              assert(['blob','tree','commit'].includes(x.type),'invalid API tree type');
+              result.set(x.path,{mode:x.mode,type:x.type,sha:x.sha});
+            }
+            return result;
+          };
+          const base=apiTree(basePayload.tree);
+          const same=(a,b)=>a?.mode===b?.mode&&a?.type===b?.type&&a?.sha===b?.sha;
+          const changed=(a,b)=>[...new Set([...a.keys(),...b.keys()])].filter(p=>!same(a.get(p),b.get(p))).sort();
+          const proven=[];
+          for(const root of changed(base,main)){
+            if(root==='data')continue;
+            const old=base.get(root),next=main.get(root);
+            assert(old?.type==='tree'&&next?.type==='tree'&&old.mode===next.mode,'unreviewed production root change: '+root);
+            assert(['.github','tools'].includes(root),'unreviewed production subtree: '+root);
+            const payload=JSON.parse(execFileSync('gh',['api','/repos/'+repo+'/git/trees/'+old.sha+'?recursive=1'],{encoding:'utf8',maxBuffer:32*1024*1024}));
+            assert(payload.sha===old.sha&&payload.truncated===false&&Array.isArray(payload.tree),'incomplete base subtree: '+root);
+            const before=new Map([...apiTree(payload.tree)].filter(([,v])=>v.type!=='tree').map(([p,v])=>[root+'/'+p,v]));
+            const after=gitTree(process.env.PRODUCTION_INPUT_SHA,root,true);
+            const candidate=gitTree(process.env.CANDIDATE_SHA,root,true);
+            for(const p of changed(before,after)){
+              const v=after.get(p);
+              assert(approved.has(p),'unreviewed production source change: '+p);
+              assert(before.get(p)?.type==='blob'&&v?.type==='blob'&&v.mode===before.get(p).mode,'unexpected hotfix path transition: '+p);
+              assert.equal(v.sha,approved.get(p),'unreviewed hotfix bytes: '+p);
+              assert(same(v,candidate.get(p)),'candidate does not preserve production hotfix: '+p);
+              proven.push({path:p,base:before.get(p),main:v,candidate:candidate.get(p)});
+            }
+          }
+          fs.writeFileSync(tmp+'/operational-evidence/production-source-reconciliation.json',JSON.stringify({status:'PASS_EXACT_REVIEWED_SOURCE_ADVANCEMENT',candidate:process.env.CANDIDATE_SHA,productionInput:process.env.PRODUCTION_INPUT_SHA,proven},null,2)+'\n');
+          console.log(JSON.stringify({status:'PASS_EXACT_REVIEWED_SOURCE_ADVANCEMENT',proven}));
+          JS
           git restore --source="$PRODUCTION_INPUT_SHA" --staged --worktree -- data
           TREE="$(git write-tree)"
           test "$(git rev-parse "$TREE:data")" = "$PROD_DATA"

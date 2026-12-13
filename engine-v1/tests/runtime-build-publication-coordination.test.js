@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
 import { EventEmitter } from "node:events";
+import { randomUUID } from "node:crypto";
+import os from "node:os";
+import path from "node:path";
+import { persistOpsJob, readDurableOpsJob, findInterruptedOpsJob } from "../system-health/runtime-publication-guard.js";
 
 const source = fs.readFileSync(
   new URL("../index.js", import.meta.url), "utf8"
@@ -26,6 +30,8 @@ const authMatches = [
 ];
 assert.equal(authMatches.length, 1, "unique source authentication");
 
+const roots=[];
+test.after(()=>{for(const root of roots)fs.rmSync(root,{recursive:true,force:true});});
 const routes = [
   ["/ops/build-details-async", "build-details"],
   ["/ops/value-build-async", "value-build"]
@@ -54,12 +60,19 @@ function harness({
   const children = [];
   const events = [];
   let leases = 0;
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),"aiml-ops-coordination-"));
+  roots.push(root);
+  // Use real journal writes in a disposable root, not a stubbed persistence layer.
 
   const context = {
     OPS_JOBS: jobs,
     nowIso: () => new Date().toISOString(),
     trimLog: value => value,
-    resolveDataPath: () => "/isolated-test-root",
+    resolveDataPath: () => root,
+    randomUUID,
+    persistOpsJob,
+    readDurableOpsJob,
+    findInterruptedOpsJob,
     athensDayKey: () => "2026-11-12",
     boolParam: () => false,
     runtimeBuildsDisabled: () => disabled,
@@ -117,6 +130,7 @@ function harness({
     return context.launchJob({
       type,
       dayKey,
+      ref: type==="snapshot-sync" ? "a".repeat(40) : null,
       command: "mock-only",
       args: [],
       cwd: "/sandbox"
@@ -159,6 +173,7 @@ ${handlerBody(route)}
     children,
     events,
     jobs,
+    root,
     get leases() { return leases; }
   };
 }
@@ -205,8 +220,11 @@ for (const [route] of routes) {
     assert.equal(r.payload.accepted, true);
     assert.deepEqual(h.events, ["lease", "spawn"]);
     assert.equal(h.leases, 1);
+    const job=[...h.jobs.values()][0];
+    assert.equal(readDurableOpsJob(h.root,job.id).status,"interrupted");
     h.children[0].emit("close", 0, null);
     assert.equal(h.leases, 0);
+    assert.equal(readDurableOpsJob(h.root,job.id).status,"succeeded");
   });
 
   test(route + " synchronous spawn error releases lease", () => {
@@ -215,7 +233,9 @@ for (const [route] of routes) {
     assert.equal(r.code, 500);
     assert.equal(r.payload.error, "runtime_build_launcher_failed");
     assert.equal(h.leases, 0);
-    assert.equal(h.jobs.size, 0);
+    assert.equal(h.jobs.size, 1);
+    const job=[...h.jobs.values()][0];
+    assert.equal(readDurableOpsJob(h.root,job.id).status,"failed");
   });
 }
 
@@ -254,4 +274,27 @@ test("integration qualification scope", () => {
   console.log("REAL_BUILD_PROCESSES_STARTED=ZERO");
   console.log("PARENT_CRASH_RECOVERY=NOT_QUALIFIED");
   console.log("PRODUCTION_ACTIVATION=HOLD");
+});
+
+test("restarted Engine launcher holds unresolved admission only for matching operation scope",()=>{
+  const h=harness();
+  const day="2026-11-12";
+  const old={id:"old-"+randomUUID(),type:"build-details",dayKey:day,ref:null,status:"queued",startedAt:new Date().toISOString(),finishedAt:null};
+  persistOpsJob(h.root,old);
+  const held=h.start("build-details",day);
+  assert.equal(held.created,false);
+  assert.equal(held.job.id,old.id);
+  assert.equal(held.job.status,"interrupted");
+  assert.equal(h.children.length,0);
+  assert.equal(h.leases,0);
+  const independent=h.start("value-build",day);
+  assert.equal(independent.created,true);
+  assert.equal(h.children.length,1);
+  h.children[0].emit("close",0,null);
+  assert.equal(h.leases,0);
+  const otherDay=h.start("build-details","2026-11-13");
+  assert.equal(otherDay.created,true);
+  h.children[1].emit("close",0,null);
+  assert.equal(h.leases,0);
+  assert.equal(readDurableOpsJob(h.root,old.id).status,"interrupted");
 });

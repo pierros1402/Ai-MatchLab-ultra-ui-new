@@ -24,9 +24,10 @@ import {
   validateDeploySnapshotManifest
 } from "../core/deploy-snapshot-release-contract.js";
 import { resolveDataPath } from "../storage/data-root.js";
-import { beginPublication, finishPublication, waitForPublicationReadersToDrain } from "../system-health/runtime-publication-guard.js";
-import { prepareImmutableGeneration, activateImmutableGeneration } from "./runtime-immutable-generation.js";
-import { prepareSettlementRevision, activateSettlementRevision } from "./runtime-settlement-generation.js";
+import { beginPublication, finishPublication, waitForPublicationReadersToDrain, inspectInterruptedPublication, claimInterruptedSnapshot, recordAuxiliaryPublicationAdmission } from "../system-health/runtime-publication-guard.js";
+import { inspectPublicationOrder, isProvenOrderingConflict } from "./runtime-publication-order.js";
+import { prepareImmutableGeneration, activateImmutableGeneration, verifyImmutableGeneration, readPinnedImmutableGeneration } from "./runtime-immutable-generation.js";
+import { prepareSettlementRevision, activateSettlementRevision, verifyCompletedSettlementRevision, inspectSettlementPublicationOrder, finalizeCompletedInterruptedSettlement, resumePartialInterruptedSettlement } from "./runtime-settlement-generation.js";
 import { athensDayKey, shiftDay } from "../core/daykey.js";
 import { validatePlanCShadowExportPayload } from "../value/plan-c-shadow-export.js";
 import { assertArchivedValueRelease } from "../core/archived-value-release.js";
@@ -520,6 +521,9 @@ async function promoteDirectoryInPlace(stageDayDir, targetDayDir, rollbackDir, o
 }
 
 export async function promoteDirectory(stageDayDir, targetDayDir, backupDir, options = {}) {
+  // Fresh runtime roots have no served directory yet. Create only the parent;
+  // the target itself remains absent until the guarded promotion succeeds.
+  await fsp.mkdir(path.dirname(targetDayDir), { recursive: true });
   const rename = typeof options.rename === "function" ? options.rename : fsp.rename;
   if (options.retainBackup && fs.existsSync(backupDir)) {
     throw new Error("retained_backup_preexisting_hold");
@@ -558,6 +562,68 @@ export async function promoteDirectory(stageDayDir, targetDayDir, backupDir, opt
       await fsp.rm(backupDir, { recursive: true, force: true });
     }
   }
+}
+
+// Called only by the exclusive recovery owner, after reader drain. A partial
+// target can be replaced only if a complete prior release proves ordering.
+// A partial backup is never treated as proof; an intact prior target may
+// independently prove ordering, but its backup must not be overwritten.
+export async function recoverSnapshotDirectory({dataRoot,stageDayDir,targetDayDir,priorDir,day,promoteLatest,manifest}) {
+  async function regularTree(dir) {
+    const st=await fsp.lstat(dir);
+    if(!st.isDirectory()||st.isSymbolicLink())throw new Error('snapshot_recovery_nonregular_directory');
+    for(const entry of await fsp.readdir(dir,{withFileTypes:true})){
+      const p=path.join(dir,entry.name);
+      if(entry.isDirectory())await regularTree(p);
+      else if(!entry.isFile()||(await fsp.lstat(p)).nlink!==1)throw new Error('snapshot_recovery_nonregular_entry');
+    }
+  }
+  async function exists(dir){
+    try{await regularTree(dir);return true;}
+    catch(e){if(e.code==='ENOENT'){try{await fsp.lstat(dir);}catch(x){if(x.code==='ENOENT')return false;throw x;}}throw e;}
+  }
+  async function priorProof(dir){
+    const previous=parseJsonBuffer(await fsp.readFile(path.join(dir,'manifest.json')),'recovery_prior_manifest');
+    if(!validateDeploySnapshotManifest(previous,day).ok)throw new Error('snapshot_recovery_prior_manifest_hold');
+    await validateStagedRelease(dir,previous);
+    const rejection=await inspectPublicationOrder({dataRoot,targetDayDir:dir,day,promoteLatest,manifest});
+    if(rejection)throw new Error(rejection);
+  }
+  await regularTree(stageDayDir);
+  const targetExists=await exists(targetDayDir);
+  const priorExists=await exists(priorDir);
+  let exact=false;
+  if(targetExists){
+    try{await verifyDirectoryCopy(stageDayDir,targetDayDir);exact=true;}
+    catch(e){if(!String(e.message).startsWith('snapshot_promotion_copy_'))throw e;}
+  }
+  if(exact){
+    const rejection=await inspectPublicationOrder({dataRoot,targetDayDir,day,promoteLatest,manifest});
+    if(rejection==='publication_order_active_pointer_unbound'&&priorExists)await priorProof(priorDir);
+    else if(rejection)throw new Error(rejection);
+    return 'already_promoted';
+  }
+  if(priorExists){
+    await priorProof(priorDir);
+    // Keep the original backup intact across another interruption.
+    await syncDirectoryByCopy(stageDayDir,targetDayDir);
+    await verifyDirectoryCopy(stageDayDir,targetDayDir);
+    return 'restored_from_verified_generation';
+  }
+  if(targetExists){
+    await priorProof(targetDayDir);
+    await promoteDirectory(stageDayDir,targetDayDir,priorDir,{retainBackup:true});
+    return 'promoted_from_intact_prior';
+  }
+  // No prior directory: the existing order guard must prove that a new day
+  // is admissible. A same-day latest pointer with no prior bytes stays HOLD.
+  const rejection=await inspectPublicationOrder({dataRoot,targetDayDir,day,promoteLatest,manifest});
+  if(rejection)throw new Error(rejection);
+  // A missing historical target without a backup cannot distinguish a new day
+  // from lost previous data. Keep that ambiguous case on HOLD.
+  if(!promoteLatest)throw new Error('snapshot_recovery_missing_historical_baseline_hold');
+  await promoteDirectory(stageDayDir,targetDayDir,priorDir,{retainBackup:true});
+  return 'promoted_new_latest';
 }
 
 async function updateRuntimeSyncState({ day, ref, manifest, latestPromoted, stats }) {
@@ -742,7 +808,8 @@ async function syncValueComparison({
   repo,
   ref,
   day,
-  stats
+  stats,
+  recoveryTicket=null
 }) {
   const repoPath =
     `data/value-comparison/${day}.json`;
@@ -760,6 +827,20 @@ async function syncValueComparison({
       ),
       day
     );
+
+  if(recoveryTicket!==null){
+    if(repo!==DEFAULT_REPO)throw Error('settlement_recovery_repository_hold');
+    const recoveryInput={dataRoot:resolveDataPath(),repo,day,settlementRef:ref,comparisonBytes:buffer,expected:recoveryTicket};
+    let recovered;
+    try{recovered=await finalizeCompletedInterruptedSettlement(recoveryInput);}
+    catch(error){
+      if(error?.message!=='settlement_completion_readback_hold')throw error;
+      recovered=await resumePartialInterruptedSettlement(recoveryInput);
+    }
+    stats.extraFilesWritten+=recovered.mirrorsWritten||0;
+    return {present:true,runtimeReleaseWritten:(recovered.mirrorsWritten||0)>0,recovered:true,replayed:!recovered.mirrorsWritten,
+      comparisonSha256:canonicalBufferSha256(buffer),generatedAt:payload.generatedAt||null};
+  }
 
   const target =
     resolveDataPath(
@@ -786,6 +867,27 @@ async function syncValueComparison({
     day, ref, mode: "settlement"
   });
   await waitForPublicationReadersToDrain(resolveDataPath());
+
+  const completed=await verifyCompletedSettlementRevision({
+    dataRoot:resolveDataPath(),day,settlementRef:ref,comparisonBytes:buffer
+  });
+  if(completed){
+    await finishPublication(resolveDataPath(),publication);
+    return {present:true,runtimeReleaseWritten:false,replayed:true,
+      comparisonSha256:canonicalBufferSha256(buffer),generatedAt:payload.generatedAt||null};
+  }
+
+  const order=await inspectSettlementPublicationOrder({dataRoot:resolveDataPath(),day,comparisonBytes:buffer});
+  if(order!=='admitted'){
+    // A proven rejection happened before any served mutation.
+    if(order==='regression'||order==='conflict')await finishPublication(resolveDataPath(),publication);
+    throw Error('settlement_publication_order_'+order);
+  }
+
+  await recordAuxiliaryPublicationAdmission(resolveDataPath(),publication,{repo,ref,day,mode:"settlement",
+    inputs:{"value-comparison.json":buffer},
+    priorFiles:["value-comparison/"+day+".json","deploy-snapshots/"+day+"/runtime/value-comparison.json",
+      ".snapshot-sync/immutable-generations/"+day+"/current.json"]});
 
   // Preserve snapshot identity and issue a separate immutable settlement revision.
   // The old pointer is not switched until both legacy mirrors have been updated.
@@ -848,6 +950,78 @@ async function syncMultiOdds({ repo, ref, day, stats }) {
   return results;
 }
 
+// Readback under the existing exclusive writer boundary. No-op is allowed
+// only for the exact immutable input and complete currently served bytes.
+async function verifyCompletedSnapshot({dataRoot,repo,day,ref,manifest,stageDayDir,targetDayDir,promoteLatest,latestBuffer,runtimeArtifacts}) {
+  try {
+    const pinned=await readPinnedImmutableGeneration(dataRoot,day);
+    if(pinned.ref!==ref||pinned.manifestHash!==manifest.hash)return null;
+    const verified=await verifyImmutableGeneration(dataRoot,day,pinned.generation);
+    async function files(dir,prefix=''){
+      const st=await fsp.lstat(dir);
+      if(!st.isDirectory())throw Error('snapshot_replay_nonregular_directory');
+      const out=[];
+      for(const entry of await fsp.readdir(dir,{withFileTypes:true})){
+        const rel=prefix+entry.name;
+        if(entry.isDirectory())out.push(...await files(path.join(dir,entry.name),rel+'/'));
+        else if(entry.isFile()&&(await fsp.lstat(path.join(dir,entry.name))).nlink===1)out.push(rel);
+        else throw Error('snapshot_replay_nonregular_entry');
+      }
+      return out.sort();
+    }
+    const names=verified.receipt.files.map(x=>x.path).sort();
+    if(JSON.stringify(await files(stageDayDir))!==JSON.stringify(names)||
+       JSON.stringify(await files(targetDayDir))!==JSON.stringify(names))return null;
+    await verifyDirectoryCopy(stageDayDir,targetDayDir);
+    for(const row of verified.receipt.files){
+      const rel=row.path.split('/');
+      if(!(await fsp.readFile(path.join(stageDayDir,...rel))).equals(await fsp.readFile(path.join(verified.directory,...rel))))return null;
+    }
+    const state=JSON.parse(await fsp.readFile(path.join(dataRoot,'deploy-snapshots','runtime-sync-state.json'),'utf8'));
+    const record=state.days?.[day];
+    if(state.schema!=='ai-matchlab.runtime-snapshot-sync.v2'||record?.ref!==ref||
+       record?.manifestHash!==manifest.hash||record?.generatedAt!==manifest.generatedAt||
+       record?.latestPromoted!==promoteLatest)return null;
+    const mirrors=[
+      ['value-comparison',day+'.json',runtimeArtifacts.comparisonBuffer],
+      ['build-reports',day+'.json',runtimeArtifacts.buildBuffer],
+      ['system-health',day+'.json',runtimeArtifacts.alertsBuffer]
+    ];
+    if(promoteLatest){
+      if(state.latestDay!==day||state.latestRef!==ref||!latestBuffer||
+         !(await fsp.readFile(path.join(dataRoot,'deploy-snapshots','latest.json'))).equals(latestBuffer))return null;
+      mirrors.push(['system-health','latest.json',runtimeArtifacts.alertsBuffer]);
+    }
+    for(const [dir,name,bytes] of mirrors){
+      if(bytes&&!(await fsp.readFile(path.join(dataRoot,dir,name))).equals(bytes))return null;
+    }
+    const multiOddsDays=[];
+    if(shouldSyncRollingOddsForRelease(promoteLatest)){
+      for(let offset=0;offset<=MULTI_ODDS_DAYS_FORWARD;offset++){
+        const d=shiftDay(day,offset);
+        const bytes=await fetchBuffer(rawUrl(repo,ref,'data/multi-odds/'+d+'.json'),{optional:true});
+        // Existing odds are intentionally preserved on a pinned-source 404.
+        if(bytes===null)continue;
+        parseJsonBuffer(bytes,'replay_multi_odds_'+d);
+        if(!(await fsp.readFile(path.join(dataRoot,'multi-odds',d+'.json'))).equals(bytes))return null;
+        multiOddsDays.push(d);
+      }
+    }
+    return {pinned,multiOddsDays};
+  }catch{return null;}
+}
+
+// An automatic recovery launch is never permission to originate publication.
+// Bind both immutable marker identity and the precise predecessor claim.
+export function assertSnapshotRecoveryTicket(proof,ticket,day,ref){
+  if(ticket==null)return;
+  const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
+  if(!uuid.test(ticket.token||'')||!uuid.test(ticket.ownerToken||'')||
+     proof?.state!=='GONE'||proof.mode!=='snapshot'||proof.day!==day||proof.ref!==ref||
+     proof.token!==ticket.token||proof.ownerToken!==ticket.ownerToken||
+     !proof.generation||!proof.backupName)throw Error('snapshot_recovery_ticket_hold');
+}
+
 export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), options = {}) {
   const startedAt = Date.now();
   const day = String(dayKey || "").slice(0, 10);
@@ -855,6 +1029,11 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
 
   const repo = String(options.repo || DEFAULT_REPO);
   const ref = await resolveImmutableGithubRef(options.ref || DEFAULT_REF, repo);
+  const recoveryTicket=options.recoveryTicket??null;
+  if(recoveryTicket!==null){
+    if(repo!==DEFAULT_REPO||options.ref!==ref)throw Error('snapshot_recovery_ticket_hold');
+    assertSnapshotRecoveryTicket(inspectInterruptedPublication(resolveDataPath()),recoveryTicket,day,ref);
+  }
   const rawBase = `data/deploy-snapshots/${day}`;
   const stageRoot = resolveDataPath(".snapshot-sync", `${day}-${ref}-${process.pid}-${Date.now()}`);
   const stageDayDir = path.join(stageRoot, "deploy-snapshots", day);
@@ -969,14 +1148,67 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
     // Capture a fully verified, immutable *additional* generation before any live mutation.
     // Legacy endpoints still use the existing publication guard; this pointer
     // is not yet the serving authority until reader migration is qualified.
+    const interrupted = inspectInterruptedPublication(resolveDataPath());
+    assertSnapshotRecoveryTicket(interrupted,recoveryTicket,day,ref);
+    if (interrupted.state !== 'NONE') {
+      if (interrupted.state !== 'GONE' || interrupted.mode !== 'snapshot' ||
+          interrupted.day !== day || interrupted.ref !== ref ||
+          interrupted.manifestHash !== manifest.hash || !interrupted.generation || !interrupted.backupName ||
+          repo !== DEFAULT_REPO) throw new Error('snapshot_recovery_admission_hold');
+      const verified = await verifyImmutableGeneration(resolveDataPath(), day, interrupted.generation);
+      if (verified.receipt.ref !== ref || verified.receipt.manifestHash !== manifest.hash) throw new Error('snapshot_recovery_generation_binding_hold');
+      // Fresh pinned bytes must match the immutable generation before any recovery mutation.
+      async function inventory(dir,prefix='') {
+        const names=[];
+        for(const entry of await fsp.readdir(dir,{withFileTypes:true})){
+          const rel=prefix+entry.name;
+          if(entry.isDirectory()) names.push(...await inventory(path.join(dir,entry.name),rel+'/'));
+          else if(entry.isFile()) names.push(rel);
+          else throw new Error('snapshot_recovery_nonregular_entry');
+        }
+        return names.sort();
+      }
+      const expected=verified.receipt.files.map(row=>row.path).sort();
+      if(JSON.stringify(await inventory(stageDayDir))!==JSON.stringify(expected))
+        throw new Error('snapshot_recovery_inventory_hold');
+      for(const row of verified.receipt.files){
+        const fresh=await fsp.readFile(path.join(stageDayDir,...row.path.split('/')));
+        const saved=await fsp.readFile(path.join(verified.directory,...row.path.split('/')));
+        if(!fresh.equals(saved)) throw new Error('snapshot_recovery_generation_bytes_hold');
+      }
+      const publication=await claimInterruptedSnapshot(resolveDataPath(),interrupted);
+      await waitForPublicationReadersToDrain(resolveDataPath());
+      await recoverSnapshotDirectory({dataRoot:resolveDataPath(),stageDayDir,targetDayDir,
+        priorDir:resolveDataPath("deploy-snapshots",interrupted.backupName),day,promoteLatest,manifest});
+      await mirrorRuntimeReleaseArtifacts({day,artifacts:runtimeArtifacts,stats,promoteLatestAlerts:promoteLatest});
+      const multiOddsDays=shouldSyncRollingOddsForRelease(promoteLatest)?await syncMultiOdds({repo,ref,day,stats}):[];
+      if(promoteLatest){await writeFileAtomic(resolveDataPath("deploy-snapshots","latest.json"),latestBuffer);latestPromoted=true;}
+      await updateRuntimeSyncState({day,ref,manifest,latestPromoted,stats});
+      await activateImmutableGeneration(resolveDataPath(),{day,ref,manifestHash:manifest.hash,generation:interrupted.generation});
+      await finishPublication(resolveDataPath(),publication);
+      await fsp.rm(resolveDataPath("deploy-snapshots",interrupted.backupName),{recursive:true,force:true}).catch(error=>log("recovered backup cleanup deferred",error?.message||error));
+      return {ok:true,schema:"ai-matchlab.snapshot-sync-result.v2",dayKey:day,repo,ref,manifestHash:manifest.hash,latestPromoted,recovered:true,comparisonPresent:runtimeArtifacts.comparisonPresent,multiOddsDays,validation,...stats,tookMs:Date.now()-startedAt};
+    }
     const immutableGeneration = await prepareImmutableGeneration({
       dataRoot: resolveDataPath(), day, ref, manifestHash: manifest.hash, sourceDir: stageDayDir
     });
     const publication = await beginPublication(resolveDataPath(), {
-      day, ref, manifestHash: manifest.hash, mode: "snapshot"
+      day, ref, manifestHash: manifest.hash, mode: "snapshot", backupName: path.basename(backupDir), generation: immutableGeneration.generation
     });
     await waitForPublicationReadersToDrain(resolveDataPath());
-    await promoteDirectory(stageDayDir, targetDayDir, backupDir);
+    const orderRejection = await inspectPublicationOrder({dataRoot:resolveDataPath(),targetDayDir,day,promoteLatest,manifest});
+    if (orderRejection) {
+      if (isProvenOrderingConflict(orderRejection)) await finishPublication(resolveDataPath(), publication);
+      throw new Error(orderRejection);
+    }
+    const completed=await verifyCompletedSnapshot({dataRoot:resolveDataPath(),repo,day,ref,manifest,stageDayDir,targetDayDir,promoteLatest,latestBuffer,runtimeArtifacts});
+    if(completed){
+      await finishPublication(resolveDataPath(),publication);
+      // The unactivated candidate was created exclusively by this invocation.
+      await fsp.rm(immutableGeneration.directory,{recursive:true,force:true}).catch(error=>log("unused candidate cleanup deferred",error?.message||error));
+      return {ok:true,schema:"ai-matchlab.snapshot-sync-result.v2",dayKey:day,repo,ref,manifestHash:manifest.hash,latestPromoted:promoteLatest,replayed:true,generation:completed.pinned.generation,comparisonPresent:runtimeArtifacts.comparisonPresent,multiOddsDays:completed.multiOddsDays,validation,...stats,tookMs:Date.now()-startedAt};
+    }
+    await promoteDirectory(stageDayDir, targetDayDir, backupDir, { retainBackup: true });
 
     await mirrorRuntimeReleaseArtifacts({
       day,
@@ -1001,6 +1233,9 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
     await activateImmutableGeneration(resolveDataPath(), immutableGeneration);
     // Remove the safety marker only after all publication writes succeed.
     await finishPublication(resolveDataPath(), publication);
+    // Backup cleanup is non-authoritative and follows completed publication.
+    // Never discard the prior directory during a partially completed transaction.
+    await fsp.rm(backupDir, { recursive: true, force: true }).catch(error => log("completed publication backup cleanup deferred", error?.message || error));
 
     const summary = {
       ok: true,
@@ -1060,7 +1295,8 @@ export async function syncValueComparisonFromGithub(
       repo,
       ref,
       day,
-      stats
+      stats,
+      recoveryTicket:options.recoveryTicket??null
     });
 
   return {
@@ -1076,6 +1312,8 @@ export async function syncValueComparisonFromGithub(
       result.present,
     runtimeReleaseWritten:
       result.runtimeReleaseWritten,
+    replayed: result.replayed === true,
+    recovered: result.recovered === true,
     comparisonSha256:
       result.comparisonSha256,
     comparisonGeneratedAt:
@@ -1089,7 +1327,9 @@ function parseCliArgs(argv) {
   const args = {
     day: "",
     ref: "",
-    comparisonOnly: false
+    comparisonOnly: false,
+    recoverToken: null,
+    recoverOwner: null
   };
 
   for (const token of argv) {
@@ -1097,6 +1337,10 @@ function parseCliArgs(argv) {
       args.day = token.slice(6);
     } else if (token.startsWith("--ref=")) {
       args.ref = token.slice(6);
+    } else if (token.startsWith("--recover-token=")) {
+      args.recoverToken=token.slice(16);
+    } else if (token.startsWith("--recover-owner=")) {
+      args.recoverOwner=token.slice(16);
     } else if (token === "--comparison-only") {
       args.comparisonOnly = true;
     } else if (!token.startsWith("--") && !args.day) {
@@ -1116,8 +1360,8 @@ if (entryUrl === import.meta.url) {
   const args =
     parseCliArgs(process.argv.slice(2));
 
-  const runner =
-    args.comparisonOnly
+  const recoveryTicket=args.recoverToken!==null||args.recoverOwner!==null?{token:args.recoverToken,ownerToken:args.recoverOwner}:null;
+  const runner = args.comparisonOnly
       ? syncValueComparisonFromGithub
       : syncDeploySnapshotFromGithub;
 
@@ -1125,7 +1369,8 @@ if (entryUrl === import.meta.url) {
     args.day || athensDayKey(),
     {
       ref:
-        args.ref || DEFAULT_REF
+        args.ref || DEFAULT_REF,
+      recoveryTicket
     }
   )
     .then(result => {

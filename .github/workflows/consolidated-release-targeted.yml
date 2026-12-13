@@ -1,0 +1,185 @@
+name: Consolidated release targeted qualification
+on:
+  pull_request:
+    paths:
+      - 'engine-v1/jobs/runtime-publication-order*'
+      - 'engine-v1/jobs/verify-snapshot-publication-pointer*'
+      - '.github/workflows/intraday-deploy-snapshot-refresh.yml'
+      - 'tools/git-push-rebase-retry.sh'
+      - 'tools/bounded-publication-intent*'
+      - 'tools/bounded-publication-continuation*'
+      - 'tools/resume-bounded-publications.sh'
+      - 'tools/retry-bounded-value-publication.sh'
+      - '.github/workflows/bounded-publication-continuation.yml'
+      - '.github/workflows/value-data-recovery.yml'
+      - 'engine-v1/value/three-plan-prospective-projection*'
+      - 'engine-v1/value/three-plan-prospective-custody*'
+      - 'engine-v1/jobs/build-three-plan-prospective-artifact.mjs'
+      - 'engine-v1/jobs/run-three-plan-prospective-recovery*'
+      - 'engine-v1/jobs/three-plan-prospective-checkpoint-store.mjs'
+      - 'engine-v1/api/three-plan-prospective-preview*'
+      - 'engine-v1/index.js'
+      - 'assets/js/live/value-adapter.js'
+      - 'assets/js/ui/value-picks.js'
+      - 'index.html'
+      - 'engine-v1/value/three-plan-prospective-ui.test.js'
+      - 'engine-v1/value/write-research-workbook*'
+      - 'engine-v1/value/three-plan-research-report-export.js'
+      - 'engine-v1/package*.json'
+      - '.github/workflows/consolidated-release-targeted.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --prefix engine-v1
+      - name: Gate full regression on actual isolated writer crash recovery
+        run: node --test --test-name-pattern='complete writer resumes SIGKILL' engine-v1/jobs/sync-deploy-snapshot-from-github.test.js
+      - run: node --test engine-v1/jobs/verify-snapshot-publication-pointer.test.js engine-v1/jobs/runtime-publication-order.test.js engine-v1/jobs/sync-deploy-snapshot-from-github.test.js engine-v1/jobs/runtime-immutable-generation.test.js engine-v1/value/three-plan-prospective-projection.test.js engine-v1/value/three-plan-prospective-custody.test.js engine-v1/jobs/run-three-plan-prospective-recovery.test.js engine-v1/jobs/run-three-plan-prospective-recovery-state.test.js engine-v1/api/three-plan-prospective-preview.test.js engine-v1/value/three-plan-prospective-ui.test.js engine-v1/value/write-research-workbook.test.js
+      - name: Verify durable publication intent contract
+        run: node --test tools/bounded-publication-intent.test.mjs tools/bounded-publication-continuation.test.mjs
+      - name: Capture actual production dependency advisories
+        working-directory: engine-v1
+        run: |
+          set -euo pipefail
+          rc=0
+          npm audit --omit=dev --json > "$RUNNER_TEMP/npm-audit.json" || rc=$?
+          node -e 'const p=require(process.env.RUNNER_TEMP+"/npm-audit.json");if(p.error||!p.metadata?.vulnerabilities)process.exit(2);console.log(JSON.stringify({counts:p.metadata.vulnerabilities,advisories:Object.entries(p.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,isDirect:v.isDirect,range:v.range,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x==="string"?x:{source:x.source,title:x.title,url:x.url,range:x.range})}))},null,2))'
+          echo "NPM_AUDIT_EXIT=$rc"
+          echo "ADVISORY_CAPTURE_ONLY_NOT_SECURITY_PASS"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: production-dependency-audit
+          path: ${{ runner.temp }}/npm-audit.json
+  dependency-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Generate compatible dependency candidate without force
+        working-directory: engine-v1
+        run: |
+          set -euo pipefail
+          cp package.json "$RUNNER_TEMP/package-before.json"
+          rc=0
+          npm audit fix --package-lock-only --ignore-scripts --omit=dev --json > "$RUNNER_TEMP/npm-fix.json" || rc=$?
+          cmp package.json "$RUNNER_TEMP/package-before.json"
+          echo "NPM_COMPATIBLE_FIX_EXIT=$rc"
+          git diff --stat -- package-lock.json
+          git diff -- package-lock.json > "$RUNNER_TEMP/compatible-lock.patch"
+          cp package-lock.json "$RUNNER_TEMP/compatible-package-lock.json"
+          npm ci --ignore-scripts --omit=dev
+          rc=0
+          npm audit --omit=dev --json > "$RUNNER_TEMP/npm-after.json" || rc=$?
+          node -e 'const p=require(process.env.RUNNER_TEMP+"/npm-after.json");if(p.error||!p.metadata?.vulnerabilities)process.exit(2);console.log("COMPATIBLE_AUDIT_COUNTS="+JSON.stringify(p.metadata.vulnerabilities));console.log("REMAINING="+JSON.stringify(Object.keys(p.vulnerabilities||{})))'
+          echo "NPM_POST_FIX_AUDIT_EXIT=$rc"
+          echo "ISOLATED_CANDIDATE_NOT_COMMITTED"
+      - name: Restore test-only reader for independent compatibility checks
+        working-directory: engine-v1
+        run: npm ci --ignore-scripts --include=dev
+      - name: Check existing export and runtime compatibility
+        run: node --test engine-v1/value/three-plan-research-report.test.js engine-v1/value/three-plan-prospective-projection.test.js engine-v1/value/three-plan-prospective-custody.test.js engine-v1/jobs/run-three-plan-prospective-recovery.test.js engine-v1/jobs/run-three-plan-prospective-recovery-state.test.js engine-v1/api/three-plan-prospective-preview.test.js engine-v1/value/three-plan-prospective-ui.test.js engine-v1/jobs/sync-deploy-snapshot-from-github.test.js engine-v1/value/write-research-workbook.test.js
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: compatible-dependency-candidate
+          path: |
+            ${{ runner.temp }}/compatible-package-lock.json
+            ${{ runner.temp }}/compatible-lock.patch
+            ${{ runner.temp }}/npm-fix.json
+            ${{ runner.temp }}/npm-after.json
+  production-install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Verify production excludes test reader and obsolete dependency chain
+        working-directory: engine-v1
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --omit=dev
+          node --input-type=module -e 'import fs from "node:fs";for(const n of ["exceljs","rimraf","unzipper","archiver","uuid"]){if(fs.existsSync("node_modules/"+n))throw Error("unexpected production package "+n)};const {writeResearchWorkbook}=await import("./value/write-research-workbook.js");const b=await writeResearchWorkbook(["Metadata","Statistics","Picks","Match Results"].map(n=>[n,["key"],[{key:"test"}]]));if(b.readUInt32LE(0)!==0x04034b50)throw Error("invalid ZIP");console.log("PRODUCTION_XLSX_WITHOUT_EXCELJS_PASS")'
+          if git grep -n -i exceljs -- '*.js' '*.mjs' '*.cjs' ':!*.test.js' ':!*.test.mjs' ':!*.test.cjs'; then echo "Unexpected non-test ExcelJS reference"; exit 1; else echo "NON_TEST_EXCELJS_REFERENCES_NONE"; fi
+          npm ls --omit=dev --all
+          rc=0
+          npm audit --omit=dev --json > "$RUNNER_TEMP/production-only-audit.json" || rc=$?
+          node -e 'const p=require(process.env.RUNNER_TEMP+"/production-only-audit.json");if(p.error||!p.metadata?.vulnerabilities)process.exit(2);console.log("PRODUCTION_ONLY_COUNTS="+JSON.stringify(p.metadata.vulnerabilities));console.log("PRODUCTION_ONLY_REMAINING="+JSON.stringify(Object.keys(p.vulnerabilities||{})))'
+          echo "PRODUCTION_ONLY_AUDIT_EXIT=$rc"
+          test "$rc" -eq 0
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/heads/main
+          path: qualification-input
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Bind current production data independently of stale PR merge snapshot
+        run: |
+          set -euo pipefail
+          input="$(git -C qualification-input rev-parse HEAD)"
+          git fetch --no-tags --no-write-fetch-head --update-shallow --depth=1 ./qualification-input "$input"
+          git restore --source="$input" --staged --worktree -- data
+          tree="$(git write-tree)"
+          test "$(git rev-parse "$tree:data")" = "$(git rev-parse "$input:data")"
+          git diff --cached --exit-code HEAD -- . ':(exclude)data'
+          rm -rf qualification-input
+          echo "PRODUCTION_BOOT_INPUT_SHA=$input"
+          echo "PRODUCTION_BOOT_DATA_TREE=$(git rev-parse "$tree:data")"
+      - name: Boot production-only Engine and verify loopback HTTP
+        working-directory: engine-v1
+        env:
+          APP_MODE: SNAPSHOT_ONLY
+          PORT: '19371'
+          ALLOW_RUNTIME_BUILDS: '0'
+          AIML_ALLOW_RUNTIME_BUILDS: '0'
+          ALLOW_SNAPSHOT_SYNC: '0'
+        run: |
+          set -euo pipefail
+          node index.js > "$RUNNER_TEMP/production-engine-boot.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+          ready=0
+          for n in $(seq 1 90); do
+            kill -0 "$pid" || { cat "$RUNNER_TEMP/production-engine-boot.log"; exit 1; }
+            if curl --silent --fail --max-time 2 http://127.0.0.1:19371/health > "$RUNNER_TEMP/production-engine-health.json"; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          test "$ready" -eq 1
+          node -e 'const p=require(process.env.RUNNER_TEMP+"/production-engine-health.json");if(p.ok!==true||p.service!=="engine-v1")process.exit(1)'
+          grep -F 'boot sync disabled' "$RUNNER_TEMP/production-engine-boot.log"
+          status="$(curl --silent --show-error --max-time 30 --write-out "%{http_code}" --output "$RUNNER_TEMP/production-engine-ready.json" http://127.0.0.1:19371/ready)"
+          cat "$RUNNER_TEMP/production-engine-ready.json"
+          test "$status" = 200
+          node -e 'const p=require(process.env.RUNNER_TEMP+"/production-engine-ready.json");if(p.ok!==true)process.exit(1)'
+          kill -0 "$pid"
+          echo "PRODUCTION_ONLY_ENGINE_HTTP_BOOT_PASS"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: production-only-audit
+          path: |
+            ${{ runner.temp }}/production-only-audit.json
+            ${{ runner.temp }}/production-engine-boot.log
+            ${{ runner.temp }}/production-engine-health.json
+            ${{ runner.temp }}/production-engine-ready.json
