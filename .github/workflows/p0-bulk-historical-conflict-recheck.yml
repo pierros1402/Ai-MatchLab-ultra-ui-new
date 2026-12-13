@@ -145,6 +145,23 @@ jobs:
           assert.equal(results.length,cases.length);
           assert.equal(execFileSync('git',['-C',evidenceRoot,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
           const independentCounts={};for(const r of results){const k=r.independentCorroboration.status;independentCounts[k]=(independentCounts[k]||0)+1;}
+          // Preserve source observations without treating one provider's
+          // agreement as independent truth authority.
+          const evidenceRoutes=results.map(r=>{
+            const independent=r.independentCorroboration;
+            const primaryBound=['SOURCE_SUPPORTS_STORED_FINAL','SOURCE_SUPPORTS_CANONICAL','SOURCE_SUPPORTS_NEITHER'].includes(r.status);
+            const converged=primaryBound&&independent.status==='TWO_PROVIDER_SCORE_AGREEMENT';
+            const route=converged?'REVIEW_TWO_PROVIDER_CORRECTION_CANDIDATE':
+              independent.status==='HOLD_NO_EXACT_ESPN_ID'?'REQUIRE_OTHER_INDEPENDENT_EXACT_SOURCE':
+              independent.status==='HOLD_TWO_PROVIDER_SCORE_DISAGREEMENT'?'REVIEW_CONFLICTING_PROVIDER_TRUTH':
+              'REQUIRE_PRIMARY_IDENTITY_OR_TERMINAL_PROOF';
+            return {id:r.id,day:r.day,evidenceCommit,canonicalSha256:r.canonicalSha256,finalSha256:r.finalSha256,primaryStatus:r.status,independentStatus:independent.status,primarySha256:r.sha256||null,independentSha256:independent.sha256||null,route,independentAgreement:converged,applicationAuthorized:false};
+          });
+          assert.equal(evidenceRoutes.length,results.length);
+          assert.equal(new Set(evidenceRoutes.map(r=>JSON.stringify([r.day,r.id]))).size,results.length);
+          const evidenceRouteCounts={};for(const r of evidenceRoutes)evidenceRouteCounts[r.route]=(evidenceRouteCounts[r.route]||0)+1;
+          save('score-evidence-review-queue.json',{schema:'ai-matchlab.score-evidence-review-queue.v1',evidenceCommit,rows:evidenceRoutes,counts:evidenceRouteCounts,productionResolved:0,applicationAuthorized:false});
+          console.log(JSON.stringify({status:'PASS_SCORE_EVIDENCE_ROUTE_PARTITION_NOT_CORRECTION',cases:evidenceRoutes.length,counts:evidenceRouteCounts,productionResolved:0}));
           const receipt={evidenceCommit,status:'BULK_SOURCE_RECHECK_COMPLETE_NOT_TRUTH_AUTHORIZATION',cases:cases.length,counts,independentCounts,productionWrites:0,applicationAuthorized:false};
           save('results.json',results);save('receipt.json',receipt);console.log(JSON.stringify(receipt));
           JS
