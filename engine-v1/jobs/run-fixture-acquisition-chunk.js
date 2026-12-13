@@ -1076,7 +1076,7 @@ export function filterCoverageSupplement(existing, candidates, { slug, identityR
   return { additions, quarantined };
 }
 
-async function acquireLeagueDay({ slug, dayKey, allowedDays, targetCount = null }) {
+async function acquireLeagueDay({ slug, dayKey, allowedDays, targetCount = null, recoveryIdentityEvidence = [] }) {
   if (isDisabledLeague(slug)) {
     return {
       slug,
@@ -1159,7 +1159,12 @@ async function acquireLeagueDay({ slug, dayKey, allowedDays, targetCount = null 
       if (recovery && (fixtureDay !== dayKey || outputSlug !== slug)) continue;
       const key = `${fixtureDay}::${outputSlug}`;
       if (!grouped.has(key)) grouped.set(key, { dayKey: fixtureDay, slug: outputSlug, rows: [] });
-      grouped.get(key).rows.push(serializeFixture(normalized, candidate.id, dayKey));
+      // Recovery evidence is supplied only by the explicitly scoped caller.
+      // It identifies an already known occurrence; it never creates a native
+      // fixture or overrides source score/status. A fresh provider row is required.
+      const identityRows=recoveryIdentityEvidence.filter(r=>r.dayKey===fixtureDay&&r.leagueSlug===outputSlug);
+      const bound=recovery?preserveAcquiredCanonicalIdentity(normalized,candidate.id,identityRows):normalized;
+      grouped.get(key).rows.push(serializeFixture(bound, candidate.id, dayKey));
     }
     let acceptedThisProvider = 0;
     for (const group of grouped.values()) {
@@ -1671,6 +1676,14 @@ export async function runFixtureAcquisitionChunk
     ? opts.explicitLeagues.map(x => String(x || "").trim()).filter(Boolean).filter(slug => !isDisabledLeague(slug))
     : null;
 
+  const recoveryIdentityEvidence=opts.recoveryIdentityEvidence??[];
+  if(!Array.isArray(recoveryIdentityEvidence)||
+    (recoveryIdentityEvidence.length&&(!explicitLeagues?.length||opts.daysBack!==0||opts.daysForward!==0||
+      opts.writeLeagueAdmission!==false||opts.refreshDownstreamAfterCanonicalChange!==false||
+      recoveryIdentityEvidence.some(r=>r.dayKey!==opts.dayKey||!explicitLeagues.includes(r.leagueSlug)||
+        !Number.isSafeInteger(opts.coverageTargets?.[r.leagueSlug])||opts.coverageTargets[r.leagueSlug]<1))))
+    throw Error("INVALID_RECOVERY_IDENTITY_EVIDENCE_SCOPE");
+
   const chunk = explicitLeagues && explicitLeagues.length
     ? {
         seeds: explicitLeagues,
@@ -1770,7 +1783,8 @@ export async function runFixtureAcquisitionChunk
         dayKey: fetchDay,
         allowedDays,
         targetCount: explicitLeagues?.includes(slug) && fetchDay === opts.dayKey
-          ? opts.coverageTargets?.[slug] : null
+          ? opts.coverageTargets?.[slug] : null,
+        recoveryIdentityEvidence
       });
 
       report.results.push(row);
