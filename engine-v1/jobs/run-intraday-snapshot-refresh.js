@@ -626,6 +626,18 @@ export async function runIntradaySnapshotRefresh(dayKey, options = {}) {
     });
   }
 
+  // Recover already persisted provider-backed rekeys even with chunks=0.
+  // Run before status refresh so changedFixtures and runtime use the same IDs.
+  const { recoverCanonicalPublishedIdentity } = await import("./plan-canonical-published-identity-recovery.mjs");
+  const identityRecovery = recoverCanonicalPublishedIdentity({
+    dayKey: safeDayKey,
+    canonicalDir: resolveDataPath("canonical-fixtures", safeDayKey),
+    snapshotFile: resolveDataPath("deploy-snapshots", safeDayKey, "fixtures.json")
+  });
+  console.log("[intraday-snapshot-refresh] published-identity-recovery:done", {
+    dayKey: safeDayKey, ...identityRecovery
+  });
+
   console.log("[intraday-snapshot-refresh] live-status-refresh:start", { dayKey: safeDayKey });
   const { runLiveStatusRefreshDay } = await import("./run-live-status-refresh-day.js");
   // appendNewFixtures: the status fetch already carries the league's full
