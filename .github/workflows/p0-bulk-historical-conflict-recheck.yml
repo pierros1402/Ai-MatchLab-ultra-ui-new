@@ -16,6 +16,15 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/heads/main
+          path: .production-evidence
+          persist-credentials: false
+          sparse-checkout: |
+            data/canonical-fixtures
+            data/final-results
+          sparse-checkout-cone-mode: true
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -37,7 +46,10 @@ jobs:
           import {resolveResearchCompetition} from './engine-v1/odds/flashscore-league-map.js';
           const out=path.join(process.env.RUNNER_TEMP,'conflict-recheck');
           const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
-          const canonical=canonicalRowsInCheckout(process.cwd()),finals=verifiedFinalRowsInCheckout(process.cwd());
+          const evidenceRoot=path.resolve('.production-evidence');
+          const evidenceCommit=execFileSync('git',['-C',evidenceRoot,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+          assert.match(evidenceCommit,/^[a-f0-9]{40}$/);
+          const canonical=canonicalRowsInCheckout(evidenceRoot),finals=verifiedFinalRowsInCheckout(evidenceRoot);
           const byId=new Map();
           for(const c of canonical){const rows=byId.get(c.canonicalId)||[];rows.push(c);byId.set(c.canonicalId,rows);}
           const cases=[];
@@ -52,7 +64,7 @@ jobs:
           const score=(h,a)=>[h,a];
           const eq=(a,b)=>a[0]===b[0]&&a[1]===b[1];
           async function inspect({id,c,f}){
-            const base={id,day:c.dayKey,league:c.leagueSlug,canonicalScore:score(c.scoreHome,c.scoreAway),storedFinalScore:score(f.scoreHome,f.scoreAway),applicationAuthorized:false};
+            const base={evidenceCommit,canonicalSha256:crypto.createHash('sha256').update(JSON.stringify(c)).digest('hex'),finalSha256:crypto.createHash('sha256').update(JSON.stringify(f)).digest('hex'),id,day:c.dayKey,league:c.leagueSlug,canonicalScore:score(c.scoreHome,c.scoreAway),storedFinalScore:score(f.scoreHome,f.scoreAway),applicationAuthorized:false};
             const native=c.providerIds?.flashscore||(c.source==='flashscore'?(c.sourceMatchId||c.sourceId):null);
             const claims=[...new Set((f.sources||[]).filter(s=>s.provider==='flashscore').map(s=>s.providerMatchId))];
             const chosen=native||(claims.length===1?claims[0]:null);
@@ -131,9 +143,9 @@ jobs:
           const counts={};
           for(const r of results)counts[r.status]=(counts[r.status]||0)+1;
           assert.equal(results.length,cases.length);
-          assert.equal(execFileSync('git',['status','--porcelain'],{encoding:'utf8'}).trim(),'');
+          assert.equal(execFileSync('git',['-C',evidenceRoot,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
           const independentCounts={};for(const r of results){const k=r.independentCorroboration.status;independentCounts[k]=(independentCounts[k]||0)+1;}
-          const receipt={status:'BULK_SOURCE_RECHECK_COMPLETE_NOT_TRUTH_AUTHORIZATION',cases:cases.length,counts,independentCounts,productionWrites:0,applicationAuthorized:false};
+          const receipt={evidenceCommit,status:'BULK_SOURCE_RECHECK_COMPLETE_NOT_TRUTH_AUTHORIZATION',cases:cases.length,counts,independentCounts,productionWrites:0,applicationAuthorized:false};
           save('results.json',results);save('receipt.json',receipt);console.log(JSON.stringify(receipt));
           JS
       - uses: actions/upload-artifact@v4
