@@ -1,3 +1,4 @@
+import { retainPublishedFixtureIdentity } from "../core/retain-published-fixture-identity.mjs";
 import { verifiedExactWrongDayFetches } from "../core/exact-wrongday-removal-evidence.js";
 import { hasExactPublishedEspnLineage, strictPublishedEspnProviderId } from "../core/intraday-publication-universe.js";
 import { retainCertifiedKickoff } from "../core/exact-provider-kickoff-evidence.js";
@@ -214,6 +215,25 @@ function readIsolationDayRows(dayKey) {
   });
 }
 function writeCanonicalLeague(dayKey, slug, fixtures, sourceMeta = {}, isolation = null) {
+  // Apply the same provider-backed identity retention as acquisition.
+  // Isolation is a separate authority boundary and must remain unchanged.
+  if (!isolation) {
+    const snapshotFile = resolveDataPath("deploy-snapshots", dayKey, "fixtures.json");
+    if (fs.existsSync(snapshotFile)) {
+      const snapshot = JSON.parse(fs.readFileSync(snapshotFile, "utf8"));
+      const published = Array.isArray(snapshot) ? snapshot : snapshot.fixtures;
+      if (!Array.isArray(published)) throw new Error("invalid_published_fixture_inventory");
+      const retention = retainPublishedFixtureIdentity({
+        dayKey,
+        publishedFixtures: published.filter(row => row.leagueSlug === slug),
+        currentFixtures: fixtures
+      });
+      fixtures = retention.rows;
+      if (retention.retained.length) console.log("[live-status-refresh] published_identity_retained", {
+        dayKey, slug, retained: retention.retained
+      });
+    }
+  }
   const cleanFixtures = fixtures
     .filter(Boolean)
     .sort((a, b) => String(a?.kickoffUtc || "").localeCompare(String(b?.kickoffUtc || "")) ||
