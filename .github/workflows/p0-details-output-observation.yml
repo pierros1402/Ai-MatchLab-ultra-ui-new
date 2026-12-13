@@ -183,3 +183,49 @@ jobs:
           done
           git diff --exit-code
           test -z "$(git status --porcelain)"
+      - name: Verify provider-backed rekeys against immutable acquisition evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$(mktemp -d)"
+          trap 'rm -rf "$evidence"' EXIT
+          older=9729fcbf5d3deeb3e7bb37401851d373e111f18b
+          newer=0779071eeb6f58d51a79efad5accf526e2fe0888
+          day=2026-12-13
+          for ref in "$older" "$newer"; do
+            git fetch --no-tags --depth=1 origin "$ref"
+            test "$(git rev-parse FETCH_HEAD)" = "$ref"
+          done
+          git show "$older:data/deploy-snapshots/$day/fixtures.json" > "$evidence/published.json"
+          mkdir "$evidence/canonical"
+          git archive "$newer" "data/canonical-fixtures/$day" | tar -xf - -C "$evidence/canonical"
+          node --input-type=module - "$evidence" "$day" <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {observePublishedFixtureRekeys} from './engine-v1/core/published-fixture-rekey-evidence.mjs';
+          const [dir,day]=process.argv.slice(2);
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const prior=read(dir+'/published.json');
+          const publishedFixtures=Array.isArray(prior)?prior:prior.fixtures;
+          const root=dir+'/canonical/data/canonical-fixtures/'+day;
+          const currentFixtures=fs.readdirSync(root).filter(f=>f.endsWith('.json')).flatMap(f=>{
+            const p=read(root+'/'+f);
+            assert.ok(Array.isArray(p.fixtures),f);
+            return p.fixtures;
+          });
+          const result=observePublishedFixtureRekeys({dayKey:day,publishedFixtures,currentFixtures});
+          const expected=[
+            ['cid_aus1_wswanderers_wellingtonphoenix_20261213','cid_aus1_westernsydneywanderers_wellingtonphoenix_20261213'],
+            ['cid_bol1_sabulobulo_bolivar_20261213','cid_bol1_sanantoniobulobulo_bolivar_20261213'],
+            ['cid_ecu1_inddelvalle_barcelona_20261213','cid_ecu1_independientedelvalle_barcelona_20261213'],
+            ['cid_ecu1_ucatolica_lduquito_20261213','cid_ecu1_universidadcatolicaquito_ligaquito_20261213']
+          ];
+          for(const [oldId,newId] of expected){
+            assert.ok(result.matches.some(m=>m.oldId===oldId&&m.newId===newId&&m.sharedProviders.includes('flashscore')),oldId);
+          }
+          assert.equal(result.removalAuthorized,false);
+          assert.equal(result.publicationAuthorized,false);
+          console.log(JSON.stringify({diagnostic:'real-provider-backed-rekey-evidence',published:publishedFixtures.length,canonical:currentFixtures.length,expectedVerified:expected.length,...result}));
+          NODE
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
