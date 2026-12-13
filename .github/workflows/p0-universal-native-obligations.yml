@@ -368,6 +368,23 @@ jobs:
           // A dependency family is not a rebuild instruction. Keep all
           // unclassified families explicitly blocked, and bind their complete
           // inventory before selecting any existing semantic producer.
+          // The existing history producer consumes canonical/final truth, not
+          // providerIds. Prove this for every admitted binding using actual rows.
+          // Fixed rebuild time eliminates incidental timestamp differences.
+          const historyConsumerProofs=[];
+          for(const b of eligible){
+            const c=canonicalById.get(b.canonicalId)[0],f=finalClaims.get(b.native)[0].f;
+            const candidate={...c,providerIds:b.providerIdsAfter};
+            const before=buildVerifiedHistoryDay({dayKey:b.day,canonicalRows:[c],finalResultRows:[f],rebuiltAt:now});
+            const after=buildVerifiedHistoryDay({dayKey:b.day,canonicalRows:[candidate],finalResultRows:[f],rebuiltAt:now});
+            assert.deepEqual(after,before,'HISTORY_CONSUMER_DRIFT:'+b.canonicalId);
+            historyConsumerProofs.push({key:b.key,canonicalId:b.canonicalId,day:b.day,admitted:before.ok===true,resultSha256:sha(Buffer.from(JSON.stringify(before))),providerBindingOnly:true});
+          }
+          assert.equal(historyConsumerProofs.length,eligible.length);
+          const producerPath='engine-v1/jobs/append-finalized-day-to-history.js';
+          const producerBlob=execFileSync('git',['rev-parse','HEAD:'+producerPath],{encoding:'utf8'}).trim();
+          save('identity-history-consumer-parity.json',{schema:'ai-matchlab.identity-history-consumer-parity.v1',sourceCommit:receipt.evidenceCommit,codeCommit:receipt.codeCommit,producerPath,producerBlob,rows:historyConsumerProofs,fullHistoryRebuildQualified:false,productionWrites:0,applicationAuthorized:false});
+          console.log(JSON.stringify({status:'PASS_PER_BINDING_HISTORY_CONSUMER_PARITY_NOT_FULL_REBUILD',checked:historyConsumerProofs.length,admitted:historyConsumerProofs.filter(r=>r.admitted).length,held:historyConsumerProofs.filter(r=>!r.admitted).length,producerBlob}));
           const familyPlans=new Map();
           for(const d of dependencyBindings){
             const f=familyPlans.get(d.family)||{family:d.family,paths:[],actions:{}};
