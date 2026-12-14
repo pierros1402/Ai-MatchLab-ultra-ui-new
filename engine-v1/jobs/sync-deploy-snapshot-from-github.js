@@ -255,7 +255,12 @@ export async function inspectSettlementOrder({ dataRoot, day, ref, repo, compari
     // exact immutable Git comparison bytes must jointly bind both mirrors.
     const mirror = await optionalBytes(path.join(dataRoot, "value-comparison", day + ".json"));
     const embedded = await optionalBytes(path.join(dataRoot, "deploy-snapshots", day, "runtime", "value-comparison.json"));
-    if (mirror === undefined && embedded === undefined) return null;
+    if (mirror === undefined && embedded === undefined) {
+      // A receipt without its payload is evidence of loss, not fresh bootstrap.
+      if (await optionalBytes(legacySettlementWitnessPath(dataRoot,day)) !== undefined)
+        return "settlement_order_legacy_witness_unbound";
+      return null;
+    }
     if (mirror === undefined || embedded === undefined || !mirror.equals(embedded))
       return "settlement_order_mirror_unbound";
     const manifestBytes = await optionalBytes(path.join(dataRoot, "deploy-snapshots", day, "manifest.json"));
@@ -1300,6 +1305,8 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
     // Activate only after all legacy publication writes and their witness.
     // An error here deliberately retains the existing publication HOLD marker.
     await activateImmutableGeneration(resolveDataPath(), immutableGeneration);
+    // Legacy receipts remain historical evidence. Once a verified pointer
+    // exists it is authoritative; never delete the prior receipt on migration.
     // Remove the safety marker only after all publication writes succeed.
     await finishPublication(resolveDataPath(), publication);
 
