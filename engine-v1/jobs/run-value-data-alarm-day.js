@@ -319,13 +319,25 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
               save(queueFile,queue);
               continue;
             }
-            historyRecoveryBindings.push({target,documents:teamEvidence.documents||[]});
+            // Persist and validate the complete document set before handing
+            // any binding to the recovery writer. A partial response is not
+            // a verified consumer input.
+            const documents=teamEvidence?.documents||[];
+            if(!Array.isArray(documents)||documents.some(doc=>!doc||!/^[a-zA-Z0-9_.-]+$/.test(doc.leagueSlug||"")||!Array.isArray(doc.rows))||new Set(documents.map(doc=>doc.leagueSlug)).size!==documents.length){
+              const failure={attemptedAt:new Date(Math.max(nowMs,Date.now())).toISOString(),team:target.team,status:'SOURCE_DOCUMENT_SET_INVALID',documents:0};
+              queue.teamHistoryAttempts[target.key]=failure;attempts.push(failure);
+              queue.teamHistoryObligations[target.key].status='OPEN_SOURCE_DOCUMENT_SET_INVALID';
+              acquisitionErrors.push({day:dayKey,stage:'team_history_document_validation',key:target.key,error:'SOURCE_DOCUMENT_SET_INVALID'});
+              save(queueFile,queue);
+              continue;
+            }
             save(path.join(root, dayKey, `${incident.leagueSlug}.team-${target.providerTeamId}.research.json`), teamEvidence);
             for (const doc of teamEvidence.documents || []) {
               if (!/^[a-zA-Z0-9_.-]+$/.test(doc.leagueSlug || "")) throw new Error("invalid_team_history_competition");
               save(path.join(root, dayKey, `${incident.leagueSlug}.team-${target.providerTeamId}.${doc.leagueSlug}.results.research.json`), doc);
               if (doc.rows?.length) researchDocumentsWritten++;
             }
+            historyRecoveryBindings.push({target,documents});
             const attempt = { attemptedAt: new Date(Math.max(nowMs,Date.now())).toISOString(), team: target.team, status: teamEvidence.status,
               observedRecentResults: teamEvidence.observedRecentResults || 0, unmappedCompetitions: teamEvidence.unmappedCompetitions || [],
               documents: teamEvidence.documents?.length || 0, url: teamEvidence.url };
