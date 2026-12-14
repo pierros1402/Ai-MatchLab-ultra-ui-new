@@ -250,6 +250,13 @@ export async function inspectSettlementOrder({ dataRoot, day, ref, repo, compari
   return publicationAncestryProven(proof, previousRef, ref) ? null : "settlement_order_ancestry_unproven";
 }
 
+async function rejectSettlementOrder(dataRoot, publication, rejection) {
+  if (["settlement_order_ancestry_unavailable", "settlement_order_ancestry_unproven",
+       "settlement_order_legacy_witness_required"].includes(rejection))
+    await finishPublication(dataRoot, publication);
+  throw new Error(rejection);
+}
+
 export function shouldSyncRollingOddsForRelease(promoteLatest) {
   return promoteLatest === true;
 }
@@ -970,10 +977,8 @@ async function syncValueComparison({
   // The old pointer is not switched until both legacy mirrors have been updated.
   // A failure deliberately leaves the publication marker in HOLD.
   const settlementOrder = await inspectSettlementOrder({dataRoot:resolveDataPath(),day,ref,repo,comparisonBytes:buffer});
-  if (settlementOrder) {
-    // All checks precede any live write. Preserve the active release.
-    throw new Error(settlementOrder);
-  }
+  if (settlementOrder)
+    await rejectSettlementOrder(resolveDataPath(), publication, settlementOrder);
   const settlementRevision = await prepareSettlementRevision({
     dataRoot: resolveDataPath(), day, settlementRef: ref, comparisonBytes: buffer
   });
@@ -1186,12 +1191,8 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
       dataRoot:resolveDataPath(),day,ref,repo,
       comparisonBytes:runtimeArtifacts.comparisonBuffer ?? undefined
     });
-    if (settlementOrder) {
-      if (["settlement_order_ancestry_unavailable","settlement_order_ancestry_unproven",
-           "settlement_order_legacy_witness_required"].includes(settlementOrder))
-        await finishPublication(resolveDataPath(), publication);
-      throw new Error(settlementOrder);
-    }
+    if (settlementOrder)
+      await rejectSettlementOrder(resolveDataPath(), publication, settlementOrder);
     await promoteDirectory(stageDayDir, targetDayDir, backupDir);
 
     await mirrorRuntimeReleaseArtifacts({
