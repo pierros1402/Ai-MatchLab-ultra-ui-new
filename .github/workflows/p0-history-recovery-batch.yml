@@ -1,0 +1,79 @@
+name: P0 multi-team history recovery qualification (read only)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-history-recovery-batch.yml'
+      - 'engine-v1/jobs/qualify-history-recovery-batch.js'
+      - 'engine-v1/jobs/qualify-history-recovery-batch.test.js'
+      - 'engine-v1/jobs/select-history-qualification-target.js'
+      - 'engine-v1/jobs/prepare-verified-history-recovery.js'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.number == 417 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/heads/main
+          path: .production-evidence
+          persist-credentials: false
+          sparse-checkout: |
+            data/canonical-fixtures
+            data/final-results
+            data/competition-discovery
+            data/competition-admission
+            data/value-data-acquisition
+            data/value-data-readiness
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - run: node --test engine-v1/jobs/qualify-history-recovery-batch.test.js
+      - name: Acquire actual multi-team source evidence without production writes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/history-batch"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {selectHistoryQualificationTarget} from './engine-v1/jobs/select-history-qualification-target.js';
+          import {qualifyHistoryRecoveryBatch} from './engine-v1/jobs/qualify-history-recovery-batch.js';
+          import {canonicalRowsInCheckout} from './engine-v1/jobs/apply-reviewed-archived-match-import.js';
+          import {verifiedFinalRowsInCheckout} from './engine-v1/jobs/apply-verified-history-recovery.js';
+          const root=path.resolve('.production-evidence'),out=path.join(process.env.RUNNER_TEMP,'history-batch');
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
+          const git=(args,cwd=process.cwd())=>execFileSync('git',args,{cwd,encoding:'utf8'}).trim();
+          const sourceCommit=git(['rev-parse','HEAD'],root),codeCommit=git(['rev-parse','HEAD']);
+          const chosen=selectHistoryQualificationTarget({root,mode:'team',includeCandidates:true});
+          if(chosen.status!=='SELECTED'){save('receipt.json',{...chosen,sourceCommit,codeCommit,productionWrites:0,applicationAuthorized:false});throw Error(chosen.status);}
+          const queue=chosen.candidates;
+          assert.equal(queue.length,chosen.candidateCount);
+          save('queue.json',{sourceCommit,codeCommit,rows:queue.map(e=>({fixture:e.fixture,selection:e.selection,deficit:e.deficit})),diagnostics:chosen.diagnostics});
+          const result=await qualifyHistoryRecoveryBatch(queue,{canonicalRows:canonicalRowsInCheckout(root),finalRows:verifiedFinalRowsInCheckout(root),pathExists:p=>fs.existsSync(path.join(root,p)),onCheckpoint:async x=>save('checkpoint.json',{sourceCommit,codeCommit,...x})});
+          save('receipt.json',{sourceCommit,codeCommit,...result});
+          assert.equal(git(['status','--porcelain'],root),'');
+          assert.equal(git(['status','--porcelain','--untracked-files=no']),'');
+          console.log(JSON.stringify({status:result.status,queueFixtures:result.queueFixtures,uniqueTeamTargets:result.uniqueTeamTargets,selected:result.selected,receipts:result.receipts.length,held:result.held.length,deferred:result.deferred.length,accepted:result.prepared?.accepted||0,reconciled:result.prepared?.reconciledExisting?.length||0,productionWrites:0,applicationAuthorized:false}));
+          assert.equal(result.receipts.length,result.selected);
+          assert(result.selected>2,'HOLD_INSUFFICIENT_LIVE_BATCH_SCOPE');
+          assert(result.receipts.some(r=>r.responseSha256&&r.documents>0),'HOLD_NO_ACTUAL_TEAM_SOURCE_EVIDENCE');
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: multi-team-history-qualification
+          path: ${{ runner.temp }}/history-batch
+          if-no-files-found: warn
+          retention-days: 30
