@@ -89,7 +89,11 @@ jobs:
           for(const row of remaining)assert.deepEqual(after.filter(r=>r.canonicalId===row.canonicalId),[row]);
           const recovered=after.filter(r=>r.providerIds?.flashscore===native);
           assert.equal(recovered.length,1,'exact native fixture missing');
-          for(const key of ['canonicalId','dayKey','leagueSlug','homeTeam','awayTeam','kickoffUtc'])assert.equal(recovered[0][key],withheld[key],key);
+          for(const key of ['canonicalId','dayKey','leagueSlug','homeTeam','awayTeam'])assert.equal(recovered[0][key],withheld[key],key);
+          const recoveredKickoff=Date.parse(recovered[0].kickoffUtc),originalKickoff=Date.parse(withheld.kickoffUtc);
+          assert(Number.isFinite(recoveredKickoff)&&Number.isFinite(originalKickoff),'INVALID_KICKOFF');
+          assert.equal(recoveredKickoff,originalKickoff,'KICKOFF_INSTANT_MISMATCH');
+          save('kickoff-parity.json',{original:withheld.kickoffUtc,recovered:recovered[0].kickoffUtc,instantMs:originalKickoff,exactInstant:true,representationChanged:withheld.kickoffUtc!==recovered[0].kickoffUtc});
           assert.deepEqual(recovered[0].providerTeamIds?.flashscore,withheld.providerTeamIds.flashscore);
           assert(result.results.some(r=>r.slug===slug&&r.providerAttempts?.some(a=>a.provider==='flashscore'&&a.acceptedTargetRows>0)),'positive live provider attempt missing');
           assert.equal(execFileSync('git',['-C',evidenceRoot,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
