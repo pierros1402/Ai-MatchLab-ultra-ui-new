@@ -115,19 +115,19 @@ jobs:
             node engine-v1/jobs/recover-value-data-day.js "$DAY_KEY" --apply
             cp "data/deploy-snapshots/$DAY_KEY/value-data-recovery.json" "$RUNNER_TEMP/recovery-evidence/result.json"
             node -e 'const a=require("node:assert/strict"),p=require(process.env.RUNNER_TEMP+"/recovery-evidence/result.json");a.equal(p.mutation,true);a.equal(p.frozenValuesPreserved,true);a.equal(p.historicalPredictionsRegenerated,false);a.equal(p.latestPromoted,false);a.ok(["VERIFIED","ARTIFACTS_VERIFIED_HISTORICAL_EVIDENCE_UNAVAILABLE"].includes(p.status),p.status)'
-            node --input-type=module <<'JS'
-            import fs from 'node:fs';
-            import assert from 'node:assert/strict';
-            import {auditDetailsFoundationDay} from './engine-v1/jobs/audit-details-foundation-day.js';
-            const audit=auditDetailsFoundationDay(process.env.DAY_KEY,{includeAllIssues:true});
-            assert.equal(audit.ok,true,JSON.stringify(audit.summary));
-            const injection=process.env.RUNNER_TEMP+'/recovery-evidence/injection.json';
-            if(fs.existsSync(injection)){
-              const fault=JSON.parse(fs.readFileSync(injection));
-              const detail=JSON.parse(fs.readFileSync('data/deploy-snapshots/'+process.env.DAY_KEY+'/details/'+fault.id+'.json'));
-              assert.equal(Date.parse(detail.basic.kickoffUtc),Date.parse(fault.original));
-            }
-            JS
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {auditDetailsFoundationDay} from './engine-v1/jobs/audit-details-foundation-day.js';
+          const audit=auditDetailsFoundationDay(process.env.DAY_KEY,{includeAllIssues:true});
+          assert.equal(audit.ok,true,JSON.stringify(audit.summary));
+          const injection=process.env.RUNNER_TEMP+'/recovery-evidence/injection.json';
+          if(fs.existsSync(injection)){
+            const fault=JSON.parse(fs.readFileSync(injection));
+            const detail=JSON.parse(fs.readFileSync('data/deploy-snapshots/'+process.env.DAY_KEY+'/details/'+fault.id+'.json'));
+            assert.equal(Date.parse(detail.basic.kickoffUtc),Date.parse(fault.original));
+          }
+          JS
             node engine-v1/jobs/run-snapshot-invariant-check.js "$DAY_KEY"
             node engine-v1/jobs/run-snapshot-invariant-check.js "$DAY_KEY" --gate
             node engine-v1/jobs/build-foundation-integrity-report.js --date="$DAY_KEY" --no-latest --gate
