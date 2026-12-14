@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-14",
-  "generatedAt": "2026-12-14T10:30:52.070Z",
+  "generatedAt": "2026-12-14T11:38:58.814Z",
   "role": "derived_control_plane",
   "ledgerState": "OPEN",
-  "truthFingerprint": "7b7b9e3f953b0f71f31986eeaad16b4efc5ec80b441f6ee9fb748d5a147541e1",
+  "truthFingerprint": "b938b6a8bfa77e4fc7bc7bca1f6af65899e87d7cf25a0639b69ffd86ccdf1d27",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -17,26 +17,26 @@
   },
   "summary": {
     "canonicalRows": 61,
-    "playedTerminal": 5,
+    "playedTerminal": 7,
     "nonPlayedTerminal": 1,
-    "scheduled": 55,
+    "scheduled": 53,
     "live": 0,
     "interrupted": 0,
     "delayed": 0,
     "operationalConflict": 0,
     "operationalUnresolved": 0,
-    "verifiedFinalArtifacts": 5,
-    "acceptedVerifiedFinalArtifacts": 5,
-    "convergedPlayedFinal": 5,
+    "verifiedFinalArtifacts": 7,
+    "acceptedVerifiedFinalArtifacts": 7,
+    "convergedPlayedFinal": 7,
     "convergedNonPlayedTerminal": 1,
     "pendingVerifiedFinal": 0,
-    "openRows": 55,
+    "openRows": 53,
     "unresolvedRows": 0,
     "conflictRows": 0,
     "orphanVerifiedFinals": 0,
     "duplicateVerifiedFinalFixtureIds": 0,
-    "historyEligible": 5,
-    "scoredSettlementEligible": 5,
+    "historyEligible": 7,
+    "scoredSettlementEligible": 7,
     "voidSettlementEligible": 1
   },
   "fixtures": [
@@ -1222,31 +1222,31 @@
       "homeTeam": "Persita",
       "awayTeam": "FC Bhayangkara",
       "kickoffUtc": "2026-12-14T08:30:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 1,
+        "scoreAway": 1
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-14",
+        "scoreHome": 1,
+        "scoreAway": 1,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -1271,31 +1271,31 @@
       "homeTeam": "PSIM Yogyakarta",
       "awayTeam": "Arema FC",
       "kickoffUtc": "2026-12-14T08:30:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 2,
+        "scoreAway": 0
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-14",
+        "scoreHome": 2,
+        "scoreAway": 0,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -3044,7 +3044,7 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-14",
-      "generatedAt": "2026-12-14T10:30:51.438Z",
+      "generatedAt": "2026-12-14T11:38:58.309Z",
       "severity": "warning",
       "issueCounts": {
         "error": 0,
@@ -3170,7 +3170,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 29224,
+            "count": 29232,
             "informational": true
           }
         },
@@ -4322,7 +4322,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 29224,
+            "count": 29232,
             "informational": true
           }
         },
@@ -4870,18 +4870,20 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "7b7b9e3f953b0f71f31986eeaad16b4efc5ec80b441f6ee9fb748d5a147541e1",
+      "truthFingerprint": "b938b6a8bfa77e4fc7bc7bca1f6af65899e87d7cf25a0639b69ffd86ccdf1d27",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
         "sourceExists": true,
         "sourcePath": "data/history/2026-2027.json",
-        "expectedEligibleRows": 5,
+        "expectedEligibleRows": 7,
         "persistedRows": 0,
         "missingEligibleFixtureIds": [
           "cid_arg2_colonsantafe_deportivomadryn_20261214",
           "cid_chi2_sanluis_antofagasta_20261214",
           "cid_col1_independientesantafe_atleticobucaramanga_20261214",
+          "cid_idn1_persita_bhayangkara_20261214",
+          "cid_idn1_psimyogyakarta_arema_20261214",
           "cid_mex1_guadalajara_cruzazul_20261214",
           "cid_per1_alianzalima_universitario_20261214"
         ],
@@ -4943,7 +4945,7 @@
     },
     "verifiedFinal": {
       "source": "data/final-results/2026-12-14",
-      "fileCount": 5,
+      "fileCount": 7,
       "authority": "scored_final_evidence"
     },
     "downstream": {
