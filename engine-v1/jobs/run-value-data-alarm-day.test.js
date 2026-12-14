@@ -377,3 +377,23 @@ test('autonomous team research expands to eight per league and caps cycle at 24,
  assert.equal(result.report.futureOpen,20);
  assert.equal(result.report.fullValueInputCoverageCertified,false);
 });
+
+test('failed team request preserves evidence and does not abort remaining team targets',async t=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'alarm-team-failure-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const day='2099-10-04',nowMs=Date.parse(day+'T08:00Z');
+ const fixture={canonicalId:'cid_team_failure',leagueSlug:'egy.2',homeTeam:'A',awayTeam:'B',kickoffUtc:day+'T18:00Z',providerIds:{flashscore:'match001'}};
+ const calls=[];
+ const dependencies={queueRoot:root,fixtures:()=>[fixture],assessments:()=>[],standings:()=>({ok:false}),valueCoverage:()=>null,
+ supplement:()=>({assessmentRowsWritten:0,unavailableEvidence:[{canonicalId:fixture.canonicalId,homeSample:1,awaySample:1}]}),
+ primarySearch:async()=>({ok:true}),search:async()=>({status:'NO_SOURCE'}),
+ resultsSearch:async()=>({rows:[],upcomingAnchors:[{leagueSlug:'egy.2',providerMatchId:'match001',kickoffUtc:fixture.kickoffUtc,home:'A',away:'B',homeProviderTeamId:'native01',homeProviderTeamSlug:'team-a',awayProviderTeamId:'native02',awayProviderTeamSlug:'team-b'}]}),
+ teamHistorySearch:async target=>{calls.push(target.key);if(target.providerTeamId==='native01')throw Error('provider_unavailable');return {status:'NO_ELIGIBLE_RECENT_RESULTS',documents:[]};}};
+ const result=await runValueDataAlarmDay(day,{write:true,research:true,lookAheadDays:0,nowMs,dependencies});
+ assert.deepEqual(calls,['egy.2|native01','egy.2|native02']);
+ assert.equal(result.queue.teamHistoryAttempts['egy.2|native01'].status,'SOURCE_REQUEST_FAILED');
+ assert.equal(result.queue.teamHistoryAttempts['egy.2|native02'].status,'NO_ELIGIBLE_RECENT_RESULTS');
+ assert.equal(result.report.teamHistoryResearch[0].attempts.length,2);
+ assert.equal(result.report.futureOpen,1);
+ assert.notEqual(result.queue.incidents[fixture.canonicalId].status,'RESOLVED');
+ assert(result.report.acquisitionErrors.some(x=>x.stage==='team_history_source_request'&&x.key==='egy.2|native01'));
+});
