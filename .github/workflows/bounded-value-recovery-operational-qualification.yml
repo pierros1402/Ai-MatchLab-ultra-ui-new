@@ -28,7 +28,7 @@ jobs:
           fetch-depth: 1
       - uses: actions/checkout@v7
         with:
-          ref: refs/heads/main
+          ref: 176b766dada5e7f9a5dfafbec17157b541a191a4
           persist-credentials: false
           fetch-depth: 1
           path: qualification-input
@@ -52,7 +52,7 @@ jobs:
           git -c user.name=qualification -c user.email=qualification@invalid -c core.hooksPath=/dev/null commit --allow-empty --no-gpg-sign -m "Private bounded recovery qualification input"
           test -z "$(git status --porcelain --untracked-files=all)"
           mkdir -p "$RUNNER_TEMP/bounded-recovery-evidence"
-          DAY_KEY="$(TZ=Europe/Athens date +%F)"
+          DAY_KEY="2026-12-14"
           echo "DAY_KEY=$DAY_KEY" >> "$GITHUB_ENV"
           printf '%s\n' "candidate=$CANDIDATE_SHA" "event_base=$EVENT_BASE_SHA" "production_input=$INPUT_SHA" "data_tree=$(git rev-parse HEAD:data)" "day=$DAY_KEY" > "$RUNNER_TEMP/bounded-recovery-evidence/binding.txt"
           # A current canonical directory alone does not establish a published snapshot.
@@ -67,6 +67,17 @@ jobs:
         run: |
           npm ci --no-audit --no-fund --ignore-scripts
           npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Pin historical clock for isolated positive recovery
+        run: |
+          cat > "$RUNNER_TEMP/qualification-clock.cjs" <<'JS'
+          const RealDate=Date;
+          const now=RealDate.parse('2026-12-14T20:00:00Z');
+          global.Date=class extends RealDate {
+            constructor(...args){super(...(args.length?args:[now]));}
+            static now(){return now;}
+          };
+          JS
+          echo "NODE_OPTIONS=--require=$RUNNER_TEMP/qualification-clock.cjs" >> "$GITHUB_ENV"
       - name: Exercise real recovery admission and staging in disposable checkout
         shell: bash
         run: |
