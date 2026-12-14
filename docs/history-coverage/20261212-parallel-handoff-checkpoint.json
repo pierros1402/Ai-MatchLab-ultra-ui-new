@@ -8,20 +8,20 @@
   "pr": 417,
   "branch": "work/p0-history-coverage-20261210",
   "verifiedHead": null,
-  "candidateHead": "2e0d976532ec555a919f6ae0dc56bdca8128c163",
+  "candidateHead": "cbc3eb7fc2002475c2fbe24240c98fd297814c5d",
   "ci": {
     "testedHead": "351412df63ab82efefcbb9ec1e7372b3f2fb4be7",
     "completed": 28,
     "passed": 27,
     "failed": 1,
     "fullEngineRegression": "PASS",
-    "realTeamHistoryRun": 49280924312,
+    "realTeamHistoryRun": 49307321553,
     "realTeamHistoryFailure": "HOLD_UNRESOLVED_SOURCE_TRUTH",
     "universalCensusRun": 49280924267,
     "bulkSourceRecheckRun": 49133142592,
     "unifiedOperationalRun": 49218389477,
     "parallelReconciliationRun": 49146702199,
-    "mergeable": true,
+    "mergeable": false,
     "pending": 0,
     "universalCensusStatus": "completed",
     "universalCensusConclusion": "success",
@@ -32,12 +32,15 @@
     "unifiedOperationalFailure": null,
     "batchRun": 49280924184,
     "fullEngineRun": 49280924193,
-    "observedHead": "76922c88b4befb2ac021de10091b5009773b69ba",
-    "observedRuns": 27,
-    "observedPassed": 6,
-    "observedInProgress": 8,
-    "observedQueued": 13,
-    "certificationPending": true
+    "observedHead": "42157a8eeb5858e2e4111b8811b21aaa86d01b55",
+    "observedRuns": 28,
+    "observedPassed": 26,
+    "observedInProgress": 0,
+    "observedQueued": 0,
+    "certificationPending": true,
+    "observedFailed": 2,
+    "failedEngineRun": 49307321385,
+    "failedEngineJob": 151715177097
   },
   "obligations": [
     {
@@ -168,7 +171,8 @@
     "rollover/cooldown/mismatched kickoff/resolved incident regression",
     "validate full team document set before writer admission; reject duplicate league documents; persist before binding",
     "regression for invalid document set and continued valid target",
-    "reject missing source response and distinguish empty research from consumer verification"
+    "reject missing source response and distinguish empty research from consumer verification",
+    "correct synthetic source-policy response missing required status; no production guard relaxation"
   ],
   "remaining": [
     "certify score evidence route partition",
@@ -189,7 +193,7 @@
     "deploy": false,
     "fullCoverageCertified": false
   },
-  "note": "CI on 76922c8 incomplete at observation: 6 success,8 in progress,13 queued. New guard pending CI. Prior certified HEAD remains 351412d. No production writes, merge or deploy. 225 league coverage and 90 historical cases still open.",
+  "note": "42157a8 CI 26/28; engine failure source-policy recovery test line 171 expected one call, got zero. Exact mock omitted required status, actual researchTeamHistory returns status in every response path. Corrected mock at cbc3eb7; pending CI. Real Team History retains CAF identity holds hWHYIvlm and KEXEl82b; not waived. No main writes, merge or deploy. 225 league coverage and 90 historical cases still open.",
   "previousCheckpoint": {
     "schema": "ai-matchlab.parallel-history-handoff.v1",
     "date": "2026-12-13",
