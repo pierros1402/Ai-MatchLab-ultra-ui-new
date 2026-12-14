@@ -71,6 +71,49 @@ export const REQUIRED_VALUE_COMPARISON_PLANS =
 
 // A historical release may legitimately lack a comparison from before its
 // original publication. Never relax this for the pinned release's latest day.
+export function publicationOrderRejection({ day, promoteLatest, activeLatest, activeManifest, manifest }) {
+  const validDay = v => typeof v === "string" && DAY_RE.test(v) &&
+    Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v;
+  const validManifest = v => v && v.date === day &&
+    typeof v.hash === "string" && /^[a-f0-9]{64}$/i.test(v.hash) &&
+    typeof v.generatedAt === "string" && Number.isFinite(Date.parse(v.generatedAt));
+  if (!validDay(day) || !validManifest(manifest)) return "publication_order_invalid_incoming";
+  if (promoteLatest && activeLatest !== undefined) {
+    if (!validDay(activeLatest?.date) || typeof activeLatest.hash !== "string" ||
+        !/^[a-f0-9]{64}$/i.test(activeLatest.hash)) return "publication_order_invalid_active_day";
+    if (activeLatest.date > day) return "publication_order_latest_day_regression";
+    if (activeLatest.date === day && (!activeManifest ||
+        activeLatest.hash.toLowerCase() !== String(activeManifest.hash).toLowerCase()))
+      return "publication_order_active_pointer_unbound";
+  }
+  if (activeManifest !== undefined) {
+    if (!validManifest(activeManifest)) return "publication_order_invalid_manifest_evidence";
+    const previous = Date.parse(activeManifest.generatedAt), incoming = Date.parse(manifest.generatedAt);
+    if (incoming < previous || (incoming === previous &&
+        activeManifest.hash.toLowerCase() !== manifest.hash.toLowerCase()))
+      return "publication_order_manifest_regression_or_conflict";
+  }
+  return null;
+}
+
+// Read only while the exclusive publication marker is held.
+export async function inspectPublicationOrder({ dataRoot, targetDayDir, day, promoteLatest, manifest }) {
+  async function optionalJson(file) {
+    try { return JSON.parse(await fsp.readFile(file, "utf8")); }
+    catch (error) { if (error?.code === "ENOENT") return undefined; throw error; }
+  }
+  const activeLatest = promoteLatest
+    ? await optionalJson(path.join(dataRoot, "deploy-snapshots", "latest.json")) : undefined;
+  const activeManifest = await optionalJson(path.join(targetDayDir, "manifest.json"));
+  if (activeManifest === undefined) {
+    try { await fsp.lstat(targetDayDir); return "publication_order_missing_active_manifest"; }
+    catch (error) { if (error?.code !== "ENOENT") throw error; }
+  } else if (!validateDeploySnapshotManifest(activeManifest, day).ok) {
+    return "publication_order_invalid_manifest_evidence";
+  }
+  return publicationOrderRejection({ day, promoteLatest, activeLatest, activeManifest, manifest });
+}
+
 export function shouldSyncRollingOddsForRelease(promoteLatest) {
   return promoteLatest === true;
 }
@@ -976,6 +1019,17 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
       day, ref, manifestHash: manifest.hash, mode: "snapshot"
     });
     await waitForPublicationReadersToDrain(resolveDataPath());
+    const orderRejection = await inspectPublicationOrder({
+      dataRoot: resolveDataPath(), targetDayDir, day, promoteLatest, manifest
+    });
+    if (orderRejection) {
+      // Proven stale requests have not touched live files. Invalid evidence
+      // retains the guard for recovery; do not silently repair it.
+      if (orderRejection === "publication_order_latest_day_regression" ||
+          orderRejection === "publication_order_manifest_regression_or_conflict")
+        await finishPublication(resolveDataPath(), publication);
+      throw new Error(orderRejection);
+    }
     await promoteDirectory(stageDayDir, targetDayDir, backupDir);
 
     await mirrorRuntimeReleaseArtifacts({
