@@ -23,3 +23,33 @@ jobs:
           npm ci --ignore-scripts
           node --test engine-v1/core/published-canonical-continuity.test.js
           git diff --exit-code
+      - name: Replay exact failed day input without writes
+        run: |
+          set -euo pipefail
+          input=1c406ce74783c2b81df9536e13a32e53ee7a2c5b
+          git fetch --no-tags origin "$input"
+          test "$(git rev-parse FETCH_HEAD)" = "$input"
+          # Only the disposable runner checkout receives the pinned data.
+          git restore --source="$input" --staged --worktree -- data
+          before="$(git write-tree)"
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import { fixturesForSnapshotDay } from './engine-v1/core/day-fixture-universe.js';
+          import { resolveIntradayPublishedUniverse } from './engine-v1/core/intraday-publication-universe.js';
+          const day='2026-12-12';
+          const snapshot=JSON.parse(fs.readFileSync('data/deploy-snapshots/'+day+'/fixtures.json','utf8'));
+          const detailIds=fs.readdirSync('data/deploy-snapshots/'+day+'/details').filter(n=>n.endsWith('.json')).map(n=>n.slice(0,-5));
+          const current=fixturesForSnapshotDay(day).fixtures;
+          const lock=resolveIntradayPublishedUniverse({publishedFixtures:snapshot.fixtures,currentFixtures:current,publishedDetailIds:detailIds});
+          console.log(JSON.stringify({published:lock.publishedFixtureCount,current:lock.currentFixtureCount,allowed:lock.allowedFixtureCount,missing:lock.missingCurrentFixtureIds,deferred:lock.deferredFixtureIds,removed:lock.authoritativelyRemovedFixtureIds,reason:lock.reason}));
+          assert.equal(lock.ok,true);
+          assert.equal(lock.publishedFixtureCount,276);
+          assert.equal(lock.currentFixtureCount,277);
+          assert.equal(lock.allowedFixtureCount,276);
+          assert.deepEqual(lock.authoritativelyRemovedFixtureIds,[]);
+          assert.deepEqual(lock.missingCurrentFixtureIds,[]);
+          assert.deepEqual(lock.deferredFixtureIds,['cid_ind1_interkashi_northeastunited_20261212']);
+          JS
+          git diff --exit-code
+          test "$(git write-tree)" = "$before"
