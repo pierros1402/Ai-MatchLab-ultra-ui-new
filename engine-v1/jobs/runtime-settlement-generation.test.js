@@ -130,3 +130,31 @@ test('legacy mirrors require exact prior immutable comparison and descendant pro
  assert.equal(await inspectSettlementOrder(args),'settlement_order_mirror_unbound');
  assert.equal(await fs.readFile(files[0],'utf8'),comparison.toString());
 }));
+
+
+import { persistLegacySettlementWitness } from './sync-deploy-snapshot-from-github.js';
+test('successive pointerless settlements retain separate bound settlement ref',()=>env(async({root})=>{
+ const files=await writeMirrors(root,comparison);
+ const manifest={ok:true,date:day,counts:{details:0},details:[],generatedAt:'2026-11-12T10:00:00Z'};
+ manifest.hash=computeDeploySnapshotManifestHash(manifest);
+ await fs.writeFile(path.join(root,'deploy-snapshots',day,'manifest.json'),JSON.stringify(manifest));
+ const state={schema:'ai-matchlab.runtime-snapshot-sync.v2',days:{[day]:{ref,manifestHash:manifest.hash,generatedAt:manifest.generatedAt}}};
+ const stateFile=path.join(root,'deploy-snapshots','runtime-sync-state.json');
+ await fs.writeFile(stateFile,JSON.stringify(state));
+ const receipt=await persistLegacySettlementWitness({dataRoot:root,day,ref:settlementRef,bytes:comparison});
+ assert.equal(receipt.snapshotRef,ref);assert.equal(receipt.settlementRef,settlementRef);
+ assert.equal(await fs.readFile(stateFile,'utf8'),JSON.stringify(state));
+ const args={dataRoot:root,day,ref:incomingRef,repo:'test/repo',comparisonBytes:Buffer.from('next'),
+  fetchPriorComparison:async previous=>{assert.equal(previous,settlementRef);return comparison;},
+  compare:async(a,b)=>{assert.equal(a,settlementRef);assert.equal(b,incomingRef);return {status:'ahead',ahead_by:1,behind_by:0,base_commit:{sha:a},merge_base_commit:{sha:a}};}};
+ assert.equal(await inspectSettlementOrder(args),null);
+ assert.equal(await inspectSettlementOrder({...args,compare:async()=>({status:'behind'})}),'settlement_order_ancestry_unproven');
+ const next=Buffer.from('next');
+ for(const file of files)await fs.writeFile(file,next);
+ assert.equal(await inspectSettlementOrder(args),'settlement_order_legacy_witness_unbound');
+ await persistLegacySettlementWitness({dataRoot:root,day,ref:incomingRef,bytes:next});
+ assert.equal(await inspectSettlementOrder({...args,ref:incomingRef,comparisonBytes:next,fetchPriorComparison:async previous=>{assert.equal(previous,incomingRef);return next;}}),null);
+ assert.equal(await fs.readFile(stateFile,'utf8'),JSON.stringify(state));
+ await fs.writeFile(files[0],'tampered');
+ await assert.rejects(persistLegacySettlementWitness({dataRoot:root,day,ref:incomingRef,bytes:next}),/legacy_settlement_mirror_unbound/);
+}));
