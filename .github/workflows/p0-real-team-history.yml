@@ -7,6 +7,8 @@ on:
       - 'engine-v1/jobs/prepare-verified-history-recovery.js'
       - 'engine-v1/jobs/apply-verified-history-recovery.js'
       - 'engine-v1/core/verified-final-provider-identity.js'
+      - 'engine-v1/core/historical-occurrence-classification.js'
+      - 'engine-v1/core/historical-occurrence-classification.test.js'
 permissions:
   contents: read
 jobs:
@@ -50,6 +52,8 @@ jobs:
           node-version: '24'
       - run: npm ci --no-audit --no-fund --ignore-scripts
       - run: npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Verify occurrence classification regressions
+        run: node --test engine-v1/core/historical-occurrence-classification.test.js
       - name: Fetch and independently verify actual team history
         shell: bash
         run: |
@@ -67,6 +71,7 @@ jobs:
           import {prepareVerifiedHistoryRecovery} from './engine-v1/jobs/prepare-verified-history-recovery.js';
           import {canonicalRowsInCheckout} from './engine-v1/jobs/apply-reviewed-archived-match-import.js';
           import {verifiedFinalRowsInCheckout} from './engine-v1/jobs/apply-verified-history-recovery.js';
+          import {classifyHistoricalOccurrence} from './engine-v1/core/historical-occurrence-classification.js';
           import {validatePrematchFinalForm} from './engine-v1/core/prematch-verified-final-form.js';
           import {resolveTerminalScoreConvergence,buildConvergedVerifiedFinalResult} from './engine-v1/jobs/export-verified-final-results-day.js';
           import {reconcileVerifiedFinalProviderIdentity} from './engine-v1/core/verified-final-provider-identity.js';
@@ -96,21 +101,9 @@ jobs:
           for(const [native,observations] of historicalRows){
             const cs=historicalCanonical.filter(c=>[c.providerIds?.flashscore,c.source==='flashscore'?c.sourceMatchId||c.sourceId:null].includes(native));
             const claims=historicalFinals.filter(f=>cs.some(c=>c.canonicalId===(f.canonicalId||f.matchId))||f.sources?.some(x=>x.provider==='flashscore'&&x.providerMatchId===native));
-            const signature=r=>JSON.stringify([r.leagueSlug,r.kickoffUtc,r.homeProviderTeamId,r.awayProviderTeamId,r.scoreHome,r.scoreAway,r.status]);
-            const distinct=new Set(observations.map(o=>signature(o.row)));
-            // A postponed occurrence and its played replacement are distinct
-            // operational rows, not two played results. Preserve both rows.
-            const observed=distinct.size===1?observations[0].row:null;
-            const played=observed?cs.filter(c=>c.leagueSlug===observed.leagueSlug&&Date.parse(c.kickoffUtc)===Date.parse(observed.kickoffUtc)&&c.homeTeam===observed.home&&c.awayTeam===observed.away&&c.scoreHome===observed.scoreHome&&c.scoreAway===observed.scoreAway&&c.status==='FT'):[];
-            const prior=cs.filter(c=>!played.includes(c));
-            const candidate=played.length===1?played[0]:null;
-            const explicitSupersession=Boolean(candidate&&prior.length&&prior.every(c=>{
-              const p=c.statusCorrection?.providerEvidence;
-              return c.status==='STATUS_POSTPONED'&&c.scoreHome===null&&c.scoreAway===null&&c.leagueSlug===candidate.leagueSlug&&c.homeTeam===candidate.homeTeam&&c.awayTeam===candidate.awayTeam&&Date.parse(c.kickoffUtc)<Date.parse(candidate.kickoffUtc)&&c.statusCorrection?.schema==='ai-matchlab.cross-day-verified-final-supersession.v1'&&p?.providerMatchId===native&&p.supersededCanonicalId===c.canonicalId&&p.evidenceCanonicalId===candidate.canonicalId&&Date.parse(p.evidenceKickoffUtc)===Date.parse(candidate.kickoffUtc)&&p.verifiedFinalTruth===true&&p.verifiedFinalScoreHome===candidate.scoreHome&&p.verifiedFinalScoreAway===candidate.scoreAway&&!historicalFinals.some(f=>(f.canonicalId||f.matchId)===c.canonicalId);
-            }));
-            const resolved=cs.length===1?cs[0]:explicitSupersession?candidate:null;
-            const check=observed&&resolved&&claims.length===1?validatePrematchFinalForm(observed,resolved,claims[0],Date.now()):{ok:false,reason:!observations.length?'PINNED_SOURCE_OBSERVATION_MISSING':distinct.size!==1?'SOURCE_OBSERVATION_CONFLICT':!resolved?'CANONICAL_NATIVE_CLAIM_NOT_UNIQUE':'FINAL_CLAIM_NOT_UNIQUE'};
-            const occurrenceReview={playedCandidateIds:played.map(c=>c.canonicalId),priorOccurrenceIds:prior.map(c=>c.canonicalId),explicitSupersession,selectedCanonicalId:resolved?.canonicalId||null,canonicalWrites:0};
+            const classified=classifyHistoricalOccurrence({native,observations,canonicalRows:historicalCanonical,finalRows:historicalFinals});
+            const check=classified.status==='READY_FOR_EXISTING_FINAL_VALIDATOR'?validatePrematchFinalForm(classified.observed,classified.canonical,classified.final,Date.now()):{ok:false,reason:classified.reason};
+            const occurrenceReview={playedCandidateIds:classified.playedCandidateIds,priorOccurrenceIds:classified.priorOccurrenceIds,explicitSupersession:classified.explicitSupersession,selectedCanonicalId:classified.selectedCanonicalId,canonicalWrites:0};
             historicalObligations.push({native,status:check.ok?'VERIFIED_EXACT_HISTORICAL_FACT':'HOLD',reason:check.reason||null,occurrenceReview,canonicalIds:cs.map(c=>c.canonicalId),finalIds:claims.map(f=>f.canonicalId||f.matchId),observations,applicationAuthorized:false});
           }
           assert.equal(historicalObligations.length,historicalIds.length);
