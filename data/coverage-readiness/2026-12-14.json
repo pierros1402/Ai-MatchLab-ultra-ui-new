@@ -1,7 +1,7 @@
 {
   "ok": true,
   "dayKey": "2026-12-14",
-  "generatedAt": "2026-12-14T17:10:52.742Z",
+  "generatedAt": "2026-12-14T18:09:57.221Z",
   "summary": {
     "declaredLeagues": 220,
     "admittedLeagues": 0,
@@ -32,10 +32,10 @@
       "totalRows": 60,
       "detailsFound": 60,
       "intelligenceOk": 60,
-      "valueReturned": 30,
-      "valueNull": 30,
+      "valueReturned": 22,
+      "valueNull": 38,
       "valueFailed": 0,
-      "minimumRecentSampleNull": 30
+      "minimumRecentSampleNull": 38
     },
     "leagueOnly": {
       "declaredLeagues": 167,
@@ -1486,7 +1486,7 @@
     "present": true,
     "dayKey": "2026-12-14",
     "sourcePath": "data/value/_coverage-reports/2026-12-14.json",
-    "generatedAt": "2026-12-14T16:28:23.613Z",
+    "generatedAt": "2026-12-14T17:35:41.557Z",
     "source": {
       "inputSource": "canonical_fixtures",
       "canonicalMatches": 61,
@@ -1504,18 +1504,19 @@
       "totalRows": 60,
       "detailsFound": 60,
       "intelligenceOk": 60,
-      "valueReturned": 30,
-      "valueNull": 30,
+      "valueReturned": 22,
+      "valueNull": 38,
       "valueFailed": 0,
-      "minimumRecentSampleNull": 30
+      "minimumRecentSampleNull": 38
     },
     "breakdown": {
       "nullByReason": {
-        "minimum_recent_sample": 30
+        "minimum_recent_sample": 38
       },
       "nullByClass": {
-        "low_recent_sample_prior_backed": 27,
-        "low_recent_sample": 3
+        "low_recent_sample_prior_backed": 34,
+        "low_recent_sample": 3,
+        "missing_team_history_and_prior": 1
       },
       "nullByLeague": {
         "egy.1": 4,
@@ -1529,33 +1530,34 @@
         "arg.2": 1,
         "chi.2": 1,
         "col.1": 1,
+        "cro.1": 1,
+        "cyp.1": 1,
         "fra.2": 1,
+        "gre.1": 1,
         "gre.2": 1,
+        "ita.1": 1,
         "mex.1": 1,
         "per.1": 1,
+        "pol.2": 1,
         "por.2": 1,
-        "srb.2": 1
+        "rou.1": 1,
+        "srb.2": 1,
+        "tur.1": 1,
+        "tur.2": 1
       },
       "returnedByLeague": {
         "tun.2": 7,
         "isr.1": 2,
-        "ita.1": 2,
         "ned.2": 2,
         "por.2": 2,
-        "cro.1": 1,
-        "cyp.1": 1,
         "cze.1": 1,
         "eng.1": 1,
         "esp.1": 1,
         "esp.2": 1,
-        "gre.1": 1,
         "hun.1": 1,
+        "ita.1": 1,
         "pol.1": 1,
-        "pol.2": 1,
         "por.1": 1,
-        "rou.1": 1,
-        "tur.1": 1,
-        "tur.2": 1,
         "uga.1": 1
       }
     },
@@ -1864,70 +1866,37 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.586,
-          "homeWinScore": 0.293,
-          "drawScore": 0.098,
-          "awayWinScore": 0.609,
-          "over15Score": 0.915,
-          "over25Score": 0.828,
-          "bttsScore": 0.633,
-          "signals": [
-            "away_edge",
-            "over25_support",
-            "btts_support",
-            "priors_applied",
-            "close_strength_gap"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "AWAY",
-              "score": 0.609,
-              "gap": 0.316,
-              "drawScore": 0.098,
-              "reasons": [
-                "best_below_0.68"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": false,
-              "pick": "Over 1.5",
-              "score": 0.915,
-              "reasons": [
-                "suppressed_by_over25"
-              ]
-            },
-            "Over / Under 2.5": {
-              "eligible": true,
-              "pick": "Over 2.5",
-              "score": 0.828,
-              "expectedTotalGoals": 4.167,
-              "reasons": []
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.804,
-              "reasons": [
-                "missing_strong_goal_support"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.633,
-              "reasons": [
-                "score_below_0.68"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "Lok. Zagreb",
+          "awayTeam": "Din. Zagreb",
+          "leagueSlug": "cro.1",
+          "fixtureDate": "2026-12-14T17:00:00.000Z",
+          "homeResolvedKey": "Lok. Zagreb",
+          "awayResolvedKey": "Din. Zagreb",
+          "homeRawSample": 1,
+          "awayRawSample": 1,
+          "homeBlendedSample": 1,
+          "awayBlendedSample": 1,
+          "homeSideRawSample": 0,
+          "awaySideRawSample": 0,
+          "homeSideBlendedSample": 0,
+          "awaySideBlendedSample": 0,
+          "homePriorSample": null,
+          "awayPriorSample": null,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_cyp1_pafos_karmiotissa_20261214",
@@ -1939,73 +1908,37 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.912,
-          "homeWinScore": 0.598,
-          "drawScore": 0.109,
-          "awayWinScore": 0.293,
-          "over15Score": 0.686,
-          "over25Score": 0.6719999999999999,
-          "bttsScore": 0.497,
-          "signals": [
-            "home_edge_strong",
-            "matchup_goals_history",
-            "priors_applied",
-            "close_strength_gap",
-            "home_rest_3"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "HOME",
-              "score": 0.598,
-              "gap": 0.305,
-              "drawScore": 0.109,
-              "reasons": [
-                "best_below_0.68"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": false,
-              "pick": "Over 1.5",
-              "score": 0.686,
-              "reasons": [
-                "score_below_0.70"
-              ]
-            },
-            "Over / Under 2.5": {
-              "eligible": false,
-              "pick": "Over 2.5",
-              "score": 0.6719999999999999,
-              "expectedTotalGoals": 2.605,
-              "reasons": [
-                "expected_goals_below_2.75"
-              ]
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.524,
-              "reasons": [
-                "score_below_0.74"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.497,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample_prior_backed",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "Pafos",
+          "awayTeam": "Karmiotissa",
+          "leagueSlug": "cyp.1",
+          "fixtureDate": "2026-12-14T17:00:00.000Z",
+          "homeResolvedKey": "Pafos",
+          "awayResolvedKey": "Karmiotissa",
+          "homeRawSample": 0,
+          "awayRawSample": 2,
+          "homeBlendedSample": 3,
+          "awayBlendedSample": 5,
+          "homeSideRawSample": 0,
+          "awaySideRawSample": 1,
+          "homeSideBlendedSample": 3,
+          "awaySideBlendedSample": 4,
+          "homePriorSample": 176,
+          "awayPriorSample": 112,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_cze1_teplice_spartaprague_20261214",
@@ -2174,7 +2107,7 @@
         "leagueSlug": "egy.1",
         "homeTeam": "Smouha",
         "awayTeam": "Zamalek",
-        "status": "STATUS_SCHEDULED",
+        "status": "FT",
         "kickoffUtc": "2026-12-14T15:00:00.000Z",
         "detailsFound": true,
         "intelligenceOk": true,
@@ -2216,7 +2149,7 @@
         "leagueSlug": "egy.1",
         "homeTeam": "ZED",
         "awayTeam": "Petrojet",
-        "status": "STATUS_SCHEDULED",
+        "status": "FT",
         "kickoffUtc": "2026-12-14T15:00:00.000Z",
         "detailsFound": true,
         "intelligenceOk": true,
@@ -2539,78 +2472,42 @@
         "leagueSlug": "gre.1",
         "homeTeam": "Kifisia",
         "awayTeam": "OFI Crete",
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "kickoffUtc": "2026-12-14T17:00Z",
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.878,
-          "homeWinScore": 0.431,
-          "drawScore": 0.15,
-          "awayWinScore": 0.418,
-          "over15Score": 0.745,
-          "over25Score": 0.7150000000000001,
-          "bttsScore": 0.531,
-          "signals": [
-            "away_edge",
-            "over25_support",
-            "priors_applied",
-            "close_strength_gap",
-            "away_rest_3"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "HOME",
-              "score": 0.431,
-              "gap": 0.013000000000000012,
-              "drawScore": 0.15,
-              "reasons": [
-                "best_below_0.68",
-                "gap_below_0.10"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": false,
-              "pick": "Over 1.5",
-              "score": 0.745,
-              "reasons": [
-                "suppressed_by_over25"
-              ]
-            },
-            "Over / Under 2.5": {
-              "eligible": true,
-              "pick": "Over 2.5",
-              "score": 0.7150000000000001,
-              "expectedTotalGoals": 2.79,
-              "reasons": []
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.569,
-              "reasons": [
-                "score_below_0.74",
-                "missing_strong_goal_support"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.531,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample_prior_backed",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "Kifisia",
+          "awayTeam": "OFI Crete",
+          "leagueSlug": "gre.1",
+          "fixtureDate": "2026-12-14T17:00:00.000Z",
+          "homeResolvedKey": "Kifisia",
+          "awayResolvedKey": "OFI Crete",
+          "homeRawSample": 1,
+          "awayRawSample": 1,
+          "homeBlendedSample": 4,
+          "awayBlendedSample": 4,
+          "homeSideRawSample": 0,
+          "awaySideRawSample": 1,
+          "homeSideBlendedSample": 3,
+          "awaySideBlendedSample": 4,
+          "homePriorSample": 69,
+          "awayPriorSample": 163,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_gre2_karditsa_chrisoupolis_20261214",
@@ -3084,9 +2981,9 @@
           "fixtureDate": "2026-12-14T17:00:00.000Z",
           "homeResolvedKey": "Bnei Yehuda",
           "awayResolvedKey": "Maccabi Bnei Raina",
-          "homeRawSample": 2,
+          "homeRawSample": 1,
           "awayRawSample": 3,
-          "homeBlendedSample": 5,
+          "homeBlendedSample": 4,
           "awayBlendedSample": 3,
           "homeSideRawSample": 1,
           "awaySideRawSample": 2,
@@ -3114,7 +3011,7 @@
         "valueReturned": false,
         "valueError": null,
         "nullReason": "minimum_recent_sample",
-        "nullClass": "low_recent_sample",
+        "nullClass": "low_recent_sample_prior_backed",
         "minimumSample": {
           "minRequiredRecentMatches": 3,
           "sampleBasis": "current_season_raw",
@@ -3127,13 +3024,13 @@
           "homeResolvedKey": "M. Herzliya",
           "awayResolvedKey": "Ironi Modiin",
           "homeRawSample": 2,
-          "awayRawSample": 3,
+          "awayRawSample": 1,
           "homeBlendedSample": 2,
-          "awayBlendedSample": 6,
+          "awayBlendedSample": 4,
           "homeSideRawSample": 1,
-          "awaySideRawSample": 1,
+          "awaySideRawSample": 0,
           "homeSideBlendedSample": 1,
-          "awaySideBlendedSample": 4,
+          "awaySideBlendedSample": 3,
           "homePriorSample": null,
           "awayPriorSample": 37,
           "homeRecentSelected": null,
@@ -3156,7 +3053,7 @@
         "valueReturned": false,
         "valueError": null,
         "nullReason": "minimum_recent_sample",
-        "nullClass": "low_recent_sample",
+        "nullClass": "missing_team_history_and_prior",
         "minimumSample": {
           "minRequiredRecentMatches": 3,
           "sampleBasis": "current_season_raw",
@@ -3168,14 +3065,14 @@
           "fixtureDate": "2026-12-14T17:00:00.000Z",
           "homeResolvedKey": "M. Nazareth",
           "awayResolvedKey": "H. Raanana",
-          "homeRawSample": 2,
-          "awayRawSample": 2,
-          "homeBlendedSample": 2,
-          "awayBlendedSample": 2,
+          "homeRawSample": 1,
+          "awayRawSample": 0,
+          "homeBlendedSample": 1,
+          "awayBlendedSample": 0,
           "homeSideRawSample": 1,
-          "awaySideRawSample": 1,
+          "awaySideRawSample": 0,
           "homeSideBlendedSample": 1,
-          "awaySideBlendedSample": 1,
+          "awaySideBlendedSample": 0,
           "homePriorSample": null,
           "awayPriorSample": null,
           "homeRecentSelected": null,
@@ -3195,71 +3092,37 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.912,
-          "homeWinScore": 0.556,
-          "drawScore": 0.134,
-          "awayWinScore": 0.31,
-          "over15Score": 0.716,
-          "over25Score": 0.694,
-          "bttsScore": 0.547,
-          "signals": [
-            "home_edge",
-            "priors_applied",
-            "close_strength_gap",
-            "home_rest_3"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "HOME",
-              "score": 0.556,
-              "gap": 0.24600000000000005,
-              "drawScore": 0.134,
-              "reasons": [
-                "best_below_0.68"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": true,
-              "pick": "Over 1.5",
-              "score": 0.716,
-              "reasons": []
-            },
-            "Over / Under 2.5": {
-              "eligible": false,
-              "pick": "Over 2.5",
-              "score": 0.694,
-              "expectedTotalGoals": 2.771,
-              "reasons": [
-                "missing_goal_support"
-              ]
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.549,
-              "reasons": [
-                "score_below_0.74",
-                "missing_strong_goal_support"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.547,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample_prior_backed",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "Atalanta",
+          "awayTeam": "Genoa",
+          "leagueSlug": "ita.1",
+          "fixtureDate": "2026-12-14T17:30:00.000Z",
+          "homeResolvedKey": "Atalanta",
+          "awayResolvedKey": "Genoa",
+          "homeRawSample": 1,
+          "awayRawSample": 1,
+          "homeBlendedSample": 4,
+          "awayBlendedSample": 4,
+          "homeSideRawSample": 1,
+          "awaySideRawSample": 1,
+          "homeSideBlendedSample": 4,
+          "awaySideBlendedSample": 4,
+          "homePriorSample": 190,
+          "awayPriorSample": 152,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_ita1_juventus_monza_20261214",
@@ -3752,75 +3615,37 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.58,
-          "homeWinScore": 0.378,
-          "drawScore": 0.124,
-          "awayWinScore": 0.498,
-          "over15Score": 0.683,
-          "over25Score": 0.579,
-          "bttsScore": 0.437,
-          "signals": [
-            "away_edge",
-            "form_influence_reduced",
-            "priors_applied",
-            "close_strength_gap"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "AWAY",
-              "score": 0.498,
-              "gap": 0.12,
-              "drawScore": 0.124,
-              "reasons": [
-                "best_below_0.68"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": false,
-              "pick": "Over 1.5",
-              "score": 0.683,
-              "reasons": [
-                "score_below_0.70"
-              ]
-            },
-            "Over / Under 2.5": {
-              "eligible": false,
-              "pick": "Over 2.5",
-              "score": 0.579,
-              "expectedTotalGoals": 2.667,
-              "reasons": [
-                "score_below_0.65",
-                "expected_goals_below_2.75",
-                "missing_goal_support"
-              ]
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.522,
-              "reasons": [
-                "score_below_0.74",
-                "missing_strong_goal_support"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.437,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "Chrobry Glogow",
+          "awayTeam": "S. Rzeszow",
+          "leagueSlug": "pol.2",
+          "fixtureDate": "2026-12-14T17:00:00.000Z",
+          "homeResolvedKey": "Chrobry Glogow",
+          "awayResolvedKey": "S. Rzeszow",
+          "homeRawSample": 2,
+          "awayRawSample": 1,
+          "homeBlendedSample": 2,
+          "awayBlendedSample": 1,
+          "homeSideRawSample": 2,
+          "awaySideRawSample": 0,
+          "homeSideBlendedSample": 2,
+          "awaySideBlendedSample": 0,
+          "homePriorSample": null,
+          "awayPriorSample": null,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_por1_benfica_braga_20261214",
@@ -4114,75 +3939,37 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.9,
-          "homeWinScore": 0.415,
-          "drawScore": 0.147,
-          "awayWinScore": 0.438,
-          "over15Score": 0.597,
-          "over25Score": 0.471,
-          "bttsScore": 0.456,
-          "signals": [
-            "away_edge",
-            "priors_applied",
-            "close_strength_gap"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "AWAY",
-              "score": 0.438,
-              "gap": 0.02300000000000002,
-              "drawScore": 0.147,
-              "reasons": [
-                "best_below_0.68",
-                "gap_below_0.10"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": false,
-              "pick": "Over 1.5",
-              "score": 0.597,
-              "reasons": [
-                "score_below_0.70"
-              ]
-            },
-            "Over / Under 2.5": {
-              "eligible": false,
-              "pick": "Over 2.5",
-              "score": 0.471,
-              "expectedTotalGoals": 2.276,
-              "reasons": [
-                "score_below_0.65",
-                "expected_goals_below_2.75",
-                "missing_goal_support"
-              ]
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.45,
-              "reasons": [
-                "score_below_0.74",
-                "missing_strong_goal_support"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.456,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample_prior_backed",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "Otelul",
+          "awayTeam": "Petrolul",
+          "leagueSlug": "rou.1",
+          "fixtureDate": "2026-12-14T17:30:00.000Z",
+          "homeResolvedKey": "Otelul",
+          "awayResolvedKey": "Petrolul",
+          "homeRawSample": 2,
+          "awayRawSample": 1,
+          "homeBlendedSample": 5,
+          "awayBlendedSample": 4,
+          "homeSideRawSample": 0,
+          "awaySideRawSample": 0,
+          "homeSideBlendedSample": 3,
+          "awaySideBlendedSample": 3,
+          "homePriorSample": 39,
+          "awayPriorSample": 39,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_srb2_loznica_metalac_20261214",
@@ -4811,77 +4598,42 @@
         "leagueSlug": "tur.1",
         "homeTeam": "Gaziantep FK",
         "awayTeam": "Besiktas",
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "kickoffUtc": "2026-12-14T17:00Z",
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.839,
-          "homeWinScore": 0.351,
-          "drawScore": 0.191,
-          "awayWinScore": 0.458,
-          "over15Score": 0.711,
-          "over25Score": 0.565,
-          "bttsScore": 0.52,
-          "signals": [
-            "away_edge",
-            "priors_applied",
-            "close_strength_gap",
-            "away_rest_3"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "AWAY",
-              "score": 0.458,
-              "gap": 0.10700000000000004,
-              "drawScore": 0.191,
-              "reasons": [
-                "best_below_0.68"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": true,
-              "pick": "Over 1.5",
-              "score": 0.711,
-              "reasons": []
-            },
-            "Over / Under 2.5": {
-              "eligible": false,
-              "pick": "Over 2.5",
-              "score": 0.565,
-              "expectedTotalGoals": 2.898,
-              "reasons": [
-                "score_below_0.65",
-                "missing_goal_support"
-              ]
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.549,
-              "reasons": [
-                "score_below_0.74",
-                "missing_strong_goal_support"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.52,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample_prior_backed",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "Gaziantep FK",
+          "awayTeam": "Besiktas",
+          "leagueSlug": "tur.1",
+          "fixtureDate": "2026-12-14T17:00:00.000Z",
+          "homeResolvedKey": "Gaziantep FK",
+          "awayResolvedKey": "Besiktas",
+          "homeRawSample": 0,
+          "awayRawSample": 2,
+          "homeBlendedSample": 3,
+          "awayBlendedSample": 5,
+          "homeSideRawSample": 0,
+          "awaySideRawSample": 1,
+          "homeSideBlendedSample": 3,
+          "awaySideBlendedSample": 4,
+          "homePriorSample": 148,
+          "awayPriorSample": 182,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_tur2_vanspor_erokspor_20261214",
@@ -4893,73 +4645,37 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.889,
-          "homeWinScore": 0.408,
-          "drawScore": 0.125,
-          "awayWinScore": 0.466,
-          "over15Score": 0.717,
-          "over25Score": 0.604,
-          "bttsScore": 0.538,
-          "signals": [
-            "away_edge",
-            "priors_applied",
-            "close_strength_gap"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "AWAY",
-              "score": 0.466,
-              "gap": 0.05800000000000005,
-              "drawScore": 0.125,
-              "reasons": [
-                "best_below_0.68",
-                "gap_below_0.10"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": true,
-              "pick": "Over 1.5",
-              "score": 0.717,
-              "reasons": []
-            },
-            "Over / Under 2.5": {
-              "eligible": false,
-              "pick": "Over 2.5",
-              "score": 0.604,
-              "expectedTotalGoals": 2.707,
-              "reasons": [
-                "score_below_0.65",
-                "expected_goals_below_2.75",
-                "missing_goal_support"
-              ]
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.548,
-              "reasons": [
-                "score_below_0.74",
-                "missing_strong_goal_support"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.538,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample_prior_backed",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "Vanspor FK",
+          "awayTeam": "Erokspor",
+          "leagueSlug": "tur.2",
+          "fixtureDate": "2026-12-14T17:00:00.000Z",
+          "homeResolvedKey": "Vanspor FK",
+          "awayResolvedKey": "Erokspor",
+          "homeRawSample": 2,
+          "awayRawSample": 2,
+          "homeBlendedSample": 5,
+          "awayBlendedSample": 5,
+          "homeSideRawSample": 0,
+          "awaySideRawSample": 0,
+          "homeSideBlendedSample": 3,
+          "awaySideBlendedSample": 3,
+          "homePriorSample": 38,
+          "awayPriorSample": 77,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_uga1_kampalacity_entebbeuppc_20261214",
