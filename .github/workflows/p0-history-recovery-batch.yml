@@ -68,11 +68,29 @@ jobs:
           save('first-batch.json',first);
           const checkpoint=JSON.parse(fs.readFileSync(file,'utf8'));
           assert.equal(checkpoint.sourceCommit,sourceCommit);assert.equal(checkpoint.codeCommit,codeCommit);
-          const result=await qualifyHistoryRecoveryBatch(queue,{...options,resume:checkpoint});
-          assert.equal(result.previouslyProcessed,first.receipts.length);
+          let result=await qualifyHistoryRecoveryBatch(queue,{...options,resume:checkpoint});
+          const second=result;
+          save('second-batch.json',second);
+          const continuation=[];
+          // Bounded full queue traversal for this exact source revision.
+          // Preserve remaining work explicitly if the execution budget ends.
+          const deadline=Date.now()+180000;
+          while(result.deferred.length&&continuation.length<3&&Date.now()<deadline){
+            const prior=result;
+            const saved=JSON.parse(fs.readFileSync(file,'utf8'));
+            assert.equal(saved.sourceCommit,sourceCommit);
+            assert.equal(saved.codeCommit,codeCommit);
+            result=await qualifyHistoryRecoveryBatch(queue,{...options,resume:saved});
+            assert.equal(result.previouslyProcessed,prior.receipts.length);
+            assert.deepEqual(result.receipts.slice(0,prior.receipts.length),prior.receipts);
+            assert(result.selected>0,'NON_ADVANCING_BATCH_CHECKPOINT');
+            continuation.push({processed:result.selected,total:result.receipts.length,deferred:result.deferred.length});
+          }
+          save('continuation-evidence.json',{continuation,totalProcessed:result.receipts.length,deferred:result.deferred.length,fullQueueTraversed:result.deferred.length===0,productionWrites:0});
+          assert.equal(second.previouslyProcessed,first.receipts.length);
           assert.deepEqual(result.receipts.slice(0,first.receipts.length),first.receipts);
           assert.equal(new Set(result.receipts.map(r=>r.key)).size,result.receipts.length);
-          save('resume-evidence.json',{firstProcessed:first.receipts.length,secondProcessed:result.selected,totalProcessed:result.receipts.length,deferred:result.deferred.length,duplicateReceiptKeys:0,productionWrites:0,processCrashQualified:false});
+          save('resume-evidence.json',{firstProcessed:first.receipts.length,secondProcessed:second.selected,continuation,totalProcessed:result.receipts.length,deferred:result.deferred.length,duplicateReceiptKeys:0,productionWrites:0,processCrashQualified:false});
           save('receipt.json',{sourceCommit,codeCommit,...result});
           assert.equal(git(['status','--porcelain'],root),'');
           assert.equal(git(['status','--porcelain','--untracked-files=no']),'');
