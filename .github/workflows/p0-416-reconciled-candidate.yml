@@ -1,0 +1,36 @@
+name: P0 416 reconciled candidate qualification
+on:
+  push:
+    branches:
+      - work/p0-416-reconciled-candidate-20261214
+permissions:
+  contents: read
+jobs:
+  reconciliation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate exact candidate and production syntax
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          node --check engine-v1/jobs/sync-deploy-snapshot-from-github.js
+          node --check engine-v1/jobs/sync-deploy-snapshot-from-github.test.js
+          node --check engine-v1/jobs/runtime-settlement-generation.test.js
+          npm ci --ignore-scripts --prefix engine-v1
+      - name: Run both original test suites and adjacent guards
+        run: |
+          set -euo pipefail
+          node --test engine-v1/jobs/sync-deploy-snapshot-from-github.test.js engine-v1/jobs/runtime-settlement-generation.test.js engine-v1/jobs/runtime-publication-order.test.js engine-v1/jobs/runtime-immutable-generation.test.js engine-v1/system-health/runtime-publication-guard.test.js | tee "$RUNNER_TEMP/reconciled.tap"
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reconciled-targeted-tests
+          path: ${{ runner.temp }}/reconciled.tap
