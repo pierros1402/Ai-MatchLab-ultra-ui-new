@@ -354,6 +354,27 @@ jobs:
             const proof=reconcileVerifiedFinalProviderIdentity(c,finalClaims.get(b.native)[0].f,b.native,overlay,allFinals);
             assert(proof.ok,proof.reason);
           }
+          // Independently re-evaluate the entire observed league/day universe
+          // after applying the verified identity-only overlay. No production
+          // write or inferred resolution is permitted.
+          const occurrenceRecovery=[];
+          for(const league of leagueRecoveryRoutes){
+            for(const o of league.unresolvedOccurrences){
+              const after=exactMembership(o.day,o,overlayByDay.get(o.day)||[],overlayOwners);
+              if(after==='EXACT_NATIVE_MEMBERSHIP'){
+                const binding=eligible.find(b=>b.native===o.native&&b.day===o.day&&b.slug===o.slug);
+                assert(binding,'UNATTRIBUTED_OCCURRENCE_RESOLUTION');
+                assert.equal(o.status,'EXPECTED_NATIVE_NOT_BOUND');
+              }
+              occurrenceRecovery.push({day:o.day,slug:o.slug,native:o.native,before:o.status,after,reviewKind:o.review?.kind||null,productionResolved:false});
+            }
+          }
+          const recoveredOccurrences=occurrenceRecovery.filter(o=>o.after==='EXACT_NATIVE_MEMBERSHIP');
+          const remainingOccurrences=occurrenceRecovery.filter(o=>o.after!=='EXACT_NATIVE_MEMBERSHIP');
+          assert.equal(recoveredOccurrences.length+remainingOccurrences.length,leagueRecoveryRoutes.reduce((n,r)=>n+r.unresolvedOccurrences.length,0));
+          const recoveryCounts=remainingOccurrences.reduce((a,o)=>{const k=o.reviewKind||o.after;a[k]=(a[k]||0)+1;return a;},{});
+          save('all-active-league-occurrence-recovery-review.json',{schema:'ai-matchlab.all-active-league-occurrence-recovery-review.v1',sourceCommit:execFileSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8'}).trim(),recoveredOccurrences,remainingOccurrences,recoveryCounts,productionWrites:0,applicationAuthorized:false});
+          console.log(JSON.stringify({status:'PASS_ALL_LEAGUE_OCCURRENCE_OVERLAY_RECONCILIATION',before:occurrenceRecovery.length,isolatedRecovered:recoveredOccurrences.length,remaining:remainingOccurrences.length,recoveryCounts,productionWrites:0}));
           const secondPass=eligible.filter(b=>{const c=(overlayByDay.get(b.day)||[]).find(c=>c.canonicalId===b.canonicalId);return native(c)!==b.native;});
           assert.equal(secondPass.length,0);
           assert.equal(overlay.length,allCanonical.length);
