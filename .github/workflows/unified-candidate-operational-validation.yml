@@ -157,23 +157,14 @@ jobs:
           report={'base':os.environ['B'],'candidate':os.environ['C'],'main':os.environ['M'],'candidatePaths':len(candidate),'mainPaths':len(remote),'divergentOverlap':[os.fsdecode(p) for p in sorted(divergent)],'candidateDataChanges':[os.fsdecode(p) for p in sorted(data)],'productionWrites':0}
           (out/'exact-release-inventory.json').write_text(json.dumps(report,indent=2)+'\n')
           assert not divergent,'DIVERGENT_RELEASE_PATHS'
-          # Consolidated release policy: no unreviewed production code drift.
-          # Preserve the exact hotfix pins from the consolidated candidate.
-          approved={
-              b'tools/publication-recovery-admission.sh':b'eeca9490e5a29f66c93a13da142fd9d0e596115e',
-              b'.github/workflows/current-day-publication-guard.yml':b'cd9e760431d4b84ff04074970f95794a941e59a5',
-          }
-          proven=[]
-          for p in sorted(remote):
+          approved={b'tools/publication-recovery-admission.sh':b'eeca9490e5a29f66c93a13da142fd9d0e596115e',b'.github/workflows/current-day-publication-guard.yml':b'cd9e760431d4b84ff04074970f95794a941e59a5'}
+          for p in remote:
               if p.startswith(b'data/'): continue
-              assert p in approved, 'UNREVIEWED_PRODUCTION_SOURCE_CHANGE: '+os.fsdecode(p)
-              assert p in b and p in m and p in c, 'HOTFIX_PATH_TRANSITION'
-              oldmode,oldtype,_=b[p].split()
+              assert p in approved,'UNREVIEWED_PRODUCTION_SOURCE_CHANGE:'+os.fsdecode(p)
+              assert m.get(p) is not None and b.get(p) is not None,'HOTFIX_PATH_TRANSITION'
               mode,typ,oid=m[p].split()
-              assert oldmode==mode and oldtype==typ==b'blob', 'HOTFIX_MODE_OR_TYPE'
-              assert oid==approved[p] and c[p]==m[p], 'HOTFIX_BINDING_MISMATCH'
-              proven.append({'path':os.fsdecode(p),'base':b[p].decode(),'main':m[p].decode(),'candidate':c[p].decode()})
-          (out/'production-source-reconciliation.json').write_text(json.dumps({'status':'PASS_EXACT_REVIEWED_SOURCE_ADVANCEMENT','candidate':os.environ['C'],'productionInput':os.environ['M'],'proven':proven},indent=2)+'\n')
+              assert typ==b'blob' and oid==approved[p] and b[p].split()[:2]==[mode,typ],'UNREVIEWED_HOTFIX_BYTES'
+              assert c.get(p)==m[p],'CANDIDATE_MISSING_REVIEWED_HOTFIX'
           assert not data,'CANDIDATE_DATA_CHANGES'
           assert candidate,'EMPTY_CANDIDATE'
           expected=dict(m)
@@ -203,18 +194,20 @@ jobs:
           git read-tree --reset -u "$TREE"
           test "$(git write-tree)" = "$TREE"
           test "$(git rev-parse "$TREE:data")" = "$PROD_DATA"
+          git diff --cached --exit-code "$CANDIDATE_SHA" -- . ':(exclude)data'
           git diff --exit-code "$M" "$TREE" -- data
           git diff --name-only "$M" "$TREE" > "$RUNNER_TEMP/release-merged-paths"
           CANDIDATE_PATHS="$(wc -l < "$RUNNER_TEMP/release-merged-paths")"
           test "$CANDIDATE_PATHS" -gt 0
           test -z "$(grep '^data/' "$RUNNER_TEMP/release-merged-paths" || true)"
           printf '%s\n' "CANDIDATE=$C" "MAIN=$M" "MERGE_BASE=$B" "MERGED_TREE=$TREE" "MAIN_DATA_TREE=$PROD_DATA" "MERGED_DATA_TREE=$(git rev-parse "$TREE:data")" "CANDIDATE_PATHS=$CANDIDATE_PATHS" "NONDATA_EXACT=PASS" "DATA_TREE_IDENTICAL=PASS" "EXACT_RELEASE_TREE_PASS" | tee "$OUT/exact-release-tree.txt"
-          # The exact composed tree preserves both sides' nonoverlapping changes.
+          # All tracked data are exactly one production tree; all non-data paths
+          # are exactly the candidate tree. No mix of independently timed inputs.
           git -c user.name="AI MatchLab Validation" -c user.email=validation@invalid -c core.hooksPath=/dev/null commit --allow-empty --no-gpg-sign -m "Private operational validation input"
           VALIDATION_SHA="$(git rev-parse HEAD)"
           test "$(git rev-parse HEAD^)" = "$CANDIDATE_SHA"
           test "$(git rev-parse HEAD:data)" = "$PROD_DATA"
-          test "$(git rev-parse HEAD^{tree})" = "$TREE"
+          git diff --exit-code "$CANDIDATE_SHA" HEAD -- . ':(exclude)data'
           test -z "$(git status --porcelain --untracked-files=all)"
           printf '%s\n' "validation_source=$VALIDATION_SHA" "validation_tree=$(git rev-parse HEAD^{tree})" "production_data_tree=$PROD_DATA" "CODE_AND_DATA_TREE_PARITY=PASS" >> "$OUT/binding.txt"
           echo "VALIDATION_SHA=$VALIDATION_SHA" >> "$GITHUB_ENV"
