@@ -6,7 +6,7 @@ import {selectTeamHistoryTargets} from '../source-discovery/team-history-researc
 
 // Qualification only: never invent a future fixture or move the clock backwards.
 // A missing day inventory or unavailable exact anchor remains an explicit HOLD.
-export function selectHistoryQualificationTarget({root=process.cwd(),nowMs=Date.now(),mode='team',minLeadMs=20*60000}={}){
+export function selectHistoryQualificationTarget({root=process.cwd(),nowMs=Date.now(),mode='team',minLeadMs=20*60000,includeCandidates=false}={}){
   if(!['team','provider'].includes(mode)||!Number.isFinite(nowMs)||!Number.isFinite(minLeadMs)||minLeadMs<0)throw Error('INVALID_QUALIFICATION_SCOPE');
   const today=athensDayKey(new Date(nowMs));
   const read=p=>{const file=path.join(root,p);return fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):null;};
@@ -51,5 +51,5 @@ export function selectHistoryQualificationTarget({root=process.cwd(),nowMs=Date.
     }
   }
   candidates.sort((a,b)=>Number(b.deficit)-Number(a.deficit)||Date.parse(a.fixture.kickoffUtc)-Date.parse(b.fixture.kickoffUtc)||a.native.localeCompare(b.native));
-  return candidates.length?{status:'SELECTED',today,diagnostics,candidateCount:candidates.length,...candidates[0]}:{status:'HOLD_NO_EXACT_FUTURE_TARGET',today,days,mode,minLeadMs,diagnostics};
+  return candidates.length?{status:'SELECTED',today,diagnostics,candidateCount:candidates.length,...candidates[0],...(includeCandidates?{candidates}: {})}:{status:'HOLD_NO_EXACT_FUTURE_TARGET',today,days,mode,minLeadMs,diagnostics};
 }
