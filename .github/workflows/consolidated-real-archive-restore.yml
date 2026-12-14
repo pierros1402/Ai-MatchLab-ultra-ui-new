@@ -1,0 +1,182 @@
+name: Real archived snapshot scoped independent restore
+on:
+  push:
+    branches: [work/consolidated-real-archive-restore-20261214]
+    paths: ['.github/workflows/consolidated-real-archive-restore.yml']
+permissions:
+  contents: read
+env:
+  SOURCE_SHA: 55fedf3d9c3741ff9a17bfdaf39ac08252fc4aef
+  ARCHIVE_SHA: 92a0fbfc80dd9149b53ffe551fcf8e38189d4f76
+  MANIFEST_PATH: checkpoints/2026-12-14/49339962846/1/workflow-final/manifest.json
+  FINGERPRINT: fcc9c653cea876aaaa485d6ba1bdd5548dd6db41536442aa4d65d7f4802e6e14
+  DAY: '2026-12-14'
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          path: source
+          persist-credentials: false
+          sparse-checkout: |
+            engine-v1/package.json
+            engine-v1/storage/history-preservation.js
+            engine-v1/storage/history-git-scan.js
+            engine-v1/storage/history-archive-transport.js
+            engine-v1/core/deploy-snapshot-release-contract.js
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.ARCHIVE_SHA }}
+          path: archive
+          # Read-only token is needed for lazy reads of the pinned archive blobs.
+          persist-credentials: true
+          fetch-depth: 1
+          sparse-checkout: |
+            latest-checkpoint.json
+            checkpoints/2026-12-14/49339962846/1/workflow-final/manifest.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Restore real archive bytes into a new disposable directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C source rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(git -C archive rev-parse HEAD)" = "$ARCHIVE_SHA"
+          test "$(git -C source hash-object engine-v1/storage/history-git-scan.js)" = c2ef2ec86d3cd31c2953cdc260d475f7507c1f8d
+          test "$(git -C source hash-object engine-v1/storage/history-archive-transport.js)" = c968574d1e64980a8c9272de9fab441507e5faa6
+          test "$(git -C source hash-object engine-v1/core/deploy-snapshot-release-contract.js)" = 1427d595065bf4341b7e9a26cefc715e8bc6ea93
+          mkdir "$RUNNER_TEMP/real-archive-evidence"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import crypto from 'node:crypto';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {pathToFileURL} from 'node:url';
+          const {SOURCE_SHA,ARCHIVE_SHA,MANIFEST_PATH,FINGERPRINT,DAY,RUNNER_TEMP,GITHUB_WORKSPACE}=process.env;
+          const root=path.join(GITHUB_WORKSPACE,'archive'),source=path.join(GITHUB_WORKSPACE,'source');
+          const output=path.join(RUNNER_TEMP,'real-archive-evidence');
+          const dest=path.join(RUNNER_TEMP,'restored-real-snapshot');
+          const git=(args,options={})=>execFileSync('git',args,{cwd:root,maxBuffer:160*1024*1024,timeout:180000,...options});
+          const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
+          const write=(name,value)=>fs.writeFileSync(path.join(output,name),JSON.stringify(value,null,2)+'\n');
+          const read=(name)=>git(['show',ARCHIVE_SHA+':'+name]);
+          const locator=JSON.parse(read('latest-checkpoint.json'));
+          assert.equal(locator.manifestPath,MANIFEST_PATH);
+          assert.equal(locator.fingerprint,FINGERPRINT);
+          assert.equal(locator.dayKey,DAY);
+          const bytes=read(MANIFEST_PATH);
+          const original=JSON.parse(bytes);
+          const {schema,dayKey,stage,runId,attempt,sourceCommit,files,missingBaselineFiles}=original;
+          assert.equal(schema,'ai-matchlab.history-checkpoint.v1');
+          assert.equal(dayKey,DAY);
+          assert.equal(original.publicationApproved,false);
+          assert.match(sourceCommit,/^[a-f0-9]{40}$/);
+          assert.equal(hash(Buffer.from(JSON.stringify({schema,dayKey,stage,runId,attempt,sourceCommit,files,missingBaselineFiles}))),FINGERPRINT);
+          assert.equal(original.fingerprint,FINGERPRINT);
+          const prefix='data/deploy-snapshots/'+DAY+'/';
+          const inScope=p=>p.startsWith(prefix)||p.startsWith('data/value-plans/'+DAY+'/')||['data/deploy-snapshots/latest.json','data/value/'+DAY+'.json','data/value/_audit/'+DAY+'.json','data/value-comparison/'+DAY+'.json'].includes(p);
+          const selected=files.filter(f=>inScope(f.path));
+          const total=selected.reduce((sum,f)=>sum+f.bytes,0);
+          const preflight={source:SOURCE_SHA,archive:ARCHIVE_SHA,originalManifest:MANIFEST_PATH,originalFingerprint:FINGERPRINT,originalManifestBytes:bytes.length,originalManifestSha256:hash(bytes),archivedSourceCommit:sourceCommit,totalArchiveFiles:files.length,selectedFiles:selected.length,selectedBytes:total,selectedPaths:selected.map(f=>f.path),scope:'complete archived day snapshot and available same-day Value artifacts',fullArchiveRestore:false,publicationAuthorized:false};
+          write('preflight.json',preflight);
+          assert.ok(selected.length>0&&selected.length<=4000,'scope file budget exceeded');
+          assert.ok(Number.isSafeInteger(total)&&total<=512*1024*1024,'scope byte budget exceeded');
+          const names=new Set(selected.map(f=>f.path));
+          assert.equal(names.size,selected.length);
+          for(const required of ['manifest.json','fixtures.json','value.json'])assert.ok(names.has(prefix+required),'missing '+required);
+          const {isHistoryEvidencePath,restoreHistoryCheckpoint}=await import(pathToFileURL(path.join(source,'engine-v1/storage/history-preservation.js')));
+          const {validateDeploySnapshotManifest,canonicalFileSha256,canonicalFileBytes}=await import(pathToFileURL(path.join(source,'engine-v1/core/deploy-snapshot-release-contract.js')));
+          const expected=new Map();
+          for(const f of selected){
+            assert.ok(isHistoryEvidencePath(f.path));
+            assert.ok(Number.isSafeInteger(f.bytes)&&f.bytes>=0);
+            assert.match(f.sha256,/^[a-f0-9]{64}$/);
+            assert.ok(Array.isArray(f.chunks)&&f.chunks.length);
+            for(const chunk of f.chunks){
+              assert.match(chunk.oid,/^[a-f0-9]{40}$/);
+              assert.match(chunk.sha256,/^[a-f0-9]{64}$/);
+              const name='blobs/'+chunk.sha256.slice(0,2)+'/'+chunk.sha256;
+              if(expected.has(name))assert.equal(expected.get(name),chunk.oid);
+              expected.set(name,chunk.oid);
+            }
+          }
+          // Prove every selected content-addressed entry against the ORIGINAL pinned tree.
+          const paths=[...expected.keys()].sort();
+          for(let offset=0;offset<paths.length;offset+=100){
+            const batch=paths.slice(offset,offset+100);
+            const rows=git(['ls-tree','-r','-z',ARCHIVE_SHA,'--',...batch]).toString().split('\0').filter(Boolean);
+            assert.equal(rows.length,batch.length);
+            for(const row of rows){
+              const tab=row.indexOf('\t'),name=row.slice(tab+1),[mode,type,oid]=row.slice(0,tab).split(' ');
+              assert.ok(batch.includes(name));
+              assert.equal(mode,'100644');assert.equal(type,'blob');assert.equal(oid,expected.get(name));
+            }
+          }
+          // A scoped local manifest is a qualification adapter, NOT a new archive checkpoint.
+          // Original rows and content-addressed blob IDs are preserved exactly.
+          const scopedIdentity={schema,dayKey,stage,runId,attempt,sourceCommit,files:selected,missingBaselineFiles:missingBaselineFiles.filter(inScope)};
+          const scoped={...scopedIdentity,fingerprint:hash(Buffer.from(JSON.stringify(scopedIdentity))),capturedAt:original.capturedAt,purpose:'scoped_restore_qualification_only',publicationApproved:false};
+          const scopedPath='qualification/scoped/manifest.json';
+          const scopedBytes=Buffer.from(JSON.stringify(scoped,null,2)+'\n');
+          const scopedOid=git(['hash-object','-w','--stdin'],{input:scopedBytes}).toString().trim();
+          const index=path.join(RUNNER_TEMP,'restore-scope.index');
+          const localEnv={...process.env,GIT_INDEX_FILE:index};
+          git(['read-tree','--empty'],{env:localEnv});
+          const entries=[...paths.map(name=>'100644 '+expected.get(name)+'\t'+name+'\0'),'100644 '+scopedOid+'\t'+scopedPath+'\0'];
+          git(['update-index','--info-only','-z','--index-info'],{env:localEnv,input:Buffer.from(entries.join(''))});
+          const tree=git(['write-tree','--missing-ok'],{env:localEnv}).toString().trim();
+          const scopedRef=git(['-c','user.name=Restore qualification','-c','user.email=restore@invalid','commit-tree',tree],{input:'Disposable scoped archive restore qualification\n'}).toString().trim();
+          // Run the real production restoration function against the source-bound local subset.
+          const result=restoreHistoryCheckpoint({root,ref:scopedRef,manifestPath:scopedPath,destination:dest});
+          assert.equal(result.ok,true);assert.equal(result.publicationApproved,false);assert.equal(result.fileCount,selected.length);
+          const restored=JSON.parse(fs.readFileSync(path.join(dest,'history-manifest.json'),'utf8'));
+          assert.deepEqual(restored.files,selected);
+          for(const f of selected){
+            const local=fs.readFileSync(path.join(dest,f.path));
+            assert.equal(local.length,f.bytes);assert.equal(hash(local),f.sha256);
+          }
+          const snapshot=path.join(dest,prefix),manifest=JSON.parse(fs.readFileSync(path.join(snapshot,'manifest.json'),'utf8'));
+          const contract=validateDeploySnapshotManifest(manifest,DAY);
+          const problems=[...contract.errors];
+          for(const [name,digest] of Object.entries(manifest.fileHashes||{})){
+            if(!/^[A-Za-z0-9._~-]+\.json$/.test(name)||name.includes('..')){problems.push('unsafe_file_hash_name');continue;}
+            const file=path.join(snapshot,name);
+            if(!fs.existsSync(file)||canonicalFileSha256(file)!==digest)problems.push('file_hash_mismatch:'+name);
+          }
+          for(const row of manifest.details||[]){
+            if(!/^[A-Za-z0-9._~-]+\.json$/.test(row.file)||row.file.includes('..')){problems.push('unsafe_detail_name');continue;}
+            const file=path.join(snapshot,'details',row.file);
+            if(!fs.existsSync(file)||canonicalFileBytes(file)!==Number(row.bytes)||canonicalFileSha256(file)!==row.sha256)problems.push('detail_mismatch:'+row.file);
+          }
+          const latestPath=path.join(dest,'data/deploy-snapshots/latest.json');
+          if(fs.existsSync(latestPath)){
+            const latest=JSON.parse(fs.readFileSync(latestPath,'utf8'));
+            if(latest.date!==DAY||latest.hash!==manifest.hash)problems.push('latest_pointer_mismatch');
+          }else problems.push('latest_pointer_missing');
+          const receipt={...preflight,status:'PASS_REAL_ARCHIVE_SCOPED_BYTE_RESTORE',scopedLocalCommit:scopedRef,scopedFingerprint:scoped.fingerprint,verifiedOriginalChunkBindings:expected.size,restoredFiles:result.fileCount,restoredBytes:total,releaseIntegrity:problems.length?'HOLD':'PASS',releaseErrors:problems,manifestHash:manifest.hash,computedManifestHash:contract.computedHash,detailCount:contract.detailFiles.length,externalBackupProviderQualified:false,hostRebootQualified:false,productionWrites:0,publicationAuthorized:false};
+          write('restore-receipt.json',receipt);
+          console.log(JSON.stringify({status:receipt.status,source:SOURCE_SHA,archive:ARCHIVE_SHA,files:receipt.restoredFiles,bytes:total,chunkBindings:expected.size,releaseIntegrity:receipt.releaseIntegrity,errors:problems,productionWrites:0,publicationAuthorized:false}));
+          assert.equal(problems.length,0,'restored archive release integrity HOLD');
+          JS
+      - name: Verify repository worktrees unchanged
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C source rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(git -C archive rev-parse HEAD)" = "$ARCHIVE_SHA"
+          test -z "$(git -C source status --porcelain --untracked-files=all)"
+          test -z "$(git -C archive status --porcelain --untracked-files=all)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: real-archive-scoped-restore-evidence
+          path: ${{ runner.temp }}/real-archive-evidence/
+          if-no-files-found: error
