@@ -356,3 +356,24 @@ test("partial fixture rows cannot close a failed discovery obligation on reevalu
   assert.deepEqual(second.report.durableFixtureDiscoveryPendingDays,[day]);
   assert.equal(calls,1);
 });
+
+test('autonomous team research expands to eight per league and caps cycle at 24, checkpointing each request',async t=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'alarm-team-capacity-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const day='2099-10-04',nowMs=Date.parse(day+'T08:00Z');
+ const fixtures=Array.from({length:20},(_,i)=>({canonicalId:'cid_capacity_'+i,leagueSlug:['eng.1','fra.1','ger.1','ita.1'][Math.floor(i/5)],homeTeam:'Home '+i,awayTeam:'Away '+i,kickoffUtc:day+'T18:00Z',providerIds:{flashscore:'match'+String(i).padStart(3,'0')}}));
+ const calls=[];
+ const dependencies={queueRoot:root,fixtures:()=>fixtures,assessments:()=>[],standings:()=>({ok:false}),valueCoverage:()=>null,supplement:()=>({assessmentRowsWritten:0,unavailableEvidence:fixtures.map(f=>({canonicalId:f.canonicalId,homeSample:1,awaySample:1}))}),primarySearch:async()=>({ok:true}),search:async()=>({status:'NO_SOURCE'}),
+ resultsSearch:async slug=>({rows:[],upcomingAnchors:fixtures.filter(f=>f.leagueSlug===slug).map(f=>{const i=fixtures.indexOf(f);return {leagueSlug:slug,providerMatchId:f.providerIds.flashscore,kickoffUtc:f.kickoffUtc,home:f.homeTeam,away:f.awayTeam,homeProviderTeamId:'home'+String(i).padStart(3,'0'),awayProviderTeamId:'away'+String(i).padStart(3,'0'),homeProviderTeamSlug:'home-'+i,awayProviderTeamSlug:'away-'+i};})}),
+ teamHistorySearch:async target=>{
+  calls.push(target.key);
+  const disk=JSON.parse(fs.readFileSync(path.join(root,'queue.json')));
+  assert.equal(disk.teamHistoryAttempts[target.key].status,'STARTED_UNVERIFIED');
+  return {status:'TEAM_RESULTS_AWAIT_CANONICAL_FINAL_VALIDATION',documents:[]};
+ }};
+ const result=await runValueDataAlarmDay(day,{write:true,research:true,lookAheadDays:0,nowMs,dependencies});
+ assert.equal(calls.length,24);assert.equal(new Set(calls).size,24);
+ assert.equal(Math.max(...result.report.teamHistoryResearch.map(r=>r.attempts.length)),8);
+ assert.equal(result.report.teamHistoryResearch.reduce((n,r)=>n+r.deferred,0),16);
+ assert.equal(result.report.futureOpen,20);
+ assert.equal(result.report.fullValueInputCoverageCertified,false);
+});
