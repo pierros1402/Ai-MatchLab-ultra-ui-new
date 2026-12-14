@@ -1,0 +1,25 @@
+name: P0 416 targeted continuity qualification
+on:
+  push:
+    branches:
+      - work/p0-416-native-continuity-targeted-20261214
+permissions:
+  contents: read
+jobs:
+  continuity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify exact candidate and execute targeted regression
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          npm ci --ignore-scripts
+          node --test engine-v1/core/published-canonical-continuity.test.js
+          git diff --exit-code
