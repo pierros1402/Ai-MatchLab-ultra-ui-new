@@ -322,8 +322,8 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
             // Persist and validate the complete document set before handing
             // any binding to the recovery writer. A partial response is not
             // a verified consumer input.
-            const documents=teamEvidence?.documents||[];
-            if(!Array.isArray(documents)||documents.some(doc=>!doc||!/^[a-zA-Z0-9_.-]+$/.test(doc.leagueSlug||"")||!Array.isArray(doc.rows))||new Set(documents.map(doc=>doc.leagueSlug)).size!==documents.length){
+            const documents=teamEvidence?.documents;
+            if(!teamEvidence||typeof teamEvidence.status!=='string'||!teamEvidence.status||!Array.isArray(documents)||documents.some(doc=>!doc||!/^[a-zA-Z0-9_.-]+$/.test(doc.leagueSlug||"")||!Array.isArray(doc.rows))||new Set(documents.map(doc=>doc.leagueSlug)).size!==documents.length){
               const failure={attemptedAt:new Date(Math.max(nowMs,Date.now())).toISOString(),team:target.team,status:'SOURCE_DOCUMENT_SET_INVALID',documents:0};
               queue.teamHistoryAttempts[target.key]=failure;attempts.push(failure);
               queue.teamHistoryObligations[target.key].status='OPEN_SOURCE_DOCUMENT_SET_INVALID';
@@ -342,7 +342,7 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
               observedRecentResults: teamEvidence.observedRecentResults || 0, unmappedCompetitions: teamEvidence.unmappedCompetitions || [],
               documents: teamEvidence.documents?.length || 0, url: teamEvidence.url };
             queue.teamHistoryAttempts[target.key] = attempt; attempts.push(attempt);
-            queue.teamHistoryObligations[target.key].status='OPEN_CONSUMER_VERIFICATION_REQUIRED';
+            queue.teamHistoryObligations[target.key].status=documents.some(doc=>doc.rows.length>0)?'OPEN_CONSUMER_VERIFICATION_REQUIRED':'OPEN_SOURCE_EVIDENCE_INSUFFICIENT';
             save(queueFile, queue);
           }
           teamHistoryResearch.push({ leagueSlug: incident.leagueSlug, attempts, deferred: selection.deferred+deferredByBudget+deferredDuplicate, deferredByBudget, deferredDuplicate, unresolved: selection.unresolved });
