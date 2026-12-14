@@ -81,6 +81,54 @@ jobs:
           assert(result.previouslyProcessed>2,'HOLD_INSUFFICIENT_LIVE_BATCH_SCOPE');
           assert(result.selected>0,'HOLD_NO_DEFERRED_LIVE_BATCH');
           assert(result.receipts.some(r=>r.responseSha256&&r.documents>0),'HOLD_NO_ACTUAL_TEAM_SOURCE_EVIDENCE');
+          // Apply only freshly qualified natural proposals to a disposable
+          // tree, never to the production evidence checkout or code tree.
+          const {applyVerifiedHistoryRecovery}=await import('./engine-v1/jobs/apply-verified-history-recovery.js');
+          const {selectPrematchResearchEvidence,collectPrematchFinalForm}=await import('./engine-v1/core/prematch-verified-final-form.js');
+          const prepared=result.prepared;
+          if(!prepared?.batch?.ok||!prepared.accepted){
+            save('isolated-application.json',{status:'HOLD_NO_NEW_VERIFIED_PROPOSALS',productionWrites:0});
+            throw Error('HOLD_NO_NEW_VERIFIED_PROPOSALS');
+          }
+          const isolated=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'natural-history-application-'));
+          const read=p=>JSON.parse(fs.readFileSync(path.join(isolated,p),'utf8'));
+          const originals=new Map(),stages=[];
+          try{
+            for(const f of prepared.batch.files){
+              const src=path.join(root,f.path),dst=path.join(isolated,f.path);
+              if(fs.existsSync(src)){
+                assert.equal(f.mode,'MERGE_ADDITIVE_ONLY_AFTER_REVIEW');
+                const bytes=fs.readFileSync(src);originals.set(f.path,bytes);
+                fs.mkdirSync(path.dirname(dst),{recursive:true});fs.writeFileSync(dst,bytes);
+              }
+            }
+            const applied=applyVerifiedHistoryRecovery(prepared,{root:isolated,dayKey:chosen.today,sourcePolicy:prepared.sourcePolicy,checkpoint:(_day,stage)=>stages.push(stage)});
+            assert.equal(applied.canonicalAdditions,prepared.accepted);
+            assert.deepEqual(stages,['before-automatic-verified-history','after-automatic-verified-history']);
+            assert.deepEqual([...applied.writtenPaths].sort(),prepared.batch.files.map(f=>f.path).sort());
+            const partitions=prepared.batch.files.filter(f=>f.path.startsWith('data/canonical-fixtures/'));
+            let retained=0;
+            for(const p of partitions){
+              const before=originals.has(p.path)?JSON.parse(originals.get(p.path).toString('utf8')).fixtures:[];
+              const after=read(p.path).fixtures;
+              assert.equal(after.length,before.length+p.payload.fixtures.length);
+              for(const row of before){assert.deepEqual(after.filter(x=>x.canonicalId===row.canonicalId),[row]);retained++;}
+              for(const row of p.payload.fixtures)assert.deepEqual(after.filter(x=>x.canonicalId===row.canonicalId),[row]);
+            }
+            const docs=prepared.batch.files.filter(f=>f.path.startsWith('data/value-data-acquisition/')).map(f=>read(f.path));
+            const rows=partitions.flatMap(p=>read(p.path).fixtures);
+            const selected=selectPrematchResearchEvidence(docs,Date.now());
+            const consumed=collectPrematchFinalForm({},selected.candidates,Date.now(),{fixturesForDay:d=>rows.filter(f=>f.dayKey===d),finalForFixture:(d,id)=>read('data/final-results/'+d+'/'+id+'.json')});
+            assert.equal(consumed.summary.accepted,prepared.accepted);
+            assert.deepEqual(consumed.summary.rejected,{});
+            const beforeReplay=new Map(applied.writtenPaths.map(p=>[p,fs.readFileSync(path.join(isolated,p))]));
+            assert.throws(()=>applyVerifiedHistoryRecovery(prepared,{root:isolated,dayKey:chosen.today,sourcePolicy:prepared.sourcePolicy,checkpoint:()=>{}}),/ARCHIVED_IMPORT_EXISTING/);
+            for(const [p,bytes] of beforeReplay)assert.deepEqual(fs.readFileSync(path.join(isolated,p)),bytes);
+            for(const [p,bytes] of originals)assert.deepEqual(fs.readFileSync(path.join(root,p)),bytes);
+            assert.equal(git(['status','--porcelain'],root),'');
+            const receipt={status:'PASS_NATURAL_BATCH_ISOLATED_APPLICATION_AND_CONSUMER',accepted:prepared.accepted,retained,paths:applied.writtenPaths,consumer:consumed.summary,replayRejectedWithoutChanges:true,productionWrites:0,durableCheckpointQualified:false};
+            save('isolated-application.json',receipt);console.log(JSON.stringify(receipt));
+          }finally{fs.rmSync(isolated,{recursive:true,force:true});}
           JS
       - uses: actions/upload-artifact@v4
         if: always()
