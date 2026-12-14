@@ -158,3 +158,36 @@ test('successive pointerless settlements retain separate bound settlement ref',(
  await fs.writeFile(files[0],'tampered');
  await assert.rejects(persistLegacySettlementWitness({dataRoot:root,day,ref:incomingRef,bytes:next}),/legacy_settlement_mirror_unbound/);
 }));
+
+
+test('legacy-to-immutable migration retains receipt and orders both writers by new active ref',()=>env(async({root,stage})=>{
+ const files=await writeMirrors(root,comparison);
+ const manifest={ok:true,date:day,counts:{details:0},details:[],generatedAt:'2026-11-12T10:00:00Z'};
+ manifest.hash=computeDeploySnapshotManifestHash(manifest);
+ await fs.writeFile(path.join(root,'deploy-snapshots',day,'manifest.json'),JSON.stringify(manifest));
+ const stateFile=path.join(root,'deploy-snapshots','runtime-sync-state.json');
+ await fs.writeFile(stateFile,JSON.stringify({schema:'ai-matchlab.runtime-snapshot-sync.v2',days:{[day]:{ref,manifestHash:manifest.hash,generatedAt:manifest.generatedAt}}}));
+ await persistLegacySettlementWitness({dataRoot:root,day,ref:settlementRef,bytes:comparison});
+ const witnessFile=path.join(root,'.snapshot-sync','legacy-settlement-witnesses',day+'.json');
+ const receipt=await fs.readFile(witnessFile);
+ const args={dataRoot:root,day,ref:incomingRef,repo:'test/repo',comparisonBytes:comparison,
+  fetchPriorComparison:async previous=>{assert.equal(previous,settlementRef);return comparison;},
+  compare:async(a,b)=>{assert.equal(a,settlementRef);assert.equal(b,incomingRef);return {status:'ahead',ahead_by:1,behind_by:0,base_commit:{sha:a},merge_base_commit:{sha:a}};}};
+ for(const file of files)await fs.unlink(file);
+ assert.equal(await inspectSettlementOrder(args),'settlement_order_legacy_witness_unbound');
+ await writeMirrors(root,comparison);
+ assert.equal(await inspectSettlementOrder(args),null);
+ await fs.writeFile(path.join(stage,'manifest.json'),JSON.stringify(manifest));
+ await fs.writeFile(path.join(stage,'runtime','value-comparison.json'),comparison);
+ const generation=await prepareImmutableGeneration({dataRoot:root,day,ref:incomingRef,manifestHash:manifest.hash,sourceDir:stage});
+ await assert.rejects(activateImmutableGeneration(root,generation,{faultAt:'before_pointer'}),/injected_before_pointer/);
+ assert.equal(await inspectSettlementOrder(args),null);
+ await activateImmutableGeneration(root,generation);
+ assert.equal(await inspectSettlementOrder({...args,compare:async()=>{throw Error('same ref must not compare');}}),null);
+ const subsequent='e'.repeat(40);
+ assert.equal(await inspectSettlementOrder({...args,ref:subsequent,compare:async(a,b)=>{
+  assert.equal(a,incomingRef);assert.equal(b,subsequent);
+  return {status:'ahead',ahead_by:1,behind_by:0,base_commit:{sha:a},merge_base_commit:{sha:a}};
+ }}),null);
+ assert.deepEqual(await fs.readFile(witnessFile),receipt);
+}));
