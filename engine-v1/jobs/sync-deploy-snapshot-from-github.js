@@ -115,6 +115,23 @@ export async function inspectPublicationOrder({ dataRoot, targetDayDir, day, pro
 }
 
 // A newer timestamp alone cannot authorize a divergent Git release.
+// GitHub's compare URL is bound to the exact requested immutable endpoints.
+export async function fetchPublicationAncestry(repo, previousRef, incomingRef) {
+  if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo) ||
+      !SHA_RE.test(previousRef) || !SHA_RE.test(incomingRef))
+    throw new Error("publication_order_ancestry_locator_invalid");
+  // A commit lookup independently binds the incoming object. The comparison
+  // response may be paginated, so its last listed commit is not a head proof.
+  const head = await fetchWithTimeout(`https://api.github.com/repos/${repo}/commits/${incomingRef}`);
+  if (!head.ok || (await head.json())?.sha !== incomingRef)
+    throw new Error("publication_order_ancestry_head_unbound");
+  const response = await fetchWithTimeout(
+    `https://api.github.com/repos/${repo}/compare/${previousRef}...${incomingRef}?per_page=1`
+  );
+  if (!response.ok) throw new Error("publication_order_ancestry_http_failure");
+  return response.json();
+}
+
 export function publicationAncestryProven(proof, previousRef, incomingRef) {
   return typeof previousRef === "string" && SHA_RE.test(previousRef) &&
     typeof incomingRef === "string" && SHA_RE.test(incomingRef) &&
@@ -154,13 +171,7 @@ export function publicationWitnessBinding({ day, ref, manifest, activeManifest, 
 // Read the witness and verified generation under the same exclusive guard
 // as the manifest ordering check. An absent pointer is not corrupt evidence.
 export async function inspectPublicationAncestry({ dataRoot, targetDayDir, day, repo, ref, manifest,
-  compare = async (previousRef, incomingRef) => {
-    const response = await fetchWithTimeout(
-      `https://api.github.com/repos/${repo}/compare/${previousRef}...${incomingRef}?per_page=1`
-    );
-    if (!response.ok) throw new Error("publication_order_ancestry_http_failure");
-    return response.json();
-  }
+  compare = (previousRef, incomingRef) => fetchPublicationAncestry(repo, previousRef, incomingRef)
 }) {
   async function optionalJson(file) {
     try { return JSON.parse(await fsp.readFile(file, "utf8")); }
@@ -195,13 +206,8 @@ export async function inspectPublicationAncestry({ dataRoot, targetDayDir, day, 
 // A settlement revision keeps the snapshot ref unchanged. Its own ref is
 // separately authoritative for comparison ordering.
 export async function inspectSettlementOrder({ dataRoot, day, ref, repo, comparisonBytes,
-  compare = async (previousRef, incomingRef) => {
-    const response = await fetchWithTimeout(
-      `https://api.github.com/repos/${repo}/compare/${previousRef}...${incomingRef}?per_page=1`
-    );
-    if (!response.ok) throw new Error("publication_order_ancestry_http_failure");
-    return response.json();
-  }
+  fetchPriorComparison = previousRef => fetchBuffer(rawUrl(repo, previousRef, `data/value-comparison/${day}.json`), {optional:true}),
+  compare = (previousRef, incomingRef) => fetchPublicationAncestry(repo, previousRef, incomingRef)
 }) {
   async function optionalBytes(file) {
     try { return await fsp.readFile(file); }
@@ -211,11 +217,34 @@ export async function inspectSettlementOrder({ dataRoot, day, ref, repo, compari
   try { await fsp.lstat(pointer); }
   catch (error) {
     if (error?.code !== "ENOENT") throw error;
-    // No implicit adoption of an existing legacy comparison.
+    // No implicit adoption of legacy bytes: a prior snapshot witness and
+    // exact immutable Git comparison bytes must jointly bind both mirrors.
     const mirror = await optionalBytes(path.join(dataRoot, "value-comparison", day + ".json"));
     const embedded = await optionalBytes(path.join(dataRoot, "deploy-snapshots", day, "runtime", "value-comparison.json"));
-    return mirror !== undefined || embedded !== undefined
-      ? "settlement_order_legacy_witness_required" : null;
+    if (mirror === undefined && embedded === undefined) return null;
+    if (mirror === undefined || embedded === undefined || !mirror.equals(embedded))
+      return "settlement_order_mirror_unbound";
+    const manifestBytes = await optionalBytes(path.join(dataRoot, "deploy-snapshots", day, "manifest.json"));
+    const stateBytes = await optionalBytes(path.join(dataRoot, "deploy-snapshots", "runtime-sync-state.json"));
+    if (!manifestBytes || !stateBytes) return "settlement_order_legacy_witness_required";
+    const activeManifest = JSON.parse(manifestBytes.toString("utf8"));
+    const state = JSON.parse(stateBytes.toString("utf8"));
+    if (!validateDeploySnapshotManifest(activeManifest, day).ok) return "settlement_order_legacy_manifest_invalid";
+    const binding = publicationWitnessBinding({day,ref,manifest:activeManifest,activeManifest,state});
+    if (binding.rejection || !binding.previousRef) return "settlement_order_legacy_witness_required";
+    let prior;
+    try { prior = await fetchPriorComparison(binding.previousRef); }
+    catch { return "settlement_order_ancestry_unavailable"; }
+    if (!Buffer.isBuffer(prior) || !prior.equals(mirror))
+      return "settlement_order_legacy_witness_required";
+    if (!Buffer.isBuffer(comparisonBytes)) return "settlement_order_comparison_removal";
+    if (binding.previousRef === ref)
+      return prior.equals(comparisonBytes) ? null : "settlement_order_same_ref_conflict";
+    let proof;
+    try { proof = await compare(binding.previousRef, ref); }
+    catch { return "settlement_order_ancestry_unavailable"; }
+    return publicationAncestryProven(proof, binding.previousRef, ref)
+      ? null : "settlement_order_ancestry_unproven";
   }
   const pinned = await readPinnedImmutableGeneration(dataRoot, day);
   const bytes = await optionalBytes(path.join(pinned.directory, "runtime", "value-comparison.json"));
