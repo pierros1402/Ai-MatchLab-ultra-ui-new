@@ -45,7 +45,13 @@ export function dueValueDataResearch(queue, nowMs, maxLeagues = 12) {
     const dueAt = urgent && task?.lastAttemptAt
       ? Math.min(Date.parse(task.nextAttemptAt), Date.parse(task.lastAttemptAt) + 15 * 60000)
       : Date.parse(task?.nextAttemptAt);
-    if (dueAt > nowMs) continue;
+    // A league-level backoff must not hide never-attempted team work.
+    // Re-admission still requires the live canonical/native anchor in the caller.
+    const pendingTeam=kickoff>nowMs&&Object.values(queue.teamHistoryObligations||{}).some(row=>
+      row.canonicalId===incident.canonicalId&&row.leagueSlug===incident.leagueSlug&&
+      row.kickoffUtc===incident.kickoffUtc&&row.status==='OPEN_RESEARCH_REQUIRED');
+    const pendingDue=pendingTeam&&(!task?.lastAttemptAt||nowMs-Date.parse(task.lastAttemptAt)>=15*60000);
+    if (dueAt > nowMs&&!pendingDue) continue;
     const list = groups.get(key) || [];
     list.push(incident); groups.set(key, list);
   }
