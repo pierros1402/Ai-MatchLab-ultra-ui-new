@@ -57,6 +57,8 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
   const days = [], oddsWrittenDays = [], diagnoses = {}, acquisitionErrors = [], researchFixtures = [], teamHistoryResearch = [];
   let researchDocumentsWritten = 0;
   const historyRecoveryBindings=[];
+  const attemptedTeamKeys=new Set();
+  const teamRequestBudget=24;
   let verifiedHistoryRecovery=null;
   let verifiedEvidence, historicalFormPreparation;
   let competitionContractPreparation = null;
@@ -281,15 +283,20 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
           }
           const { selectTeamHistoryTargets, researchTeamHistory } = await import("../source-discovery/team-history-researcher.js");
           queue.teamHistoryAttempts ||= {};
-          const selection = selectTeamHistoryTargets(evidence, task.incidents, researchFixtures, queue.teamHistoryAttempts, nowMs, 2, verifiedEvidence?.providerIdentityLinker);
+          const selection = selectTeamHistoryTargets(evidence, task.incidents, researchFixtures, queue.teamHistoryAttempts, nowMs, 8, verifiedEvidence?.providerIdentityLinker);
           const attempts = [];
-          let deferredByBudget=0;
+          let deferredByBudget=0, deferredDuplicate=0;
           for (const target of selection.targets) {
-            if(Date.now()-researchStarted>=researchBudgetMs||Date.parse(target.kickoffUtc)<=Math.max(nowMs,Date.now())){
+            if(attemptedTeamKeys.has(target.key)){deferredDuplicate++;continue;}
+            if(attemptedTeamKeys.size>=teamRequestBudget||Date.now()-researchStarted>=researchBudgetMs||Date.parse(target.kickoffUtc)<=Math.max(nowMs,Date.now())){
               deferredByBudget++;
               continue;
             }
-            const teamEvidence = await (dependencies.teamHistorySearch || researchTeamHistory)(target, { nowMs });
+            attemptedTeamKeys.add(target.key);
+            const priorAttempt=queue.teamHistoryAttempts[target.key];
+            queue.teamHistoryAttempts[target.key]={attemptedAt:new Date(Math.max(nowMs,Date.now())).toISOString(),team:target.team,status:'STARTED_UNVERIFIED',priorStatus:priorAttempt?.status||null};
+            save(queueFile,queue);
+            const teamEvidence = await (dependencies.teamHistorySearch || researchTeamHistory)(target, { nowMs:Math.max(nowMs,Date.now()) });
             historyRecoveryBindings.push({target,documents:teamEvidence.documents||[]});
             save(path.join(root, dayKey, `${incident.leagueSlug}.team-${target.providerTeamId}.research.json`), teamEvidence);
             for (const doc of teamEvidence.documents || []) {
@@ -303,7 +310,7 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
             queue.teamHistoryAttempts[target.key] = attempt; attempts.push(attempt);
             save(queueFile, queue);
           }
-          teamHistoryResearch.push({ leagueSlug: incident.leagueSlug, attempts, deferred: selection.deferred+deferredByBudget, deferredByBudget, unresolved: selection.unresolved });
+          teamHistoryResearch.push({ leagueSlug: incident.leagueSlug, attempts, deferred: selection.deferred+deferredByBudget+deferredDuplicate, deferredByBudget, deferredDuplicate, unresolved: selection.unresolved });
         }
         recentResults = { status: evidence.status, rows: evidence.rows?.length || 0, url: evidence.url,
           valueInputVerified: false, authorityPromotionAllowed: false };
