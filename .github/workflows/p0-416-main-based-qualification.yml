@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 45
     env:
       MAIN: c267153a535867cdb6ebcdd940eed8305dd4fac9
-      CANDIDATE: 9fdabb68062e62972f06dcfa5d549c0003e94596
+      CANDIDATE: db7f45ed9b911693567c2263a0a79a3209bdecba
       BASE: 2bc26c75e38e7edee1b5a84dd058ba794adc866a
       ORIGINAL_DRAFT: be40243707b2895688a3478927e05ff626680826
     steps:
@@ -22,7 +22,7 @@ jobs:
           fetch-depth: 1
       - uses: actions/checkout@v4
         with:
-          ref: 9fdabb68062e62972f06dcfa5d549c0003e94596
+          ref: db7f45ed9b911693567c2263a0a79a3209bdecba
           path: candidate-input
           persist-credentials: false
           fetch-depth: 1
@@ -93,6 +93,7 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm ci --prefix engine-v1 --ignore-scripts --no-audit --no-fund
           find engine-v1 -path '*/node_modules' -prune -o -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) -print0 | xargs -0 -n1 node --check
+          node --test engine-v1/core/daily-resume-static-import-graph.test.mjs
           mapfile -d '' tests < <(find engine-v1 -path '*/node_modules' -prune -o -type f \( -name '*.test.js' -o -name '*.test.mjs' -o -name '*.test.cjs' \) -print0)
           test "${#tests[@]}" -gt 100
           node --test "${tests[@]}" | tee "$RUNNER_TEMP/combined-evidence/full-engine.tap"
