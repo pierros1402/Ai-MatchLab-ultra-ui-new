@@ -205,6 +205,40 @@ export async function inspectPublicationAncestry({ dataRoot, targetDayDir, day, 
 
 // A settlement revision keeps the snapshot ref unchanged. Its own ref is
 // separately authoritative for comparison ordering.
+// Keep pointerless settlement history separate from the snapshot witness.
+// The marker protects the two mirrors and this witness as one transaction.
+function legacySettlementWitnessPath(dataRoot, day) {
+  return path.join(dataRoot, ".snapshot-sync", "legacy-settlement-witnesses", day + ".json");
+}
+
+export function legacySettlementWitnessRef(witness, {day, snapshotRef, manifestHash, bytes}) {
+  if (!witness || witness.schema !== "aiml.legacy-settlement-witness.v1" ||
+      witness.day !== day || witness.snapshotRef !== snapshotRef ||
+      witness.manifestHash !== manifestHash || typeof witness.settlementRef !== "string" ||
+      !SHA_RE.test(witness.settlementRef) || !Buffer.isBuffer(bytes) ||
+      witness.comparisonSha256 !== createHash("sha256").update(bytes).digest("hex"))
+    return null;
+  return witness.settlementRef;
+}
+
+export async function persistLegacySettlementWitness({dataRoot, day, ref, bytes}) {
+  const pointer = path.join(dataRoot, ".snapshot-sync", "immutable-generations", day, "current.json");
+  try { await fsp.lstat(pointer); throw new Error("legacy_settlement_pointer_present"); }
+  catch (error) { if (error?.code !== "ENOENT") throw error; }
+  const manifest = JSON.parse(await fsp.readFile(path.join(dataRoot,"deploy-snapshots",day,"manifest.json"),"utf8"));
+  const state = JSON.parse(await fsp.readFile(path.join(dataRoot,"deploy-snapshots","runtime-sync-state.json"),"utf8"));
+  if (!validateDeploySnapshotManifest(manifest,day).ok) throw new Error("legacy_settlement_manifest_invalid");
+  const binding = publicationWitnessBinding({day,ref,manifest,activeManifest:manifest,state});
+  if (binding.rejection || !binding.previousRef) throw new Error("legacy_settlement_snapshot_unbound");
+  for (const file of [path.join(dataRoot,"value-comparison",day+".json"),
+      path.join(dataRoot,"deploy-snapshots",day,"runtime","value-comparison.json")])
+    if (!(await fsp.readFile(file)).equals(bytes)) throw new Error("legacy_settlement_mirror_unbound");
+  const witness = {schema:"aiml.legacy-settlement-witness.v1",day,snapshotRef:binding.previousRef,
+    manifestHash:manifest.hash,settlementRef:ref,comparisonSha256:createHash("sha256").update(bytes).digest("hex")};
+  await writeFileAtomic(legacySettlementWitnessPath(dataRoot,day),Buffer.from(JSON.stringify(witness)+"\n"));
+  return witness;
+}
+
 export async function inspectSettlementOrder({ dataRoot, day, ref, repo, comparisonBytes,
   fetchPriorComparison = previousRef => fetchBuffer(rawUrl(repo, previousRef, `data/value-comparison/${day}.json`), {optional:true}),
   compare = (previousRef, incomingRef) => fetchPublicationAncestry(repo, previousRef, incomingRef)
@@ -232,18 +266,25 @@ export async function inspectSettlementOrder({ dataRoot, day, ref, repo, compari
     if (!validateDeploySnapshotManifest(activeManifest, day).ok) return "settlement_order_legacy_manifest_invalid";
     const binding = publicationWitnessBinding({day,ref,manifest:activeManifest,activeManifest,state});
     if (binding.rejection || !binding.previousRef) return "settlement_order_legacy_witness_required";
+    const legacyWitnessBytes = await optionalBytes(legacySettlementWitnessPath(dataRoot,day));
+    let priorRef = binding.previousRef;
+    if (legacyWitnessBytes !== undefined) {
+      priorRef = legacySettlementWitnessRef(JSON.parse(legacyWitnessBytes.toString("utf8")),
+        {day,snapshotRef:binding.previousRef,manifestHash:activeManifest.hash,bytes:mirror});
+      if (!priorRef) return "settlement_order_legacy_witness_unbound";
+    }
     let prior;
-    try { prior = await fetchPriorComparison(binding.previousRef); }
+    try { prior = await fetchPriorComparison(priorRef); }
     catch { return "settlement_order_ancestry_unavailable"; }
     if (!Buffer.isBuffer(prior) || !prior.equals(mirror))
       return "settlement_order_legacy_witness_required";
     if (!Buffer.isBuffer(comparisonBytes)) return "settlement_order_comparison_removal";
-    if (binding.previousRef === ref)
+    if (priorRef === ref)
       return prior.equals(comparisonBytes) ? null : "settlement_order_same_ref_conflict";
     let proof;
-    try { proof = await compare(binding.previousRef, ref); }
+    try { proof = await compare(priorRef, ref); }
     catch { return "settlement_order_ancestry_unavailable"; }
-    return publicationAncestryProven(proof, binding.previousRef, ref)
+    return publicationAncestryProven(proof, priorRef, ref)
       ? null : "settlement_order_ancestry_unproven";
   }
   const pinned = await readPinnedImmutableGeneration(dataRoot, day);
@@ -1011,6 +1052,18 @@ async function syncValueComparison({
   const settlementRevision = await prepareSettlementRevision({
     dataRoot: resolveDataPath(), day, settlementRef: ref, comparisonBytes: buffer
   });
+  // A standalone comparison without an existing snapshot has no stable
+  // snapshot identity to bind. Leave it to full snapshot publication.
+  if (!settlementRevision && !fs.existsSync(runtimeDayRoot))
+    await rejectSettlementOrder(resolveDataPath(), publication, "settlement_order_legacy_witness_required");
+  if (!settlementRevision) {
+    // Preflight witness inputs before either mutable mirror is written.
+    const activeManifest = JSON.parse(await fsp.readFile(path.join(runtimeDayRoot,"manifest.json"),"utf8"));
+    const state = JSON.parse(await fsp.readFile(resolveDataPath("deploy-snapshots","runtime-sync-state.json"),"utf8"));
+    const binding = publicationWitnessBinding({day,ref,manifest:activeManifest,activeManifest,state});
+    if (!validateDeploySnapshotManifest(activeManifest,day).ok || binding.rejection || !binding.previousRef)
+      await rejectSettlementOrder(resolveDataPath(), publication, "settlement_order_legacy_witness_required");
+  }
 
   // readValueComparisonArtifact() prefers the embedded runtime release.
   // A settlement-only sync must update that copy before the generic
@@ -1033,6 +1086,8 @@ async function syncValueComparison({
   stats.extraFilesWritten += 1;
   if (settlementRevision) {
     await activateSettlementRevision(resolveDataPath(), settlementRevision);
+  } else {
+    await persistLegacySettlementWitness({dataRoot:resolveDataPath(),day,ref,bytes:buffer});
   }
   await finishPublication(resolveDataPath(), publication);
 
