@@ -246,7 +246,7 @@ for(const boundary of ['before_mirrors','after_embedded','after_both_mirrors','b
 // so neither the live repository data nor the real GitHub API is touched.
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-test('actual comparison writer uses isolated root and rejects stale ref without changing active release', {timeout:120000},()=>env(async({root,stage})=>{
+async function isolatedWriterProject(root){
  const project=path.join(root,'project');
  // Materialize the tracked source closure across repository directories,
  // rather than assuming all imports remain inside engine-v1. No data,
@@ -276,6 +276,10 @@ test('actual comparison writer uses isolated root and rejects stale ref without 
  }catch(error){if(error.code!=='ENOENT')throw error;}
  assert.equal(await fs.readFile(path.join(project,'engine-v1','storage','data-root.js'),'utf8'),
   await fs.readFile(path.join(repository,'engine-v1','storage','data-root.js'),'utf8'));
+ return project;
+}
+test('actual comparison writer uses isolated root and rejects stale ref without changing active release', {timeout:120000},()=>env(async({root,stage})=>{
+ const project=await isolatedWriterProject(root);
  const dataRoot=path.join(project,'data');
  const payload=Buffer.from(JSON.stringify({ok:true,date:day,plans:{A:{},A2:{},B:{},B2:{}},generatedAt:'2026-11-12T10:00:00Z'}));
  await fs.writeFile(path.join(stage,'runtime','value-comparison.json'),payload);
@@ -316,5 +320,96 @@ test('actual comparison writer uses isolated root and rejects stale ref without 
  await run(ref,payload,settlementRef,true);
  assert.equal((await readPinnedImmutableGeneration(dataRoot,day)).generation,active.generation);
  for(const file of mirrors)assert.deepEqual(await fs.readFile(file),next);
+ assert.equal(readPublicationGuard(dataRoot).pending,false);
+}));
+
+
+test('actual full snapshot writer protects latest day and same-day ancestry in isolated root',{timeout:120000},()=>env(async({root})=>{
+ const project=await isolatedWriterProject(root);
+ const dataRoot=path.join(project,'data');
+ const driver=path.join(project,'snapshot-driver.mjs');
+ await fs.writeFile(driver,`
+ import assert from 'node:assert/strict';
+ import fs from 'node:fs/promises';
+ import path from 'node:path';
+ import {syncDeploySnapshotFromGithub} from './engine-v1/jobs/sync-deploy-snapshot-from-github.js';
+ import {computeDeploySnapshotManifestHash,canonicalBufferSha256} from './engine-v1/core/deploy-snapshot-release-contract.js';
+ import {readPinnedImmutableGeneration} from './engine-v1/jobs/runtime-immutable-generation.js';
+ import {readPublicationGuard} from './engine-v1/system-health/runtime-publication-guard.js';
+ const root=path.join(process.cwd(),'data'), repo='test/repo';
+ const day='2026-11-12', earlier='2026-11-11';
+ const first='a'.repeat(40), second='b'.repeat(40), stale='c'.repeat(40), historical='d'.repeat(40);
+ const encode=x=>Buffer.from(JSON.stringify(x));
+ const releases=new Map();
+ function add(ref,date,time,tag){
+  const files=new Map();
+  const base='data/deploy-snapshots/'+date+'/';
+  const fixtures=encode({fixtures:[]}),value=encode({picks:[]});
+  const manifest={ok:true,date,version:'deploy-snapshot-v2',generatedAt:time,counts:{fixtures:0,valuePicks:0,details:0},details:[],
+    fileHashes:{'fixtures.json':canonicalBufferSha256(fixtures),'value.json':canonicalBufferSha256(value)}};
+  manifest.hash=computeDeploySnapshotManifestHash(manifest);
+  const comparison=encode({ok:true,date,generatedAt:time,plans:{A:{},A2:{},B:{},B2:{}},testTag:tag});
+  files.set(base+'manifest.json',encode(manifest));
+  files.set(base+'fixtures.json',fixtures);files.set(base+'value.json',value);
+  files.set('data/deploy-snapshots/latest.json',encode({date,hash:manifest.hash}));
+  files.set('data/value-comparison/'+date+'.json',comparison);
+  files.set('data/build-reports/'+date+'.json',encode({dayKey:date}));
+  files.set('data/system-health/'+date+'.json',encode({dayKey:date}));
+  files.set('data/coverage-readiness/'+date+'.json',encode({dayKey:date,activeCompetitionCompleteness:{schema:'ai-matchlab.active-competition-completeness.v1',proven:false}}));
+  files.set('data/foundation-integrity/'+date+'.json',encode({dayKey:date,modelReady:false,publicationReady:false}));
+  releases.set(ref,{files,manifest,comparison});
+ }
+ add(first,day,'2026-11-12T10:00:00Z','initial');
+ add(second,day,'2026-11-12T11:00:00Z','descendant');
+ add(stale,day,'2026-11-12T12:00:00Z','divergent');
+ add(historical,earlier,'2026-11-11T12:00:00Z','older-day');
+ const calls=[];
+ globalThis.fetch=async input=>{
+  const url=String(input);calls.push(url);
+  const raw='https://raw.githubusercontent.com/'+repo+'/';
+  if(url.startsWith(raw)){
+   const tail=url.slice(raw.length),slash=tail.indexOf('/');
+   const release=releases.get(tail.slice(0,slash));
+   assert.ok(release,'unexpected immutable ref');
+   const bytes=release.files.get(tail.slice(slash+1));
+   return bytes===undefined?new Response(null,{status:404}):new Response(bytes);
+  }
+  const api='https://api.github.com/repos/'+repo+'/';
+  if(url.startsWith(api+'commits/'))return Response.json({sha:url.slice((api+'commits/').length)});
+  if(url.startsWith(api+'compare/')){
+   const pair=url.slice((api+'compare/').length).split('?')[0].split('...');
+   assert.equal(pair.length,2);
+   const [base,target]=pair;
+   assert.ok((base===first&&target===second)||(base===second&&target===stale),'unexpected comparison pair');
+   return Response.json({status:target===stale?'diverged':'ahead',ahead_by:1,behind_by:target===stale?1:0,base_commit:{sha:base},merge_base_commit:{sha:base}});
+  }
+  throw Error('unexpected network URL '+url);
+ };
+ const run=(date,ref)=>syncDeploySnapshotFromGithub(date,{repo,ref});
+ const result=await run(day,first);
+ assert.equal(result.ok,true);assert.equal(result.latestPromoted,true);
+ const initial=await readPinnedImmutableGeneration(root,day);
+ assert.equal(initial.ref,first);
+ const updated=await run(day,second);
+ assert.equal(updated.ok,true);assert.equal(updated.latestPromoted,true);
+ const active=await readPinnedImmutableGeneration(root,day);
+ assert.equal(active.ref,second);assert.notEqual(active.generation,initial.generation);
+ const paths=['deploy-snapshots/latest.json','deploy-snapshots/runtime-sync-state.json','deploy-snapshots/'+day+'/manifest.json','deploy-snapshots/'+day+'/runtime/value-comparison.json','value-comparison/'+day+'.json'];
+ const saved=await Promise.all(paths.map(file=>fs.readFile(path.join(root,file))));
+ assert.deepEqual(saved[3],releases.get(second).comparison);assert.deepEqual(saved[4],saved[3]);
+ assert.equal(JSON.parse(saved[1]).days[day].ref,second);
+ assert.equal(readPublicationGuard(root).pending,false);
+ await assert.rejects(run(day,stale),/publication_order_ancestry_unproven/);
+ await assert.rejects(run(earlier,historical),/publication_order_latest_day_regression/);
+ assert.equal((await readPinnedImmutableGeneration(root,day)).generation,active.generation);
+ for(let i=0;i<paths.length;i++)assert.deepEqual(await fs.readFile(path.join(root,paths[i])),saved[i]);
+ assert.deepEqual(await fs.readFile(path.join(initial.directory,'runtime','value-comparison.json')),releases.get(first).comparison);
+ assert.equal(readPublicationGuard(root).pending,false);
+ await assert.rejects(fs.stat(path.join(root,'deploy-snapshots',earlier)),{code:'ENOENT'});
+ assert.ok(calls.some(url=>url.includes('/compare/'+first+'...'+second)));
+ assert.ok(calls.some(url=>url.includes('/compare/'+second+'...'+stale)));
+ `);
+ const result=spawnSync(process.execPath,[driver],{cwd:project,encoding:'utf8',timeout:45000,maxBuffer:1024*1024});
+ assert.equal(result.status,0,result.error?.message||result.stderr||result.stdout);
  assert.equal(readPublicationGuard(dataRoot).pending,false);
 }));
