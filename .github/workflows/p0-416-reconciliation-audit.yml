@@ -1,0 +1,65 @@
+name: P0 416 exact reconciliation audit
+on:
+  push:
+    branches:
+      - work/p0-416-reconciliation-audit-20261214
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DRAFT: be40243707b2895688a3478927e05ff626680826
+      MAIN: 701c675676b7313e8e1439e1d40eeaa8245812d0
+      BASE: 2bc26c75e38e7edee1b5a84dd058ba794adc866a
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: be40243707b2895688a3478927e05ff626680826
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Inventory three-way divergence and conflict paths
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$DRAFT"
+          git cat-file -e "$MAIN^{commit}"
+          test "$(git merge-base "$DRAFT" "$MAIN")" = "$BASE"
+          mkdir -p "$RUNNER_TEMP/reconciliation"
+          git diff --no-renames --name-only -z "$BASE" "$DRAFT" > "$RUNNER_TEMP/reconciliation/draft-paths"
+          git diff --no-renames --name-only -z "$BASE" "$MAIN" > "$RUNNER_TEMP/reconciliation/main-paths"
+          python3 - <<'PY'
+          import os, subprocess, json, pathlib
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'reconciliation'
+          def paths(name): return set((root/name).read_bytes().decode().split('\0'))-{''}
+          def blob(ref,p):
+              r=subprocess.run(['git','rev-parse','--verify',ref+':'+p],capture_output=True,text=True)
+              return r.stdout.strip() if r.returncode==0 else None
+          rows=[]
+          draft,main=paths('draft-paths'),paths('main-paths')
+          for p in sorted(draft|main):
+              b,h,m=[blob(os.environ[k],p) for k in ('BASE','DRAFT','MAIN')]
+              state='identical' if h==m else 'draft-only' if b==m else 'main-only' if b==h else 'both-diverged'
+              rows.append(dict(path=p,base=b,draft=h,main=m,state=state))
+          from collections import Counter
+          counts=dict(Counter(r['state'] for r in rows))
+          report=dict(base=os.environ['BASE'],draft=os.environ['DRAFT'],main=os.environ['MAIN'],counts=counts,draftPaths=len(draft),mainPaths=len(main),overlap=len(draft&main),rows=rows)
+          (root/'inventory.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps({k:v for k,v in report.items() if k!='rows'}))
+          print(json.dumps([r for r in rows if r['state']=='both-diverged'],indent=2))
+          PY
+          # merge-tree computes a hypothetical tree and reports conflicts;
+          # it does not change HEAD, the index, the worktree or any remote ref.
+          rc=0
+          git merge-tree --write-tree --name-only "$MAIN" "$DRAFT" > "$RUNNER_TEMP/reconciliation/merge-tree.txt" || rc=$?
+          test "$rc" -le 1
+          printf 'MERGE_TREE_EXIT=%s\n' "$rc"
+          cat "$RUNNER_TEMP/reconciliation/merge-tree.txt"
+          test "$(git rev-parse HEAD)" = "$DRAFT"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          echo RECONCILIATION_AUDIT_ONLY_NO_BRANCH_MUTATION
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-reconciliation-audit
+          path: ${{ runner.temp }}/reconciliation/
