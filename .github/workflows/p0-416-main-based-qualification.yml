@@ -1,0 +1,105 @@
+name: P0 416 main-based qualification
+on:
+  push:
+    branches:
+      - work/p0-416-main-based-qualification-20261214
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      MAIN: c267153a535867cdb6ebcdd940eed8305dd4fac9
+      CANDIDATE: 9fdabb68062e62972f06dcfa5d549c0003e94596
+      BASE: 2bc26c75e38e7edee1b5a84dd058ba794adc866a
+      ORIGINAL_DRAFT: be40243707b2895688a3478927e05ff626680826
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c267153a535867cdb6ebcdd940eed8305dd4fac9
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/checkout@v4
+        with:
+          ref: 9fdabb68062e62972f06dcfa5d549c0003e94596
+          path: candidate-input
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/checkout@v4
+        with:
+          ref: 2bc26c75e38e7edee1b5a84dd058ba794adc866a
+          path: base-input
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Construct exact scoped overlay and prove protected data unchanged
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$MAIN"
+          test "$(git -C candidate-input rev-parse HEAD)" = "$CANDIDATE"
+          test "$(git -C base-input rev-parse HEAD)" = "$BASE"
+          git fetch --no-tags --no-write-fetch-head --update-shallow --depth=1 ./candidate-input "$CANDIDATE"
+          git fetch --no-tags --no-write-fetch-head --update-shallow --depth=1 ./base-input "$BASE"
+          rm -rf candidate-input base-input
+          mkdir -p "$RUNNER_TEMP/combined-evidence"
+          python3 - <<'PY'
+          import os, subprocess as sp, json, pathlib
+          e=os.environ
+          main,candidate,base=[e[k] for k in ('MAIN','CANDIDATE','BASE')]
+          out=pathlib.Path(e['RUNNER_TEMP'])/'combined-evidence'
+          def git(*args): return sp.check_output(['git',*args])
+          def blob(ref,p):
+              r=sp.run(['git','rev-parse','--verify',ref+':'+p],capture_output=True,text=True)
+              return r.stdout.strip() if r.returncode==0 else None
+          changed=sorted(set(git('diff','--no-renames','--name-only','-z',base,candidate).decode().split('\0'))-{''})
+          assert len(changed)==59,len(changed)
+          resolved={'AI_MATCHLAB_AUTONOMY_MASTER_PLAN.md','engine-v1/jobs/runtime-settlement-generation.test.js','engine-v1/jobs/sync-deploy-snapshot-from-github.js','engine-v1/jobs/sync-deploy-snapshot-from-github.test.js'}
+          excluded={'.github/workflows/p0-416-reconciled-candidate.yml'}
+          doc='AI_MATCHLAB_AUTONOMY_MASTER_PLAN.md'
+          rows=[]
+          for p in changed:
+              assert not p.startswith('data/'),p
+              b,c,m=[blob(r,p) for r in (base,candidate,main)]
+              assert c is not None,p
+              if p in excluded: continue
+              if m!=b and m!=c: assert p in resolved,('new divergence',p)
+              if p==doc:
+                  current=git('show',main+':'+p)
+                  combined=git('show',candidate+':'+p)
+                  marker=b'\n\n---\n\n## Preserved #416 historical branch ledger'
+                  assert combined.count(marker)==1
+                  historical=combined[combined.index(marker):]
+                  assert marker not in current
+                  pathlib.Path(p).write_bytes(current+historical)
+                  git('add','--',p)
+                  assert pathlib.Path(p).read_bytes().startswith(current)
+              elif m!=c: git('restore','--source='+candidate,'--staged','--worktree','--',p)
+              rows.append(dict(path=p,base=b,main=m,candidate=c))
+          tree=git('write-tree').decode().strip()
+          assert git('rev-parse',tree+':data')==git('rev-parse',main+':data')
+          diff=set(git('diff','--cached','--name-only','-z',main).decode().split('\0'))-{''}
+          assert diff<=set(changed)-excluded
+          for p in diff:
+              if p!=doc: assert blob(tree,p)==blob(candidate,p),p
+          report=dict(main=main,mainTree=git('rev-parse',main+'^{tree}').decode().strip(),candidate=candidate,base=base,tree=tree,changedPaths=sorted(diff),entries=rows,protectedDataTree=git('rev-parse',tree+':data').decode().strip())
+          (out/'composition.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps({k:v for k,v in report.items() if k not in ('entries','changedPaths')}))
+          print('OVERLAY_PATHS='+str(len(diff)))
+          PY
+          git diff --exit-code
+      - name: Install locked dependencies and run full Engine suite
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ci --prefix engine-v1 --ignore-scripts --no-audit --no-fund
+          find engine-v1 -path '*/node_modules' -prune -o -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) -print0 | xargs -0 -n1 node --check
+          mapfile -d '' tests < <(find engine-v1 -path '*/node_modules' -prune -o -type f \( -name '*.test.js' -o -name '*.test.mjs' -o -name '*.test.cjs' \) -print0)
+          test "${#tests[@]}" -gt 100
+          node --test "${tests[@]}" | tee "$RUNNER_TEMP/combined-evidence/full-engine.tap"
+          git diff --exit-code
+          test "$(git write-tree)" = "$(python3 -c 'import json,os;print(json.load(open(os.environ["RUNNER_TEMP"]+"/combined-evidence/composition.json"))["tree"])')"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: combined-source-evidence
+          path: ${{ runner.temp }}/combined-evidence/
