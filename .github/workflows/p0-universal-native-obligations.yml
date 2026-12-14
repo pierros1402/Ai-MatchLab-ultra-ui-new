@@ -614,6 +614,86 @@ jobs:
           save('obligation-lifecycle-receipt.json',{status:'PASS_ISOLATED_REAL_CENSUS_LEDGER_AND_SYNTHETIC_READBACK',entries:list.length,selected:initial.selected.length,periods:[...periods],omissionPreserved:true,interruptedAttemptReadbackRequired:true,duplicateStartRejected:true,invalidReceiptRejected:true,cooldownEnforced:true,productionWrites:0,productionCoordinatorIntegrated:false,realRecoveryReceiptVerified:false});
 
           JS
+      - name: Acquire bounded residual native match evidence (read only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import crypto from 'node:crypto';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {resolveResearchCompetition} from './engine-v1/odds/flashscore-league-map.js';
+          import {athensDayFromKickoff} from './engine-v1/core/daykey.js';
+          import {isDisabledLeague} from './engine-v1/source-discovery/disabled-leagues.js';
+          import {atomicArtifact} from './engine-v1/storage/evidence-bound-history-store.js';
+          const out=path.join(process.env.RUNNER_TEMP,'native-obligations');
+          const q=JSON.parse(fs.readFileSync(path.join(out,'all-active-league-residual-native-queue.json'),'utf8'));
+          const git=(cwd)=>execFileSync('git',['-C',cwd,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+          assert.equal(q.sourceCommit,git('.production-evidence'));
+          assert.equal(q.productionWrites,0);
+          const targets=q.entries.filter(e=>e.route==='ACQUIRE_EXACT_NATIVE_MATCH_EVIDENCE');
+          assert(targets.every(e=>!e.canonicalClaims.length&&!e.finalClaims.length&&/^[A-Za-z0-9]{6,16}$/.test(e.native)));
+          // Spread a small real-source batch across competitions before
+          // taking a second target from any one competition.
+          const groups=new Map();
+          for(const e of targets){
+            const slug=e.occurrences[0].slug;
+            const rows=groups.get(slug)||[];rows.push(e);groups.set(slug,rows);
+          }
+          for(const rows of groups.values())rows.sort((a,b)=>b.occurrences.at(-1).day.localeCompare(a.occurrences.at(-1).day)||a.native.localeCompare(b.native));
+          const selected=[];
+          while(selected.length<32&&[...groups.values()].some(rows=>rows.length)){
+            for(const slug of [...groups.keys()].sort()){
+              if(selected.length>=32)break;
+              const e=groups.get(slug).shift();if(e)selected.push(e);
+            }
+          }
+          const receipts=[];
+          const rawDir=path.join(out,'residual-source-pages');fs.mkdirSync(rawDir,{recursive:true});
+          const acquire=async e=>{
+            const url='https://www.flashscore.com/match/'+e.native+'/';
+            const base={native:e.native,url,occurrences:e.occurrences,productionResolved:false,applicationAuthorized:false};
+            try{
+              const response=await fetch(url,{signal:AbortSignal.timeout(15000),headers:{'user-agent':'Mozilla/5.0',accept:'text/html'}});
+              if(!response.ok)return {...base,status:'HOLD_HTTP_'+response.status};
+              const html=await response.text();
+              if(Buffer.byteLength(html)>5*1024*1024)return {...base,status:'HOLD_SOURCE_SIZE'};
+              const sha256=crypto.createHash('sha256').update(html).digest('hex');
+              const rawPath=path.join(rawDir,e.native+'.html');
+              fs.writeFileSync(rawPath,html);
+              const proof={...base,sha256,bytes:Buffer.byteLength(html),acquiredAt:new Date().toISOString()};
+              const marker='window.environment = ';
+              const lines=html.split('\n').filter(l=>l.includes(marker));
+              if(lines.length!==1)return {...proof,status:'HOLD_ENVIRONMENT_NOT_UNIQUE'};
+              const env=JSON.parse(lines[0].slice(lines[0].indexOf(marker)+marker.length).trim().replace(/;$/,''));
+              const f=Object.assign({},...(Array.isArray(env.common_feed)?env.common_feed:[]));
+              const h=env.participantsData?.home,a=env.participantsData?.away;
+              if(env.event_id_c!==e.native||env.sport_id!==1||h?.length!==1||a?.length!==1||h[0].id===a[0].id||![h[0].id,a[0].id].every(id=>/^[A-Za-z0-9]{6,16}$/.test(id||'')))return {...proof,status:'HOLD_NATIVE_IDENTITY'};
+              const kickoffMs=Number(f.DC)*1000;
+              if(!Number.isFinite(kickoffMs)||kickoffMs<=0)return {...proof,status:'HOLD_KICKOFF'};
+              const kickoffUtc=new Date(kickoffMs).toISOString(),day=athensDayFromKickoff(kickoffUtc);
+              const slug=resolveResearchCompetition({leaguePath:env.header?.tournament?.link,leagueName:env.header?.tournament?.tournament});
+              const observed={day,slug,kickoffUtc,home:h[0].name,away:a[0].name,homeProviderTeamId:h[0].id,awayProviderTeamId:a[0].id,stage:env.eventStageId,stageType:env.eventStageTypeId,scoreHome:f.DE,scoreAway:f.DF};
+              if(!slug||isDisabledLeague(slug)||!e.occurrences.some(o=>o.day===day&&o.slug===slug))return {...proof,observed,status:'HOLD_OCCURRENCE_SCOPE'};
+              return {...proof,observed,status:'EXACT_NATIVE_PAGE_OBSERVED_REQUIRES_INDEPENDENT_AUTHORITY'};
+            }catch(error){return {...base,status:'HOLD_SOURCE_EXCEPTION',reason:error.message};}
+          };
+          const deadline=Date.now()+150000;
+          for(let offset=0;offset<selected.length&&Date.now()<deadline;offset+=4){
+            receipts.push(...await Promise.all(selected.slice(offset,offset+4).map(acquire)));
+            await atomicArtifact(path.join(out,'residual-source-checkpoint.json'),JSON.stringify({sourceCommit:q.sourceCommit,codeCommit:git('.'),receipts},null,2)+'\n');
+          }
+          assert.equal(new Set(receipts.map(r=>r.native)).size,receipts.length);
+          const processed=new Set(receipts.map(r=>r.native));
+          const report={schema:'ai-matchlab.residual-native-source-evidence.v1',sourceCommit:q.sourceCommit,codeCommit:git('.'),receipts,deferred:targets.filter(e=>!processed.has(e.native)).map(e=>e.native),productionWrites:0,applicationAuthorized:false};
+          await atomicArtifact(path.join(out,'residual-source-review.json'),JSON.stringify(report,null,2)+'\n');
+          assert.equal(receipts.length+report.deferred.length,targets.length);
+          assert.equal(execFileSync('git',['-C','.production-evidence','status','--porcelain'],{encoding:'utf8'}).trim(),'');
+          console.log(JSON.stringify({status:'RESIDUAL_NATIVE_SOURCE_REVIEW_NOT_PRODUCTION',targets:targets.length,processed:receipts.length,deferred:report.deferred.length,byStatus:receipts.reduce((a,r)=>(a[r.status]=(a[r.status]||0)+1,a),{}),productionWrites:0}));
+          assert(receipts.some(r=>r.sha256),'HOLD_NO_ACTUAL_RESIDUAL_SOURCE_BYTES');
+          JS
       - uses: actions/upload-artifact@v4
         if: always()
         with:
