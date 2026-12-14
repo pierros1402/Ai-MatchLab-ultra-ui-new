@@ -69,3 +69,125 @@ test('actual settlement writer prepares revision after drain and activates after
  const unlock=body.indexOf('await finishPublication(');
  assert.ok(guard>=0&&drain>guard&&prepare>drain&&mirror>prepare&&root>mirror&&activate>root&&unlock>activate);
 });
+
+
+import { inspectSettlementOrder } from './sync-deploy-snapshot-from-github.js';
+const incomingRef='d'.repeat(40);
+async function writeMirrors(root,bytes){
+ const files=[path.join(root,'value-comparison',day+'.json'),path.join(root,'deploy-snapshots',day,'runtime','value-comparison.json')];
+ for(const file of files){await fs.mkdir(path.dirname(file),{recursive:true});await fs.writeFile(file,bytes);}
+ return files;
+}
+test('settlement ordering checks the last settlement ref rather than only snapshot ref',()=>env(async({root,stage})=>{
+ await initial(root,stage);
+ const next=await prepare(root);await activateSettlementRevision(root,next);
+ await writeMirrors(root,comparison);
+ const args={dataRoot:root,day,ref:incomingRef,repo:'test/repo',comparisonBytes:comparison};
+ let calls=0;
+ const proof=async(a,b)=>{calls++;assert.equal(a,settlementRef);assert.equal(b,incomingRef);return {status:'ahead',ahead_by:1,behind_by:0,base_commit:{sha:a},merge_base_commit:{sha:a}};};
+ assert.equal(await inspectSettlementOrder({...args,compare:proof}),null);assert.equal(calls,1);
+ assert.equal(await inspectSettlementOrder({...args,compare:async()=>({status:'behind'})}),'settlement_order_ancestry_unproven');
+ assert.equal(await inspectSettlementOrder({...args,compare:async()=>{throw Error('offline');}}),'settlement_order_ancestry_unavailable');
+ assert.equal(await inspectSettlementOrder({...args,ref:settlementRef}),null);
+ assert.equal(await inspectSettlementOrder({...args,ref:settlementRef,comparisonBytes:Buffer.from('different')}),'settlement_order_same_ref_conflict');
+ assert.equal(await inspectSettlementOrder({...args,comparisonBytes:undefined}),'settlement_order_comparison_removal');
+ assert.equal((await readPinnedImmutableGeneration(root,day)).generation,next.generation);
+}));
+test('settlement ordering refuses inconsistent served mirrors',()=>env(async({root,stage})=>{
+ await initial(root,stage);
+ const bytes=await fs.readFile(path.join(stage,'runtime','value-comparison.json'));
+ const files=await writeMirrors(root,bytes);await fs.writeFile(files[0],comparison);
+ assert.equal(await inspectSettlementOrder({dataRoot:root,day,ref:incomingRef,repo:'test/repo',comparisonBytes:comparison,compare:async()=>{throw Error('must not compare');}}),'settlement_order_mirror_unbound');
+ assert.equal((await fs.readFile(files[0])).toString(),comparison.toString());
+}));
+test('settlement ordering distinguishes fresh bootstrap from unbound legacy mirror',()=>env(async({root})=>{
+ const args={dataRoot:root,day,ref:incomingRef,repo:'test/repo',comparisonBytes:comparison};
+ assert.equal(await inspectSettlementOrder(args),null);
+ await writeMirrors(root,comparison);
+ assert.equal(await inspectSettlementOrder(args),'settlement_order_legacy_witness_required');
+}));
+
+
+import { computeDeploySnapshotManifestHash } from '../core/deploy-snapshot-release-contract.js';
+test('legacy mirrors require exact prior immutable comparison and descendant proof',()=>env(async({root})=>{
+ const files=await writeMirrors(root,comparison);
+ const manifest={ok:true,date:day,counts:{details:0},details:[],generatedAt:'2026-11-12T10:00:00Z'};
+ manifest.hash=computeDeploySnapshotManifestHash(manifest);
+ await fs.writeFile(path.join(root,'deploy-snapshots',day,'manifest.json'),JSON.stringify(manifest));
+ const state={schema:'ai-matchlab.runtime-snapshot-sync.v2',days:{[day]:{ref,manifestHash:manifest.hash,generatedAt:manifest.generatedAt}}};
+ await fs.writeFile(path.join(root,'deploy-snapshots','runtime-sync-state.json'),JSON.stringify(state));
+ const args={dataRoot:root,day,ref:incomingRef,repo:'test/repo',comparisonBytes:comparison,
+  fetchPriorComparison:async previous=>{assert.equal(previous,ref);return comparison;},
+  compare:async(a,b)=>{assert.equal(a,ref);assert.equal(b,incomingRef);return {status:'ahead',ahead_by:1,behind_by:0,base_commit:{sha:a},merge_base_commit:{sha:a}};}};
+ assert.equal(await inspectSettlementOrder(args),null);
+ assert.equal(await inspectSettlementOrder({...args,fetchPriorComparison:async()=>Buffer.from('different')}),'settlement_order_legacy_witness_required');
+ assert.equal(await inspectSettlementOrder({...args,fetchPriorComparison:async()=>null}),'settlement_order_legacy_witness_required');
+ assert.equal(await inspectSettlementOrder({...args,fetchPriorComparison:async()=>{throw Error('offline');}}),'settlement_order_ancestry_unavailable');
+ assert.equal(await inspectSettlementOrder({...args,compare:async()=>({status:'diverged'})}),'settlement_order_ancestry_unproven');
+ assert.equal(await inspectSettlementOrder({...args,ref,comparisonBytes:Buffer.from('different')}),'settlement_order_same_ref_conflict');
+ assert.equal(await inspectSettlementOrder({...args,comparisonBytes:undefined}),'settlement_order_comparison_removal');
+ await fs.writeFile(files[1],'diverged');
+ assert.equal(await inspectSettlementOrder(args),'settlement_order_mirror_unbound');
+ assert.equal(await fs.readFile(files[0],'utf8'),comparison.toString());
+}));
+
+
+import { persistLegacySettlementWitness } from './sync-deploy-snapshot-from-github.js';
+test('successive pointerless settlements retain separate bound settlement ref',()=>env(async({root})=>{
+ const files=await writeMirrors(root,comparison);
+ const manifest={ok:true,date:day,counts:{details:0},details:[],generatedAt:'2026-11-12T10:00:00Z'};
+ manifest.hash=computeDeploySnapshotManifestHash(manifest);
+ await fs.writeFile(path.join(root,'deploy-snapshots',day,'manifest.json'),JSON.stringify(manifest));
+ const state={schema:'ai-matchlab.runtime-snapshot-sync.v2',days:{[day]:{ref,manifestHash:manifest.hash,generatedAt:manifest.generatedAt}}};
+ const stateFile=path.join(root,'deploy-snapshots','runtime-sync-state.json');
+ await fs.writeFile(stateFile,JSON.stringify(state));
+ const receipt=await persistLegacySettlementWitness({dataRoot:root,day,ref:settlementRef,bytes:comparison});
+ assert.equal(receipt.snapshotRef,ref);assert.equal(receipt.settlementRef,settlementRef);
+ assert.equal(await fs.readFile(stateFile,'utf8'),JSON.stringify(state));
+ const args={dataRoot:root,day,ref:incomingRef,repo:'test/repo',comparisonBytes:Buffer.from('next'),
+  fetchPriorComparison:async previous=>{assert.equal(previous,settlementRef);return comparison;},
+  compare:async(a,b)=>{assert.equal(a,settlementRef);assert.equal(b,incomingRef);return {status:'ahead',ahead_by:1,behind_by:0,base_commit:{sha:a},merge_base_commit:{sha:a}};}};
+ assert.equal(await inspectSettlementOrder(args),null);
+ assert.equal(await inspectSettlementOrder({...args,compare:async()=>({status:'behind'})}),'settlement_order_ancestry_unproven');
+ const next=Buffer.from('next');
+ for(const file of files)await fs.writeFile(file,next);
+ assert.equal(await inspectSettlementOrder(args),'settlement_order_legacy_witness_unbound');
+ await persistLegacySettlementWitness({dataRoot:root,day,ref:incomingRef,bytes:next});
+ assert.equal(await inspectSettlementOrder({...args,ref:incomingRef,comparisonBytes:next,fetchPriorComparison:async previous=>{assert.equal(previous,incomingRef);return next;}}),null);
+ assert.equal(await fs.readFile(stateFile,'utf8'),JSON.stringify(state));
+ await fs.writeFile(files[0],'tampered');
+ await assert.rejects(persistLegacySettlementWitness({dataRoot:root,day,ref:incomingRef,bytes:next}),/legacy_settlement_mirror_unbound/);
+}));
+
+
+test('legacy-to-immutable migration retains receipt and orders both writers by new active ref',()=>env(async({root,stage})=>{
+ const files=await writeMirrors(root,comparison);
+ const manifest={ok:true,date:day,counts:{details:0},details:[],generatedAt:'2026-11-12T10:00:00Z'};
+ manifest.hash=computeDeploySnapshotManifestHash(manifest);
+ await fs.writeFile(path.join(root,'deploy-snapshots',day,'manifest.json'),JSON.stringify(manifest));
+ const stateFile=path.join(root,'deploy-snapshots','runtime-sync-state.json');
+ await fs.writeFile(stateFile,JSON.stringify({schema:'ai-matchlab.runtime-snapshot-sync.v2',days:{[day]:{ref,manifestHash:manifest.hash,generatedAt:manifest.generatedAt}}}));
+ await persistLegacySettlementWitness({dataRoot:root,day,ref:settlementRef,bytes:comparison});
+ const witnessFile=path.join(root,'.snapshot-sync','legacy-settlement-witnesses',day+'.json');
+ const receipt=await fs.readFile(witnessFile);
+ const args={dataRoot:root,day,ref:incomingRef,repo:'test/repo',comparisonBytes:comparison,
+  fetchPriorComparison:async previous=>{assert.equal(previous,settlementRef);return comparison;},
+  compare:async(a,b)=>{assert.equal(a,settlementRef);assert.equal(b,incomingRef);return {status:'ahead',ahead_by:1,behind_by:0,base_commit:{sha:a},merge_base_commit:{sha:a}};}};
+ for(const file of files)await fs.unlink(file);
+ assert.equal(await inspectSettlementOrder(args),'settlement_order_legacy_witness_unbound');
+ await writeMirrors(root,comparison);
+ assert.equal(await inspectSettlementOrder(args),null);
+ await fs.writeFile(path.join(stage,'manifest.json'),JSON.stringify(manifest));
+ await fs.writeFile(path.join(stage,'runtime','value-comparison.json'),comparison);
+ const generation=await prepareImmutableGeneration({dataRoot:root,day,ref:incomingRef,manifestHash:manifest.hash,sourceDir:stage});
+ await assert.rejects(activateImmutableGeneration(root,generation,{faultAt:'before_pointer'}),/injected_before_pointer/);
+ assert.equal(await inspectSettlementOrder(args),null);
+ await activateImmutableGeneration(root,generation);
+ assert.equal(await inspectSettlementOrder({...args,compare:async()=>{throw Error('same ref must not compare');}}),null);
+ const subsequent='e'.repeat(40);
+ assert.equal(await inspectSettlementOrder({...args,ref:subsequent,compare:async(a,b)=>{
+  assert.equal(a,incomingRef);assert.equal(b,subsequent);
+  return {status:'ahead',ahead_by:1,behind_by:0,base_commit:{sha:a},merge_base_commit:{sha:a}};
+ }}),null);
+ assert.deepEqual(await fs.readFile(witnessFile),receipt);
+}));
