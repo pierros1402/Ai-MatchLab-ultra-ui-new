@@ -1,0 +1,110 @@
+name: Consolidated immutable generation interruption boundary qualification
+on:
+  push:
+    branches: [work/consolidated-termination-restore-20261214]
+    paths: ['.github/workflows/consolidated-interruption-boundaries.yml']
+permissions:
+  contents: read
+jobs:
+  boundaries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SOURCE_SHA: 55fedf3d9c3741ff9a17bfdaf39ac08252fc4aef
+      MODULE_BLOB: f3e8ea40598647946f8152afd2115423c0f43f54
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          persist-credentials: false
+          sparse-checkout: engine-v1/jobs/runtime-immutable-generation.js
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Kill actual writer at filesystem operation boundaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(git hash-object engine-v1/jobs/runtime-immutable-generation.js)" = "$MODULE_BLOB"
+          mkdir "$RUNNER_TEMP/boundaries"
+          cp engine-v1/jobs/runtime-immutable-generation.js "$RUNNER_TEMP/boundaries/generation.mjs"
+          cd "$RUNNER_TEMP/boundaries"
+          cat > child.mjs <<'JS'
+          import fs from 'node:fs/promises';
+          import path from 'node:path';
+          import {prepareImmutableGeneration,activateImmutableGeneration} from './generation.mjs';
+          const {input,boundary}=JSON.parse(process.argv[2]);
+          const rename=fs.rename,writeFile=fs.writeFile;
+          const stop=async()=>{console.log('BARRIER:'+boundary);await new Promise(()=>{setInterval(()=>{},1000)});};
+          fs.writeFile=async function(file,...args){
+            if(boundary==='before-receipt'&&path.basename(file)==='.generation-receipt.json')await stop();
+            return writeFile.call(this,file,...args);
+          };
+          fs.rename=async function(from,to){
+            const pointer=path.basename(to)==='current.json';
+            if(boundary==='before-pointer'&&pointer)await stop();
+            const r=await rename.call(this,from,to);
+            if(boundary==='after-pointer'&&pointer)await stop();
+            if(boundary==='after-generation-rename'&&path.basename(from).startsWith('.staging-'))await stop();
+            return r;
+          };
+          const p=await prepareImmutableGeneration(input);
+          await activateImmutableGeneration(input.dataRoot,p);
+          throw Error('missed interruption boundary');
+          JS
+          cat > matrix.mjs <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs/promises';
+          import path from 'node:path';
+          import {spawn} from 'node:child_process';
+          import {once} from 'node:events';
+          import {prepareImmutableGeneration,activateImmutableGeneration,readPinnedImmutableGeneration,verifyImmutableGeneration} from './generation.mjs';
+          const day='2026-12-14',ref=process.env.SOURCE_SHA,manifestHash='b'.repeat(64),results=[];
+          for(const boundary of ['before-receipt','after-generation-rename','before-pointer','after-pointer']){
+            const root=path.resolve(boundary),sourceDir=path.join(root,'input'),dataRoot=path.join(root,'data');
+            const input={sourceDir,dataRoot,day,ref,manifestHash};
+            await fs.mkdir(path.join(sourceDir,'runtime'),{recursive:true});
+            await fs.writeFile(path.join(sourceDir,'manifest.json'),JSON.stringify({hash:manifestHash,dayKey:day}));
+            const value=path.join(sourceDir,'runtime/value-comparison.json');
+            await fs.writeFile(value,'{"version":1}');
+            const old=await prepareImmutableGeneration(input);await activateImmutableGeneration(dataRoot,old);
+            await fs.writeFile(value,'{"version":2}');
+            const child=spawn(process.execPath,['child.mjs',JSON.stringify({input,boundary})],{stdio:['ignore','pipe','inherit']});
+            const exited=once(child,'exit');
+            try{
+              await new Promise((resolve,reject)=>{
+                let buffer='';
+                const timer=setTimeout(()=>reject(Error('barrier timeout '+boundary)),30000);
+                child.once('error',e=>{clearTimeout(timer);reject(e)});
+                child.once('exit',()=>{clearTimeout(timer);reject(Error('premature exit '+boundary))});
+                child.stdout.on('data',d=>{buffer+=d;if(buffer.includes('BARRIER:'+boundary+'\n')){clearTimeout(timer);resolve();}});
+              });
+              assert.equal(child.kill('SIGKILL'),true);
+              assert.deepEqual(await exited,[null,'SIGKILL']);
+              const active=await readPinnedImmutableGeneration(dataRoot,day);
+              assert.equal(active.generation===old.generation,boundary!=='after-pointer');
+              assert.equal(await fs.readFile(path.join(active.directory,'runtime/value-comparison.json'),'utf8'),boundary==='after-pointer'?'{"version":2}':'{"version":1}');
+              const home=path.join(dataRoot,'.snapshot-sync','immutable-generations',day);
+              const versions=await fs.readdir(path.join(home,'versions'));
+              assert.equal(versions.length,boundary==='before-receipt'?1:2);
+              for(const generation of versions)await verifyImmutableGeneration(dataRoot,day,generation);
+              assert.equal(await fs.readFile(path.join(old.directory,'runtime/value-comparison.json'),'utf8'),'{"version":1}');
+              const before=await fs.readFile(path.join(home,'current.json'));
+              const reopened=await readPinnedImmutableGeneration(dataRoot,day);
+              assert.equal(reopened.generation,active.generation);
+              assert.deepEqual(await fs.readFile(path.join(home,'current.json')),before);
+              results.push({boundary,signal:'SIGKILL',active:active.generation,old:old.generation,verifiedVersions:versions.length,readOnlyReplay:true});
+            }finally{if(child.exitCode===null&&child.signalCode===null){child.kill('SIGKILL');await exited;}}
+          }
+          const receipt={status:'PASS_FOUR_REAL_PROCESS_INTERRUPTION_BOUNDARIES',source:ref,syntheticPayload:true,filesystemBoundaryInstrumentation:true,hostRebootQualified:false,powerLossQualified:false,productionWrites:0,results};
+          await fs.writeFile('receipt.json',JSON.stringify(receipt,null,2)+'\n');
+          console.log(JSON.stringify(receipt));
+          JS
+          node matrix.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: immutable-generation-interruption-boundaries
+          path: ${{ runner.temp }}/boundaries/receipt.json
+          if-no-files-found: error
