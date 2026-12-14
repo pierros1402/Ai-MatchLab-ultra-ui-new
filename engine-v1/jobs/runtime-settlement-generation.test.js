@@ -248,9 +248,34 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 test('actual comparison writer uses isolated root and rejects stale ref without changing active release', {timeout:120000},()=>env(async({root,stage})=>{
  const project=path.join(root,'project');
- const engineSource=fileURLToPath(new URL('../',import.meta.url));
- await fs.cp(engineSource,path.join(project,'engine-v1'),{recursive:true,filter:source=>!['node_modules','.git'].includes(path.basename(source))});
- await fs.writeFile(path.join(project,'package.json'),JSON.stringify({type:'module'}));
+ // Materialize the tracked source closure across repository directories,
+ // rather than assuming all imports remain inside engine-v1. No data,
+ // credentials, Git metadata or installed dependency trees are copied.
+ const repository=fileURLToPath(new URL('../../',import.meta.url));
+ const inventory=spawnSync('git',['ls-files','-z'],{cwd:repository,encoding:'utf8',maxBuffer:64*1024*1024});
+ assert.equal(inventory.status,0,inventory.stderr||inventory.error?.message);
+ const selected=inventory.stdout.split('\u0000').filter(name=>
+  !name.startsWith('data/')&&!name.startsWith('.')&&
+  !name.split('/').some(part=>['node_modules','.git'].includes(part))&&
+  /\.(?:[cm]?js|json)$/.test(name)&&!/(?:^|\/)[^/]*(?:secret|credential|token|password)[^/]*$/i.test(name)
+ );
+ assert.ok(selected.includes('workers/_shared/leagues-coverage.js'));
+ assert.ok(selected.includes('workers/_shared/leagues-registry.js'));
+ for(const name of selected){
+  const source=path.join(repository,name),target=path.join(project,name);
+  const stat=await fs.lstat(source);
+  assert.ok(stat.isFile()&&!stat.isSymbolicLink(),'nonregular source '+name);
+  await fs.mkdir(path.dirname(target),{recursive:true});
+  await fs.copyFile(source,target);
+ }
+ // Resolve already-installed packages through the existing dependency tree;
+ // do not install dependencies or copy private data into the isolated root.
+ const deps=path.join(repository,'node_modules');
+ try{
+  if((await fs.stat(deps)).isDirectory())await fs.symlink(deps,path.join(project,'node_modules'),'junction');
+ }catch(error){if(error.code!=='ENOENT')throw error;}
+ assert.equal(await fs.readFile(path.join(project,'engine-v1','storage','data-root.js'),'utf8'),
+  await fs.readFile(path.join(repository,'engine-v1','storage','data-root.js'),'utf8'));
  const dataRoot=path.join(project,'data');
  const payload=Buffer.from(JSON.stringify({ok:true,date:day,plans:{A:{},A2:{},B:{},B2:{}},generatedAt:'2026-11-12T10:00:00Z'}));
  await fs.writeFile(path.join(stage,'runtime','value-comparison.json'),payload);
