@@ -106,3 +106,27 @@ test('settlement ordering distinguishes fresh bootstrap from unbound legacy mirr
  await writeMirrors(root,comparison);
  assert.equal(await inspectSettlementOrder(args),'settlement_order_legacy_witness_required');
 }));
+
+
+import { computeDeploySnapshotManifestHash } from '../core/deploy-snapshot-release-contract.js';
+test('legacy mirrors require exact prior immutable comparison and descendant proof',()=>env(async({root})=>{
+ const files=await writeMirrors(root,comparison);
+ const manifest={ok:true,date:day,counts:{details:0},details:[],generatedAt:'2026-11-12T10:00:00Z'};
+ manifest.hash=computeDeploySnapshotManifestHash(manifest);
+ await fs.writeFile(path.join(root,'deploy-snapshots',day,'manifest.json'),JSON.stringify(manifest));
+ const state={schema:'ai-matchlab.runtime-snapshot-sync.v2',days:{[day]:{ref,manifestHash:manifest.hash,generatedAt:manifest.generatedAt}}};
+ await fs.writeFile(path.join(root,'deploy-snapshots','runtime-sync-state.json'),JSON.stringify(state));
+ const args={dataRoot:root,day,ref:incomingRef,repo:'test/repo',comparisonBytes:comparison,
+  fetchPriorComparison:async previous=>{assert.equal(previous,ref);return comparison;},
+  compare:async(a,b)=>{assert.equal(a,ref);assert.equal(b,incomingRef);return {status:'ahead',ahead_by:1,behind_by:0,base_commit:{sha:a},merge_base_commit:{sha:a}};}};
+ assert.equal(await inspectSettlementOrder(args),null);
+ assert.equal(await inspectSettlementOrder({...args,fetchPriorComparison:async()=>Buffer.from('different')}),'settlement_order_legacy_witness_required');
+ assert.equal(await inspectSettlementOrder({...args,fetchPriorComparison:async()=>null}),'settlement_order_legacy_witness_required');
+ assert.equal(await inspectSettlementOrder({...args,fetchPriorComparison:async()=>{throw Error('offline');}}),'settlement_order_ancestry_unavailable');
+ assert.equal(await inspectSettlementOrder({...args,compare:async()=>({status:'diverged'})}),'settlement_order_ancestry_unproven');
+ assert.equal(await inspectSettlementOrder({...args,ref,comparisonBytes:Buffer.from('different')}),'settlement_order_same_ref_conflict');
+ assert.equal(await inspectSettlementOrder({...args,comparisonBytes:undefined}),'settlement_order_comparison_removal');
+ await fs.writeFile(files[1],'diverged');
+ assert.equal(await inspectSettlementOrder(args),'settlement_order_mirror_unbound');
+ assert.equal(await fs.readFile(files[0],'utf8'),comparison.toString());
+}));
