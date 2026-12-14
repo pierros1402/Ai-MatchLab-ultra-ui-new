@@ -114,7 +114,7 @@ export async function recoverValueDataDay(dayKey, { apply = false, maxFixtures =
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const result = await recoverValueDataDay(process.argv[2], { apply: process.argv.includes("--apply") });
-  if (result.apply && result.reason !== "PUBLICATION_INPUTS_MISSING") fs.writeFileSync(resolveDataPath("deploy-snapshots", result.dayKey, "value-data-recovery.json"), JSON.stringify(result, null, 2) + "\n");
+  if (result.apply && result.status !== "BLOCKED" && result.reason !== "PUBLICATION_INPUTS_MISSING") fs.writeFileSync(resolveDataPath("deploy-snapshots", result.dayKey, "value-data-recovery.json"), JSON.stringify(result, null, 2) + "\n");
   console.log(JSON.stringify(result, null, 2));
   if (result.status === "BLOCKED") process.exitCode = 2;
 }

@@ -1742,8 +1742,9 @@ jobs:
             exit 0
           fi
 
+          node engine-v1/jobs/verify-snapshot-publication-pointer.mjs repair-index "$DAY_KEY"
           git commit -m "Intraday refresh deploy snapshot for ${DAY_KEY}"
-          bash tools/git-push-rebase-retry.sh
+          AIML_VERIFY_SNAPSHOT_POINTER=1 bash tools/git-push-rebase-retry.sh
           PUBLISHED_REF="$(git rev-parse HEAD)"
           echo "PUBLISHED_REF=${PUBLISHED_REF}" >> "$GITHUB_ENV"
           echo "INTRADAY_SNAPSHOT_PUSHED=true" >> "$GITHUB_ENV"

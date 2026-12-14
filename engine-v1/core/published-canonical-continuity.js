@@ -22,6 +22,19 @@ export function retainPublishedCanonicalIds(current = [], published = [], dayKey
     list.push(row);
     publishedOwners.set(idOf(row), list);
   }
+  // A native event may have exactly one owner in each universe.
+  const eventOwners = rows => {
+    const index = new Map();
+    for (const row of rows) for (const provider of providers) {
+      const event = clean(row?.providerIds?.[provider]);
+      if (!event) continue;
+      const key = provider + ":" + event;
+      index.set(key, (index.get(key) || 0) + 1);
+    }
+    return index;
+  };
+  const currentEvents = eventOwners(current);
+  const publishedEvents = eventOwners(published);
   return current.map(row => {
     if (publishedOwners.has(idOf(row))) return row;
     const candidates = (Array.isArray(row.canonicalAliases) ? row.canonicalAliases : [])
@@ -45,9 +58,29 @@ export function retainPublishedCanonicalIds(current = [], published = [], dayKey
     const known = providers.filter(provider => clean(prior.providerIds?.[provider]));
     if (!known.length || known.some(provider =>
       clean(row.providerIds?.[provider]) !== clean(prior.providerIds[provider]))) return row;
+    // Conflicting event ownership or ordered native IDs cannot be repaired
+    // through publication continuity, even if another provider agrees.
+    if (known.some(provider => {
+      const key = provider + ":" + clean(prior.providerIds[provider]);
+      const oldSides = prior.providerTeamIds?.[provider];
+      const newSides = row.providerTeamIds?.[provider];
+      return currentEvents.get(key) !== 1 || publishedEvents.get(key) !== 1 ||
+        ["home", "away"].some(side => clean(oldSides?.[side]) &&
+          clean(newSides?.[side]) && clean(oldSides[side]) !== clean(newSides[side]));
+    })) return row;
     const proved = known.some(provider => {
       const proof = row.providerTeamIdentityEvidence?.[provider];
       const sides = row.providerTeamIds?.[provider];
+      // Only when no backfill proof exists, both independently retained
+      // snapshots may supply exact native sides for the same provider event.
+      // An existing invalid proof is never bypassed by this branch.
+      if (row.providerTeamIdentityEvidence === undefined) {
+        const old = prior.providerTeamIds?.[provider];
+        return Boolean(clean(old?.home) && clean(old?.away) &&
+          clean(old.home) !== clean(old.away) &&
+          clean(sides?.home) === clean(old.home) &&
+          clean(sides?.away) === clean(old.away));
+      }
       return proof?.schema === "ai-matchlab.exact-native-provider-team-identity-backfill.v1" &&
         proof.provider === provider && proof.providerFixtureId === row.providerIds[provider] &&
         proof.canonicalId === idOf(row) && proof.existingAliasCanonicalId === oldId &&
