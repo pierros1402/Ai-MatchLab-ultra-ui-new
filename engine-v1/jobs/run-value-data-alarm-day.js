@@ -285,6 +285,15 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
           queue.teamHistoryAttempts ||= {};
           const selection = selectTeamHistoryTargets(evidence, task.incidents, researchFixtures, queue.teamHistoryAttempts, nowMs, 8, verifiedEvidence?.providerIdentityLinker);
           const attempts = [];
+          // Retain every observed target independently of the current selection
+          // capacity. A target record is a research obligation, not identity or
+          // result authority. Fresh exact anchors remain mandatory on retry.
+          queue.teamHistoryObligations ||= {};
+          for(const target of [...selection.targets,...selection.deferredTargets]){
+            const old=queue.teamHistoryObligations[target.key];
+            queue.teamHistoryObligations[target.key]={...old,key:target.key,leagueSlug:target.leagueSlug,providerTeamId:target.providerTeamId,canonicalId:target.canonicalId,kickoffUtc:target.kickoffUtc,firstSeenAt:old?.firstSeenAt||new Date(nowMs).toISOString(),lastSeenAt:new Date(nowMs).toISOString(),status:'OPEN_RESEARCH_REQUIRED',valueInputVerified:false};
+          }
+          save(queueFile,queue);
           let deferredByBudget=0, deferredDuplicate=0;
           for (const target of selection.targets) {
             if(attemptedTeamKeys.has(target.key)){deferredDuplicate++;continue;}
@@ -295,6 +304,7 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
             attemptedTeamKeys.add(target.key);
             const priorAttempt=queue.teamHistoryAttempts[target.key];
             queue.teamHistoryAttempts[target.key]={attemptedAt:new Date(Math.max(nowMs,Date.now())).toISOString(),team:target.team,status:'STARTED_UNVERIFIED',priorStatus:priorAttempt?.status||null};
+            queue.teamHistoryObligations[target.key].status='OPEN_REQUEST_STARTED_UNVERIFIED';
             save(queueFile,queue);
             let teamEvidence;
             try {
@@ -304,6 +314,7 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
               // visible and continue to other eligible teams in this cycle.
               const failure={attemptedAt:new Date(Math.max(nowMs,Date.now())).toISOString(),team:target.team,status:'SOURCE_REQUEST_FAILED',error:error.message,documents:0};
               queue.teamHistoryAttempts[target.key]=failure;attempts.push(failure);
+              queue.teamHistoryObligations[target.key].status='OPEN_SOURCE_REQUEST_FAILED';
               acquisitionErrors.push({day:dayKey,stage:'team_history_source_request',key:target.key,error:error.message});
               save(queueFile,queue);
               continue;
@@ -319,6 +330,7 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
               observedRecentResults: teamEvidence.observedRecentResults || 0, unmappedCompetitions: teamEvidence.unmappedCompetitions || [],
               documents: teamEvidence.documents?.length || 0, url: teamEvidence.url };
             queue.teamHistoryAttempts[target.key] = attempt; attempts.push(attempt);
+            queue.teamHistoryObligations[target.key].status='OPEN_CONSUMER_VERIFICATION_REQUIRED';
             save(queueFile, queue);
           }
           teamHistoryResearch.push({ leagueSlug: incident.leagueSlug, attempts, deferred: selection.deferred+deferredByBudget+deferredDuplicate, deferredByBudget, deferredDuplicate, unresolved: selection.unresolved });
