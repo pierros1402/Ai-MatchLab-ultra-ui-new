@@ -61,13 +61,25 @@ jobs:
           const queue=chosen.candidates;
           assert.equal(queue.length,chosen.candidateCount);
           save('queue.json',{sourceCommit,codeCommit,rows:queue.map(e=>({fixture:e.fixture,selection:e.selection,deficit:e.deficit})),diagnostics:chosen.diagnostics});
-          const result=await qualifyHistoryRecoveryBatch(queue,{canonicalRows:canonicalRowsInCheckout(root),finalRows:verifiedFinalRowsInCheckout(root),pathExists:p=>fs.existsSync(path.join(root,p)),onCheckpoint:async x=>save('checkpoint.json',{sourceCommit,codeCommit,...x})});
+          const {atomicArtifact}=await import('./engine-v1/storage/evidence-bound-history-store.js');
+          const file=path.join(out,'checkpoint.json');
+          const options={canonicalRows:canonicalRowsInCheckout(root),finalRows:verifiedFinalRowsInCheckout(root),pathExists:p=>fs.existsSync(path.join(root,p)),onCheckpoint:async x=>atomicArtifact(file,JSON.stringify({sourceCommit,codeCommit,...x},null,2)+'\n')};
+          const first=await qualifyHistoryRecoveryBatch(queue,options);
+          save('first-batch.json',first);
+          const checkpoint=JSON.parse(fs.readFileSync(file,'utf8'));
+          assert.equal(checkpoint.sourceCommit,sourceCommit);assert.equal(checkpoint.codeCommit,codeCommit);
+          const result=await qualifyHistoryRecoveryBatch(queue,{...options,resume:checkpoint});
+          assert.equal(result.previouslyProcessed,first.receipts.length);
+          assert.deepEqual(result.receipts.slice(0,first.receipts.length),first.receipts);
+          assert.equal(new Set(result.receipts.map(r=>r.key)).size,result.receipts.length);
+          save('resume-evidence.json',{firstProcessed:first.receipts.length,secondProcessed:result.selected,totalProcessed:result.receipts.length,deferred:result.deferred.length,duplicateReceiptKeys:0,productionWrites:0,processCrashQualified:false});
           save('receipt.json',{sourceCommit,codeCommit,...result});
           assert.equal(git(['status','--porcelain'],root),'');
           assert.equal(git(['status','--porcelain','--untracked-files=no']),'');
-          console.log(JSON.stringify({status:result.status,queueFixtures:result.queueFixtures,uniqueTeamTargets:result.uniqueTeamTargets,selected:result.selected,receipts:result.receipts.length,held:result.held.length,deferred:result.deferred.length,accepted:result.prepared?.accepted||0,reconciled:result.prepared?.reconciledExisting?.length||0,productionWrites:0,applicationAuthorized:false}));
-          assert.equal(result.receipts.length,result.selected);
-          assert(result.selected>2,'HOLD_INSUFFICIENT_LIVE_BATCH_SCOPE');
+          console.log(JSON.stringify({status:result.status,queueFixtures:result.queueFixtures,uniqueTeamTargets:result.uniqueTeamTargets,selected:result.selected,previouslyProcessed:result.previouslyProcessed,receipts:result.receipts.length,held:result.held.length,deferred:result.deferred.length,accepted:result.prepared?.accepted||0,reconciled:result.prepared?.reconciledExisting?.length||0,productionWrites:0,applicationAuthorized:false}));
+          assert.equal(result.receipts.length,result.selected+result.previouslyProcessed);
+          assert(result.previouslyProcessed>2,'HOLD_INSUFFICIENT_LIVE_BATCH_SCOPE');
+          assert(result.selected>0,'HOLD_NO_DEFERRED_LIVE_BATCH');
           assert(result.receipts.some(r=>r.responseSha256&&r.documents>0),'HOLD_NO_ACTUAL_TEAM_SOURCE_EVIDENCE');
           JS
       - uses: actions/upload-artifact@v4
