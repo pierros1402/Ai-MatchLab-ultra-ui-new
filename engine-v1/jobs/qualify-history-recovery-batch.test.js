@@ -24,3 +24,27 @@ test('invalid scope and mismatched fixture binding fail closed',async()=>{
  await assert.rejects(qualifyHistoryRecoveryBatch([],{...opts,limit:41}),/INVALID_BATCH_SCOPE/);
  const q=entry(0);q.selection.targets[0].canonicalId='wrong';await assert.rejects(qualifyHistoryRecoveryBatch([q],opts),/INVALID_TARGET_BINDING/);
 });
+
+test('resume next batch without repeating completed source calls',async()=>{
+ const q=Array.from({length:10},(_,i)=>entry(i));const calls=[];
+ const options={...opts,limit:4,research:async target=>{calls.push(target.key);return {status:'REVIEW',documents:[],responseSha256:'a'.repeat(64)};}};
+ const first=await qualifyHistoryRecoveryBatch(q,options);
+ const second=await qualifyHistoryRecoveryBatch(q,{...options,resume:JSON.parse(JSON.stringify(first.checkpoint))});
+ assert.equal(second.previouslyProcessed,4);assert.equal(second.selected,4);assert.equal(second.receipts.length,8);assert.equal(second.deferred.length,2);
+ const third=await qualifyHistoryRecoveryBatch(q,{...options,resume:second.checkpoint});
+ assert.equal(third.receipts.length,10);assert.equal(third.deferred.length,0);assert.equal(new Set(calls).size,10);assert.equal(calls.length,10);
+});
+test('resume rejects changed queue, evidence and corrupted checkpoint',async()=>{
+ const q=[entry(0),entry(1)];const first=await qualifyHistoryRecoveryBatch(q,{...opts,limit:1});
+ await assert.rejects(qualifyHistoryRecoveryBatch([...q,entry(2)],{...opts,resume:first.checkpoint}),/INVALID_RESUME_CHECKPOINT/);
+ await assert.rejects(qualifyHistoryRecoveryBatch(q,{...opts,canonicalRows:[{canonicalId:'other'}],resume:first.checkpoint}),/INVALID_RESUME_CHECKPOINT/);
+ const corrupted=structuredClone(first.checkpoint);corrupted.receipts[0].status='FAKE';
+ await assert.rejects(qualifyHistoryRecoveryBatch(q,{...opts,resume:corrupted}),/INVALID_RESUME_CHECKPOINT/);
+});
+test('interrupted checkpoint callback resumes completed receipts',async()=>{
+ const q=Array.from({length:6},(_,i)=>entry(i));let saved;const calls=[];
+ const options={...opts,research:async target=>{calls.push(target.key);return {status:'REVIEW',documents:[],responseSha256:'a'.repeat(64)};}};
+ await assert.rejects(qualifyHistoryRecoveryBatch(q,{...options,onCheckpoint:async x=>{saved=x;throw Error('interrupted after checkpoint');}}),/interrupted after checkpoint/);
+ const r=await qualifyHistoryRecoveryBatch(q,{...options,resume:saved});
+ assert.equal(r.previouslyProcessed,2);assert.equal(r.receipts.length,6);assert.equal(calls.length,6);assert.equal(new Set(calls).size,6);
+});
