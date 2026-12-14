@@ -1,0 +1,114 @@
+name: P0 416 targeted production-only boot
+on:
+  push:
+    branches:
+      - work/p0-416-engine-boot-targeted-20261214
+permissions:
+  contents: read
+jobs:
+  boot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - case: adverse
+            input: 1c406ce74783c2b81df9536e13a32e53ee7a2c5b
+            day: '2026-12-12'
+            expected: '503'
+          - case: valid
+            input: 176b766dada5e7f9a5dfafbec17157b541a191a4
+            day: '2026-12-14'
+            expected: '200'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install only exact locked production dependencies
+        working-directory: engine-v1
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git hash-object package-lock.json)" = 6de67771ca5212124d9eb0e5c4e38943e197d9d4
+          sha256sum package-lock.json
+          npm ci --ignore-scripts --omit=dev
+          npm ls --omit=dev
+          test ! -d node_modules/exceljs
+          git diff --exit-code
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.input }}
+          path: qualification-input
+          persist-credentials: false
+      - name: Bind exact historical data in disposable runner
+        env:
+          INPUT: ${{ matrix.input }}
+        run: |
+          set -euo pipefail
+          test "$(git -C qualification-input rev-parse HEAD)" = "$INPUT"
+          git fetch --no-tags --no-write-fetch-head --update-shallow --depth=1 ./qualification-input "$INPUT"
+          git restore --source="$INPUT" --staged --worktree -- data
+          echo "INPUT_DATA_TREE=$(git rev-parse "$INPUT:data")"
+          git write-tree > "$RUNNER_TEMP/boot-tree-before"
+      - name: Verify actual health and readiness with historical test clock
+        working-directory: engine-v1
+        env:
+          APP_MODE: SNAPSHOT_ONLY
+          PORT: '19371'
+          ALLOW_RUNTIME_BUILDS: '0'
+          AIML_ALLOW_RUNTIME_BUILDS: '0'
+          ALLOW_SNAPSHOT_SYNC: '0'
+          TEST_DAY: ${{ matrix.day }}
+          EXPECTED_HTTP: ${{ matrix.expected }}
+        run: |
+          set -euo pipefail
+          # Freeze only the wall clock in this disposable process to replay
+          # historical inputs. No application source or readiness gate changes.
+          cat > "$RUNNER_TEMP/historical-clock.cjs" <<'JS'
+          const RealDate=Date;
+          const now=RealDate.parse(process.env.TEST_DAY+'T10:00:00Z');
+          global.Date=class extends RealDate{
+            constructor(...args){super(...(args.length?args:[now]));}
+            static now(){return now;}
+          };
+          JS
+          node --require "$RUNNER_TEMP/historical-clock.cjs" index.js > "$RUNNER_TEMP/boot.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+          health=0
+          for n in $(seq 1 90); do
+            if ! kill -0 "$pid" 2>/dev/null; then
+              echo ENGINE_PROCESS_EXITED
+              cat "$RUNNER_TEMP/boot.log"
+              exit 1
+            fi
+            if curl --silent --fail --max-time 2 http://127.0.0.1:19371/health > "$RUNNER_TEMP/health.json"; then
+              health=1
+              break
+            fi
+            sleep 1
+          done
+          test "$health" = 1
+          node -e 'const p=require(process.env.RUNNER_TEMP+"/health.json");if(p.ok!==true||p.service!=="engine-v1")process.exit(1)'
+          grep -F 'boot sync disabled' "$RUNNER_TEMP/boot.log"
+          status="$(curl --silent --show-error --max-time 30 --write-out "%{http_code}" --output "$RUNNER_TEMP/ready.json" http://127.0.0.1:19371/ready)"
+          cat "$RUNNER_TEMP/ready.json"
+          echo "READINESS_HTTP=$status"
+          kill -0 "$pid"
+          echo ENGINE_PROCESS_ALIVE
+          test "$status" = "$EXPECTED_HTTP"
+          node -e 'const a=require("node:assert/strict"),p=require(process.env.RUNNER_TEMP+"/ready.json");a.equal(p.calendarDay,process.env.TEST_DAY);a.equal(p.latestDay,process.env.TEST_DAY);a.equal(p.ok,process.env.EXPECTED_HTTP==="200");if(process.env.EXPECTED_HTTP==="503")a.deepEqual(p.errors,["manifest_value_gate_not_ok"]);else a.deepEqual(p.errors,[])'
+          git diff --exit-code
+          test "$(git write-tree)" = "$(cat "$RUNNER_TEMP/boot-tree-before")"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boot-${{ matrix.case }}
+          path: |
+            ${{ runner.temp }}/boot.log
+            ${{ runner.temp }}/health.json
+            ${{ runner.temp }}/ready.json
