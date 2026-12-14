@@ -1,0 +1,168 @@
+name: Consolidated independent process termination and restore qualification
+on:
+  push:
+    branches: [work/consolidated-termination-restore-20261214]
+permissions:
+  contents: read
+env:
+  SOURCE_SHA: 55fedf3d9c3741ff9a17bfdaf39ac08252fc4aef
+  MODULE_BLOB: f3e8ea40598647946f8152afd2115423c0f43f54
+jobs:
+  termination:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      archive_sha: ${{ steps.pack.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          persist-credentials: false
+          sparse-checkout: |
+            engine-v1/jobs/runtime-immutable-generation.js
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Bind exact source and exercise real SIGKILL
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(git hash-object engine-v1/jobs/runtime-immutable-generation.js)" = "$MODULE_BLOB"
+          mkdir -p "$RUNNER_TEMP/qualification"
+          cp engine-v1/jobs/runtime-immutable-generation.js "$RUNNER_TEMP/qualification/generation.mjs"
+          cd "$RUNNER_TEMP/qualification"
+          cat > driver.mjs <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs/promises';
+          import path from 'node:path';
+          import {spawn} from 'node:child_process';
+          import {once} from 'node:events';
+          import {prepareImmutableGeneration,activateImmutableGeneration,readPinnedImmutableGeneration,verifyImmutableGeneration} from './generation.mjs';
+          const root=path.resolve('state'), sourceDir=path.resolve('input'), day='2026-12-14';
+          const ref=process.env.SOURCE_SHA, manifestHash='a'.repeat(64);
+          const input={dataRoot:root,sourceDir,day,ref,manifestHash};
+          await fs.mkdir(path.join(sourceDir,'runtime'),{recursive:true});
+          await fs.writeFile(path.join(sourceDir,'manifest.json'),JSON.stringify({hash:manifestHash,dayKey:day}));
+          await fs.writeFile(path.join(sourceDir,'runtime/value-comparison.json'),'{"version":1}');
+          const old=await prepareImmutableGeneration(input);
+          await activateImmutableGeneration(root,old);
+          await fs.writeFile(path.join(sourceDir,'runtime/value-comparison.json'),'{"version":2}');
+          const child=spawn(process.execPath,['--input-type=module','-e',`
+            import {prepareImmutableGeneration} from './generation.mjs';
+            const p=await prepareImmutableGeneration(JSON.parse(process.argv[1]));
+            console.log(JSON.stringify(p));
+            setInterval(()=>{},1000);
+          `,JSON.stringify(input)],{stdio:['ignore','pipe','inherit']});
+          const exited=once(child,'exit');
+          let buffer='';
+          try {
+            const prepared=await new Promise((resolve,reject)=>{
+              const timer=setTimeout(()=>reject(Error('child preparation timeout')),30000);
+              child.once('error',e=>{clearTimeout(timer);reject(e)});
+              child.once('exit',()=>{clearTimeout(timer);reject(Error('child exited before barrier'))});
+              child.stdout.on('data',d=>{
+                buffer+=d;
+                if(buffer.includes('\n')){clearTimeout(timer);try{resolve(JSON.parse(buffer.split('\n')[0]))}catch(e){reject(e)}}
+              });
+            });
+            assert.equal(child.kill('SIGKILL'),true);
+            const [code,signal]=await exited;
+            assert.equal(code,null);assert.equal(signal,'SIGKILL');
+            assert.equal((await readPinnedImmutableGeneration(root,day)).generation,old.generation);
+            await verifyImmutableGeneration(root,day,prepared.generation);
+            assert.equal(await fs.readFile(path.join(old.directory,'runtime/value-comparison.json'),'utf8'),'{"version":1}');
+            // A fresh process reads only the committed generation. No auto-activation.
+            const reader=spawn(process.execPath,['--input-type=module','-e',`
+              import {readPinnedImmutableGeneration} from './generation.mjs';
+              const p=await readPinnedImmutableGeneration(process.argv[1],process.argv[2]);
+              if(p.generation!==process.argv[3])process.exit(2);
+            `,root,day,old.generation],{stdio:'inherit'});
+            assert.deepEqual(await once(reader,'exit'),[0,null]);
+            const receipt={schema:'aiml.isolated-termination-restore.v1',source:ref,day,old:old.generation,pending:prepared.generation,manifestHash,signal,productionWrites:0,scope:'synthetic generation, real process termination after prepare before activate'};
+            await fs.writeFile('receipt.json',JSON.stringify(receipt,null,2)+'\n');
+            console.log(JSON.stringify(receipt));
+          } finally {if(child.exitCode===null&&child.signalCode===null){child.kill('SIGKILL');await exited;}}
+          JS
+          node driver.mjs
+      - name: Package exact state and receipt
+        id: pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/qualification"
+          tar -cf "$RUNNER_TEMP/qualification.tar" state receipt.json
+          sha="$(sha256sum "$RUNNER_TEMP/qualification.tar" | cut -d' ' -f1)"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "ARCHIVE_SHA256=$sha"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: isolated-termination-state
+          path: ${{ runner.temp }}/qualification.tar
+          if-no-files-found: error
+  independent-restore:
+    needs: termination
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ARCHIVE_SHA: ${{ needs.termination.outputs.archive_sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          persist-credentials: false
+          sparse-checkout: |
+            engine-v1/jobs/runtime-immutable-generation.js
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: isolated-termination-state
+          path: ${{ runner.temp }}/incoming
+      - name: Independent runner restore and tamper rejection
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(git hash-object engine-v1/jobs/runtime-immutable-generation.js)" = "$MODULE_BLOB"
+          test "$(sha256sum "$RUNNER_TEMP/incoming/qualification.tar" | cut -d' ' -f1)" = "$ARCHIVE_SHA"
+          mkdir "$RUNNER_TEMP/restored"
+          cp engine-v1/jobs/runtime-immutable-generation.js "$RUNNER_TEMP/restored/generation.mjs"
+          cd "$RUNNER_TEMP/restored"
+          tar -xf "$RUNNER_TEMP/incoming/qualification.tar"
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs/promises';
+          import path from 'node:path';
+          import {readPinnedImmutableGeneration,verifyImmutableGeneration} from './generation.mjs';
+          const r=JSON.parse(await fs.readFile('receipt.json','utf8')),root=path.resolve('state');
+          assert.equal(r.source,process.env.SOURCE_SHA);
+          assert.equal(r.signal,'SIGKILL');
+          assert.equal(r.productionWrites,0);
+          const active=await readPinnedImmutableGeneration(root,r.day);
+          assert.equal(active.generation,r.old);
+          assert.equal(active.ref,r.source);
+          assert.equal(active.manifestHash,r.manifestHash);
+          const pending=await verifyImmutableGeneration(root,r.day,r.pending);
+          assert.equal(pending.receipt.ref,r.source);
+          assert.equal(pending.receipt.manifestHash,r.manifestHash);
+          assert.notEqual(r.old,r.pending);
+          assert.equal(await fs.readFile(path.join(active.directory,'runtime/value-comparison.json'),'utf8'),'{"version":1}');
+          assert.equal(await fs.readFile(path.join(pending.directory,'runtime/value-comparison.json'),'utf8'),'{"version":2}');
+          const file=path.join(active.directory,'runtime/value-comparison.json');
+          await fs.writeFile(file,'tampered');
+          await assert.rejects(readPinnedImmutableGeneration(root,r.day),/file_hash_mismatch/);
+          await fs.writeFile(file,'{"version":1}');
+          assert.equal((await readPinnedImmutableGeneration(root,r.day)).generation,r.old);
+          const result={status:'PASS_INDEPENDENT_RUNNER_SYNTHETIC_RESTORE',source:r.source,archiveSha256:process.env.ARCHIVE_SHA,active:r.old,pending:r.pending,tamperRejected:true,productionWrites:0,hostRebootQualified:false,externalBackupQualified:false};
+          await fs.writeFile('restore-receipt.json',JSON.stringify(result,null,2)+'\n');
+          console.log(JSON.stringify(result));
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: isolated-restore-receipt
+          path: ${{ runner.temp }}/restored/restore-receipt.json
+          if-no-files-found: error
