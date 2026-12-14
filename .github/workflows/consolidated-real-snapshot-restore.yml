@@ -1,0 +1,172 @@
+name: Consolidated real snapshot independent restore qualification
+on:
+  push:
+    branches: [work/consolidated-real-snapshot-restore-20261214]
+permissions:
+  contents: read
+env:
+  SOURCE_SHA: 55fedf3d9c3741ff9a17bfdaf39ac08252fc4aef
+  DAY: '2026-12-14'
+  MANIFEST_HASH: bbeba59c1aa489115e9b2deaa03a295f03c387cedea907e3c23f24c7d368d83e
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      digest: ${{ steps.pack.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          persist-credentials: false
+          sparse-checkout: |
+            engine-v1/jobs/runtime-immutable-generation.js
+            engine-v1/core/deploy-snapshot-release-contract.js
+            data/deploy-snapshots/2026-12-14/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - id: pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(git hash-object engine-v1/jobs/runtime-immutable-generation.js)" = f3e8ea40598647946f8152afd2115423c0f43f54
+          test "$(git hash-object engine-v1/core/deploy-snapshot-release-contract.js)" = 1427d595065bf4341b7e9a26cefc715e8bc6ea93
+          test "$(git hash-object data/deploy-snapshots/$DAY/manifest.json)" = 67db3fd3de7120d85e34a05c6961f02d6e38417f
+          export WORK="$RUNNER_TEMP/real-snapshot"
+          mkdir "$WORK"
+          cp engine-v1/jobs/runtime-immutable-generation.js "$WORK/generation.mjs"
+          cp engine-v1/core/deploy-snapshot-release-contract.js "$WORK/contract.mjs"
+          export SOURCE_DIR="$PWD/data/deploy-snapshots/$DAY"
+          cd "$WORK"
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs/promises';
+          import path from 'node:path';
+          import {validateDeploySnapshotManifest,canonicalBufferSha256,canonicalTextBuffer} from './contract.mjs';
+          import {prepareImmutableGeneration,activateImmutableGeneration,readPinnedImmutableGeneration} from './generation.mjs';
+          const {DAY:day,SOURCE_SHA:ref,MANIFEST_HASH:manifestHash,SOURCE_DIR:source}=process.env;
+          const sourceDir=path.resolve('stage'),dataRoot=path.resolve('state');
+          const mb=await fs.readFile(path.join(source,'manifest.json')),m=JSON.parse(mb);
+          const validated=validateDeploySnapshotManifest(m,day);
+          assert.equal(validated.ok,true,JSON.stringify(validated.errors));assert.equal(m.hash,manifestHash);
+          assert.equal(m.valueGate.ok,true);assert.equal(m.details.length,61);
+          assert.equal(m.counts.fixtures,61);
+          await fs.mkdir(path.join(sourceDir,'details'),{recursive:true});
+          await fs.writeFile(path.join(sourceDir,'manifest.json'),mb);
+          for(const [name,hash] of Object.entries(m.fileHashes)){
+            const bytes=await fs.readFile(path.join(source,name));
+            assert.equal(canonicalBufferSha256(bytes),hash,name);
+            await fs.writeFile(path.join(sourceDir,name),bytes);
+          }
+          for(const row of m.details){
+            const rel='details/'+row.file,bytes=await fs.readFile(path.join(source,rel));
+            assert.equal(canonicalBufferSha256(bytes),row.sha256,rel);
+            assert.equal(canonicalTextBuffer(bytes).length,Number(row.bytes),rel);
+            await fs.writeFile(path.join(sourceDir,rel),bytes);
+          }
+          const p=await prepareImmutableGeneration({dataRoot,sourceDir,day,ref,manifestHash});
+          await activateImmutableGeneration(dataRoot,p);
+          const active=await readPinnedImmutableGeneration(dataRoot,day);
+          assert.equal(active.generation,p.generation);
+          const receipt={source:ref,day,manifestHash,generation:p.generation,details:m.details.length,manifestFiles:Object.keys(m.fileHashes).length,productionWrites:0};
+          await fs.writeFile('receipt.json',JSON.stringify(receipt,null,2)+'\n');
+          console.log(JSON.stringify(receipt));
+          JS
+          tar -cf "$RUNNER_TEMP/real-snapshot.tar" state receipt.json
+          echo "digest=$(sha256sum "$RUNNER_TEMP/real-snapshot.tar" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: real-snapshot-state
+          path: ${{ runner.temp }}/real-snapshot.tar
+          if-no-files-found: error
+  restore:
+    needs: archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ARCHIVE_SHA: ${{ needs.archive.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          persist-credentials: false
+          sparse-checkout: |
+            engine-v1/jobs/runtime-immutable-generation.js
+            engine-v1/jobs/runtime-generation-snapshot-reader.js
+            engine-v1/jobs/runtime-generation-value-picks-reader.js
+            engine-v1/core/deploy-snapshot-release-contract.js
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: real-snapshot-state
+          path: ${{ runner.temp }}/incoming
+      - name: Restore without original snapshot checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(git hash-object engine-v1/jobs/runtime-immutable-generation.js)" = f3e8ea40598647946f8152afd2115423c0f43f54
+          test "$(git hash-object engine-v1/jobs/runtime-generation-snapshot-reader.js)" = 78fefe230b5a9276b6de2913d687bb5b229a0eb8
+          test "$(git hash-object engine-v1/jobs/runtime-generation-value-picks-reader.js)" = 1f32282a3eefbc2e4acc8fe25167428f22a5559d
+          test "$(git hash-object engine-v1/core/deploy-snapshot-release-contract.js)" = 1427d595065bf4341b7e9a26cefc715e8bc6ea93
+          test ! -e "data/deploy-snapshots/$DAY/manifest.json"
+          test "$(sha256sum "$RUNNER_TEMP/incoming/real-snapshot.tar" | cut -d' ' -f1)" = "$ARCHIVE_SHA"
+          mkdir "$RUNNER_TEMP/restore"
+          cp engine-v1/jobs/runtime-{immutable-generation,generation-snapshot-reader,generation-value-picks-reader}.js "$RUNNER_TEMP/restore/"
+          cp engine-v1/core/deploy-snapshot-release-contract.js "$RUNNER_TEMP/restore/"
+          cd "$RUNNER_TEMP/restore"
+          printf '{"type":"module"}\n' > package.json
+          tar -xf "$RUNNER_TEMP/incoming/real-snapshot.tar"
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs/promises';
+          import path from 'node:path';
+          import {readPinnedImmutableGeneration} from './runtime-immutable-generation.js';
+          import {readSnapshotManifestGeneration} from './runtime-generation-snapshot-reader.js';
+          import {readPinnedValuePicksSnapshot} from './runtime-generation-value-picks-reader.js';
+          import {validateDeploySnapshotManifest,canonicalBufferSha256,canonicalTextBuffer} from './deploy-snapshot-release-contract.js';
+          const {DAY:day,SOURCE_SHA:ref,MANIFEST_HASH:manifestHash,ARCHIVE_SHA}=process.env;
+          const dataRoot=path.resolve('state'),r=JSON.parse(await fs.readFile('receipt.json'));
+          assert.equal(r.source,ref);assert.equal(r.day,day);assert.equal(r.manifestHash,manifestHash);
+          const p=await readPinnedImmutableGeneration(dataRoot,day);
+          assert.equal(p.generation,r.generation);assert.equal(p.ref,ref);assert.equal(p.manifestHash,manifestHash);
+          const result=await readSnapshotManifestGeneration({dataRoot,day,strict:true});
+          const m=result.manifest;
+          assert.equal(result.mode,'PINNED');assert.equal(result.generation,r.generation);
+          assert.equal(validateDeploySnapshotManifest(m,day).ok,true);assert.equal(m.hash,manifestHash);
+          assert.equal(m.details.length,61);assert.equal(m.counts.fixtures,61);
+          for(const [name,hash] of Object.entries(m.fileHashes))assert.equal(canonicalBufferSha256(await fs.readFile(path.join(p.directory,name))),hash,name);
+          for(const row of m.details){
+            const bytes=await fs.readFile(path.join(p.directory,'details',row.file));
+            assert.equal(canonicalBufferSha256(bytes),row.sha256,row.file);
+            assert.equal(canonicalTextBuffer(bytes).length,Number(row.bytes),row.file);
+          }
+          const mirrorPath=path.resolve('value-mirror.json');
+          await fs.copyFile(path.join(p.directory,'value.json'),mirrorPath);
+          const value=await readPinnedValuePicksSnapshot({dataRoot,day,strict:true,mirrorPath});
+          assert.equal(value.mode,'PINNED');assert.equal(value.generation,p.generation);
+          assert.equal(value.payload.picks.length,m.counts.valuePicks);
+          const original=await fs.readFile(mirrorPath);
+          await fs.writeFile(mirrorPath,'{}');
+          await assert.rejects(readPinnedValuePicksSnapshot({dataRoot,day,strict:true,mirrorPath}),/mirror_divergence/);
+          await fs.writeFile(mirrorPath,original);
+          const detail=path.join(p.directory,'details',m.details[0].file),bytes=await fs.readFile(detail);
+          await fs.writeFile(detail,'{}');
+          await assert.rejects(readSnapshotManifestGeneration({dataRoot,day,strict:true}),/file_hash_mismatch/);
+          await fs.writeFile(detail,bytes);
+          assert.equal((await readSnapshotManifestGeneration({dataRoot,day,strict:true})).generation,p.generation);
+          const receipt={status:'PASS_REAL_SNAPSHOT_INDEPENDENT_RUNNER_RESTORE',source:ref,day,manifestHash,archiveSha256:ARCHIVE_SHA,details:61,manifestFiles:Object.keys(m.fileHashes).length,valuePicks:value.payload.picks.length,tamperRejected:true,mirrorDivergenceRejected:true,productionWrites:0,hostRebootQualified:false,externalBackupQualified:false};
+          await fs.writeFile('restore-receipt.json',JSON.stringify(receipt,null,2)+'\n');
+          console.log(JSON.stringify(receipt));
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: real-snapshot-restore-receipt
+          path: ${{ runner.temp }}/restore/restore-receipt.json
+          if-no-files-found: error
