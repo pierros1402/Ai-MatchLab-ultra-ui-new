@@ -25,7 +25,7 @@ import {
 } from "../core/deploy-snapshot-release-contract.js";
 import { resolveDataPath } from "../storage/data-root.js";
 import { beginPublication, finishPublication, waitForPublicationReadersToDrain } from "../system-health/runtime-publication-guard.js";
-import { prepareImmutableGeneration, activateImmutableGeneration } from "./runtime-immutable-generation.js";
+import { prepareImmutableGeneration, activateImmutableGeneration, readPinnedImmutableGeneration } from "./runtime-immutable-generation.js";
 import { prepareSettlementRevision, activateSettlementRevision } from "./runtime-settlement-generation.js";
 import { athensDayKey, shiftDay } from "../core/daykey.js";
 import { validatePlanCShadowExportPayload } from "../value/plan-c-shadow-export.js";
@@ -112,6 +112,84 @@ export async function inspectPublicationOrder({ dataRoot, targetDayDir, day, pro
     return "publication_order_invalid_manifest_evidence";
   }
   return publicationOrderRejection({ day, promoteLatest, activeLatest, activeManifest, manifest });
+}
+
+// A newer timestamp alone cannot authorize a divergent Git release.
+export function publicationAncestryProven(proof, previousRef, incomingRef) {
+  return typeof previousRef === "string" && SHA_RE.test(previousRef) &&
+    typeof incomingRef === "string" && SHA_RE.test(incomingRef) &&
+    proof?.status === "ahead" && proof?.behind_by === 0 &&
+    Number.isInteger(proof?.ahead_by) && proof.ahead_by > 0 &&
+    proof?.base_commit?.sha === previousRef &&
+    proof?.merge_base_commit?.sha === previousRef;
+}
+
+export function publicationWitnessBinding({ day, ref, manifest, activeManifest, state, pinned }) {
+  const validEntry = entry => entry && typeof entry.ref === "string" && SHA_RE.test(entry.ref) &&
+    typeof entry.manifestHash === "string" && entry.manifestHash === activeManifest?.hash &&
+    entry.generatedAt === activeManifest?.generatedAt;
+  if (state !== undefined && (!state || state.schema !== "ai-matchlab.runtime-snapshot-sync.v2" ||
+      !state.days || typeof state.days !== "object" || Array.isArray(state.days)))
+    return { rejection: "publication_order_witness_invalid" };
+  const hasEntry = state !== undefined && Object.hasOwn(state.days, day);
+  const entry = hasEntry ? state.days[day] : undefined;
+  if (!activeManifest) {
+    return hasEntry || pinned ? { rejection: "publication_order_witness_without_manifest" } : { previousRef: null };
+  }
+  if (hasEntry && !validEntry(entry)) return { rejection: "publication_order_witness_unbound" };
+  if (pinned && (!validEntry(pinned) || (hasEntry && pinned.ref !== entry.ref)))
+    return { rejection: "publication_order_generation_unbound" };
+  const previous = entry || pinned;
+  if (!previous) {
+    // Even identical manifest hashes do not bind every runtime mirror.
+    // Legacy adoption therefore needs separately qualified evidence.
+    return { rejection: "publication_order_legacy_witness_required" };
+  }
+  if (previous.ref === ref && (activeManifest.hash !== manifest.hash ||
+      activeManifest.generatedAt !== manifest.generatedAt))
+    return { rejection: "publication_order_same_ref_conflict" };
+  return { previousRef: previous.ref };
+}
+
+// Read the witness and verified generation under the same exclusive guard
+// as the manifest ordering check. An absent pointer is not corrupt evidence.
+export async function inspectPublicationAncestry({ dataRoot, targetDayDir, day, repo, ref, manifest,
+  compare = async (previousRef, incomingRef) => {
+    const response = await fetchWithTimeout(
+      `https://api.github.com/repos/${repo}/compare/${previousRef}...${incomingRef}?per_page=1`
+    );
+    if (!response.ok) throw new Error("publication_order_ancestry_http_failure");
+    return response.json();
+  }
+}) {
+  async function optionalJson(file) {
+    try { return JSON.parse(await fsp.readFile(file, "utf8")); }
+    catch (error) { if (error?.code === "ENOENT") return undefined; throw error; }
+  }
+  const state = await optionalJson(path.join(dataRoot, "deploy-snapshots", "runtime-sync-state.json"));
+  const activeManifest = await optionalJson(path.join(targetDayDir, "manifest.json"));
+  let pinned;
+  // Do not change the existing reader's error contract for other consumers.
+  // Inspect the pointer itself to distinguish absence from malformed content.
+  const pointer = path.join(dataRoot, ".snapshot-sync", "immutable-generations", day, "current.json");
+  let pointerPresent = true;
+  try { await fsp.lstat(pointer); }
+  catch (error) { if (error?.code === "ENOENT") pointerPresent = false; else throw error; }
+  if (pointerPresent) {
+    const generation = await readPinnedImmutableGeneration(dataRoot, day);
+    const pinnedManifest = JSON.parse(await fsp.readFile(path.join(generation.directory, "manifest.json"), "utf8"));
+    if (!validateDeploySnapshotManifest(pinnedManifest, day).ok || pinnedManifest.hash !== generation.manifestHash)
+      return "publication_order_generation_unbound";
+    pinned = { ref: generation.ref, manifestHash: generation.manifestHash, generatedAt: pinnedManifest.generatedAt };
+  }
+  const binding = publicationWitnessBinding({ day, ref, manifest, activeManifest, state, pinned });
+  if (binding.rejection) return binding.rejection;
+  if (!binding.previousRef || binding.previousRef === ref) return null;
+  let proof;
+  try { proof = await compare(binding.previousRef, ref); }
+  catch { return "publication_order_ancestry_unavailable"; }
+  return publicationAncestryProven(proof, binding.previousRef, ref)
+    ? null : "publication_order_ancestry_unproven";
 }
 
 export function shouldSyncRollingOddsForRelease(promoteLatest) {
@@ -1029,6 +1107,17 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
           orderRejection === "publication_order_manifest_regression_or_conflict")
         await finishPublication(resolveDataPath(), publication);
       throw new Error(orderRejection);
+    }
+    const ancestryRejection = await inspectPublicationAncestry({
+      dataRoot: resolveDataPath(), targetDayDir, day, repo, ref, manifest
+    });
+    if (ancestryRejection) {
+      // These requests have performed no live writes. Keep corrupt evidence
+      // fail-closed, but do not strand the publication guard on a remote outage.
+      if (["publication_order_ancestry_unavailable", "publication_order_ancestry_unproven",
+           "publication_order_legacy_witness_required"].includes(ancestryRejection))
+        await finishPublication(resolveDataPath(), publication);
+      throw new Error(ancestryRejection);
     }
     await promoteDirectory(stageDayDir, targetDayDir, backupDir);
 
