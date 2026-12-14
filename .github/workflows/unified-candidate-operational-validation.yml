@@ -122,7 +122,16 @@ jobs:
           # Retrieve the common ancestor through a separate shallow checkout.
           test "$(gh api "/repos/$GITHUB_REPOSITORY/compare/$B...$C" --jq .merge_base_commit.sha)" = "$B"
           test "$(gh api "/repos/$GITHUB_REPOSITORY/compare/$B...$M" --jq .merge_base_commit.sha)" = "$B"
-          git fetch --no-tags --no-recurse-submodules --depth=1 origin "$B"
+          fetched=0
+          for attempt in 1 2 3; do
+            if git fetch --no-tags --no-recurse-submodules --depth=1 origin "$B"; then
+              fetched=1
+              break
+            fi
+            echo "PINNED_ANCESTOR_FETCH_FAILED attempt=$attempt sha=$B"
+            if test "$attempt" -lt 3; then sleep "$((attempt * 5))"; fi
+          done
+          test "$fetched" = 1
           test "$(git rev-parse "$B^{commit}")" = "$B"
           export C M B OUT
           python3 - <<'PY'
