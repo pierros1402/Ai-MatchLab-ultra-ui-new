@@ -296,7 +296,18 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
             const priorAttempt=queue.teamHistoryAttempts[target.key];
             queue.teamHistoryAttempts[target.key]={attemptedAt:new Date(Math.max(nowMs,Date.now())).toISOString(),team:target.team,status:'STARTED_UNVERIFIED',priorStatus:priorAttempt?.status||null};
             save(queueFile,queue);
-            const teamEvidence = await (dependencies.teamHistorySearch || researchTeamHistory)(target, { nowMs:Math.max(nowMs,Date.now()) });
+            let teamEvidence;
+            try {
+              teamEvidence = await (dependencies.teamHistorySearch || researchTeamHistory)(target, { nowMs:Math.max(nowMs,Date.now()) });
+            } catch(error) {
+              // This is a read-only source request. Keep the failed attempt
+              // visible and continue to other eligible teams in this cycle.
+              const failure={attemptedAt:new Date(Math.max(nowMs,Date.now())).toISOString(),team:target.team,status:'SOURCE_REQUEST_FAILED',error:error.message,documents:0};
+              queue.teamHistoryAttempts[target.key]=failure;attempts.push(failure);
+              acquisitionErrors.push({day:dayKey,stage:'team_history_source_request',key:target.key,error:error.message});
+              save(queueFile,queue);
+              continue;
+            }
             historyRecoveryBindings.push({target,documents:teamEvidence.documents||[]});
             save(path.join(root, dayKey, `${incident.leagueSlug}.team-${target.providerTeamId}.research.json`), teamEvidence);
             for (const doc of teamEvidence.documents || []) {
@@ -304,7 +315,7 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
               save(path.join(root, dayKey, `${incident.leagueSlug}.team-${target.providerTeamId}.${doc.leagueSlug}.results.research.json`), doc);
               if (doc.rows?.length) researchDocumentsWritten++;
             }
-            const attempt = { attemptedAt: new Date(nowMs).toISOString(), team: target.team, status: teamEvidence.status,
+            const attempt = { attemptedAt: new Date(Math.max(nowMs,Date.now())).toISOString(), team: target.team, status: teamEvidence.status,
               observedRecentResults: teamEvidence.observedRecentResults || 0, unmappedCompetitions: teamEvidence.unmappedCompetitions || [],
               documents: teamEvidence.documents?.length || 0, url: teamEvidence.url };
             queue.teamHistoryAttempts[target.key] = attempt; attempts.push(attempt);
