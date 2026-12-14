@@ -397,3 +397,21 @@ test('failed team request preserves evidence and does not abort remaining team t
  assert.notEqual(result.queue.incidents[fixture.canonicalId].status,'RESOLVED');
  assert(result.report.acquisitionErrors.some(x=>x.stage==='team_history_source_request'&&x.key==='egy.2|native01'));
 });
+
+test('invalid team document set never reaches recovery writer, valid next target still proceeds',async t=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'alarm-document-admission-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const day='2099-10-04',nowMs=Date.parse(day+'T08:00Z');
+ const fixture={canonicalId:'cid_document_admission',leagueSlug:'egy.2',homeTeam:'A',awayTeam:'B',kickoffUtc:day+'T18:00Z',providerIds:{flashscore:'match001'}};
+ let recoveryCalls=0;
+ const dependencies={queueRoot:root,fixtures:()=>[fixture],assessments:()=>[],standings:()=>({ok:false}),valueCoverage:()=>null,
+ supplement:()=>({assessmentRowsWritten:0,unavailableEvidence:[{canonicalId:fixture.canonicalId,homeSample:1,awaySample:1}]}),
+ primarySearch:async()=>({ok:true}),search:async()=>({status:'NO_SOURCE'}),
+ resultsSearch:async()=>({rows:[],upcomingAnchors:[{leagueSlug:'egy.2',providerMatchId:'match001',kickoffUtc:fixture.kickoffUtc,home:'A',away:'B',homeProviderTeamId:'native01',homeProviderTeamSlug:'team-a',awayProviderTeamId:'native02',awayProviderTeamSlug:'team-b'}]}),
+ teamHistorySearch:async target=>({status:'TEAM_RESULTS_AWAIT_CANONICAL_FINAL_VALIDATION',documents:target.providerTeamId==='native01'?[{leagueSlug:'egy.2',rows:[]},{leagueSlug:'egy.2',rows:[]}]:[{leagueSlug:'egy.2',rows:[{providerMatchId:'past0001'}]}]}),
+ verifiedHistoryRecovery:async(_day,bindings)=>{recoveryCalls++;assert.deepEqual(bindings.map(b=>b.target.providerTeamId),['native02']);assert.ok(fs.existsSync(path.join(root,day,'egy.2.team-native02.egy.2.results.research.json')));return {appliedMatches:0,writePaths:[]};}};
+ const result=await runValueDataAlarmDay(day,{write:true,research:true,verifiedHistoryPolicy:'exact-native-future-team-v1',lookAheadDays:0,nowMs,dependencies});
+ assert.equal(recoveryCalls,1);
+ assert.equal(result.queue.teamHistoryAttempts['egy.2|native01'].status,'SOURCE_DOCUMENT_SET_INVALID');
+ assert.equal(fs.existsSync(path.join(root,day,'egy.2.team-native01.egy.2.results.research.json')),false);
+ assert.equal(result.report.futureOpen,1);
+});
