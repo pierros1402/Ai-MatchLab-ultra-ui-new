@@ -359,43 +359,10 @@ jobs:
           const currentRoot=path.resolve('.current-production');
           const currentCommit=execFileSync('git',['-C',currentRoot,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
           save('rotating-evidence-binding.json',{historicalEvidenceCommit:evidenceCommit,currentCommit,productionWrites:0,applicationAuthorized:false});
-          const chosen=selectHistoryQualificationTarget({root:currentRoot,mode:'team'});
-          if(chosen.status!=='SELECTED'){
-            save('receipt.json',{...chosen,historicalRegressionStatus:historicalSummary.status,historicalReceipt:'independent-historical-qualification.json',rotatingQualificationStatus:chosen.status,productionWrites:0,applicationAuthorized:false,fullCoverageCertified:false});
-            throw Error(historicalSummary.holds.length?'HOLD_HISTORICAL_AND_ROTATING_QUALIFICATION':chosen.status);
-          }
-          const {day,slug,native,fixture,selection}=chosen;
-          save('selection.json',selection);
-          assert.equal(selection.targets.length,2);
-          assert.deepEqual(selection.targets.map(t=>t.providerTeamId).sort(),Object.values(fixture.providerTeamIds.flashscore).sort());
-          const bindings=[];
-          for(const target of selection.targets){
-            const result=await researchTeamHistory(target);
-            save(target.providerTeamId+'.profile.json',result);
-            bindings.push({target,documents:result.documents});
-          }
           const canonicalRows=canonicalRowsInCheckout(currentRoot);
           const finalRows=verifiedFinalRowsInCheckout(currentRoot);
-          const legacy=finalRows.find(r=>r.canonicalId==='cid_bol1_realoruro_independientepetrolero_20260801');
-          assert.equal(legacy?.matchId,'401873326','legacy native identity must remain intact');
-          assert.equal(legacy?.scoreAway,3);
-          const prepared=await prepareVerifiedHistoryRecovery(bindings,{fixtures:[fixture],canonicalRows,finalRows,pathExists:p=>fs.existsSync(path.join(currentRoot,p)),maxCandidates:12});
-          save('prepared.json',prepared);
-          assert.equal(execFileSync('git',['-C',currentRoot,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
-          const changed=execFileSync('git',['status','--porcelain','--untracked-files=no'],{encoding:'utf8'}).trim();
-          assert.equal(changed,'','read-only qualification altered checkout');
-          assert(Date.parse(fixture.kickoffUtc)>Date.now(),'prematch scope expired');
-          const receipt={status:prepared.batch.ok&&prepared.accepted>0?'PASS_NEW_HISTORY_EVIDENCE_VERIFIED':'HOLD_NO_NEW_VERIFIED_HISTORY',day,slug,native,targets:selection.targets.length,profileRows:bindings.map(b=>({team:b.target.team,rows:b.documents.reduce((n,d)=>n+d.rows.length,0)})),attempted:prepared.attempted,accepted:prepared.accepted,rejected:prepared.rejected,productionWrites:0,appliedMatches:0,fullCoverageCertified:false};
-          receipt.reconciledExisting=prepared.reconciledExisting.map(r=>({providerMatchId:r.providerMatchId,existingCanonicalId:r.existingCanonicalId,consumerValidation:r.consumerValidation}));
-          receipt.naturalAcquisitionStatus=receipt.status;
-          receipt.reconciliationQualification='NOT_QUALIFIED';
-          receipt.deferred=prepared.deferred;
-          save('receipt.json',receipt);console.log(JSON.stringify(receipt));
-          assert(receipt.reconciledExisting.every(r=>r.consumerValidation==='PASSED'),'unverified reconciliation');
-          // Existing native events are deliberately excluded by preparation.
-          // Qualify a natural no-op only with actual exact consumer validation,
-          // not merely an empty proposal or a successful HTTP response.
-          const crossProviderReviews=[];
+          async function reviewCrossProviderFacts(prepared,bindings,priorReviews=[]){
+          const crossProviderReviews=[...priorReviews];
           const persistentCrossProviderObligations=[
             {providerMatchId:'O8TditmA',existingCanonicalId:'cid_afcchampions_newcastlejets_shanghaiport_20261103'},
             {providerMatchId:'vPkNILto',existingCanonicalId:'cid_afcchampions_kyotosanga_newcastlejets_20261027'},
@@ -414,6 +381,7 @@ jobs:
             crossProviderQueue.set(r.providerMatchId,r);
           }
           for(const rejection of crossProviderQueue.values()){
+            if(priorReviews.some(r=>r.native===rejection.providerMatchId&&r.canonicalId===rejection.existingCanonicalId))continue;
             const native=rejection.providerMatchId;
             const cs=canonicalRows.filter(c=>c.canonicalId===rejection.existingCanonicalId);
             const fsRows=finalRows.filter(f=>(f.canonicalId||f.matchId)===rejection.existingCanonicalId);
@@ -595,6 +563,50 @@ jobs:
             save(native+'.cross-provider-source-review.json',review);
             crossProviderReviews.push({native,canonicalId:review.canonicalId,status:review.status,sources:review.sources||[],reason:review.reason||null,identityComparison:review.identityComparison||null});
           }
+          return crossProviderReviews;
+          }
+          const persistentReviews=await reviewCrossProviderFacts({rejected:[]},[]);
+          const persistentCrossProviderStatus=persistentReviews.every(r=>r.status==='PASS_REVIEW_ONLY_CONVERGED_FINAL_AND_CONSUMER')?'PASS_REVIEW_ONLY':'HOLD_PERSISTENT_CROSS_PROVIDER_FACTS';
+          assert.equal(persistentReviews.length,9,'persistent cross-provider inventory mismatch');
+          assert.equal(new Set(persistentReviews.map(r=>r.native)).size,9);
+          assert.equal(execFileSync('git',['-C',currentRoot,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
+          save('independent-cross-provider-qualification.json',{schema:'ai-matchlab.cross-provider-qualification-receipt.v1',evidenceCommit,currentCommit,codeCommit:historicalSummary.codeCommit,status:persistentCrossProviderStatus,reviews:persistentReviews,productionWrites:0,applicationAuthorized:false,fullCoverageCertified:false});
+          console.log(JSON.stringify({status:persistentCrossProviderStatus,reviews:persistentReviews,productionWrites:0,applicationAuthorized:false}));
+          const chosen=selectHistoryQualificationTarget({root:currentRoot,mode:'team'});
+          if(chosen.status!=='SELECTED'){
+            save('receipt.json',{...chosen,historicalRegressionStatus:historicalSummary.status,historicalReceipt:'independent-historical-qualification.json',rotatingQualificationStatus:chosen.status,crossProviderQualificationStatus:persistentCrossProviderStatus,crossProviderReceipt:'independent-cross-provider-qualification.json',productionWrites:0,applicationAuthorized:false,fullCoverageCertified:false});
+            throw Error(historicalSummary.holds.length||persistentCrossProviderStatus!=='PASS_REVIEW_ONLY'?'HOLD_PERSISTENT_AND_ROTATING_QUALIFICATION':chosen.status);
+          }
+          const {day,slug,native,fixture,selection}=chosen;
+          save('selection.json',selection);
+          assert.equal(selection.targets.length,2);
+          assert.deepEqual(selection.targets.map(t=>t.providerTeamId).sort(),Object.values(fixture.providerTeamIds.flashscore).sort());
+          const bindings=[];
+          for(const target of selection.targets){
+            const result=await researchTeamHistory(target);
+            save(target.providerTeamId+'.profile.json',result);
+            bindings.push({target,documents:result.documents});
+          }
+          const legacy=finalRows.find(r=>r.canonicalId==='cid_bol1_realoruro_independientepetrolero_20260801');
+          assert.equal(legacy?.matchId,'401873326','legacy native identity must remain intact');
+          assert.equal(legacy?.scoreAway,3);
+          const prepared=await prepareVerifiedHistoryRecovery(bindings,{fixtures:[fixture],canonicalRows,finalRows,pathExists:p=>fs.existsSync(path.join(currentRoot,p)),maxCandidates:12});
+          save('prepared.json',prepared);
+          assert.equal(execFileSync('git',['-C',currentRoot,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
+          const changed=execFileSync('git',['status','--porcelain','--untracked-files=no'],{encoding:'utf8'}).trim();
+          assert.equal(changed,'','read-only qualification altered checkout');
+          assert(Date.parse(fixture.kickoffUtc)>Date.now(),'prematch scope expired');
+          const receipt={status:prepared.batch.ok&&prepared.accepted>0?'PASS_NEW_HISTORY_EVIDENCE_VERIFIED':'HOLD_NO_NEW_VERIFIED_HISTORY',day,slug,native,targets:selection.targets.length,profileRows:bindings.map(b=>({team:b.target.team,rows:b.documents.reduce((n,d)=>n+d.rows.length,0)})),attempted:prepared.attempted,accepted:prepared.accepted,rejected:prepared.rejected,productionWrites:0,appliedMatches:0,fullCoverageCertified:false};
+          receipt.reconciledExisting=prepared.reconciledExisting.map(r=>({providerMatchId:r.providerMatchId,existingCanonicalId:r.existingCanonicalId,consumerValidation:r.consumerValidation}));
+          receipt.naturalAcquisitionStatus=receipt.status;
+          receipt.reconciliationQualification='NOT_QUALIFIED';
+          receipt.deferred=prepared.deferred;
+          save('receipt.json',receipt);console.log(JSON.stringify(receipt));
+          assert(receipt.reconciledExisting.every(r=>r.consumerValidation==='PASSED'),'unverified reconciliation');
+          // Existing native events are deliberately excluded by preparation.
+          // Qualify a natural no-op only with actual exact consumer validation,
+          // not merely an empty proposal or a successful HTTP response.
+          const crossProviderReviews=await reviewCrossProviderFacts(prepared,bindings,persistentReviews);
           receipt.crossProviderReviews=crossProviderReviews;
           save('receipt.json',receipt);
           console.log(JSON.stringify({status:'CROSS_PROVIDER_SOURCE_REVIEW',reviews:crossProviderReviews,productionWrites:0,applicationAuthorized:false}));
