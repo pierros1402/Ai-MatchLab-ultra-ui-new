@@ -239,3 +239,57 @@ for(const boundary of ['before_mirrors','after_embedded','after_both_mirrors','b
   }
  }));
 }
+
+
+// Execute the actual public writer entrypoint inside a disposable copy of
+// the source tree. data-root.js derives its root from its own module path,
+// so neither the live repository data nor the real GitHub API is touched.
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+test('actual comparison writer uses isolated root and rejects stale ref without changing active release', {timeout:120000},()=>env(async({root,stage})=>{
+ const project=path.join(root,'project');
+ const engineSource=fileURLToPath(new URL('../',import.meta.url));
+ await fs.cp(engineSource,path.join(project,'engine-v1'),{recursive:true,filter:source=>!['node_modules','.git'].includes(path.basename(source))});
+ await fs.writeFile(path.join(project,'package.json'),JSON.stringify({type:'module'}));
+ const dataRoot=path.join(project,'data');
+ const payload=Buffer.from(JSON.stringify({ok:true,date:day,plans:{A:{},A2:{},B:{},B2:{}},generatedAt:'2026-11-12T10:00:00Z'}));
+ await fs.writeFile(path.join(stage,'runtime','value-comparison.json'),payload);
+ const original=await initial(dataRoot,stage);
+ const mirrors=await writeMirrors(dataRoot,payload);
+ const next=Buffer.from(JSON.stringify({ok:true,date:day,plans:{A:{},A2:{},B:{},B2:{}},generatedAt:'2026-11-12T11:00:00Z'}));
+ const run=async(targetRef,body,expectedBase,stale=false)=>{
+  const driver=path.join(project,'driver.mjs');
+  await fs.writeFile(driver,`
+    import assert from 'node:assert/strict';
+    import {syncValueComparisonFromGithub} from './engine-v1/jobs/sync-deploy-snapshot-from-github.js';
+    const target=${JSON.stringify(targetRef)}, base=${JSON.stringify(expectedBase)};
+    let calls=0;
+    globalThis.fetch=async input=>{
+      const url=String(input);calls++;
+      if(url===${JSON.stringify('https://raw.githubusercontent.com/test/repo/'+targetRef+'/data/value-comparison/'+day+'.json')})
+        return new Response(Buffer.from(${JSON.stringify(body.toString('base64'))},'base64'));
+      if(url==='https://api.github.com/repos/test/repo/commits/'+target)
+        return Response.json({sha:target});
+      if(url==='https://api.github.com/repos/test/repo/compare/'+base+'...'+target+'?per_page=1')
+        return Response.json({status:${JSON.stringify(stale?'behind':'ahead')},ahead_by:1,behind_by:${stale?1:0},base_commit:{sha:base},merge_base_commit:{sha:base}});
+      throw Error('unexpected network URL '+url);
+    };
+    ${stale?
+      "await assert.rejects(syncValueComparisonFromGithub("+JSON.stringify(day)+",{repo:'test/repo',ref:target}),/settlement_order_ancestry_unproven/);":
+      "const result=await syncValueComparisonFromGithub("+JSON.stringify(day)+",{repo:'test/repo',ref:target});assert.equal(result.ok,true);assert.equal(result.runtimeReleaseWritten,true);"}
+    assert.equal(calls,3);
+  `);
+  const result=spawnSync(process.execPath,[driver],{cwd:project,encoding:'utf8',timeout:45000,maxBuffer:1024*1024});
+  assert.equal(result.status,0,result.error?.message||result.stderr||result.stdout);
+ };
+ await run(settlementRef,next,ref);
+ const active=await readPinnedImmutableGeneration(dataRoot,day);
+ assert.notEqual(active.generation,original.generation);
+ assert.equal(active.ref,ref);
+ for(const file of mirrors)assert.deepEqual(await fs.readFile(file),next);
+ assert.equal(readPublicationGuard(dataRoot).pending,false);
+ await run(ref,payload,settlementRef,true);
+ assert.equal((await readPinnedImmutableGeneration(dataRoot,day)).generation,active.generation);
+ for(const file of mirrors)assert.deepEqual(await fs.readFile(file),next);
+ assert.equal(readPublicationGuard(dataRoot).pending,false);
+}));
