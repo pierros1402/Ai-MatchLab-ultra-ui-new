@@ -162,6 +162,32 @@ jobs:
             }else entry.verifiedHistoryHeld++;
           }
           const allLeagueRows=[...activeLeagueInventory.values()].map(({observedDays,teams,...r})=>({...r,observedDays:observedDays.size,observedTeamLabels:[...teams.values()].sort((a,b)=>a.label.localeCompare(b.label)),status:r.canonicalRows===0?'HOLD_NO_CANONICAL_OBSERVATIONS':r.verifiedHistoryHeld?'HOLD_HISTORY_TRUTH_REVIEW_REQUIRED':r.verifiedHistoryAdmitted===0?'HOLD_NO_VERIFIED_HISTORY':'OBSERVED_HISTORY_NOT_EXTERNAL_COMPLETENESS_CERTIFIED'})).sort((a,b)=>a.slug.localeCompare(b.slug));
+          // Discovery baselines distinguish observed native schedules from
+          // complete absence of canonical data, without treating silence as
+          // proof of inactivity or assuming a league roster is complete.
+          const leagueDiscovery=new Map(allLeagueRows.map(r=>[r.slug,{daysWithNativeFixtures:new Set(),nativeIds:new Set(),invalidDiscoveryDays:new Set()}]));
+          for(const day of days){
+            const doc=read('data/competition-discovery/'+day+'.json');
+            if(doc?.ok!==true||doc.dayKey!==day||doc.provider!=='flashscore'||!Array.isArray(doc.competitions))continue;
+            for(const c of doc.competitions){
+              const evidence=leagueDiscovery.get(c.canonicalSlug);
+              if(!evidence||c.classification!=='known_active'||c.acquisitionEligible!==true||c.publicationEligible!==true)continue;
+              const ids=c.targetDaySourceIds;
+              if(!Array.isArray(ids)||ids.length!==c.targetDayFixtureCount||new Set(ids).size!==ids.length||ids.some(id=>!(/^[A-Za-z0-9]{6,16}$/.test(id)))){
+                evidence.invalidDiscoveryDays.add(day);continue;
+              }
+              if(ids.length)evidence.daysWithNativeFixtures.add(day);
+              for(const id of ids)evidence.nativeIds.add(id);
+            }
+          }
+          const leagueRecoveryRoutes=allLeagueRows.map(r=>{
+            const e=leagueDiscovery.get(r.slug);
+            const missingNativeIds=[...e.nativeIds].filter(id=>!(nativeOwners.get(id)||[]).some(owner=>owner.slug===r.slug)).sort();
+            return {slug:r.slug,canonicalRows:r.canonicalRows,verifiedHistoryAdmitted:r.verifiedHistoryAdmitted,verifiedHistoryHeld:r.verifiedHistoryHeld,nativeDiscoveryDays:[...e.daysWithNativeFixtures].sort(),invalidDiscoveryDays:[...e.invalidDiscoveryDays].sort(),nativeObserved:e.nativeIds.size,missingNativeIds,route:r.canonicalRows===0?(e.nativeIds.size?'RECOVER_OBSERVED_NATIVE_FIXTURES':'ESTABLISH_PROVIDER_COMPETITION_AND_SEASON_AUTHORITY'):missingNativeIds.length?'RECONCILE_MISSING_NATIVE_FIXTURES':r.verifiedHistoryHeld?'REPAIR_HISTORY_TRUTH':'VERIFY_SEASON_ROSTER_AND_RECENT_FORM',applicationAuthorized:false};
+          });
+          assert.equal(leagueRecoveryRoutes.length,allLeagueRows.length);
+          save('all-active-league-recovery-routes.json',{schema:'ai-matchlab.all-active-league-recovery-routes.v1',sourceCommit:execFileSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8'}).trim(),leagues:leagueRecoveryRoutes,externalScheduleCompletenessCertified:false,productionWrites:0});
+          console.log(JSON.stringify({status:'PASS_ALL_ACTIVE_LEAGUE_RECOVERY_ROUTE_PARTITION',routes:leagueRecoveryRoutes.reduce((a,r)=>(a[r.route]=(a[r.route]||0)+1,a),{}),zeroCanonicalLeagues:leagueRecoveryRoutes.filter(r=>!r.canonicalRows).map(r=>({slug:r.slug,nativeObserved:r.nativeObserved,route:r.route})),productionWrites:0}));
           assert.equal(allLeagueRows.length,currentScope.effectiveSeeds.length);
           assert(allLeagueRows.every(r=>!isDisabledLeague(r.slug)&&r.playedFinalRows===r.verifiedHistoryAdmitted+r.verifiedHistoryHeld));
           save('all-active-league-history-inventory.json',{schema:'ai-matchlab.all-active-league-history-inventory.v1',sourceCommit:execFileSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8'}).trim(),day:today,leagues:allLeagueRows,externalRosterCompletenessCertified:false,recentFormCompletenessCertified:false,productionWrites:0});
