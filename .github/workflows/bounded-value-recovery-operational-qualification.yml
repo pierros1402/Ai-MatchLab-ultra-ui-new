@@ -335,6 +335,7 @@ jobs:
     timeout-minutes: 25
     if: github.event.pull_request.head.repo.full_name == github.repository && github.base_ref == 'main'
     env:
+      CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
       CASE: adverse
       INPUT: 1c406ce74783c2b81df9536e13a32e53ee7a2c5b
       DAY_KEY: '2026-12-12'
@@ -348,7 +349,7 @@ jobs:
           node-version: '24'
       - run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
           npm ci --ignore-scripts --no-audit --no-fund
           npm ci --prefix engine-v1 --ignore-scripts --no-audit --no-fund
           node --test engine-v1/tests/bounded-value-recovery-*.test.js
@@ -367,7 +368,7 @@ jobs:
           test "$(git rev-parse "$tree:data")" = "$(git rev-parse "$INPUT:data")"
           git diff --cached --exit-code HEAD -- . ':(exclude)data'
           rm -rf qualification-input
-          git reset --mixed "$GITHUB_SHA"
+          git reset --mixed "$CANDIDATE_SHA"
           git add -A -- data
           git write-tree > "$RUNNER_TEMP/input-tree"
       - name: Actual recovery qualification with separate positive and negative controls
