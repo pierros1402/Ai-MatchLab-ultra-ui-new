@@ -1,7 +1,7 @@
 {
   "ok": true,
   "dayKey": "2026-12-14",
-  "generatedAt": "2026-12-14T02:08:36.429Z",
+  "generatedAt": "2026-12-14T03:12:57.132Z",
   "summary": {
     "declaredLeagues": 220,
     "admittedLeagues": 0,
@@ -32,10 +32,10 @@
       "totalRows": 60,
       "detailsFound": 60,
       "intelligenceOk": 60,
-      "valueReturned": 46,
-      "valueNull": 14,
+      "valueReturned": 45,
+      "valueNull": 15,
       "valueFailed": 0,
-      "minimumRecentSampleNull": 14
+      "minimumRecentSampleNull": 15
     },
     "leagueOnly": {
       "declaredLeagues": 167,
@@ -1486,7 +1486,7 @@
     "present": true,
     "dayKey": "2026-12-14",
     "sourcePath": "data/value/_coverage-reports/2026-12-14.json",
-    "generatedAt": "2026-12-14T01:31:51.479Z",
+    "generatedAt": "2026-12-14T02:37:18.288Z",
     "source": {
       "inputSource": "canonical_fixtures",
       "canonicalMatches": 61,
@@ -1504,17 +1504,17 @@
       "totalRows": 60,
       "detailsFound": 60,
       "intelligenceOk": 60,
-      "valueReturned": 46,
-      "valueNull": 14,
+      "valueReturned": 45,
+      "valueNull": 15,
       "valueFailed": 0,
-      "minimumRecentSampleNull": 14
+      "minimumRecentSampleNull": 15
     },
     "breakdown": {
       "nullByReason": {
-        "minimum_recent_sample": 14
+        "minimum_recent_sample": 15
       },
       "nullByClass": {
-        "low_recent_sample_prior_backed": 11,
+        "low_recent_sample_prior_backed": 12,
         "low_recent_sample": 3
       },
       "nullByLeague": {
@@ -1524,6 +1524,7 @@
         "chi.2": 1,
         "col.1": 1,
         "fra.2": 1,
+        "mex.1": 1,
         "per.1": 1,
         "por.2": 1,
         "ukr.1": 1
@@ -1548,7 +1549,6 @@
         "gre.1": 1,
         "gre.2": 1,
         "hun.1": 1,
-        "mex.1": 1,
         "pol.1": 1,
         "pol.2": 1,
         "por.1": 1,
@@ -1565,7 +1565,7 @@
         "leagueSlug": "arg.2",
         "homeTeam": "Colon Santa Fe",
         "awayTeam": "Deportivo Madryn",
-        "status": "SECOND_HALF",
+        "status": "FT",
         "kickoffUtc": "2026-12-13T23:00Z",
         "detailsFound": true,
         "intelligenceOk": true,
@@ -1921,7 +1921,7 @@
         "leagueSlug": "chi.2",
         "homeTeam": "San Luis",
         "awayTeam": "Antofagasta",
-        "status": "STATUS_SCHEDULED",
+        "status": "FT",
         "kickoffUtc": "2026-12-13T23:30:00.000Z",
         "detailsFound": true,
         "intelligenceOk": true,
@@ -1963,7 +1963,7 @@
         "leagueSlug": "col.1",
         "homeTeam": "Independiente Santa Fe",
         "awayTeam": "Atlético Bucaramanga",
-        "status": "SECOND_HALF",
+        "status": "FT",
         "kickoffUtc": "2026-12-13T23:30Z",
         "detailsFound": true,
         "intelligenceOk": true,
@@ -3833,74 +3833,37 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.92,
-          "homeWinScore": 0.453,
-          "drawScore": 0.103,
-          "awayWinScore": 0.444,
-          "over15Score": 0.743,
-          "over25Score": 0.736,
-          "bttsScore": 0.608,
-          "signals": [
-            "home_edge",
-            "away_edge",
-            "over25_support",
-            "matchup_goals_history",
-            "priors_applied",
-            "ai_context_medium_importance",
-            "close_strength_gap"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "HOME",
-              "score": 0.453,
-              "gap": 0.009000000000000008,
-              "drawScore": 0.103,
-              "reasons": [
-                "best_below_0.68",
-                "gap_below_0.10"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": false,
-              "pick": "Over 1.5",
-              "score": 0.743,
-              "reasons": [
-                "suppressed_by_over25"
-              ]
-            },
-            "Over / Under 2.5": {
-              "eligible": true,
-              "pick": "Over 2.5",
-              "score": 0.736,
-              "expectedTotalGoals": 2.906,
-              "reasons": []
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.577,
-              "reasons": [
-                "score_below_0.74"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.608,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample_prior_backed",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "Guadalajara",
+          "awayTeam": "Cruz Azul",
+          "leagueSlug": "mex.1",
+          "fixtureDate": "2026-12-14T02:07:00.000Z",
+          "homeResolvedKey": "Guadalajara",
+          "awayResolvedKey": "Cruz Azul",
+          "homeRawSample": 4,
+          "awayRawSample": 2,
+          "homeBlendedSample": 7,
+          "awayBlendedSample": 5,
+          "homeSideRawSample": 2,
+          "awaySideRawSample": 2,
+          "homeSideBlendedSample": 5,
+          "awaySideBlendedSample": 5,
+          "homePriorSample": 40,
+          "awayPriorSample": 45,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_ned2_emmen_helmondsport_20261214",
