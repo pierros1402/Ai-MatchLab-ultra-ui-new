@@ -1,3 +1,4 @@
+import {writeResearchWorkbook} from './write-research-workbook.js';
 import {signature} from './unified-shadow.js';
 import {buildThreePlanResearchDataset} from './three-plan-research-report-dataset.js';
 const markets=['OU25','BTTS','1X2'];
@@ -69,18 +70,7 @@ async function serializeDataset(d,format,isPublic){
   const csv=[columns.map(csvCell).join(','),...rows.map(r=>columns.map(k=>csvCell(r[k])).join(','))].join('\r\n')+'\r\n';
   return {filename:prefix+'.csv',contentType:'text/csv; charset=utf-8',bytes:Buffer.from(csv,'utf8'),datasetSignature:d.datasetSignature,publicationAuthorized:false};
  }
- const {default:ExcelJS}=await import('exceljs');
- const workbook=new ExcelJS.Workbook();
  const specs=[['Metadata',['section','key','value'],tables.metadata],['Statistics',['section','plan','status','scope','key','value','date','truthHead','truthSourceSignature',...metrics.map(k=>k==='picks'?'pickCount':k)],tables.statistics],['Picks',['section',...fields],tables.picks],['Match Results',['section',...matchFields],tables.matches]];
- for(const [name,keys,rows] of specs){
-  const sheet=workbook.addWorksheet(name,{views:[{state:'frozen',ySplit:1}]});
-  sheet.columns=keys.map(key=>({header:key,key,width:key.endsWith('Signature')?28:key==='finalResultProvenance'?44:key==='canonicalMatchId'?30:19}));
-  for(const row of rows)sheet.addRow(row);
-  sheet.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}};
-  sheet.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF243B53'}};
-  sheet.autoFilter={from:{row:1,column:1},to:{row:1,column:keys.length}};
-  if(keys.includes('hitRate'))sheet.getColumn('hitRate').numFmt='0.00%';
- }
- const bytes=Buffer.from(await workbook.xlsx.writeBuffer());
+ const bytes=await writeResearchWorkbook(specs);
  return {filename:prefix+'.xlsx',contentType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',bytes,datasetSignature:d.datasetSignature,publicationAuthorized:false};
 }

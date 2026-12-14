@@ -80,3 +80,39 @@ test("shared canonical/runtime projection satisfies the unchanged publication lo
   assert.equal(lock.allowedFixtureCount, 2);
   for (const row of merged.fixtures) assert.equal(row.status, "FT");
 });
+
+const dec12 = JSON.parse(fs.readFileSync(new URL("./fixtures/published-canonical-continuity-20261212.json", import.meta.url)));
+test("five exact December 12 native aliases preserve published membership without a fabricated backfill receipt",()=>{
+ const before=JSON.stringify(dec12);
+ const result=retainPublishedCanonicalIds(dec12.current,dec12.published,dec12.dayKey);
+ assert.equal(result.length,5);
+ for(let i=0;i<5;i++){
+  assert.equal(result[i].canonicalId,dec12.published[i].canonicalId);
+  assert.deepEqual(result[i].providerIds,dec12.current[i].providerIds);
+  assert.equal(result[i].status,dec12.current[i].status);
+  assert.equal(result[i].scoreHome,dec12.current[i].scoreHome);
+ }
+ const lock=resolveIntradayPublishedUniverse({publishedFixtures:dec12.published,currentFixtures:result,publishedDetailIds:dec12.published.map(r=>r.canonicalId)});
+ assert.equal(lock.ok,true);assert.equal(lock.allowedFixtureCount,5);assert.deepEqual(lock.authoritativelyRemovedFixtureIds,[]);
+ assert.equal(JSON.stringify(dec12),before);
+});
+for(const [name,mutate] of Object.entries({
+ "absent alias":r=>{r.canonicalAliases=[];},
+ "wrong native event":r=>{r.providerIds.flashscore="other";},
+ "missing old native side":(r,p)=>{delete p.providerTeamIds.flashscore.home;},
+ "reversed native sides":r=>{const x=r.providerTeamIds.flashscore;[x.home,x.away]=[x.away,x.home];},
+ "invalid explicit proof":r=>{r.providerTeamIdentityEvidence={flashscore:{exactSides:false}};},
+ "conflict":r=>{r.hasConflict=true;},
+ "wrong kickoff":r=>{r.kickoffUtc="2026-12-12T10:00:00Z";}
+})){
+ test("December 12 exact continuity rejects "+name,()=>{
+  const r=clone(dec12.current[0]),p=clone(dec12.published[0]);mutate(r,p);
+  assert.equal(retainPublishedCanonicalIds([r],[p],dec12.dayKey)[0].canonicalId,r.canonicalId);
+ });
+}
+test("December 12 duplicate provider events or absent current rows cannot preserve publication",()=>{
+ const r=dec12.current[0],p=dec12.published[0];
+ assert.equal(retainPublishedCanonicalIds([r,{...r,canonicalId:"cid_other",canonicalAliases:[]}],[p],dec12.dayKey)[0].canonicalId,r.canonicalId);
+ const lock=resolveIntradayPublishedUniverse({publishedFixtures:[p],currentFixtures:retainPublishedCanonicalIds([], [p],dec12.dayKey),publishedDetailIds:[p.canonicalId]});
+ assert.equal(lock.ok,false);assert.equal(lock.reason,"published_fixture_missing_from_current_universe");
+});
