@@ -191,3 +191,51 @@ test('legacy-to-immutable migration retains receipt and orders both writers by n
  }}),null);
  assert.deepEqual(await fs.readFile(witnessFile),receipt);
 }));
+
+
+// Component integration: use real guard, real filesystem mirrors and real
+// generation activation. Never use repository data or network in this suite.
+import { beginPublication, finishPublication, readPublicationGuard,
+ acquirePublicationReadLease, waitForPublicationReadersToDrain } from '../system-health/runtime-publication-guard.js';
+for(const boundary of ['before_mirrors','after_embedded','after_both_mirrors','before_pointer','after_pointer','success']){
+ test('guarded settlement fault boundary: '+boundary,()=>env(async({root,stage})=>{
+  const original=await initial(root,stage);
+  const old=await fs.readFile(path.join(stage,'runtime','value-comparison.json'));
+  const files=await writeMirrors(root,old);
+  const lease=acquirePublicationReadLease(root);
+  const ticket=await beginPublication(root,{day,ref:settlementRef,mode:'settlement'});
+  assert.equal(readPublicationGuard(root).pending,true);
+  await assert.rejects(beginPublication(root,{day,ref:incomingRef,mode:'snapshot'}),/publication_guard_existing_hold/);
+  await assert.rejects(waitForPublicationReadersToDrain(root,{timeoutMs:0}),/publication_read_leases_not_drained/);
+  lease();
+  await waitForPublicationReadersToDrain(root);
+  assert.throws(()=>acquirePublicationReadLease(root),/publication_read_guard_active/);
+  const next=await prepare(root);
+  const run=async()=>{
+   if(boundary==='before_mirrors')throw Error('injected_boundary');
+   await fs.writeFile(files[1],comparison);
+   if(boundary==='after_embedded')throw Error('injected_boundary');
+   await fs.writeFile(files[0],comparison);
+   if(boundary==='after_both_mirrors')throw Error('injected_boundary');
+   await activateSettlementRevision(root,next,boundary==='before_pointer'?{faultAt:'before_pointer'}:{});
+   if(boundary==='after_pointer')throw Error('injected_boundary');
+   await finishPublication(root,ticket);
+  };
+  if(boundary==='success')await run();
+  else await assert.rejects(run(),/injected_boundary|injected_before_pointer/);
+  const active=await readPinnedImmutableGeneration(root,day);
+  const switched=['after_pointer','success'].includes(boundary);
+  assert.equal(active.generation,switched?next.generation:original.generation);
+  assert.deepEqual(await fs.readFile(path.join(original.directory,'runtime','value-comparison.json')),old);
+  assert.equal(readPublicationGuard(root).pending,boundary!=='success');
+  assert.deepEqual(await fs.readFile(files[1]),boundary==='before_mirrors'?old:comparison);
+  assert.deepEqual(await fs.readFile(files[0]),['before_mirrors','after_embedded'].includes(boundary)?old:comparison);
+  if(boundary!=='success'){
+   assert.throws(()=>acquirePublicationReadLease(root),/publication_read_guard_active/);
+   await assert.rejects(beginPublication(root,{day,ref:incomingRef,mode:'snapshot'}),/publication_guard_existing_hold/);
+  }else{
+   const release=acquirePublicationReadLease(root);release();
+   assert.equal(await inspectSettlementOrder({dataRoot:root,day,ref:settlementRef,repo:'test/repo',comparisonBytes:comparison}),null);
+  }
+ }));
+}
