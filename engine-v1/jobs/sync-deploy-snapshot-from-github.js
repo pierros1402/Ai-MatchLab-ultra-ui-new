@@ -12,7 +12,7 @@
  *     manifest hash at the same immutable commit.
  */
 
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
@@ -190,6 +190,64 @@ export async function inspectPublicationAncestry({ dataRoot, targetDayDir, day, 
   catch { return "publication_order_ancestry_unavailable"; }
   return publicationAncestryProven(proof, binding.previousRef, ref)
     ? null : "publication_order_ancestry_unproven";
+}
+
+// A settlement revision keeps the snapshot ref unchanged. Its own ref is
+// separately authoritative for comparison ordering.
+export async function inspectSettlementOrder({ dataRoot, day, ref, repo, comparisonBytes,
+  compare = async (previousRef, incomingRef) => {
+    const response = await fetchWithTimeout(
+      `https://api.github.com/repos/${repo}/compare/${previousRef}...${incomingRef}?per_page=1`
+    );
+    if (!response.ok) throw new Error("publication_order_ancestry_http_failure");
+    return response.json();
+  }
+}) {
+  async function optionalBytes(file) {
+    try { return await fsp.readFile(file); }
+    catch (error) { if (error?.code === "ENOENT") return undefined; throw error; }
+  }
+  const pointer = path.join(dataRoot, ".snapshot-sync", "immutable-generations", day, "current.json");
+  try { await fsp.lstat(pointer); }
+  catch (error) {
+    if (error?.code !== "ENOENT") throw error;
+    // No implicit adoption of an existing legacy comparison.
+    const mirror = await optionalBytes(path.join(dataRoot, "value-comparison", day + ".json"));
+    const embedded = await optionalBytes(path.join(dataRoot, "deploy-snapshots", day, "runtime", "value-comparison.json"));
+    return mirror !== undefined || embedded !== undefined
+      ? "settlement_order_legacy_witness_required" : null;
+  }
+  const pinned = await readPinnedImmutableGeneration(dataRoot, day);
+  const bytes = await optionalBytes(path.join(pinned.directory, "runtime", "value-comparison.json"));
+  const provenanceBytes = await optionalBytes(path.join(pinned.directory, "runtime", "settlement-source.json"));
+  let previousRef = pinned.ref;
+  if (provenanceBytes !== undefined) {
+    const provenance = JSON.parse(provenanceBytes.toString("utf8"));
+    if (provenance?.schema !== "aiml.runtime-settlement-provenance.v35l" ||
+        provenance.day !== day || typeof provenance.settlementRef !== "string" ||
+        !SHA_RE.test(provenance.settlementRef) || bytes === undefined ||
+        provenance.comparisonSha256 !== createHash("sha256").update(bytes).digest("hex"))
+      return "settlement_order_provenance_unbound";
+    previousRef = provenance.settlementRef;
+  }
+  for (const file of [
+    path.join(dataRoot, "value-comparison", day + ".json"),
+    path.join(dataRoot, "deploy-snapshots", day, "runtime", "value-comparison.json")
+  ]) {
+    const mirror = await optionalBytes(file);
+    if ((mirror === undefined) !== (bytes === undefined) ||
+        (mirror !== undefined && !mirror.equals(bytes))) return "settlement_order_mirror_unbound";
+  }
+  if (bytes !== undefined && !Buffer.isBuffer(comparisonBytes)) return "settlement_order_comparison_removal";
+  if (previousRef === ref) {
+    if ((bytes === undefined) !== (comparisonBytes === undefined) ||
+        (bytes !== undefined && !bytes.equals(comparisonBytes))) return "settlement_order_same_ref_conflict";
+    return null;
+  }
+  let proof;
+  try { proof = await compare(previousRef, ref); }
+  catch { return "settlement_order_ancestry_unavailable"; }
+  return publicationAncestryProven(proof, previousRef, ref) ? null : "settlement_order_ancestry_unproven";
 }
 
 export function shouldSyncRollingOddsForRelease(promoteLatest) {
@@ -911,6 +969,11 @@ async function syncValueComparison({
   // Preserve snapshot identity and issue a separate immutable settlement revision.
   // The old pointer is not switched until both legacy mirrors have been updated.
   // A failure deliberately leaves the publication marker in HOLD.
+  const settlementOrder = await inspectSettlementOrder({dataRoot:resolveDataPath(),day,ref,repo,comparisonBytes:buffer});
+  if (settlementOrder) {
+    // All checks precede any live write. Preserve the active release.
+    throw new Error(settlementOrder);
+  }
   const settlementRevision = await prepareSettlementRevision({
     dataRoot: resolveDataPath(), day, settlementRef: ref, comparisonBytes: buffer
   });
@@ -1118,6 +1181,16 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
            "publication_order_legacy_witness_required"].includes(ancestryRejection))
         await finishPublication(resolveDataPath(), publication);
       throw new Error(ancestryRejection);
+    }
+    const settlementOrder = await inspectSettlementOrder({
+      dataRoot:resolveDataPath(),day,ref,repo,
+      comparisonBytes:runtimeArtifacts.comparisonBuffer ?? undefined
+    });
+    if (settlementOrder) {
+      if (["settlement_order_ancestry_unavailable","settlement_order_ancestry_unproven",
+           "settlement_order_legacy_witness_required"].includes(settlementOrder))
+        await finishPublication(resolveDataPath(), publication);
+      throw new Error(settlementOrder);
     }
     await promoteDirectory(stageDayDir, targetDayDir, backupDir);
 
