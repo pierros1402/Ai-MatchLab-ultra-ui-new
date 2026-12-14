@@ -176,6 +176,17 @@
     }catch{return null;}
   }
 
+  async function fetchThreePlanProspectivePreview(date) {
+    if(window.AIML_LIVE_CFG?.threePlanProspectivePreviewEnabled!==true || !validDay(date))return null;
+    try{
+      const response=await rawFetchWithTimeout(BASE.replace(/\/$/,'')+'/three-plan-prospective-preview?date='+encodeURIComponent(date));
+      if(!response.ok)return null;
+      const p=await response.json();
+      if(p?.schema!=='ai-matchlab.three-plan-prospective-preview.v1'||p.date!==date||p.status!=='RESEARCH_ONLY'||p.publicationAuthorized!==false||p.performanceCertified!==false||p.zeroPicksCertified!==false||p.independentTrustedTimestamp!==false||! /^[a-f0-9]{64}$/.test(p.sourceProjectionSignature||'')||!Array.isArray(p.plans)||p.plans.length!==3||!p.plans.every((x,i)=>x.label===['Plan A','Plan B','Plan C'][i]&&x.status==='RESEARCH_ONLY'&&Array.isArray(x.picks)&&x.summary&&x.byMarket))return null;
+      return p;
+    }catch{return null;}
+  }
+
   function comparisonRows(comparison, key) {
     const rows = comparison && comparison.plans && comparison.plans[key] && comparison.plans[key].picks;
     return Array.isArray(rows) ? rows : [];
@@ -457,13 +468,24 @@ function normalizePick(p) {
   async function refreshOnce(dateYmd, { preserveOnError = false } = {}) {
     const date = validDay(dateYmd) ? dateYmd : ymdTodayAthens();
     const generation = ++refreshGeneration;
-    const [comparison,threePlanResearchPreview] = await Promise.all([fetchValueComparison(date),fetchThreePlanResearchPreview(date)]);
+    const [comparison,threePlanResearchPreview,threePlanProspectivePreview] = await Promise.all([fetchValueComparison(date),fetchThreePlanResearchPreview(date),fetchThreePlanProspectivePreview(date)]);
 
     if (generation !== refreshGeneration) return;
 
     if(threePlanResearchPreview&&window.AIML_LIVE_CFG?.threePlanResearchPreviewEnabled===true){
       const payload=comparison?comparisonPayloadFrom(comparison,date):unavailableComparisonPayload(date,'engine-release-unavailable');
       emitValuePayload({...payload,threePlanResearchPreview});return;
+    }
+
+    if(window.AIML_LIVE_CFG?.threePlanProspectivePreviewEnabled===true){
+      const previous=window.__AIML_LAST_VALUE;
+      // Preserve only same-day legacy comparison on a transient poll failure.
+      // Research admission must be fresh: never replay a stale preview or range.
+      const payload=comparison?comparisonPayloadFrom(comparison,date):
+        preserveOnError&&previous?.date===date&&previous.comparison&&!previous.researchRange?
+          {...previous,threePlanResearchPreview:null,threePlanProspectivePreview:null}:
+          unavailableComparisonPayload(date,'engine-release-unavailable');
+      emitValuePayload({...payload,threePlanProspectivePreview,threePlanProspectiveRequested:true});return;
     }
 
     if (comparison) {
@@ -473,7 +495,7 @@ function normalizePick(p) {
     }
 
     // A temporary poll failure cannot erase a previously verified Value plan.
-    if (preserveOnError && window.__AIML_LAST_VALUE?.date === date && !window.__AIML_LAST_VALUE?.threePlanResearchPreview && !window.__AIML_LAST_VALUE?.researchRange) return;
+    if (preserveOnError && window.__AIML_LAST_VALUE?.date === date && !window.__AIML_LAST_VALUE?.threePlanResearchPreview && !window.__AIML_LAST_VALUE?.threePlanProspectiveRequested && !window.__AIML_LAST_VALUE?.researchRange) return;
 
     emitValuePayload(
       unavailableComparisonPayload(

@@ -2526,3 +2526,70 @@ Main-based composition run 49317029923 job 151749739254 failed only full Engine 
 
 ### §1018 — Full combined Engine qualification PASS (2026-12-14)
 Exact run 49321051562 job 151764126914 completed SUCCESS, all steps successful; actual logs confirm 4292 tests and 4292 pass. Audited main c267153a535867cdb6ebcdd940eed8305dd4fac9, main tree 887d23b2004527cb7840349d52173448aa619403, corrected candidate db7f45ed9b911693567c2263a0a79a3209bdecba, composed tree 0de7eea66fde941395f7d44542fcfbf62062090c, protected data tree ed1e8f9550a3c7789092d746d60460d1ca63178e unchanged. Comparison from audited main to current main observed 3 commits ahead, 24 changed paths, only non-data change this Master Plan. This proves combined Engine qualification of the pinned tree, not final release or current-main data certification. Next construct and validate a separate one-parent candidate against freshly pinned main, preserving current data and document prefix; retain original #416 draft and no merge/no-force boundary pending integration decision. Separate termination/reboot/independent restore gates remain. No production data writes, deploy, production rerun or changes to #417/#418 in this cycle. Evidence https://github.com/pierros1402/Ai-MatchLab-ultra-ui-new/actions/runs/49321051562 .
+
+
+---
+
+## Preserved #416 historical branch ledger — original section identifiers retained
+
+The following is the verbatim draft-only history after the common base 2bc26c75e38e7edee1b5a84dd058ba794adc866a. Its original section numbering is branch-local and may overlap the main ledger; it does not supersede later adjudications.
+
+
+## §990–1010 — Consolidated functional candidate and recovery closure progress (2026-12-09/10)
+
+Work branch: work/consolidated-functional-release-20261209, PR #416. No production merge, activation, deploy or data rewrite in these sections. Existing production v6.11.0 remains separate. These are candidate implementation and code qualification results, not live performance certification.
+
+| Checkpoint | Commit / evidence | Disposition |
+|---|---|---|
+| §990 | f00631559103063c28c12fc00937fa275f28dcaf | Runtime publication ordering guard; targeted 34/34. Ancestry and broader recovery remain separate. |
+| §992 | 1f69441b3ddde1eb3faea55e5486c56d8ce84570 | Shared A/B/C prospective projection, 8/8 CI, 39/39 targeted. |
+| §994–997 | f18272624c8b0d3262912b27d75fec55c1fdb77c | Compatible dependency lock candidate admitted, 8/8 CI; 61/61 compatibility. Audit affected packages 13→8 (0 critical, 2 high, 6 moderate); remaining ExcelJS chain and qs, indirect rimraf 2.2.8 review outstanding. Artifact 16324393571, recorded ZIP SHA256 15fc8b33f527280a1c4ab2c743b2b696cef08ed8ef361bddb9e6c732d30b2d28; exact Git lock blob c7c8793d7fe0101b7919a25b12d8e93acd338adc. |
+| §998 | a6a5a1d71ac0cc85bcb3cdc0ad54efadf21c05fa | Original Git custody, 8/8 CI; not independent timestamp authority. |
+| §999 | c4025234ed54ae4fcc63d8a05cefc2133e44615e | Pinned prospective read API, 10/10 CI; default off. |
+| §1001–1003 | f8548ec7c550f08169c04f52705f9c8dcdcff933 → 692d05c6d7263f17b78180ac439ca9a619c4ca39 | A/B/C research cards, independent default-off UI flag; three failing jobs shared a VM harness dependency omission, corrected with same-day legacy preservation and stale research revocation. Corrected CI 11/11. Visual browser/live qualification still due. |
+| §1004 | 144ba6f3710d6aec02e49de2a900d0e0dcc1439d | Exact committed candidate inventory, content-addressed artifact producer, exclusive writes and idempotent retry; CI 11/11. Multiple complete shared captures remain HOLD. |
+| §1005 | c0bb3f83d3811fd527c6a870a909ea3c553302fb | Today-first bounded recovery rotation, independent day continuation, CI 11/11. |
+| §1008–1009 | 3b45a18ac9223cd542e22c80350908feac104d42 | Atomic local recovery cursor and state readback, CI 11/11. Requires external serialization and durable cloud custody. |
+| §1010 | 53f771887e1d49bc9830ce78783eaceb4039a3ee | Portable content-addressed checkpoint packing/restore, exact pinned manifest, preserved completed artifact bytes, state restored last, four integration tests authored; CI pending at implementation. |
+
+§1006 parallel data scope: read-only audit pinned 0980fa7b7e9544ebb9e7c4c267b7fb594f8db699, issue #411 comment 7574784632. Seven available December readiness reports show 552/727 ready (75.93%), 175 insufficient; Dec5 report absent. Dec10 52/68 ready, 11 recent history gaps +6 missing assessments −1 overlap. Earlier assessment accounting 61/68, 7 missing, distinct from later readiness. B2 59 opponent-standings unavailable; 32 unresolved provider competition mappings. Parallel owns verified history/identity/standings/foundation recovery and seven-day preventive queue; main owns model/consumer execution. No retrospective selections, no threshold relaxation, no duplicate parallel private backup mechanism. Exact current data and evidence handoff required.
+
+§1010 privacy decision: GitHub repository metadata verified public. Do not persist new private recovery state, unadmitted picks or internal proof objects in a public branch or public Actions artifact. The new checkpoint store is an offline transport boundary, not a cloud provider or encryption layer. It requires explicitly pinned manifest, bounded inventory (512 objects / 128 MiB total), separated trusted single-writer directories, actual private remote custody and readback, and qualified external serialization. Do not treat local checkpoint success as cloud restore or independent authority. Old manifests can be retained; exact objects reused by SHA. A changed source head can produce a new artifact even when selection is unchanged; stable cross-head input reuse and multiple-capture policy remain open. No automatic cleanup of evidence. Next: private transport integration with parallel owner, exact remote durable receipt, scheduler integration, automatic admitted API catalog/transport, real prospective capture, actual UI and settlement/export acceptance; complete outstanding security, health and global Daily/Intraday recovery gates from §987–989. No production deploy authorized by this record alone.
+
+
+## §1011–1021 — Production dependency security closure (2026-12-10)
+
+Candidate PR #416 only; no deploy or production data mutations. §1012 parallel league-map discrepancy investigation assigned issue #411 comment 7575707485 (reported approximately four leagues, count unverified). Parallel owns source inventory, eligible coverage and historical recovery, not duplicated here.
+
+- §1013: ba79c532 CI 11/11. §1014 60b4272d introduced bounded write-only OOXML/JSZip A/B/C export. §1015 bb9fdbd2 corrected nonrecursive ST_Xstring readback verification; 11/11 CI.
+- §1016 eb3d44bd attempted dev-only ExcelJS; production source scan caught remaining index.js legacy references. §1017 3d7727f2 migrated Assessment XLSX and restored safe manifest pending Value Report. §1018 43146833 corrected isolated workflow JSON serialization; 11/11 CI.
+- §1019 b970df5a migrated legacy formatted Value Report using existing layout and narrow worksheet model; 11/11 CI; isolated production install 1 moderate qs advisory, no production ExcelJS references.
+- §1020 0e0baae3edde25b16619048ed9a51446ccc5211d permanently moves ExcelJS to dev only and pins qs 6.16.2; §1021 actual CI 11/11 SUCCESS, run 48494265506 job 148972507317 installed 81 packages, audited 82, production vulnerabilities info/low/moderate/high/critical all 0, audit exit 0, no non-test ExcelJS references, production XLSX smoke PASS. Historical 13→8→1→0 production advisory count. Dev dependency advisories not represented as eliminated. Microsoft Excel desktop and actual Render deployment compatibility remain unqualified.
+
+Next gate: actual isolated production-only Engine process boot and loopback health/ready readback, retaining evidence; no live provider calls intentionally requested, no live deploy. Then resume prospective A/B/C admission/catalog and durable recovery integration. Existing parallel custody and real capture requirements unchanged.
+
+
+## §1023–1025 — Active snapshot pointer coherence recovery (2026-12-10)
+
+c2853ce9 production-only boot passed health and zero advisory audit but ready returned 503. Actual job 148990105259; main e39fe714 had latest hash 57604330634f… and manifest 071550d88958… after bounded detail repair. §1024 0352adc9 adds separate staged pointer-only repair with full manifest payload verification, time-regression denial and push-retry gate; CI 20/21, failed job 149001185320 confirmed exact latest_pointer_mismatch on old checkout. Subsequent actual main 659131db and f5d4d345 both have matching latest/manifest hash and generatedAt; current data recovered by existing production cycles, not by unmerged candidate. §1025 follow-up expands verification to matching pointers (no silent payload drift), integrates the separate pointer gate after the restrictive standalone recovery staging guard, and verifies committed generation before non-force push. Existing protected recovery write set remains unchanged. New CI pending; no deployment or live authority granted. Remaining: qualify both workflows and actual runtime, preserve independent recovery custody, continue A/B/C admission/catalog and broader source-bound reconciliation.
+
+
+## P0-DP-20261212 — Daily publication runtime recovery (2026-12-12)
+
+Independent urgent MAIN-workstream incident; implementation PR #418 (fix/p0-daily-publication-runtime-20261212), not parallel PR #417. Do not bulk-merge or duplicate parallel work. This incident record uses a unique incident identifier instead of competing with numbered sections.
+
+- Production run 48921911186, job 150482168221: progressed from step 30 (Run daily cycle) to step 45 (Refresh value artifacts after final canonical snapshot); last observed still in progress, 44 steps complete. Public day delivery not verified. Buffered spawnSync output and absence of timeout confirmed in baseline; long latency not yet attributed to a single producer.
+- Candidate commits 8c729fe5, 06450590, c4156e45, bd33c79c, 341da25c: streaming diagnostics, elapsed time, failure handling, stale-artifact rejection on failed settlement/readiness execution, bounded async child runner and five fault tests; internal daily settlement/readiness calls wired. Exported synchronous compatibility path still exists; changed failure behavior requires caller audit.
+- Stage20 source binding failures corrected in 87c498af, 437d1e66, 1c0a19d7, f127a194. Reviewed 14 literal producer calls unchanged; graph 268 nodes/836 edges. Boundary inventory and awaited settlement test corrected in b86f3e9b, ecfc33f5, bf8c7a1c, d07432f5. Exact d07432f5 CI 12/12, full regression 4135/4135, zero skips/fails.
+- Latest certified candidate 5030b2baf1b83f52b45c8f3cb39605cdbfdeaeac: ab3ad283 adds POSIX group signal escalation after leader exit; 1e4bc82e adds resistant descendant fault test; 5030b2ba binds updated runner blob. All 12 CI workflows successful including full regression run 48947518289. No production merge/deploy performed.
+- OPEN: group escape/Windows containment, synchronous compatibility path, per-job budget calibration, direct in-process producers (four details calls), runtime artifact ownership and atomic checkpoint/resume, safe idempotency/retry, dependency-proven history isolation, deadline and public verification, real production fault/recovery qualification. Existing Stage20 advisory artifacts do not authorize reuse/publication. Preserve all truth stores, four Value plans and integrity gates. Never substitute stale artifacts for a failed producer.
+- Next: qualify actual latest full regression counts, inspect step 45 workflow and overlapping current main/PR416 changes, audit journal and producer dependency contracts before any resume authority; keep source bindings synchronized on every source change. No automatic production authorization from CI alone. Acceptance: agreed 30 consecutive days on time, zero manual interventions, zero integrity bypass or data loss, all controlled recovery tests pass; observation not started.
+
+Continuation: retrieve this section and PR #418 head/CI, not full raw logs. Update this record append-only at every material checkpoint. No changes to parallel custody or existing numbered work.
+
+
+### P0-DP-20261212 continuation — bounded final Value refresh
+
+Certified prior candidate 5030b2ba: 12/12 CI successful, full engine run 48947518289 confirmed 4136/4136 passing, zero failures/skips/cancellations; resistant descendant test passed. Master record c40edaf0 readback verified. Production run 48921911186 advanced to step 62 (Refresh final Value coverage provenance), 61 steps complete, still in progress at last observation; no public delivery verified. Step 45 progressed, but its recovery branch execution was not confirmed.
+
+New candidate PR #418 commits e15d073f, 25b3c377, 624be6d9d601adcb3b1d5c2e79b45ae53ffcf823: bound actual workflow step 45 using GNU timeout with TERM/KILL grace, elapsed logging, pipe status checks, and exact exit-1 eligibility for existing explicit missing-canonical-rows repair. Per-process candidate budgets 30/30/15/30 minutes, outer step 110 minutes within existing 300-minute job limit; calibration pending. Six Linux shell tests use isolated fake producers against extracted actual workflow block (success, explicit repair, unrelated failure, failed repair, signal-like status, actual short timeout); no production writes by these tests. Latest CI 17 runs, five PASS, five in progress, seven queued at observation; full engine run 48950100286. No PASS claim for new tests before completion. Compare main/PR418 diverged, one behind at prior checkpoint; PR mergeable false/draft. Reconcile current-main drift before merge; no deployment. Next: verify all exact-head CI and shell tests, inspect current main divergence and step62 runtime, investigate repeated actual producer work and safe dependency separation, continue checkpoint/recovery qualification without granting reuse authority. Existing acceptance criteria unchanged.
