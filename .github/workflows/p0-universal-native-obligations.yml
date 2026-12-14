@@ -375,6 +375,20 @@ jobs:
           const recoveryCounts=remainingOccurrences.reduce((a,o)=>{const k=o.reviewKind||o.after;a[k]=(a[k]||0)+1;return a;},{});
           save('all-active-league-occurrence-recovery-review.json',{schema:'ai-matchlab.all-active-league-occurrence-recovery-review.v1',sourceCommit:execFileSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8'}).trim(),recoveredOccurrences,remainingOccurrences,recoveryCounts,productionWrites:0,applicationAuthorized:false});
           console.log(JSON.stringify({status:'PASS_ALL_LEAGUE_OCCURRENCE_OVERLAY_RECONCILIATION',before:occurrenceRecovery.length,isolatedRecovered:recoveredOccurrences.length,remaining:remainingOccurrences.length,recoveryCounts,productionWrites:0}));
+          // Persist exact residual source claims, grouping repeat native
+          // observations into one fetch obligation without losing occurrences.
+          const residualByNative=new Map();
+          for(const o of remainingOccurrences){
+            const entry=residualByNative.get(o.native)||{native:o.native,occurrences:[],canonicalClaims:nativeOwners.get(o.native)||[],finalClaims:(finalClaims.get(o.native)||[]).map(({f,source})=>({canonicalId:f.canonicalId||f.matchId,finalSha256:sha(Buffer.from(JSON.stringify(f))),source}))};
+            entry.occurrences.push(o);residualByNative.set(o.native,entry);
+          }
+          const residualQueue=[...residualByNative.values()].map(e=>({...e,occurrences:e.occurrences.sort((a,b)=>a.day.localeCompare(b.day)||a.slug.localeCompare(b.slug)),route:e.canonicalClaims.length>1?'REVIEW_GLOBAL_NATIVE_COLLISION':e.canonicalClaims.length?'REVIEW_OCCURRENCE_SCOPE':e.finalClaims.length>1?'REVIEW_FINAL_CLAIM_COLLISION':e.finalClaims.length?'REVIEW_EXISTING_FINAL_SOURCE_IDENTITY':'ACQUIRE_EXACT_NATIVE_MATCH_EVIDENCE',status:'OPEN',applicationAuthorized:false})).sort((a,b)=>a.native.localeCompare(b.native));
+          assert.equal(residualQueue.reduce((n,e)=>n+e.occurrences.length,0),remainingOccurrences.length);
+          assert.equal(new Set(residualQueue.map(e=>e.native)).size,residualQueue.length);
+          assert.deepEqual(residualQueue.flatMap(e=>e.occurrences.map(o=>JSON.stringify([o.day,o.slug,o.native]))).sort(),remainingOccurrences.map(o=>JSON.stringify([o.day,o.slug,o.native])).sort());
+          const residualRoutes=residualQueue.reduce((a,e)=>(a[e.route]=(a[e.route]||0)+1,a),{});
+          save('all-active-league-residual-native-queue.json',{schema:'ai-matchlab.all-active-league-residual-native-queue.v1',sourceCommit:execFileSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8'}).trim(),entries:residualQueue,residualRoutes,productionWrites:0,applicationAuthorized:false});
+          console.log(JSON.stringify({status:'PASS_RESIDUAL_NATIVE_ACQUISITION_QUEUE',nativeTargets:residualQueue.length,occurrences:remainingOccurrences.length,residualRoutes,productionWrites:0}));
           const secondPass=eligible.filter(b=>{const c=(overlayByDay.get(b.day)||[]).find(c=>c.canonicalId===b.canonicalId);return native(c)!==b.native;});
           assert.equal(secondPass.length,0);
           assert.equal(overlay.length,allCanonical.length);
