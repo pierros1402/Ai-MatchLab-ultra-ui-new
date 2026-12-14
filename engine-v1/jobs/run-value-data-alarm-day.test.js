@@ -165,7 +165,7 @@ test('source-policy recovery runs after native profile persistence and cannot cl
   queueRoot:root,fixtures:()=>[fixture],assessments:()=>[],standings:()=>({ok:false}),supplement:()=>({assessmentRowsWritten:0,unavailableEvidence:[{canonicalId:fixture.canonicalId,homeSample:1,awaySample:6}]}),
   primarySearch:async()=>({ok:true}),search:async()=>({status:'NO_SOURCE'}),
   resultsSearch:async()=>({rows:[],upcomingAnchors:[{leagueSlug:'egy.2',providerMatchId:'future01',kickoffUtc:fixture.kickoffUtc,home:'A',away:'B',homeProviderTeamId:'native01',homeProviderTeamSlug:'team-a'}]}),
-  teamHistorySearch:async()=>({documents:[{leagueSlug:'egy.2',rows:[{providerMatchId:'past0001'}]}]}),
+  teamHistorySearch:async()=>({status:'TEAM_RESULTS_AWAIT_CANONICAL_FINAL_VALIDATION',documents:[{leagueSlug:'egy.2',rows:[{providerMatchId:'past0001'}]}]}),
   verifiedHistoryRecovery:async(_day,bindings)=>{recoveryCalls++;assert.equal(bindings[0].target.nativeAnchor.providerMatchId,'future01');assert.ok(fs.existsSync(path.join(root,day,'egy.2.team-native01.egy.2.results.research.json')));return {appliedMatches:0,writePaths:[],fullCoverageCertified:false};}
  }});
  assert.equal(recoveryCalls,1);assert.equal(report.postResearchReevaluation,true);assert.equal(report.verifiedHistoryRecovery.appliedMatches,0);
