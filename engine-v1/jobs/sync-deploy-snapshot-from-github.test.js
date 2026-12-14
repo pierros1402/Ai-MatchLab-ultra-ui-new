@@ -255,3 +255,65 @@ test("publication order reads active evidence without changing it", async t=>{
   await fsp.writeFile(file,JSON.stringify({...active,hash:"f".repeat(64)}));
   assert.equal(await inspectPublicationOrder(options),"publication_order_invalid_manifest_evidence");
 });
+
+
+import { publicationAncestryProven, publicationWitnessBinding, inspectPublicationAncestry } from "./sync-deploy-snapshot-from-github.js";
+const previousRef = "a".repeat(40);
+const incomingRef = "b".repeat(40);
+const priorManifest = {...incomingOrder, generatedAt:"2026-12-13T11:00:00Z"};
+const priorEntry = {ref:previousRef,manifestHash:priorManifest.hash,generatedAt:priorManifest.generatedAt};
+const priorState = {schema:"ai-matchlab.runtime-snapshot-sync.v2",days:{[orderDay]:priorEntry}};
+const ancestryProof = {status:"ahead",ahead_by:1,behind_by:0,base_commit:{sha:previousRef},merge_base_commit:{sha:previousRef}};
+for (const [label, proof, expected] of [
+  ["descendant",ancestryProof,true],
+  ["diverged",{...ancestryProof,status:"diverged"},false],
+  ["behind",{...ancestryProof,status:"behind"},false],
+  ["nonzero behind",{...ancestryProof,behind_by:1},false],
+  ["zero ahead",{...ancestryProof,ahead_by:0},false],
+  ["wrong base",{...ancestryProof,base_commit:{sha:incomingRef}},false],
+  ["wrong ancestor",{...ancestryProof,merge_base_commit:{sha:incomingRef}},false],
+  ["absent proof",null,false]
+]) test("publication ancestry: "+label,()=>assert.equal(publicationAncestryProven(proof,previousRef,incomingRef),expected));
+
+for (const [label, overrides, expected] of [
+  ["bound state",{}, {previousRef}],
+  ["bound state and generation",{pinned:priorEntry},{previousRef}],
+  ["generation fallback",{state:undefined,pinned:priorEntry},{previousRef}],
+  ["new day",{state:undefined,activeManifest:undefined},{previousRef:null}],
+  ["legacy missing",{state:undefined},{rejection:"publication_order_legacy_witness_required"}],
+  ["legacy identical hash and time",{state:undefined,manifest:priorManifest},{rejection:"publication_order_legacy_witness_required"}],
+  ["malformed state",{state:null},{rejection:"publication_order_witness_invalid"}],
+  ["null entry",{state:{...priorState,days:{[orderDay]:null}}},{rejection:"publication_order_witness_unbound"}],
+  ["witness without manifest",{activeManifest:undefined},{rejection:"publication_order_witness_without_manifest"}],
+  ["conflicting generation",{pinned:{...priorEntry,ref:incomingRef}},{rejection:"publication_order_generation_unbound"}],
+  ["same ref different release",{ref:previousRef},{rejection:"publication_order_same_ref_conflict"}],
+  ["same ref same release",{ref:previousRef,manifest:priorManifest},{previousRef}]
+]) test("publication witness: "+label,()=>assert.deepEqual(publicationWitnessBinding({
+  day:orderDay,ref:incomingRef,manifest:incomingOrder,activeManifest:priorManifest,state:priorState,...overrides
+}),expected));
+
+test("ancestry inspection is read-only and distinguishes missing proof from corrupt evidence",async t=>{
+  const root=await fsp.mkdtemp(path.join(os.tmpdir(),"aiml-ancestry-"));
+  t.after(()=>fsp.rm(root,{recursive:true,force:true}));
+  const targetDayDir=path.join(root,"deploy-snapshots",orderDay);
+  await fsp.mkdir(targetDayDir,{recursive:true});
+  const manifestFile=path.join(targetDayDir,"manifest.json");
+  const witnessFile=path.join(root,"deploy-snapshots","runtime-sync-state.json");
+  await fsp.writeFile(manifestFile,JSON.stringify(priorManifest));
+  await fsp.writeFile(witnessFile,JSON.stringify(priorState));
+  const options={dataRoot:root,targetDayDir,day:orderDay,ref:incomingRef,manifest:incomingOrder,repo:"test/repo"};
+  let calls=0;
+  assert.equal(await inspectPublicationAncestry({...options,compare:async(a,b)=>{
+    calls++;assert.equal(a,previousRef);assert.equal(b,incomingRef);return ancestryProof;
+  }}),null);
+  assert.equal(calls,1);
+  assert.equal(await inspectPublicationAncestry({...options,compare:async()=>{throw Error("transport");}}),"publication_order_ancestry_unavailable");
+  assert.equal(await inspectPublicationAncestry({...options,compare:async()=>null}),"publication_order_ancestry_unproven");
+  assert.equal(await fsp.readFile(manifestFile,"utf8"),JSON.stringify(priorManifest));
+  assert.equal(await fsp.readFile(witnessFile,"utf8"),JSON.stringify(priorState));
+  const pointer=path.join(root,".snapshot-sync","immutable-generations",orderDay,"current.json");
+  await fsp.mkdir(path.dirname(pointer),{recursive:true});
+  await fsp.writeFile(pointer,"{");
+  await assert.rejects(inspectPublicationAncestry({...options,compare:async()=>{throw Error("must not compare");}}),/pointer_missing_or_invalid/);
+  assert.equal(await fsp.readFile(pointer,"utf8"),"{");
+});
