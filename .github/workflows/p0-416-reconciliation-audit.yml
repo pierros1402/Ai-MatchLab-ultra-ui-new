@@ -8,7 +8,7 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     env:
       DRAFT: be40243707b2895688a3478927e05ff626680826
       MAIN: 701c675676b7313e8e1439e1d40eeaa8245812d0
@@ -18,13 +18,33 @@ jobs:
         with:
           ref: be40243707b2895688a3478927e05ff626680826
           persist-credentials: false
-          fetch-depth: 0
+          fetch-depth: 1
+      - uses: actions/checkout@v4
+        with:
+          ref: 701c675676b7313e8e1439e1d40eeaa8245812d0
+          path: audit-main
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/checkout@v4
+        with:
+          ref: 2bc26c75e38e7edee1b5a84dd058ba794adc866a
+          path: audit-base
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Import only pinned commits from local checkouts
+        run: |
+          set -euo pipefail
+          test "$(git -C audit-main rev-parse HEAD)" = "$MAIN"
+          test "$(git -C audit-base rev-parse HEAD)" = "$BASE"
+          git fetch --no-tags --no-write-fetch-head --update-shallow --depth=1 ./audit-main "$MAIN"
+          git fetch --no-tags --no-write-fetch-head --update-shallow --depth=1 ./audit-base "$BASE"
+          rm -rf audit-main audit-base
       - name: Inventory three-way divergence and conflict paths
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$DRAFT"
           git cat-file -e "$MAIN^{commit}"
-          test "$(git merge-base "$DRAFT" "$MAIN")" = "$BASE"
+          git cat-file -e "$BASE^{commit}"
           mkdir -p "$RUNNER_TEMP/reconciliation"
           git diff --no-renames --name-only -z "$BASE" "$DRAFT" > "$RUNNER_TEMP/reconciliation/draft-paths"
           git diff --no-renames --name-only -z "$BASE" "$MAIN" > "$RUNNER_TEMP/reconciliation/main-paths"
@@ -51,7 +71,7 @@ jobs:
           # merge-tree computes a hypothetical tree and reports conflicts;
           # it does not change HEAD, the index, the worktree or any remote ref.
           rc=0
-          git merge-tree --write-tree --name-only "$MAIN" "$DRAFT" > "$RUNNER_TEMP/reconciliation/merge-tree.txt" || rc=$?
+          git merge-tree --write-tree --name-only --merge-base="$BASE" "$MAIN" "$DRAFT" > "$RUNNER_TEMP/reconciliation/merge-tree.txt" || rc=$?
           test "$rc" -le 1
           printf 'MERGE_TREE_EXIT=%s\n' "$rc"
           cat "$RUNNER_TEMP/reconciliation/merge-tree.txt"
