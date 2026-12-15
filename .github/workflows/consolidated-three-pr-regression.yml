@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: e71a82e20ac2164f01c9813d3a68d9c123d79d78
+          ref: d3c0de538ae2561ce6e205c8c8c58929feb57c7b
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
@@ -26,10 +26,10 @@ jobs:
           set -euo pipefail
           E="$RUNNER_TEMP/candidate-evidence"
           mkdir -p "$E"
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49498821869" > "$E/run.json"
-          jq -e '.conclusion=="success" and .head_sha=="3b36e3199e7dc81da6933fc1cd92891fa7bb961f"' "$E/run.json"
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16860303251/zip" > "$E/artifact.zip"
-          echo "a0e21b782e90690b30e9cb6765fb42e74618cccd829d6e18d1128502ec2e0e6a  $E/artifact.zip" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49506939696" > "$E/run.json"
+          jq -e '.conclusion=="success" and .head_sha=="ce19c6f23038e8a541fa0f66999cc7531484d2b3"' "$E/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16863499285/zip" > "$E/artifact.zip"
+          echo "530e3b573f8d21dce435778da0191c8a2cf132728e3c9738dc024f759c72085d  $E/artifact.zip" | sha256sum -c -
           python3 - "$E" <<'PY'
           import sys, pathlib, zipfile, stat
           e=pathlib.Path(sys.argv[1])
@@ -47,17 +47,17 @@ jobs:
         run: |
           set -euo pipefail
           E="$RUNNER_TEMP/candidate-evidence/verified"
-          test "$(git rev-parse HEAD)" = e71a82e20ac2164f01c9813d3a68d9c123d79d78
+          test "$(git rev-parse HEAD)" = d3c0de538ae2561ce6e205c8c8c58929feb57c7b
           test -z "$(git status --porcelain --untracked-files=all)"
           mapfile -t identities < "$E/final-source-identities.txt"
           test "${#identities[@]}" -eq 3
-          test "${identities[2]}" = 53af4aade673ef712b67035d2d38674fa5ded47e
+          test "${identities[2]}" = 40a99f02831712d2081c9ce7b416b0b52074cfa0
           test "$(sha256sum "$E/candidate.patch" | cut -d' ' -f1)" = "$(cut -d' ' -f1 "$E/candidate.patch.sha256")"
           git apply --check --index "$E/candidate.patch"
           git apply --index "$E/candidate.patch"
           test "$(git write-tree)" = "${identities[1]}"
           test -z "$(git diff --cached --name-only -- data)"
-          test "$(git diff --cached --name-only | wc -l)" -eq 158
+          test "$(git diff --cached --name-only | wc -l)" -eq 162
           git -c user.name="Integration qualification" -c user.email=qualification@invalid commit -m "Reconstruct exact tested candidate tree"
           test "$(git rev-parse HEAD:data)" = "${identities[2]}"
           test -z "$(git status --porcelain --untracked-files=all)"
@@ -74,7 +74,7 @@ jobs:
           node --test --test-concurrency=1 "${tests[@]}" | tee "$E/full-engine.tap"
           git diff --exit-code HEAD -- data
           test -z "$(git ls-files --others --exclude-standard -- data)"
-          test "$(git rev-parse HEAD:data)" = 53af4aade673ef712b67035d2d38674fa5ded47e
+          test "$(git rev-parse HEAD:data)" = 40a99f02831712d2081c9ce7b416b0b52074cfa0
           printf 'FULL_ENGINE_REGRESSION_EXIT_ZERO\nPROTECTED_DATA_UNCHANGED\n'
       - uses: actions/upload-artifact@v4
         if: always()
