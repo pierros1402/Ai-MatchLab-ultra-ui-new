@@ -63,7 +63,7 @@ save('all-day-repair-plan.json',tasks);
 const attempts=[], seasons=new Set();
 for(const task of tasks){
   const result=await appendFinalizedDayToHistory(task.dayKey,{recoveryMatchIds:task.ids});
-  attempts.push({dayKey:task.dayKey,season:task.season,requested:task.ids,ok:result.ok,reason:result.reason||null,rowsWritten:result.rowsWritten||0,errors:result.errors||[]});
+  attempts.push({dayKey:task.dayKey,season:task.season,requested:task.ids,ok:result.ok,reason:result.reason||null,rowsWritten:result.rowsWritten||0,errors:result.errors||[],admissionDispositions:result.admissionDispositions||[]});
   if(result.rowsWritten>0)seasons.add(task.season);
   save('attempts.json',attempts);
 }
@@ -83,6 +83,21 @@ save('after.json',{metrics:after.metrics,admission:after.wholeDayAdmissionAudit,
 const afterGapKeys=new Set(after.gaps.filter(g=>g.reason===gapReason).map(g=>JSON.stringify([g.season,g.dayKey,g.id])));
 const dispositions=[...requested].map(([key])=>({key:JSON.parse(key),status:afterGapKeys.has(key)?'HOLD_STILL_MISSING':afterHistory.has(key)?'PRESENT_IN_HISTORY':'HOLD_LINEAGE_REVIEW'}));
 save('target-dispositions.json',dispositions);
+const admissionByKey=new Map();
+for(const attempt of attempts){
+  assert.equal(attempt.admissionDispositions.length,attempt.requested.length,'ADMISSION_RECEIPT_COUNT_MISMATCH');
+  const expected=new Set(attempt.requested);
+  for(const entry of attempt.admissionDispositions){
+    assert(expected.delete(entry.id),'UNEXPECTED_OR_DUPLICATE_ADMISSION_ID');
+    admissionByKey.set(JSON.stringify([attempt.season,attempt.dayKey,entry.id]),entry);
+  }
+  assert.equal(expected.size,0);
+}
+const residual=dispositions.filter(d=>d.status!=='PRESENT_IN_HISTORY').map(d=>({...d,admission:admissionByKey.get(JSON.stringify(d.key))}));
+assert(residual.every(d=>d.admission?.status==='HOLD'),'UNEXPLAINED_RESIDUAL');
+const residualReasons={};
+for(const d of residual)residualReasons[d.admission.reason]=(residualReasons[d.admission.reason]||0)+1;
+save('residual-admission-evidence.json',{rows:residual,reasonCounts:residualReasons,applicationAuthorized:false});
 const beforeReplay=manifest(path.join(data,'history'));
 const replay=[];
 for(const task of tasks){
@@ -98,6 +113,6 @@ save('write-set.json',changed);
 assert(changed.every(k=>/^(history|history-index|history-foundation|history-recovery-journal)\//.test(k)),'PROTECTED_DATA_CHANGED');
 assert.deepEqual(manifest(path.join(evidence,'data')),baseline,'EVIDENCE_TREE_CHANGED');
 assert.equal(git(evidence,['status','--porcelain']),'');
-const receipt={status:'ISOLATED_UNIVERSAL_RECOVERY_EXECUTED_REMAINING_HOLDS_NOT_CERTIFIED',codeCommit,evidenceCommit:pinned,requestedDays:tasks.length,requestedRows:requested.size,addedRows:additions.length,remainingMissing:dispositions.filter(d=>d.status==='HOLD_STILL_MISSING').length,lineageHolds:dispositions.filter(d=>d.status==='HOLD_LINEAGE_REVIEW').length,rebuiltSeasons:[...seasons],beforeMetrics:before.metrics,afterMetrics:after.metrics,replayHistoryByteIdentical:true,existingHistoryPreserved:true,protectedDataUnchanged:true,productionWrites:0,applicationAuthorized:false,actualEngineReadbackCertified:false,fullCoverageCertified:false};
+const receipt={status:'ISOLATED_UNIVERSAL_RECOVERY_EXECUTED_REMAINING_HOLDS_NOT_CERTIFIED',codeCommit,evidenceCommit:pinned,requestedDays:tasks.length,requestedRows:requested.size,residualReasons,addedRows:additions.length,remainingMissing:dispositions.filter(d=>d.status==='HOLD_STILL_MISSING').length,lineageHolds:dispositions.filter(d=>d.status==='HOLD_LINEAGE_REVIEW').length,rebuiltSeasons:[...seasons],beforeMetrics:before.metrics,afterMetrics:after.metrics,replayHistoryByteIdentical:true,existingHistoryPreserved:true,protectedDataUnchanged:true,productionWrites:0,applicationAuthorized:false,actualEngineReadbackCertified:false,fullCoverageCertified:false};
 save('receipt.json',receipt);console.log(JSON.stringify(receipt));
 assert(additions.length>0,'NO_NATURAL_ADDITIONS');
