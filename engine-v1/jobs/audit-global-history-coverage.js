@@ -89,7 +89,11 @@ export function auditGlobalHistoryCoverage({dayKey,root=getProjectRoot(),write=f
       const finalResultRows=files(`data/final-results/${day}`).map(name=>load(`data/final-results/${day}/${name}`)).filter(Boolean);
       const result=buildVerifiedHistoryDay({dayKey:day,canonicalRows,finalResultRows});
       verifiedCanonical.push({dayKey:day,season:result.season,rows:result.rows});
-      truthDays.push({dayKey:day,ok:result.ok,reason:result.reason,errors:result.errors,acceptedRows:result.rows.length});
+      truthDays.push({dayKey:day,ok:result.ok,reason:result.reason,errors:result.errors,acceptedRows:result.rows.length,
+        canonicalPlayedFinalCount:result.canonicalPlayedFinalCount,verifiedFinalCount:result.verifiedFinalCount,
+        acceptedIds:result.rows.map(row=>row.id),
+        wholeDayAdmissionBlocked:!result.ok&&result.rows.length>0,
+        potentiallyStrandedVerifiedRows:!result.ok?result.rows.length:0});
     }
   }
   const consumerDiagnostics=fixtures.map(fixture=>{
@@ -177,6 +181,17 @@ export function auditGlobalHistoryCoverage({dayKey,root=getProjectRoot(),write=f
     b.matches.push({id,day:doc.dayKey,expectedStatus:'UNKNOWN',sourceStatus:'CANONICAL_FINAL_OBSERVED',identityStatus:'VERIFIED_HISTORY_BUILDER_ACCEPTED',verificationStatus:'VERIFIED_HISTORY_BUILDER_ACCEPTED',teamIndexStatus:teamStatus,matchupIndexStatus:matchupStatus,engineReadStatus:'UNKNOWN',sampleSelectorStatus:selectionEvidence.length?'EXACT_ID_SELECTED_BY_DIAGNOSTIC':'NOT_OBSERVED_IN_DIAGNOSTIC',selectionEvidence});
   }
   report.coverageFunnel={schema:'ai-matchlab.history-coverage-funnel.v1',expectedCompleteness:'UNKNOWN',officialScheduleCertified:false,phaseMappingCertified:false,actualEngineReadbackCertified:false,registryVersion:registry?.registryVersion||null,scopes:[...scope.values()],historicalScope:'OBSERVED_ARCHIVES_AND_EXISTING_VERIFIED_CANONICAL_SCAN',diagnosticOnly:true,sampleSelectorEvidenceOnly:true,identityReadViewRootBound:path.resolve(root)===path.resolve(getProjectRoot())};
+  // A single unresolved truth error can prevent an entire day's ordinary
+  // history persistence. Report its blast radius without authorizing writes.
+  const historyIds=new Set(history.flatMap(doc=>doc.rows.map(row=>row.canonicalId||row.matchId||row.id).filter(Boolean)));
+  const blockedDays=truthDays.filter(day=>day.wholeDayAdmissionBlocked).map(day=>({...day,
+    acceptedButAbsentFromHistoryIds:day.acceptedIds.filter(id=>!historyIds.has(id))}));
+  report.wholeDayAdmissionAudit={schema:'ai-matchlab.whole-day-history-admission-audit.v1',
+    status:verifyTruth?'DIAGNOSTIC_ONLY':'NOT_RUN',scope:report.truthValidationScope,
+    blockedDays,blockedDayCount:blockedDays.length,
+    potentiallyStrandedVerifiedRows:blockedDays.reduce((n,day)=>n+day.potentiallyStrandedVerifiedRows,0),
+    acceptedButAbsentFromHistoryCount:blockedDays.reduce((n,day)=>n+day.acceptedButAbsentFromHistoryIds.length,0),
+    historyMembershipIsNotEngineReadback:true,productionWrites:0,applicationAuthorized:false};
   if(!verifyTruth)report.status='PARTIAL_TRUTH_SCAN_NOT_RUN';
   if(write){
     const dir=path.join(root,'data/history-coverage',dayKey);fs.mkdirSync(dir,{recursive:true});
