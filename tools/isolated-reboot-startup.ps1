@@ -2,12 +2,13 @@ param([Parameter(Mandatory=$true)][ValidateSet('prepare','recover','verify')][st
 $ErrorActionPreference='Stop'
 $Root='C:\AI_MATCHLAB_REBOOT_TEST'
 $Node='C:\Program Files\nodejs\node.exe'
-$Entry=Join-Path $PSScriptRoot 'tools\isolated-reboot-qualification.mjs'
+$PackageRoot=Split-Path -Parent $PSScriptRoot
+$Entry=Join-Path $PackageRoot 'tools\isolated-reboot-qualification.mjs'
 $Boot=(Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToUniversalTime().ToString('o')
 if (!(Test-Path -LiteralPath $Node -PathType Leaf)) { throw 'NODE_MISSING' }
-$Manifest=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'package-hashes.json') -Raw | ConvertFrom-Json
+$Manifest=Get-Content -LiteralPath (Join-Path $PackageRoot 'package-hashes.json') -Raw | ConvertFrom-Json
 foreach($Item in $Manifest){
- $File=Join-Path $PSScriptRoot $Item.path
+ $File=Join-Path $PackageRoot $Item.path
  if((Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash -ne $Item.sha256){throw 'PACKAGE_HASH_MISMATCH'}
 }
 $Result=& $Node $Entry $Phase $Root $Boot
