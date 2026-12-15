@@ -861,6 +861,50 @@ jobs:
             assert.equal(apply(),0);
             save('history-real-process-termination.json',{schema:'ai-matchlab.history-real-process-termination.v1',currentCommit,codeCommit:historicalSummary.codeCommit,files:entries.length,signal:'SIGKILL',firstReplacementReadback:true,remainingFilesPreserved:true,resumeExact:true,rollbackExact:true,reapplyExact:true,powerLossQualified:false,rebootQualified:false,productionWrites:0,applicationAuthorized:false});
             console.log(JSON.stringify({status:'PASS_REAL_SUBPROCESS_TERMINATION_REPLAY',files:entries.length,productionWrites:0,powerLossQualified:false,rebootQualified:false}));
+            // Independently start a new process with a disk-only manifest,
+            // rather than recovering with the original writer's memory.
+            const restartManifest=path.join(replica,'restart-manifest.json');
+            fs.writeFileSync(restartManifest,JSON.stringify(entries.map(e=>({path:e.m.path,before:e.before.toString('base64'),after:e.after.toString('base64'),beforeSha256:e.m.beforeSha256,afterSha256:e.m.afterSha256}))),{flag:'wx'});
+            const recoveryProgram=`
+              const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict');
+              const root=process.argv[1],mode=process.argv[2],reverse=mode==='rollback';
+              assert(['apply','rollback'].includes(mode));
+              const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
+              const entries=JSON.parse(fs.readFileSync(path.join(root,'restart-manifest.json'),'utf8'));
+              const pending=[],seen=new Set();
+              for(const e of entries){
+                assert(/^data\\/(canonical-fixtures|final-results)\\/\\d{4}-\\d{2}-\\d{2}\\/[A-Za-z0-9_.-]+\\.json$/.test(e.path));
+                assert(!seen.has(e.path));seen.add(e.path);
+                const dest=path.join(root,e.path),before=Buffer.from(e.before,'base64'),after=Buffer.from(e.after,'base64');
+                assert.equal(hash(before),e.beforeSha256);assert.equal(hash(after),e.afterSha256);
+                const from=reverse?after:before,to=reverse?before:after,actual=fs.readFileSync(dest);
+                assert(actual.equals(from)||actual.equals(to),'RESTART_BASELINE_DRIFT');
+                assert(!fs.existsSync(dest+'.restart-stage'),'UNREVIEWED_STAGING');
+                if(!actual.equals(to))pending.push({dest,to});
+              }
+              for(const e of pending){
+                const stage=e.dest+'.restart-stage',fd=fs.openSync(stage,'wx');
+                try{fs.writeFileSync(fd,e.to);fs.fsyncSync(fd);}finally{fs.closeSync(fd);}
+                fs.renameSync(stage,e.dest);
+                const dir=fs.openSync(path.dirname(e.dest),'r');try{fs.fsyncSync(dir);}finally{fs.closeSync(dir);}
+                assert.deepEqual(fs.readFileSync(e.dest),e.to);
+              }
+              process.stdout.write(JSON.stringify({writes:pending.length}));
+            `;
+            const independentRun=mode=>JSON.parse(execFileSync(process.execPath,['-e',recoveryProgram,replica,mode],{encoding:'utf8',timeout:15000}));
+            assert.equal(independentRun('apply').writes,0);
+            assert.equal(independentRun('rollback').writes,entries.length);
+            assert.equal(independentRun('rollback').writes,0);
+            assert.equal(apply(false,1),1);
+            assert.equal(independentRun('apply').writes,entries.length-1);
+            assert.equal(independentRun('apply').writes,0);
+            for(const e of entries)assert.deepEqual(fs.readFileSync(e.dest),e.after);
+            assert.equal(independentRun('rollback').writes,entries.length);
+            for(const e of entries)assert.deepEqual(fs.readFileSync(e.dest),e.before);
+            assert.equal(independentRun('apply').writes,entries.length);
+            assert.equal(independentRun('apply').writes,0);
+            save('history-independent-process-restart.json',{schema:'ai-matchlab.history-independent-process-restart.v1',currentCommit,codeCommit:historicalSummary.codeCommit,files:entries.length,diskOnlyRecovery:true,independentProcess:true,rollbackExact:true,replayZero:true,osRebootQualified:false,powerLossQualified:false,productionWrites:0,applicationAuthorized:false});
+            console.log(JSON.stringify({status:'PASS_INDEPENDENT_PROCESS_RESTART_RECOVERY',files:entries.length,osRebootQualified:false,productionWrites:0}));
             const receipt={schema:'ai-matchlab.history-batch-filesystem-replay.v1',currentCommit,codeCommit:historicalSummary.codeCommit,files:entries.length,driftRejectedBeforeMutation:true,interruptedPrefixReplay:true,rollbackExact:true,reapplyExact:true,productionWrites:0,applicationAuthorized:false,durableCrashRecoveryQualified:false};
             save('current-history-batch-filesystem-replay.json',receipt);
             console.log(JSON.stringify({status:'PASS_ISOLATED_BATCH_FILESYSTEM_REPLAY',...receipt}));
