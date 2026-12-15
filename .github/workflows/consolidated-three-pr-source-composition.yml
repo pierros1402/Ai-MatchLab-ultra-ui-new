@@ -1,0 +1,145 @@
+name: Three PR guarded source composition
+on:
+  push:
+    branches: [work/consolidated-three-pr-integration-20261214]
+    paths: ['.github/workflows/consolidated-three-pr-source-composition.yml']
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: e71a82e20ac2164f01c9813d3a68d9c123d79d78
+          path: base
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/checkout@v7
+        with:
+          ref: 55fedf3d9c3741ff9a17bfdaf39ac08252fc4aef
+          path: pr428
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/checkout@v7
+        with:
+          ref: ac3d4bfdd05ed30e62b483dcc80807cdc4301db5
+          path: before428
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/checkout@v7
+        with:
+          ref: 4f43d620db82ba8dfeb836a91441c99227bb49b6
+          path: pr417
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/checkout@v7
+        with:
+          ref: 58a3ae0ed56abe2ab770f7d61a7ba3461e54267f
+          path: before417
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/checkout@v7
+        with:
+          ref: b67749972692e8d5a12a7929de0ca40ba74f6216
+          path: pr418
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/checkout@v7
+        with:
+          ref: 457736ae4785897025dbdd2948ddab4a9e29ed9b
+          path: before418
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/checkout@v7
+        with:
+          ref: e378878b9ce99cbad3ad7eff83620813aedb4aa9
+          path: overlap
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Reconcile exact leaves and construct disposable candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/three-pr-compose"
+          cat > "$RUNNER_TEMP/three-pr-compose/pins.json" <<'JSON'
+          {"main":"e71a82e20ac2164f01c9813d3a68d9c123d79d78","inputs":[{"pr":428,"head":"55fedf3d9c3741ff9a17bfdaf39ac08252fc4aef","paths":[".github/workflows/bounded-publication-continuation.yml",".github/workflows/bounded-value-recovery-operational-qualification.yml",".github/workflows/consolidated-release-targeted.yml",".github/workflows/intraday-deploy-snapshot-refresh.yml",".github/workflows/unified-candidate-operational-validation.yml",".github/workflows/value-data-recovery.yml","AI_MATCHLAB_AUTONOMY_MASTER_PLAN.md","assets/js/live/value-adapter.js","assets/js/ui/value-picks.js","engine-v1/api/three-plan-prospective-preview.js","engine-v1/api/three-plan-prospective-preview.test.js","engine-v1/core/daily-resume-static-import-graph.json","engine-v1/core/fixtures/published-canonical-continuity-20261212.json","engine-v1/core/publication-recovery-admission.test.mjs","engine-v1/core/published-canonical-continuity.js","engine-v1/core/published-canonical-continuity.test.js","engine-v1/index.js","engine-v1/jobs/build-three-plan-prospective-artifact.mjs","engine-v1/jobs/recover-value-data-day.js","engine-v1/jobs/run-three-plan-prospective-recovery-state.mjs","engine-v1/jobs/run-three-plan-prospective-recovery-state.test.js","engine-v1/jobs/run-three-plan-prospective-recovery.mjs","engine-v1/jobs/run-three-plan-prospective-recovery.test.js","engine-v1/jobs/runtime-publication-order.js","engine-v1/jobs/runtime-publication-order.test.js","engine-v1/jobs/runtime-settlement-generation.js","engine-v1/jobs/runtime-settlement-generation.test.js","engine-v1/jobs/sync-deploy-snapshot-from-github.js","engine-v1/jobs/sync-deploy-snapshot-from-github.test.js","engine-v1/jobs/sync-plan-c-shadow-from-github.js","engine-v1/jobs/sync-plan-c-shadow-from-github.test.js","engine-v1/jobs/three-plan-prospective-checkpoint-store.mjs","engine-v1/jobs/verify-snapshot-publication-pointer.mjs","engine-v1/jobs/verify-snapshot-publication-pointer.test.js","engine-v1/package-lock.json","engine-v1/package.json","engine-v1/storage/history-preservation.js","engine-v1/system-health/runtime-publication-guard.js","engine-v1/system-health/runtime-publication-guard.test.js","engine-v1/tests/runtime-build-publication-coordination.test.js","engine-v1/value/three-plan-prospective-custody.js","engine-v1/value/three-plan-prospective-custody.test.js","engine-v1/value/three-plan-prospective-projection.js","engine-v1/value/three-plan-prospective-projection.test.js","engine-v1/value/three-plan-prospective-ui.test.js","engine-v1/value/three-plan-research-report-export.js","engine-v1/value/three-plan-research-report.test.js","engine-v1/value/write-research-workbook.js","engine-v1/value/write-research-workbook.test.js","index.html","tools/bounded-publication-continuation.test.mjs","tools/bounded-publication-intent.mjs","tools/bounded-publication-intent.test.mjs","tools/git-push-rebase-retry.sh","tools/resume-bounded-publications.sh","tools/retry-bounded-value-publication.sh"],"base":"ac3d4bfdd05ed30e62b483dcc80807cdc4301db5"},{"pr":417,"head":"4f43d620db82ba8dfeb836a91441c99227bb49b6","paths":[".github/workflows/p0-approved-league-native-evidence.yml",".github/workflows/p0-australia-bolivia-tier2.yml",".github/workflows/p0-bulk-historical-conflict-recheck.yml",".github/workflows/p0-exact-unresolved-history.yml",".github/workflows/p0-existing-native-final-gap.yml",".github/workflows/p0-final-inventory-compatibility.yml",".github/workflows/p0-historical-score-conflict-review.yml",".github/workflows/p0-historical-truth-correction.yml",".github/workflows/p0-history-deficit-lineage.yml",".github/workflows/p0-history-recovery-batch.yml",".github/workflows/p0-history-truth-dependency-census.yml",".github/workflows/p0-parallel-main-reconciliation.yml",".github/workflows/p0-pinned-eleven-history-repair.yml",".github/workflows/p0-positive-history-preparation.yml",".github/workflows/p0-positive-provider-recovery.yml",".github/workflows/p0-real-team-history.yml",".github/workflows/p0-targeted-history-index-repair.yml",".github/workflows/p0-universal-native-obligations.yml",".github/workflows/p0-universal-stored-ft-audit.yml",".github/workflows/p0-verified-final-provider-identity.yml",".github/workflows/unified-candidate-operational-validation.yml","docs/history-coverage/20261201-13-persistent-readiness-deficits.json","docs/history-coverage/20261210-league-expansion-qualification.json","docs/history-coverage/20261210-league-map-scope-review.json","docs/history-coverage/20261210-second-tier-authority-review.json","docs/history-coverage/20261210-second-tier-official-structure-review.json","docs/history-coverage/20261211-13-recurring-readiness-deficits.json","docs/history-coverage/20261211-15-recurring-readiness-deficits.json","docs/history-coverage/20261211-perth-kickoff-authority-review.json","docs/history-coverage/20261212-morocco-kickoff-authority-review.json","docs/history-coverage/20261212-parallel-handoff-checkpoint.json","docs/history-coverage/20261213-value-readiness-priority.json","docs/history-coverage/20261215-caf-official-event-authority-review.json","engine-v1/core/archived-match-page-import.js","engine-v1/core/archived-match-page-import.test.js","engine-v1/core/competition-format-registry.js","engine-v1/core/competition-format-registry.test.js","engine-v1/core/daily-resume-static-import-graph.json","engine-v1/core/daily-resume-static-import-graph.test.mjs","engine-v1/core/flashscore-competition-identity.js","engine-v1/core/global-history-coverage.test.js","engine-v1/core/historical-occurrence-classification.js","engine-v1/core/historical-occurrence-classification.test.js","engine-v1/core/universal-history-obligations.js","engine-v1/core/value-data-alarm.js","engine-v1/core/value-data-alarm.test.js","engine-v1/core/value-engine-v1.js","engine-v1/core/verified-final-provider-identity-stage.test.js","engine-v1/core/verified-final-provider-identity.js","engine-v1/jobs/acquisition-canonical-identity-recovery.test.js","engine-v1/jobs/apply-reviewed-archived-match-import.js","engine-v1/jobs/apply-verified-history-recovery.js","engine-v1/jobs/audit-global-history-coverage.js","engine-v1/jobs/flashscore-competition-identity.test.js","engine-v1/jobs/prepare-verified-history-recovery.js","engine-v1/jobs/prepare-verified-history-recovery.test.js","engine-v1/jobs/qualify-history-recovery-batch.js","engine-v1/jobs/qualify-history-recovery-batch.test.js","engine-v1/jobs/run-fixture-acquisition-chunk.js","engine-v1/jobs/run-global-history-coverage-day.js","engine-v1/jobs/run-value-data-alarm-day.js","engine-v1/jobs/run-value-data-alarm-day.test.js","engine-v1/jobs/select-history-qualification-target.js","engine-v1/jobs/verify-isolated-truth-candidate.js","engine-v1/odds/flashscore-league-map.js","engine-v1/source-discovery/team-history-researcher.js"],"base":"58a3ae0ed56abe2ab770f7d61a7ba3461e54267f"},{"pr":418,"head":"b67749972692e8d5a12a7929de0ca40ba74f6216","paths":[".github/workflows/daily-deploy-snapshot.yml",".github/workflows/p0-details-output-observation.yml","engine-v1/core/daily-resume-artifact-cache-contract.mjs","engine-v1/core/daily-resume-real-producer-census.json","engine-v1/core/daily-resume-runtime-invocations.mjs","engine-v1/core/daily-resume-stage-boundary-audit.test.mjs","engine-v1/core/daily-resume-stage20-boundary-journal-integrity.test.mjs","engine-v1/core/daily-resume-static-import-graph.json","engine-v1/core/daily-resume-static-import-graph.test.mjs","engine-v1/core/detail-fixture-identity-index.mjs","engine-v1/core/detail-fixture-identity-index.test.mjs","engine-v1/core/detail-status-sync-generalization.test.mjs","engine-v1/core/details-output-observation.mjs","engine-v1/core/details-output-observation.test.mjs","engine-v1/core/details-rebuild-shadow-contract.mjs","engine-v1/core/details-rebuild-shadow-contract.test.mjs","engine-v1/core/history-layer.js","engine-v1/core/published-fixture-rekey-evidence.mjs","engine-v1/core/published-fixture-rekey-evidence.test.mjs","engine-v1/core/published-fixture-rekey-plan.mjs","engine-v1/core/retain-published-fixture-identity.mjs","engine-v1/core/retain-published-fixture-identity.test.mjs","engine-v1/jobs/audit-stage20-runtime-boundary-journal.test.mjs","engine-v1/jobs/build-details-day.js","engine-v1/jobs/check-complete-daily-publication.mjs","engine-v1/jobs/check-daily-source-bindings.mjs","engine-v1/jobs/check-daily-source-bindings.test.mjs","engine-v1/jobs/daily-cycle-bounded-node-job.js","engine-v1/jobs/observe-details-outputs.mjs","engine-v1/jobs/observe-details-outputs.test.mjs","engine-v1/jobs/p0c-p4-family-adapter-contract.js","engine-v1/jobs/p0c-p4-family-adapter-contract.test.js","engine-v1/jobs/plan-canonical-published-identity-recovery.mjs","engine-v1/jobs/plan-canonical-published-identity-recovery.test.mjs","engine-v1/jobs/run-daily-cycle.js","engine-v1/jobs/run-fixture-acquisition-chunk.js","engine-v1/jobs/run-intraday-snapshot-refresh.js","engine-v1/jobs/run-live-status-refresh-day.js","engine-v1/tests/daily-cycle-bounded-node-job.test.js","engine-v1/tests/daily-publish-contract.test.js","engine-v1/tests/daily-value-refresh-workflow-timeout.test.js"],"base":"457736ae4785897025dbdd2948ddab4a9e29ed9b"}],"overlapSource":"e378878b9ce99cbad3ad7eff83620813aedb4aa9"}
+          JSON
+          python3 - <<'PY'
+          import json, pathlib, subprocess, os, hashlib
+          root=pathlib.Path.cwd()
+          evidence=pathlib.Path(os.environ['RUNNER_TEMP'])/'three-pr-compose'
+          pins=json.loads((evidence/'pins.json').read_text())
+          def git(folder,*args):
+              return subprocess.check_output(['git','-C',str(folder),*args])
+          def entry(folder,p):
+              row=git(folder,'ls-tree','-z','HEAD','--',p)
+              if not row:return None
+              meta,name=row.rstrip(b'\0').split(b'\t',1)
+              mode,kind,sha=meta.decode().split()
+              assert name.decode()==p and kind=='blob' and mode in ('100644','100755')
+              return (mode,sha)
+          def install(folder,p,e):
+              target=base/p
+              assert not target.is_symlink()
+              assert all(not a.is_symlink() for a in target.parents if a!=base.parent)
+              if e is None:
+                  target.unlink(missing_ok=True)
+                  return
+              raw=git(folder,'show','HEAD:'+p)
+              assert hashlib.sha1(('blob '+str(len(raw))+'\0').encode()+raw).hexdigest()==e[1]
+              target.parent.mkdir(parents=True,exist_ok=True)
+              target.write_bytes(raw)
+              target.chmod(int(e[0],8)&0o777)
+          base=root/'base'
+          assert git(base,'rev-parse','HEAD').decode().strip()==pins['main']
+          data_before=git(base,'rev-parse','HEAD:data').decode().strip()
+          assert data_before=='53af4aade673ef712b67035d2d38674fa5ded47e'
+          claims={}
+          for i in pins['inputs']:
+              src=root/('pr'+str(i['pr']))
+              old=root/('before'+str(i['pr']))
+              assert git(src,'rev-parse','HEAD').decode().strip()==i['head']
+              assert git(old,'rev-parse','HEAD').decode().strip()==i['base']
+              for p in i['paths']:
+                  assert not p.startswith('data/') and not pathlib.PurePosixPath(p).is_absolute() and '..' not in pathlib.PurePosixPath(p).parts
+                  claims.setdefault(p,[]).append((i['pr'],entry(old,p),entry(src,p)))
+          assert len(claims)==158
+          held=[]; rows=[]
+          for p,v in sorted(claims.items()):
+              current=entry(base,p)
+              row={'path':p,'main':current,'claims':v}
+              if len(v)>1:
+                  row['status']='HOLD_OVERLAP'
+              else:
+                  pr,old,new=v[0]
+                  if current==new:
+                      row['status']='ALREADY_MATCHES'
+                  elif current!=old:
+                      row['status']='HOLD_MAIN_DIVERGENCE'
+                  elif new is None:
+                      row['status']='HOLD_DELETION'
+                  else:
+                      install(root/('pr'+str(pr)),p,new)
+                      row['status']='COMPOSED_EXACT_LEAF'
+              if row['status'].startswith('HOLD'):held.append(row)
+              rows.append(row)
+          assert not git(base,'diff','--name-only','HEAD','--','data')
+          assert not git(base,'ls-files','--others','--exclude-standard','--','data')
+          for folder,ref in [(root/'overlap',pins['overlapSource'])]+[(root/(prefix+str(i['pr'])),i[key]) for i in pins['inputs'] for prefix,key in [('pr','head'),('before','base')]]:
+              assert git(folder,'rev-parse','HEAD').decode().strip()==ref
+              assert not git(folder,'status','--porcelain','--untracked-files=all')
+          report={'status':'PARTIAL_COMPOSITION_REVIEW_ONLY','main':pins['main'],'protectedDataTree':data_before,'rows':rows,'holds':held,'productionWrites':0,'mergeAuthorized':False,'publicationAuthorized':False}
+          (evidence/'composition.json').write_text(json.dumps(report,indent=2)+'\n')
+          from collections import Counter
+          print(json.dumps({'status':report['status'],'counts':dict(Counter(r['status'] for r in rows)),'holds':[{'path':r['path'],'status':r['status']} for r in held],'productionWrites':0}))
+          assert all(r['status']=='HOLD_OVERLAP' for r in held),'UNRECONCILED_MAIN_OR_DELETION'
+          assert len(held)==4
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guarded-source-composition-evidence
+          path: ${{ runner.temp }}/three-pr-compose/
+          if-no-files-found: error
