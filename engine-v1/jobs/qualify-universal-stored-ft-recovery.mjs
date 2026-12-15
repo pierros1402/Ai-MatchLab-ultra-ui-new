@@ -197,6 +197,40 @@ for(const review of overlapReviews){
 const eventAuthorityCounts={};
 for(const row of eventReviews)eventAuthorityCounts[row.status]=(eventAuthorityCounts[row.status]||0)+1;
 save('native-event-lineage-review.json',{rows:eventReviews,counts:eventAuthorityCounts,applicationAuthorized:false});
+// Check actual rebuilt index entries for every admitted history row, not
+// merely aggregate counts. Retain all nonexact/ambiguous cases as holds.
+const indexBySeason=new Map();
+for(const season of [...seasons].sort()){
+  const maps={team:new Map(),matchup:new Map()};
+  for(const [kind,map] of [['team-form',maps.team],['matchups',maps.matchup]]){
+    const doc=JSON.parse(fs.readFileSync(path.join(data,'history-index',kind,season+'.json'),'utf8'));
+    for(const [entryKey,entry] of Object.entries(doc)){
+      for(const row of entry.matches||entry.lastMatches||[]){
+        const key=String(id(row)||'');
+        if(!key)continue;
+        const refs=map.get(key)||[];refs.push({entryKey,row});map.set(key,refs);
+      }
+    }
+  }
+  indexBySeason.set(season,maps);
+}
+const readback=[];
+for(const [key,rows] of additions){
+  const [season,day,targetId]=JSON.parse(key),expected=JSON.parse(rows[0]),maps=indexBySeason.get(season);
+  const team=maps?.team.get(String(targetId))||[],matchup=maps?.matchup.get(String(targetId))||[];
+  const sameFacts=r=>r.leagueSlug===expected.leagueSlug&&r.status===expected.status&&Number.isFinite(factTime(r))&&factTime(r)===factTime(expected)&&[r.scoreHome,r.scoreAway,expected.scoreHome,expected.scoreAway].every(n=>Number.isSafeInteger(n)&&n>=0)&&r.scoreHome===expected.scoreHome&&r.scoreAway===expected.scoreAway;
+  const exactNames=r=>r.homeTeam===expected.homeTeam&&r.awayTeam===expected.awayTeam;
+  const validTeam=team.filter(x=>sameFacts(x.row)&&exactNames(x.row));
+  const validMatchup=matchup.filter(x=>sameFacts(x.row)&&exactNames(x.row));
+  const sides=validTeam.map(x=>x.row.isHome);
+  const exact=team.length===2&&validTeam.length===2&&new Set(team.map(x=>x.entryKey)).size===2&&sides.includes(true)&&sides.includes(false)&&matchup.length===1&&validMatchup.length===1;
+  const status=exact?'EXACT_RAW_INDEX_MEMBERSHIP':!team.length&&!matchup.length?'HOLD_INDEX_ID_NOT_FOUND':'HOLD_INDEX_FACT_OR_ALIAS_REVIEW';
+  readback.push({key:JSON.parse(key),status,teamEntries:team.map(x=>({entryKey:x.entryKey,facts:facts(x.row),isHome:x.row.isHome})),matchupEntries:matchup.map(x=>({entryKey:x.entryKey,facts:facts(x.row)}))});
+}
+assert.equal(readback.length,additions.length);
+const indexReadbackCounts={};
+for(const row of readback)indexReadbackCounts[row.status]=(indexReadbackCounts[row.status]||0)+1;
+save('admitted-index-readback.json',{rows:readback,counts:indexReadbackCounts,actualEngineReadbackCertified:false});
 const beforeReplay=manifest(path.join(data,'history'));
 const replay=[];
 for(const task of tasks){
@@ -212,6 +246,6 @@ save('write-set.json',changed);
 assert(changed.every(k=>/^(history|history-index|history-foundation|history-recovery-journal)\//.test(k)),'PROTECTED_DATA_CHANGED');
 assert.deepEqual(manifest(path.join(evidence,'data')),baseline,'EVIDENCE_TREE_CHANGED');
 assert.equal(git(evidence,['status','--porcelain']),'');
-const receipt={status:'ISOLATED_UNIVERSAL_RECOVERY_EXECUTED_REMAINING_HOLDS_NOT_CERTIFIED',codeCommit,evidenceCommit:pinned,requestedDays:tasks.length,requestedRows:requested.size,residualReasons,overlapReasonCounts,aliasAuthorityCounts,eventAuthorityCounts,addedRows:additions.length,remainingMissing:dispositions.filter(d=>d.status==='HOLD_STILL_MISSING').length,lineageHolds:dispositions.filter(d=>d.status==='HOLD_LINEAGE_REVIEW').length,rebuiltSeasons:[...seasons],beforeMetrics:before.metrics,afterMetrics:after.metrics,replayHistoryByteIdentical:true,existingHistoryPreserved:true,protectedDataUnchanged:true,productionWrites:0,applicationAuthorized:false,actualEngineReadbackCertified:false,fullCoverageCertified:false};
+const receipt={status:'ISOLATED_UNIVERSAL_RECOVERY_EXECUTED_REMAINING_HOLDS_NOT_CERTIFIED',codeCommit,evidenceCommit:pinned,requestedDays:tasks.length,requestedRows:requested.size,residualReasons,overlapReasonCounts,aliasAuthorityCounts,eventAuthorityCounts,indexReadbackCounts,addedRows:additions.length,remainingMissing:dispositions.filter(d=>d.status==='HOLD_STILL_MISSING').length,lineageHolds:dispositions.filter(d=>d.status==='HOLD_LINEAGE_REVIEW').length,rebuiltSeasons:[...seasons],beforeMetrics:before.metrics,afterMetrics:after.metrics,replayHistoryByteIdentical:true,existingHistoryPreserved:true,protectedDataUnchanged:true,productionWrites:0,applicationAuthorized:false,actualEngineReadbackCertified:false,fullCoverageCertified:false};
 save('receipt.json',receipt);console.log(JSON.stringify(receipt));
 assert(additions.length>0,'NO_NATURAL_ADDITIONS');
