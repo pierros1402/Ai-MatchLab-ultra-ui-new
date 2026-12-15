@@ -231,6 +231,38 @@ assert.equal(readback.length,additions.length);
 const indexReadbackCounts={};
 for(const row of readback)indexReadbackCounts[row.status]=(indexReadbackCounts[row.status]||0)+1;
 save('admitted-index-readback.json',{rows:readback,counts:indexReadbackCounts,actualEngineReadbackCertified:false});
+// The index builder intentionally preserves legacy stable IDs. Check explicit
+// source/legacy references in both indexes, with strict fact parity, rather
+// than treating every absent primary ID as lost history.
+const lineageIndexes=new Map();
+for(const season of [...seasons].sort()){
+  const maps={team:new Map(),matchup:new Map()};
+  for(const [kind,map] of [['team-form',maps.team],['matchups',maps.matchup]]){
+    const doc=JSON.parse(fs.readFileSync(path.join(data,'history-index',kind,season+'.json'),'utf8'));
+    for(const [entryKey,entry] of Object.entries(doc)){
+      for(const row of entry.matches||entry.lastMatches||[]){
+        const refs=new Set([id(row),...(Array.isArray(row.sourceMatchIds)?row.sourceMatchIds:[]),...(Array.isArray(row.legacyMatchIds)?row.legacyMatchIds:[])].filter(Boolean).map(String));
+        for(const ref of refs){const hits=map.get(ref)||[];hits.push({entryKey,row});map.set(ref,hits);}
+      }
+    }
+  }
+  lineageIndexes.set(season,maps);
+}
+const lineageReadback=[];
+for(const [key,rows] of additions){
+  const [season,day,targetId]=JSON.parse(key),expected=JSON.parse(rows[0]),maps=lineageIndexes.get(season);
+  const team=maps?.team.get(String(targetId))||[],matchup=maps?.matchup.get(String(targetId))||[];
+  const parity=r=>r.leagueSlug===expected.leagueSlug&&r.status===expected.status&&r.homeTeam===expected.homeTeam&&r.awayTeam===expected.awayTeam&&Number.isFinite(factTime(r))&&factTime(r)===factTime(expected)&&[r.scoreHome,r.scoreAway,expected.scoreHome,expected.scoreAway].every(n=>Number.isSafeInteger(n)&&n>=0)&&r.scoreHome===expected.scoreHome&&r.scoreAway===expected.scoreAway;
+  const stableIds=new Set([...team,...matchup].map(x=>String(id(x.row)||'')));
+  const exact=team.length===2&&matchup.length===1&&stableIds.size===1&&!stableIds.has('')&&new Set(team.map(x=>x.entryKey)).size===2&&team.some(x=>x.row.isHome===true)&&team.some(x=>x.row.isHome===false)&&[...team,...matchup].every(x=>parity(x.row));
+  const stableId=stableIds.size===1?[...stableIds][0]:null;
+  const status=exact?(stableId===String(targetId)?'EXACT_PRIMARY_INDEX_ID':'EXACT_EXPLICIT_INDEX_LINEAGE'):!team.length&&!matchup.length?'HOLD_NO_INDEX_REFERENCE':'HOLD_INDEX_REFERENCE_OR_FACT_CONFLICT';
+  lineageReadback.push({key:JSON.parse(key),status,stableId,teamCount:team.length,matchupCount:matchup.length,stableIds:[...stableIds],teamEntries:team.map(x=>({entryKey:x.entryKey,facts:facts(x.row),isHome:x.row.isHome})),matchupEntries:matchup.map(x=>({entryKey:x.entryKey,facts:facts(x.row)}))});
+}
+assert.equal(lineageReadback.length,additions.length);
+const lineageReadbackCounts={};
+for(const row of lineageReadback)lineageReadbackCounts[row.status]=(lineageReadbackCounts[row.status]||0)+1;
+save('admitted-index-lineage-readback.json',{rows:lineageReadback,counts:lineageReadbackCounts,actualEngineReadbackCertified:false,applicationAuthorized:false});
 const beforeReplay=manifest(path.join(data,'history'));
 const replay=[];
 for(const task of tasks){
@@ -246,6 +278,6 @@ save('write-set.json',changed);
 assert(changed.every(k=>/^(history|history-index|history-foundation|history-recovery-journal)\//.test(k)),'PROTECTED_DATA_CHANGED');
 assert.deepEqual(manifest(path.join(evidence,'data')),baseline,'EVIDENCE_TREE_CHANGED');
 assert.equal(git(evidence,['status','--porcelain']),'');
-const receipt={status:'ISOLATED_UNIVERSAL_RECOVERY_EXECUTED_REMAINING_HOLDS_NOT_CERTIFIED',codeCommit,evidenceCommit:pinned,requestedDays:tasks.length,requestedRows:requested.size,residualReasons,overlapReasonCounts,aliasAuthorityCounts,eventAuthorityCounts,indexReadbackCounts,addedRows:additions.length,remainingMissing:dispositions.filter(d=>d.status==='HOLD_STILL_MISSING').length,lineageHolds:dispositions.filter(d=>d.status==='HOLD_LINEAGE_REVIEW').length,rebuiltSeasons:[...seasons],beforeMetrics:before.metrics,afterMetrics:after.metrics,replayHistoryByteIdentical:true,existingHistoryPreserved:true,protectedDataUnchanged:true,productionWrites:0,applicationAuthorized:false,actualEngineReadbackCertified:false,fullCoverageCertified:false};
+const receipt={status:'ISOLATED_UNIVERSAL_RECOVERY_EXECUTED_REMAINING_HOLDS_NOT_CERTIFIED',codeCommit,evidenceCommit:pinned,requestedDays:tasks.length,requestedRows:requested.size,residualReasons,overlapReasonCounts,aliasAuthorityCounts,eventAuthorityCounts,indexReadbackCounts,lineageReadbackCounts,addedRows:additions.length,remainingMissing:dispositions.filter(d=>d.status==='HOLD_STILL_MISSING').length,lineageHolds:dispositions.filter(d=>d.status==='HOLD_LINEAGE_REVIEW').length,rebuiltSeasons:[...seasons],beforeMetrics:before.metrics,afterMetrics:after.metrics,replayHistoryByteIdentical:true,existingHistoryPreserved:true,protectedDataUnchanged:true,productionWrites:0,applicationAuthorized:false,actualEngineReadbackCertified:false,fullCoverageCertified:false};
 save('receipt.json',receipt);console.log(JSON.stringify(receipt));
 assert(additions.length>0,'NO_NATURAL_ADDITIONS');
