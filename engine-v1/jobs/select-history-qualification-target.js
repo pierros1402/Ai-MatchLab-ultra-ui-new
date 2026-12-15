@@ -13,12 +13,22 @@ export function selectHistoryQualificationTarget({root=process.cwd(),nowMs=Date.
   const dir=path.join(root,'data/canonical-fixtures');
   if(!fs.existsSync(dir))return {status:'HOLD_NO_CANONICAL_INVENTORY',today};
   const maxDay=athensDayKey(new Date(nowMs+7*86400000));
-  const days=fs.readdirSync(dir).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>=today&&d<=maxDay&&(mode!=='provider'||d===today)).sort();
+  const days=fs.readdirSync(dir).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>=today&&d<=maxDay).sort();
   const candidates=[];
   const diagnostics={days:[],rejections:{}};
   const reject=reason=>{diagnostics.rejections[reason]=(diagnostics.rejections[reason]||0)+1;};
   for(const day of days){
-    const enabled=new Set(effectiveLeagueSeedsForDay(day,{write:false}).effectiveSeeds);
+    // Never read admission reports from the code checkout when qualifying
+    // a separate evidence tree. Use the same root as the fixture inventory.
+    const reportDir=path.join(root,'data/coverage-reports');
+    const reports=fs.existsSync(reportDir)?fs.readdirSync(reportDir)
+      .filter(n=>/^\d{4}-\d{2}-\d{2}\.json$/.test(n)&&n.slice(0,-5)<=day)
+      .sort().map(n=>({dayKey:n.slice(0,-5),report:read('data/coverage-reports/'+n)})): [];
+    const admissionDir=path.join(root,'data/competition-admission');
+    const priorDays=fs.existsSync(admissionDir)?fs.readdirSync(admissionDir)
+      .filter(n=>/^\d{4}-\d{2}-\d{2}\.json$/.test(n)&&n.slice(0,-5)<=day).sort():[];
+    const previousArtifact=priorDays.length?read('data/competition-admission/'+priorDays.at(-1)):null;
+    const enabled=new Set(effectiveLeagueSeedsForDay(day,{write:false,reports,previousArtifact}).effectiveSeeds);
     const discovery=read('data/competition-discovery/'+day+'.json');
     const readiness=read('data/value-data-readiness/'+day+'.json');
     diagnostics.days.push({day,enabledLeagues:enabled.size,discoveryPresent:!!discovery,readinessPresent:!!readiness});
