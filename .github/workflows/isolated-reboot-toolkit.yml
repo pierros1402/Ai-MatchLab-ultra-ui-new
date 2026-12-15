@@ -25,38 +25,7 @@ jobs:
           $files=@($module,'tools/isolated-reboot-qualification.mjs','tools/isolated-reboot-startup.ps1')
           foreach($f in $files){
             $blob=(git rev-parse "HEAD:$f").Trim()
-            if($LASTEXITCODE -ne 0 -or $blob -notmatch '^[0-9a-f]{40}
-          Set-Content -LiteralPath "$pkg/package.json" -Value '{"type":"module"}' -Encoding utf8NoBOM
-          $files+= 'package.json'
-          $rows=@(foreach($f in $files){@{path=$f;sha256=(Get-FileHash -LiteralPath (Join-Path $pkg $f)).Hash}})
-          ConvertTo-Json -InputObject $rows | Set-Content "$pkg/package-hashes.json" -Encoding utf8NoBOM
-          $root=Join-Path $env:RUNNER_TEMP 'AI_MATCHLAB_REBOOT_TEST'
-          $entry="$pkg/tools/isolated-reboot-qualification.mjs"
-          node --check $entry
-          if($LASTEXITCODE){throw 'SYNTAX'}
-          $tokens=$null; $errors=$null
-          [System.Management.Automation.Language.Parser]::ParseFile("$pkg/tools/isolated-reboot-startup.ps1",[ref]$tokens,[ref]$errors)|Out-Null
-          if($errors.Count){throw 'WRAPPER_SYNTAX'}
-          function Run-Harness($phase,$boot,$expected){
-            node $entry $phase $root $boot
-            if(($LASTEXITCODE -eq 0) -ne $expected){throw "UNEXPECTED_EXIT $phase $boot"}
-          }
-          Run-Harness prepare synthetic-A $true
-          Run-Harness recover synthetic-A $false
-          Run-Harness verify synthetic-B $false
-          Run-Harness recover synthetic-B $true
-          $before=(Get-FileHash "$root/recovery.json").Hash
-          Run-Harness recover synthetic-B $true
-          Run-Harness verify synthetic-B $true
-          if((Get-FileHash "$root/recovery.json").Hash -ne $before){throw 'RECEIPT_CHANGED'}
-          Write-Host 'PASS_SYNTHETIC_BOOT_IDENTITY_ONLY'
-          Write-Host 'ACTUAL_REBOOT_QUALIFIED=false'
-      - uses: actions/upload-artifact@v4
-        with:
-          name: isolated-reboot-toolkit
-          path: ${{ runner.temp }}/reboot-toolkit/
-          if-no-files-found: error
-){throw 'GIT_BLOB_LOOKUP_FAILED'}
+            if($LASTEXITCODE -ne 0 -or $blob.Length -ne 40){throw 'GIT_BLOB_LOOKUP_FAILED'}
             $dest=Join-Path $pkg $f
             node -e "const fs=require('node:fs');const cp=require('node:child_process');const b=cp.execFileSync('git',['cat-file','blob',process.argv[1]]);fs.writeFileSync(process.argv[2],b,{flag:'wx'})" $blob $dest
             if($LASTEXITCODE -ne 0){throw 'RAW_EXPORT_FAILED'}
