@@ -1,23 +1,23 @@
 // Source-bound invocation contract. No execution or reuse authority.
 import { createHash } from 'node:crypto';
 const rows = [
- ['standings.initial','buildStandingsDay',784,'dayKey','always','once','active-leagues'],
- ['details.initial','buildDetailsDay',963,'dayKey','always','once','detailsRebuild'],
- ['details.player-usage','buildDetailsDay',1161,'dayKey','player-usage-writes-positive','once','rebuild:true'],
- ['priors.before-value','buildModelPriors',1413,'valueFoundationSeason','foundation-stale','once','targetSeason'],
- ['value.initial','buildValueDay',1418,'dayKey','always','once','rebuild:true'],
- ['value.plan-a-checkpoint','checkpointDailyPlanA',1422,'dayKey','always','once','valueBuild'],
- ['details.final','buildDetailsDay',1653,'dayKey','always','once','rebuild:true'],
- ['snapshot.initial','exportDeploySnapshotDay',1687,'dayKey','always','once','default'],
- ['value.historical','buildValueDay',1871,'finalizeDayKey','finalization-block','once','rebuild:false'],
- ['details.historical','buildDetailsDay',1899,'finalizeDayKey','finalization-try','once','rebuild:true'],
- ['snapshot.historical','exportDeploySnapshotDay',1922,'finalizeDayKey','finalization-try','once','updateLatest:false,preserveValue:true'],
- ['snapshot.catch-up','exportDeploySnapshotDay',2150,'day','catch-up-readiness-and-value','per-day','updateLatest:false,preserveValue:true'],
- ['standings.final','buildStandingsDay',2320,'dayKey','always','once','all-leagues,finalFoundationSeason'],
- ['priors.final','buildModelPriors',2357,'finalFoundationSeason','always','once','targetSeason']
+ ['standings.initial','buildStandingsDay',796,'dayKey','always','once','active-leagues'],
+ ['details.initial','buildDetailsDay',975,'dayKey','always','once','detailsRebuild'],
+ ['details.player-usage','buildDetailsDay',1173,'dayKey','player-usage-writes-positive','once','rebuild:true'],
+ ['priors.before-value','buildModelPriors',1426,'valueFoundationSeason','foundation-stale','once','targetSeason'],
+ ['value.initial','buildValueDay',1431,'dayKey','always','once','rebuild:true'],
+ ['value.plan-a-checkpoint','checkpointDailyPlanA',1435,'dayKey','always','once','valueBuild'],
+ ['details.final','buildDetailsDay',1672,'dayKey','always','once','rebuild:true'],
+ ['snapshot.initial','exportDeploySnapshotDay',1706,'dayKey','always','once','default'],
+ ['value.historical','buildValueDay',1890,'finalizeDayKey','finalization-block','once','rebuild:false'],
+ ['details.historical','buildDetailsDay',1918,'finalizeDayKey','finalization-try','once','rebuild:true'],
+ ['snapshot.historical','exportDeploySnapshotDay',1941,'finalizeDayKey','finalization-try','once','updateLatest:false,preserveValue:true'],
+ ['snapshot.catch-up','exportDeploySnapshotDay',2169,'day','catch-up-readiness-and-value','per-day','updateLatest:false,preserveValue:true'],
+ ['standings.final','buildStandingsDay',2339,'dayKey','always','once','all-leagues,finalFoundationSeason'],
+ ['priors.final','buildModelPriors',2376,'finalFoundationSeason','always','once','targetSeason']
 ];
 export const invocationContract = Object.freeze(rows.map(([id,producer,line,scope,guard,multiplicity,options])=>Object.freeze({id,producer,line,scope,guard,multiplicity,options})));
-const expectedBlob='bd627fdfdb8e1fcaae9a5498ce3fa212f1fcb786';
+const expectedBlob='2535d842ab1f66a5b597661b62d95b2d57ea5fc5';
 export function verifyInvocationSource(source,census){
  if(typeof source!=='string') throw Error('source_invalid');
  const bytes=Buffer.from(source);

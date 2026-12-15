@@ -1826,6 +1826,8 @@ export async function buildDetailsForMatch(matchId, { rebuild = false } = {}) {
 // Build (or reuse) the detail for a single fixture row. Shared by the whole-day
 // builder and the export backfill so both write identical detail files.
 async function buildOneDetail(match, { dayKey, valuePicksByMatch, allRows, rebuild = false, boundedRecovery = false }) {
+  const started = process.hrtime.bigint();
+  const elapsedMs = since => Number(process.hrtime.bigint() - since) / 1e6;
   console.log("[build-details-day] match:start", {
     matchId: match?.matchId,
     homeTeam: match?.homeTeam,
@@ -1838,6 +1840,7 @@ async function buildOneDetail(match, { dayKey, valuePicksByMatch, allRows, rebui
   const canonicalKey = match.canonicalId || String(match.matchId);
   const valuePicks = valuePicksByMatch.get(canonicalKey) || valuePicksByMatch.get(String(match.matchId)) || [];
 
+  const aiStarted = process.hrtime.bigint();
   const aiBlocks = await buildAiDetailsBlock(match, {
     dayKey,
     valuePicks,
@@ -1845,6 +1848,8 @@ async function buildOneDetail(match, { dayKey, valuePicksByMatch, allRows, rebui
     boundedRecovery
   });
 
+  const aiMs = elapsedMs(aiStarted);
+  const payloadStarted = process.hrtime.bigint();
   const basePayload = buildDetailsPayload(match, valuePicks, aiBlocks);
 
   const payload = {
@@ -1901,19 +1906,23 @@ async function buildOneDetail(match, { dayKey, valuePicksByMatch, allRows, rebui
 
   const nextSignature = buildDetailsSignature(match, valuePicks, payload);
 
+  const payloadMs = elapsedMs(payloadStarted);
   if (!rebuild && existing?.meta?.signature === nextSignature) {
     console.log("[build-details-day] match:skip", {
-      matchId: match?.matchId
+      matchId: match?.matchId,
+      dayKey, aiMs, payloadMs, elapsedMs: elapsedMs(started)
     });
     return { status: "skipped", file };
   }
 
   payload.meta.signature = nextSignature;
+  const writeStarted = process.hrtime.bigint();
   writeJson(file, payload);
+  const writeMs = elapsedMs(writeStarted);
 
   console.log("[build-details-day] match:write", {
     matchId: match?.matchId,
-    file
+    file, dayKey, aiMs, payloadMs, writeMs, elapsedMs: elapsedMs(started)
   });
 
   return { status: "built", file };
@@ -1978,6 +1987,7 @@ export function pruneStaleDetailsFiles(detailsDir, expectedFiles = []) {
 }
 
 export async function buildDetailsDay(dayKey, { rebuild = false } = {}) {
+  const batchStarted = process.hrtime.bigint();
   // SINGLE source of truth: build a detail for exactly the published fixture
   // universe (canonical ∪ runtime). Previously this picked runtime-XOR-canonical
   // by row count and silently dropped canonical-only fixtures — so a Flashscore-
@@ -2046,6 +2056,11 @@ export async function buildDetailsDay(dayKey, { rebuild = false } = {}) {
       files: pruneResult.files
     });
   }
+
+  console.log("[build-details-day] batch:done", {
+    dayKey, rebuild, total: rows.length, built, skipped,
+    elapsedMs: Number(process.hrtime.bigint() - batchStarted) / 1e6
+  });
 
   return {
     ok: true,

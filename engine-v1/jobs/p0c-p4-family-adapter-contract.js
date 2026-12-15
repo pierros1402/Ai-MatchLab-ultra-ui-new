@@ -503,6 +503,30 @@ export function validateP0CP4DailyP0V51ProducerEvidence({sourceRecords} = {}) {
     P0C_P4_DAILY_P0_V51_BINDING_SCHEMA, "PASS_P0C_P4_DAILY_P0_V51_CANDIDATE_PRODUCER_BINDINGS");
 }
 
+// V52 candidate: Details timing instrumentation only; V51 remains immutable.
+export const P0C_P4_DAILY_P0_V52_BINDING_SCHEMA =
+  "ai-matchlab.p0c-p4-daily-p0-v52-producer-binding.v1";
+const DAILY_P0_V52_SOURCE_BINDINGS = Object.freeze({
+  ...DAILY_P0_V51_SOURCE_BINDINGS,
+  detailsBuilder: Object.freeze({
+    ...DAILY_P0_V51_SOURCE_BINDINGS.detailsBuilder,
+    sha256: "fdc93354dad97461a84276c8dc733bacc49488e836ea9a4a63b9914a95eb09ee"
+  })
+});
+export function getP0CP4DailyP0V52ProducerBinding() {
+  return Object.freeze({
+    ...getP0CP4DailyP0V51ProducerBinding(),
+    schema: P0C_P4_DAILY_P0_V52_BINDING_SCHEMA,
+    sourceBindings: clone(DAILY_P0_V52_SOURCE_BINDINGS),
+    repositoryApplicationAuthorized: false,
+    productionAuthorized: false
+  });
+}
+export function validateP0CP4DailyP0V52ProducerEvidence({sourceRecords} = {}) {
+  return validateExactProducerEvidence(sourceRecords, DAILY_P0_V52_SOURCE_BINDINGS,
+    P0C_P4_DAILY_P0_V52_BINDING_SCHEMA, "PASS_P0C_P4_DAILY_P0_V52_CANDIDATE_PRODUCER_BINDINGS");
+}
+
 const FAMILY_DESCRIPTORS = Object.freeze([
   Object.freeze({
     family: "DEPLOY_SNAPSHOT_DETAILS",

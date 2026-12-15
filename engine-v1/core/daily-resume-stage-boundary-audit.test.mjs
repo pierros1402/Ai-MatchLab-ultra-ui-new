@@ -65,12 +65,13 @@ test("a swapped real execution boundary blocks the audit", () => {
     /resume_real_cycle_pair_order_changed:value-build/);
 });
 
-test("complete source inventory includes all 63 literal start/done pairs and 7 done-only markers", () => {
+test("complete source inventory includes all 64 literal start/done pairs and 7 done-only markers", () => {
   const report = auditDailyResumeRepository(root);
   const all = report.completeCycleInventory;
-  assert.equal(all.pairedCount, 63);
+  assert.equal(all.pairedCount, 64);
   assert.equal(all.doneOnlyCount, 7);
-  assert.equal(all.literalMarkerCount, 133);
+  assert.ok(all.pairs.some(x => x.id === 'node-job' && x.resumeAllowed === false && x.persistedManifest === false));
+  assert.equal(all.literalMarkerCount, 135);
   assert.equal(all.staticSourceOnly, true);
   assert.equal(all.crossRunResumeAuthorized, false);
   assert.equal(all.publicationAuthorized, false);
