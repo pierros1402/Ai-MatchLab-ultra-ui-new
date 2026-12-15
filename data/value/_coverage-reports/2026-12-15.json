@@ -2,8 +2,8 @@
   "ok": true,
   "dayKey": "2026-12-15",
   "season": "2026-2027",
-  "generatedAt": "2026-12-15T15:45:24.708Z",
-  "startedAt": "2026-12-15T15:44:21.550Z",
+  "generatedAt": "2026-12-15T16:46:23.084Z",
+  "startedAt": "2026-12-15T16:44:37.555Z",
   "source": {
     "inputSource": "canonical_fixtures",
     "canonicalMatches": 45,
@@ -21,17 +21,17 @@
     "totalRows": 45,
     "detailsFound": 45,
     "intelligenceOk": 45,
-    "valueReturned": 10,
-    "valueNull": 35,
+    "valueReturned": 9,
+    "valueNull": 36,
     "valueFailed": 0,
-    "minimumRecentSampleNull": 35
+    "minimumRecentSampleNull": 36
   },
   "breakdown": {
     "nullByReason": {
-      "minimum_recent_sample": 35
+      "minimum_recent_sample": 36
     },
     "nullByClass": {
-      "low_recent_sample_prior_backed": 34,
+      "low_recent_sample_prior_backed": 35,
       "low_recent_sample": 1
     },
     "nullByLeague": {
@@ -42,15 +42,14 @@
       "egy.1": 3,
       "eng.3": 2,
       "ksa.2": 2,
+      "uga.1": 2,
       "alb.2": 1,
       "aus.1": 1,
       "chi.1": 1,
       "eng.4": 1,
-      "ksa.1": 1,
-      "uga.1": 1
+      "ksa.1": 1
     },
     "returnedByLeague": {
-      "uga.1": 2,
       "cyp.1": 1,
       "eng.3": 1,
       "eng.5": 1,
@@ -58,7 +57,8 @@
       "ita.coppa_italia": 1,
       "ksa.1": 1,
       "rou.2": 1,
-      "sco.2": 1
+      "sco.2": 1,
+      "uga.1": 1
     }
   },
   "rows": [
@@ -1125,7 +1125,7 @@
       "leagueSlug": "ksa.1",
       "homeTeam": "Al Hazem",
       "awayTeam": "Al Qadsiah",
-      "status": "FIRST_HALF",
+      "status": "SECOND_HALF",
       "kickoffUtc": "2026-12-15T14:50Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -1582,7 +1582,7 @@
       "leagueSlug": "rsa.2",
       "homeTeam": "Gomora",
       "awayTeam": "NWU Mafikeng",
-      "status": "STATUS_SCHEDULED",
+      "status": "FT",
       "kickoffUtc": "2026-12-15T13:30:00.000Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -1666,7 +1666,7 @@
       "leagueSlug": "rsa.2",
       "homeTeam": "Upington City",
       "awayTeam": "Leicesterford City",
-      "status": "STATUS_SCHEDULED",
+      "status": "FT",
       "kickoffUtc": "2026-12-15T13:30:00.000Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -1708,7 +1708,7 @@
       "leagueSlug": "rsa.2",
       "homeTeam": "Venda",
       "awayTeam": "Hope FC",
-      "status": "STATUS_SCHEDULED",
+      "status": "FT",
       "kickoffUtc": "2026-12-15T13:30:00.000Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -2130,74 +2130,37 @@
       "detailsFound": true,
       "intelligenceOk": true,
       "intelligenceError": null,
-      "valueReturned": true,
+      "valueReturned": false,
       "valueError": null,
-      "nullReason": null,
-      "nullClass": null,
-      "minimumSample": null,
-      "valuePreview": {
-        "confidence": 0.907,
-        "homeWinScore": 0.283,
-        "drawScore": 0.122,
-        "awayWinScore": 0.595,
-        "over15Score": 0.607,
-        "over25Score": 0.6000000000000001,
-        "bttsScore": 0.44,
-        "signals": [
-          "away_edge",
-          "priors_applied",
-          "close_strength_gap"
-        ],
-        "marketDiagnostics": {
-          "1X2": {
-            "eligible": false,
-            "pick": "AWAY",
-            "score": 0.595,
-            "gap": 0.312,
-            "drawScore": 0.122,
-            "reasons": [
-              "best_below_0.68"
-            ]
-          },
-          "Over / Under 1.5": {
-            "eligible": false,
-            "pick": "Over 1.5",
-            "score": 0.607,
-            "reasons": [
-              "score_below_0.70"
-            ]
-          },
-          "Over / Under 2.5": {
-            "eligible": false,
-            "pick": "Over 2.5",
-            "score": 0.6000000000000001,
-            "expectedTotalGoals": 2.179,
-            "reasons": [
-              "score_below_0.65",
-              "expected_goals_below_2.75",
-              "missing_goal_support"
-            ]
-          },
-          "Over / Under 3.5": {
-            "eligible": false,
-            "pick": "Over 3.5",
-            "score": 0.451,
-            "reasons": [
-              "score_below_0.74",
-              "missing_strong_goal_support"
-            ]
-          },
-          "BTTS": {
-            "eligible": false,
-            "pick": "BTTS YES",
-            "score": 0.44,
-            "reasons": [
-              "score_below_0.68",
-              "missing_btts_support"
-            ]
-          }
-        }
-      }
+      "nullReason": "minimum_recent_sample",
+      "nullClass": "low_recent_sample_prior_backed",
+      "minimumSample": {
+        "minRequiredRecentMatches": 3,
+        "sampleBasis": "current_season_raw",
+        "formMaxAgeDays": 35,
+        "formWindow": 5,
+        "homeTeam": "Express",
+        "awayTeam": "URA SC",
+        "leagueSlug": "uga.1",
+        "fixtureDate": "2026-12-15T16:00:00.000Z",
+        "homeResolvedKey": "Express",
+        "awayResolvedKey": "URA SC",
+        "homeRawSample": 3,
+        "awayRawSample": 2,
+        "homeBlendedSample": 6,
+        "awayBlendedSample": 5,
+        "homeSideRawSample": 1,
+        "awaySideRawSample": 0,
+        "homeSideBlendedSample": 4,
+        "awaySideBlendedSample": 3,
+        "homePriorSample": 147,
+        "awayPriorSample": 147,
+        "homeRecentSelected": null,
+        "awayRecentSelected": null,
+        "homeSideSelected": null,
+        "awaySideSelected": null
+      },
+      "valuePreview": null
     },
     {
       "matchId": "cid_uga1_kitara_nec_20261215",

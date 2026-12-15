@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-15",
-  "generatedAt": "2026-12-15T15:45:31.883Z",
+  "generatedAt": "2026-12-15T16:46:33.718Z",
   "role": "derived_control_plane",
-  "ledgerState": "CONFLICT",
-  "truthFingerprint": "6b79a90c1983d01900888702249849194d32df6a64523cfff9a051aea934a8b3",
+  "ledgerState": "OPEN",
+  "truthFingerprint": "bc637eff0ef911969f1262ba172100da64668c9a1c5b19b5c117104964fb9b6b",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -17,26 +17,26 @@
   },
   "summary": {
     "canonicalRows": 45,
-    "playedTerminal": 14,
+    "playedTerminal": 17,
     "nonPlayedTerminal": 1,
-    "scheduled": 29,
+    "scheduled": 26,
     "live": 1,
     "interrupted": 0,
     "delayed": 0,
     "operationalConflict": 0,
     "operationalUnresolved": 0,
-    "verifiedFinalArtifacts": 15,
-    "acceptedVerifiedFinalArtifacts": 15,
-    "convergedPlayedFinal": 14,
+    "verifiedFinalArtifacts": 17,
+    "acceptedVerifiedFinalArtifacts": 17,
+    "convergedPlayedFinal": 17,
     "convergedNonPlayedTerminal": 1,
     "pendingVerifiedFinal": 0,
-    "openRows": 29,
+    "openRows": 27,
     "unresolvedRows": 0,
-    "conflictRows": 1,
+    "conflictRows": 0,
     "orphanVerifiedFinals": 0,
     "duplicateVerifiedFinalFixtureIds": 0,
-    "historyEligible": 14,
-    "scoredSettlementEligible": 14,
+    "historyEligible": 17,
+    "scoredSettlementEligible": 17,
     "voidSettlementEligible": 1
   },
   "fixtures": [
@@ -1029,11 +1029,11 @@
       "baseState": "UNKNOWN",
       "operationalState": "LIVE",
       "canonical": {
-        "status": "FIRST_HALF",
+        "status": "SECOND_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_FIRST_HALF",
+        "rawStatus": "STATUS_SECOND_HALF",
         "scoreHome": 1,
-        "scoreAway": 2
+        "scoreAway": 4
       },
       "verifiedFinal": {
         "present": false,
@@ -1516,31 +1516,31 @@
       "homeTeam": "Gomora",
       "awayTeam": "NWU Mafikeng",
       "kickoffUtc": "2026-12-15T13:30:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 1,
+        "scoreAway": 1
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-15",
+        "scoreHome": 1,
+        "scoreAway": 1,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -1614,31 +1614,31 @@
       "homeTeam": "Upington City",
       "awayTeam": "Leicesterford City",
       "kickoffUtc": "2026-12-15T13:30:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 2,
+        "scoreAway": 0
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-15",
+        "scoreHome": 2,
+        "scoreAway": 0,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -1663,14 +1663,14 @@
       "homeTeam": "Venda",
       "awayTeam": "Hope FC",
       "kickoffUtc": "2026-12-15T13:30:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 1,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": true,
@@ -1680,14 +1680,14 @@
         "dayKey": "2026-12-15",
         "scoreHome": 1,
         "scoreAway": 0,
-        "scoreParity": null
+        "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -2249,9 +2249,7 @@
   "anomalies": {
     "orphanVerifiedFinals": [],
     "duplicateVerifiedFinalFixtureIds": [],
-    "conflictFixtureIds": [
-      "cid_rsa2_venda_hope_20261215"
-    ],
+    "conflictFixtureIds": [],
     "pendingVerifiedFinalFixtureIds": []
   },
   "downstream": {
@@ -2262,7 +2260,7 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-15",
-      "generatedAt": "2026-12-15T15:45:31.259Z",
+      "generatedAt": "2026-12-15T16:46:32.986Z",
       "severity": "warning",
       "issueCounts": {
         "error": 0,
@@ -2447,7 +2445,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 29392,
+            "count": 29394,
             "informational": true
           }
         },
@@ -3560,7 +3558,7 @@
             "fixtures": 45,
             "valuePicks": 0,
             "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-12-15T14:29:16.174Z",
+            "latestCanonicalUpdatedAt": "2026-12-15T15:26:14.302Z",
             "valueArtifactAt": "2026-12-14T22:20:00.064Z",
             "valueFreshAgainstCanonical": false,
             "mode": "frozen_snapshot",
@@ -3749,7 +3747,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 29392,
+            "count": 29394,
             "informational": true
           }
         },
@@ -4340,20 +4338,23 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "6b79a90c1983d01900888702249849194d32df6a64523cfff9a051aea934a8b3",
+      "truthFingerprint": "bc637eff0ef911969f1262ba172100da64668c9a1c5b19b5c117104964fb9b6b",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
         "sourceExists": true,
         "sourcePath": "data/history/2026-2027.json",
-        "expectedEligibleRows": 14,
+        "expectedEligibleRows": 17,
         "persistedRows": 0,
         "missingEligibleFixtureIds": [
           "cid_aus1_adelaideunited_brisbaneroar_20261215",
           "cid_chi1_ucatolica_everton_20261215",
           "cid_ksa2_albukiryah_jeddah_20261215",
           "cid_ksa2_damac_alraed_20261215",
+          "cid_rsa2_gomora_nwumafikeng_20261215",
           "cid_rsa2_magesi_realnative_20261215",
+          "cid_rsa2_upingtoncity_leicesterfordcity_20261215",
+          "cid_rsa2_venda_hope_20261215",
           "cid_tun2_ariana_bouchamma_20261215",
           "cid_tun2_comedenine_stadegabesien_20261215",
           "cid_tun2_egsgafsa_kalaa_20261215",
@@ -4422,7 +4423,7 @@
     },
     "verifiedFinal": {
       "source": "data/final-results/2026-12-15",
-      "fileCount": 15,
+      "fileCount": 17,
       "authority": "scored_final_evidence"
     },
     "downstream": {
