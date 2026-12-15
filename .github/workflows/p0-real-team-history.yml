@@ -679,8 +679,12 @@ jobs:
             for(const [id,{row}] of observations){
               const cs=canonicalRows.filter(c=>(c.providerIds?.flashscore||(c.source==='flashscore'?(c.sourceMatchId||c.sourceId):null))===id);
               const fs=cs.length===1?finalRows.filter(f=>(f.canonicalId||f.matchId)===cs[0].canonicalId):[];
-              const result=conflicts.has(id)?{ok:false,reason:'PROFILE_RESULT_CONFLICT'}:cs.length!==1||fs.length!==1?{ok:false,reason:'EXACT_EXISTING_FACT_NOT_UNIQUE_OR_MISSING'}:validatePrematchFinalForm(row,cs[0],fs[0],Date.now());
-              existing.push({native:id,canonicalId:cs.length===1?cs[0].canonicalId:null,...result});
+              // Use the same strict occurrence classifier as the pinned
+              // historical qualification, including existing explicit
+              // cross-day verified-final supersession records.
+              const classified=classifyHistoricalOccurrence({native:id,observations:[{row}],canonicalRows,finalRows});
+              const result=conflicts.has(id)?{ok:false,reason:'PROFILE_RESULT_CONFLICT'}:cs.length>1&&classified.status==='READY_FOR_EXISTING_FINAL_VALIDATOR'?validatePrematchFinalForm(classified.observed,classified.canonical,classified.final,Date.now()):cs.length!==1||fs.length!==1?{ok:false,reason:'EXACT_EXISTING_FACT_NOT_UNIQUE_OR_MISSING'}:validatePrematchFinalForm(row,cs[0],fs[0],Date.now());
+              existing.push({native:id,canonicalId:cs.length===1?cs[0].canonicalId:classified.selectedCanonicalId,...result});
             }
             save('existing-native-consumer-validation.json',existing);
             // Diagnose every rejected observation without granting identity or
