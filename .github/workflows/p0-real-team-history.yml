@@ -478,7 +478,11 @@ jobs:
                 const fc=proposal.canonicalProposal,ff=proposal.finalProposal;
                 assert.equal(fc.providerIds.flashscore,native);
                 assert.equal(fc.leagueSlug,c.leagueSlug);
-                assert.equal(Date.parse(fc.kickoffUtc),Date.parse(c.kickoffUtc));
+                const kickoffClaims={flashscore:fc.kickoffUtc,canonical:c.kickoffUtc,espn:review.espnHeader?.competitions?.[0]?.date,storedFinal:f?.kickoffUtc,observation:row?.kickoffUtc};
+                const kickoffInstants=Object.fromEntries(Object.entries(kickoffClaims).map(([k,v])=>[k,Number.isFinite(Date.parse(v))?Date.parse(v):null]));
+                const kickoffDeltasMs=Object.fromEntries(Object.entries(kickoffInstants).map(([k,v])=>[k,v===null||kickoffInstants.canonical===null?null:v-kickoffInstants.canonical]));
+                review.kickoffAuthorityDiagnostic={status:Object.values(kickoffInstants).every(v=>v!==null&&v===kickoffInstants.canonical)?'EXACT_KICKOFF_PARITY':'HOLD_INDEPENDENT_KICKOFF_AUTHORITY_REQUIRED',claims:kickoffClaims,instants:kickoffInstants,deltasMs:kickoffDeltasMs,sourceEvidence:review.sources,applicationAuthorized:false,productionWrites:0};
+                save(native+'.kickoff-authority-diagnostic.json',review.kickoffAuthorityDiagnostic);
                 // Before interpreting a score difference, establish whether
                 // the observed event is even the same ordered team pair.
                 // A simultaneous match in the same competition is not a link.
@@ -517,6 +521,7 @@ jobs:
                   save(native+'.alias-adjudication.json',review.aliasAdjudication);
                   console.log(JSON.stringify({status:'ALIAS_CROSSWALK_DIAGNOSTIC_NOT_AUTHORITY',native,diagnostic:{...review.aliasAdjudication,teamCrosswalkClaims:teamCrosswalkClaims.map(({claimsByProvider,...x})=>({...x,claimCounts:{flashscore:claimsByProvider.flashscore.length,espn:claimsByProvider.espn.length}}))}}));
                 }
+                assert(Number.isFinite(Date.parse(fc.kickoffUtc))&&Date.parse(fc.kickoffUtc)===Date.parse(c.kickoffUtc),'HOLD_INDEPENDENT_KICKOFF_AUTHORITY_REQUIRED');
                 assert(review.identityComparison.aliasMatched,'CROSS_PROVIDER_EVENT_IDENTITY_NOT_ESTABLISHED');
                 assert.equal(fc.scoreHome,c.scoreHome,'FLASHSCORE_CANONICAL_HOME_SCORE_CONFLICT');assert.equal(fc.scoreAway,c.scoreAway,'FLASHSCORE_CANONICAL_AWAY_SCORE_CONFLICT');
                 assert(fc.canonicalId===c.canonicalId||c.canonicalAliases?.includes(fc.canonicalId),'EXISTING_CANONICAL_ALIAS_REQUIRED');
@@ -582,7 +587,7 @@ jobs:
               review.status=review.convergenceQualification?.status==='PASS_REVIEW_ONLY_CONVERGED_FINAL_AND_CONSUMER'?'PASS_REVIEW_ONLY_CONVERGED_FINAL_AND_CONSUMER':'HOLD_SOURCE_RETRIEVAL_INCOMPLETE';
             }catch(error){review.reason=error.message;review.diagnostic={code:error.code||null,actual:error.actual??null,expected:error.expected??null,operator:error.operator||null,stack:error.stack};}
             save(native+'.cross-provider-source-review.json',review);
-            crossProviderReviews.push({native,canonicalId:review.canonicalId,status:review.status,sources:review.sources||[],reason:review.reason||null,identityComparison:review.identityComparison||null});
+            crossProviderReviews.push({native,canonicalId:review.canonicalId,status:review.status,sources:review.sources||[],reason:review.reason||null,identityComparison:review.identityComparison||null,kickoffAuthorityDiagnostic:review.kickoffAuthorityDiagnostic||null});
           }
           return crossProviderReviews;
           }
