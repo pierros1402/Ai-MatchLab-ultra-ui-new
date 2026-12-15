@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {auditGlobalHistoryCoverage} from './audit-global-history-coverage.js';
-import {appendFinalizedDayToHistory} from './append-finalized-day-to-history.js';
+import {appendFinalizedDayToHistory,buildHistoryDayFromTruth} from './append-finalized-day-to-history.js';
 import {buildCurrentSeasonIndexes} from './build-current-season-indexes.js';
 import {getProjectRoot} from '../storage/data-root.js';
 
@@ -98,6 +98,46 @@ assert(residual.every(d=>d.admission?.status==='HOLD'),'UNEXPLAINED_RESIDUAL');
 const residualReasons={};
 for(const d of residual)residualReasons[d.admission.reason]=(residualReasons[d.admission.reason]||0)+1;
 save('residual-admission-evidence.json',{rows:residual,reasonCounts:residualReasons,applicationAuthorized:false});
+// Independently compare every withheld occurrence against the actual stored
+// conflicting rows. A matching pair alone does not establish event identity.
+const builds=new Map(), storedById=new Map();
+for(const [key,rows] of afterHistory){
+  const [season,day,id]=JSON.parse(key);
+  for(const raw of rows){
+    const claims=storedById.get(id)||[];
+    claims.push({season,day,row:JSON.parse(raw),rowSha256:digest(Buffer.from(raw))});
+    storedById.set(id,claims);
+  }
+}
+const factTime=r=>Number.isFinite(r?.kickoff_ms)?r.kickoff_ms:Date.parse(r?.kickoff||r?.kickoffUtc);
+const facts=r=>({id:id(r),leagueSlug:r.leagueSlug,homeTeam:r.homeTeam,awayTeam:r.awayTeam,kickoffMs:factTime(r),scoreHome:r.scoreHome,scoreAway:r.scoreAway,status:r.status});
+const overlapReviews=[];
+for(const item of residual){
+  const [season,day,targetId]=item.key;
+  if(!['SAME_DAY_IDENTITY_OVERLAP','ADJACENT_DAY_IDENTITY_OVERLAP'].includes(item.admission.reason))continue;
+  if(!builds.has(day))builds.set(day,buildHistoryDayFromTruth(day));
+  const targets=(builds.get(day).rows||[]).filter(r=>id(r)===targetId);
+  const otherIds=[...new Set(item.admission.otherMatchIds||item.admission.conflicts?.map(c=>c.otherMatchId)||[])];
+  const claims=otherIds.flatMap(otherId=>(storedById.get(otherId)||[]).filter(c=>c.season===season&&Math.abs(Date.parse(c.day)-Date.parse(day))<=86400000));
+  const candidate=targets.length===1?targets[0]:null;
+  const comparisons=claims.map(c=>{
+    const a=candidate,b=c.row;
+    const validScore=r=>[r.scoreHome,r.scoreAway].every(n=>Number.isSafeInteger(n)&&n>=0);
+    const exactNames=!!a&&a.homeTeam===b.homeTeam&&a.awayTeam===b.awayTeam;
+    const exactScore=!!a&&validScore(a)&&validScore(b)&&a.scoreHome===b.scoreHome&&a.scoreAway===b.scoreAway;
+    const exactTime=!!a&&Number.isFinite(factTime(a))&&factTime(a)===factTime(b);
+    const exactCompetition=!!a&&a.leagueSlug===b.leagueSlug;
+    const exactStatus=!!a&&a.status===b.status;
+    return {stored: facts(b),storedDay:c.day,storedRowSha256:c.rowSha256,exactNames,exactScore,exactTime,exactCompetition,exactStatus,kickoffDeltaMs:a&&Number.isFinite(factTime(a))&&Number.isFinite(factTime(b))?factTime(a)-factTime(b):null};
+  });
+  const c=comparisons[0];
+  const category=targets.length!==1||claims.length!==1||otherIds.length!==1?'AMBIGUOUS_OR_MISSING_OCCURRENCE':!c.exactCompetition?'COMPETITION_CONFLICT':!c.exactScore?'SCORE_CONFLICT':!c.exactStatus?'TERMINAL_STATUS_CONFLICT':!c.exactTime?'KICKOFF_DIFFERENCE_REQUIRES_AUTHORITY':!c.exactNames?'TEAM_ALIAS_REQUIRES_AUTHORITY':'EXACT_FACT_OTHER_ID_REQUIRES_LINEAGE';
+  overlapReviews.push({key:item.key,category,admissionReason:item.admission.reason,target:candidate?facts(candidate):null,targetCount:targets.length,otherIds,comparisons,applicationAuthorized:false});
+}
+assert.equal(overlapReviews.length,residual.filter(r=>['SAME_DAY_IDENTITY_OVERLAP','ADJACENT_DAY_IDENTITY_OVERLAP'].includes(r.admission.reason)).length);
+const overlapReasonCounts={};
+for(const r of overlapReviews)overlapReasonCounts[r.category]=(overlapReasonCounts[r.category]||0)+1;
+save('overlap-fact-review.json',{rows:overlapReviews,reasonCounts:overlapReasonCounts,applicationAuthorized:false,identityAuthorityPromoted:false});
 const beforeReplay=manifest(path.join(data,'history'));
 const replay=[];
 for(const task of tasks){
@@ -113,6 +153,6 @@ save('write-set.json',changed);
 assert(changed.every(k=>/^(history|history-index|history-foundation|history-recovery-journal)\//.test(k)),'PROTECTED_DATA_CHANGED');
 assert.deepEqual(manifest(path.join(evidence,'data')),baseline,'EVIDENCE_TREE_CHANGED');
 assert.equal(git(evidence,['status','--porcelain']),'');
-const receipt={status:'ISOLATED_UNIVERSAL_RECOVERY_EXECUTED_REMAINING_HOLDS_NOT_CERTIFIED',codeCommit,evidenceCommit:pinned,requestedDays:tasks.length,requestedRows:requested.size,residualReasons,addedRows:additions.length,remainingMissing:dispositions.filter(d=>d.status==='HOLD_STILL_MISSING').length,lineageHolds:dispositions.filter(d=>d.status==='HOLD_LINEAGE_REVIEW').length,rebuiltSeasons:[...seasons],beforeMetrics:before.metrics,afterMetrics:after.metrics,replayHistoryByteIdentical:true,existingHistoryPreserved:true,protectedDataUnchanged:true,productionWrites:0,applicationAuthorized:false,actualEngineReadbackCertified:false,fullCoverageCertified:false};
+const receipt={status:'ISOLATED_UNIVERSAL_RECOVERY_EXECUTED_REMAINING_HOLDS_NOT_CERTIFIED',codeCommit,evidenceCommit:pinned,requestedDays:tasks.length,requestedRows:requested.size,residualReasons,overlapReasonCounts,addedRows:additions.length,remainingMissing:dispositions.filter(d=>d.status==='HOLD_STILL_MISSING').length,lineageHolds:dispositions.filter(d=>d.status==='HOLD_LINEAGE_REVIEW').length,rebuiltSeasons:[...seasons],beforeMetrics:before.metrics,afterMetrics:after.metrics,replayHistoryByteIdentical:true,existingHistoryPreserved:true,protectedDataUnchanged:true,productionWrites:0,applicationAuthorized:false,actualEngineReadbackCertified:false,fullCoverageCertified:false};
 save('receipt.json',receipt);console.log(JSON.stringify(receipt));
 assert(additions.length>0,'NO_NATURAL_ADDITIONS');
