@@ -1,0 +1,60 @@
+{
+  "schema": "ai-matchlab.render-release-baseline-observation.v1",
+  "observedDate": "2026-12-15",
+  "source": "Render connected API read-only service and deployment inspection",
+  "candidateTree": "5279ad9cfa4b905d311f223a9c30228457702481",
+  "services": [
+    {
+      "name": "ai-matchlab-engine",
+      "id": "srv-d7agffea2pns73adoap0",
+      "type": "web_service",
+      "branch": "main",
+      "autoDeploy": "no",
+      "autoDeployTrigger": "off",
+      "rootDir": "engine-v1",
+      "liveDeploy": "dep-dcco276q1p3s738quv8g",
+      "liveCommit": "ace2299d036d26e5b2dc66fd5c1901377509dfea",
+      "finishedAt": "2026-12-09T16:32:24.597175Z",
+      "healthCheckPath": "",
+      "url": "https://ai-matchlab-engine.onrender.com"
+    },
+    {
+      "name": "Ai-MatchLab-ultra-ui-new",
+      "id": "srv-d5r59ou3jp1c73e3h9fg",
+      "type": "static_site",
+      "branch": "main",
+      "autoDeploy": "no",
+      "autoDeployTrigger": "off",
+      "rootDir": "",
+      "publishPath": ".",
+      "liveDeploy": "dep-dccob0etlv9c73e5do5g",
+      "liveCommit": "6b2cfc250909f4caa3877c9f5995ce7d44040967",
+      "finishedAt": "2026-12-09T16:59:10.873461Z",
+      "url": "https://ai-matchlab-ultra-ui-new.onrender.com"
+    }
+  ],
+  "admissionPreflight": {
+    "run": 49526434059,
+    "status": "PREFLIGHT_EVIDENCE_VERIFIED_RELEASE_HOLD",
+    "artifact": 16872630055,
+    "sha256": "67fa6e66116aadbf63ee2d6d52e93d721757347bb8642bd4cf186a7d3d74d5ac",
+    "holds": [
+      "FINAL_RELEASE_AUTHORIZATION_REQUIRED",
+      "FINAL_CURRENT_HEAD_OPERATIONAL_QUALIFICATION_REQUIRED",
+      "SOURCE_HEAD_RECONCILIATION_REQUIRED"
+    ]
+  },
+  "limitations": [
+    "Live is Render deployment status, not independent HTTP readiness proof.",
+    "Engine and UI currently have distinct live source commits.",
+    "Engine custom healthCheckPath is empty; review before changing configuration.",
+    "Live deployment IDs are rollback reference points only, not qualified Render rollback targets.",
+    "Recheck service configurations and live deploy IDs immediately before authorized deployment.",
+    "Final parallel source and production main reconciliation required."
+  ],
+  "productionWrites": 0,
+  "renderMutations": 0,
+  "mergeAuthorized": false,
+  "deploymentAuthorized": false,
+  "renderRollbackQualified": false
+}
