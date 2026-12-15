@@ -732,6 +732,40 @@ jobs:
                 try{
                   const row=observations.get(failure.native).row;
                   const cs=canonicalRows.filter(c=>c.canonicalId===failure.canonicalId);
+                  // A repeated native ID may describe a postponed occurrence
+                  // and its played successor. Qualify the exact link privately;
+                  // do not mutate either occurrence or promote a review to PASS.
+                  const direct=canonicalRows.filter(c=>[c.providerIds?.flashscore,c.source==='flashscore'?(c.sourceMatchId||c.sourceId):null].includes(failure.native));
+                  if(direct.length>1){
+                    const selected=direct.filter(c=>c.status==='FT'&&c.hasConflict!==true&&c.leagueSlug===row.leagueSlug&&c.homeTeam===row.home&&c.awayTeam===row.away&&Date.parse(c.kickoffUtc)===Date.parse(row.kickoffUtc)&&c.scoreHome===row.scoreHome&&c.scoreAway===row.scoreAway);
+                    assert.equal(selected.length,1,'PLAYED_OCCURRENCE_NOT_UNIQUE');
+                    const played=selected[0],prior=direct.filter(c=>c!==played);
+                    assert.equal(new Set(direct.map(c=>c.canonicalId)).size,direct.length,'DUPLICATE_OCCURRENCE_ID');
+                    assert(direct.every(c=>canonicalRows.filter(x=>x.canonicalId===c.canonicalId).length===1),'GLOBAL_CANONICAL_ID_COLLISION');
+                    assert(prior.every(c=>{
+                      const p=c.statusCorrection?.providerEvidence;
+                      return c.status==='STATUS_POSTPONED'&&c.hasConflict!==true&&c.scoreHome===null&&c.scoreAway===null&&c.leagueSlug===played.leagueSlug&&c.homeTeam===played.homeTeam&&c.awayTeam===played.awayTeam&&Date.parse(c.kickoffUtc)<Date.parse(played.kickoffUtc)&&p?.providerMatchId===failure.native&&p.nonPlayedTerminal===true&&p.playedFinal===false&&Date.parse(p.kickoffUtc)===Date.parse(c.kickoffUtc)&&p.home===c.homeTeam&&p.away===c.awayTeam&&!finalRows.some(f=>(f.matchId||f.canonicalId)===c.canonicalId);
+                    }),'PRIOR_NONPLAYED_AUTHORITY_REQUIRED');
+                    const finals=finalRows.filter(f=>(f.matchId||f.canonicalId)===played.canonicalId||f.sources?.some(x=>x.provider==='flashscore'&&x.providerMatchId===failure.native));
+                    assert.equal(finals.length,1,'PLAYED_FINAL_NOT_UNIQUE');
+                    assert.equal(finals[0].matchId,played.canonicalId);
+                    const url='https://www.flashscore.com/match/'+failure.native+'/';
+                    const response=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{'user-agent':'Mozilla/5.0',accept:'text/html'}});
+                    assert(response.ok,'SOURCE_HTTP_FAILURE');
+                    const html=await response.text(),now=Date.now();
+                    const proposal=proposeArchivedMatchImport({html,candidate:row,sourceUrl:url,acquiredAt:new Date(now).toISOString(),nowMs:now});
+                    assert(proposal.ok,proposal.reason);
+                    assert.equal(proposal.canonicalProposal.canonicalId,played.canonicalId);
+                    assert.equal(proposal.canonicalProposal.providerIds.flashscore,failure.native);
+                    const check=validatePrematchFinalForm(row,played,finals[0],now);
+                    assert(check.ok,check.reason);
+                    const digest=b=>crypto.createHash('sha256').update(b).digest('hex');
+                    const baselinePaths=[...new Set([...direct.map(c=>path.join('data/canonical-fixtures',c.dayKey,c.leagueSlug+'.json')),path.join('data/final-results',played.dayKey,played.canonicalId+'.json')])];
+                    const baselineHashes=Object.fromEntries(baselinePaths.map(rel=>[rel,digest(fs.readFileSync(path.join(currentRoot,rel)))]));
+                    const links=prior.map(c=>({native:failure.native,priorCanonicalId:c.canonicalId,playedCanonicalId:played.canonicalId,priorKickoffUtc:c.kickoffUtc,playedKickoffUtc:played.kickoffUtc}));
+                    save(failure.native+'.rotating-occurrence-link-candidate.json',{status:'CANDIDATE_EXACT_POSTPONED_OCCURRENCE_LINK',links,baselineHashes,sourceSha256:digest(html),consumerValidation:check,productionWrites:0,applicationAuthorized:false});
+                    throw Error('HOLD_EXPLICIT_OCCURRENCE_LINK_APPLICATION_REQUIRED');
+                  }
                   assert.equal(cs.length,1,'CANONICAL_IDENTITY_NOT_UNIQUE');
                   const c=cs[0];
                   assert.equal(c.providerIds?.flashscore|| (c.source==='flashscore'?(c.sourceMatchId||c.sourceId):null),failure.native);
