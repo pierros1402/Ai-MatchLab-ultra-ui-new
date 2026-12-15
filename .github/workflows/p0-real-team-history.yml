@@ -657,6 +657,21 @@ jobs:
                 if(equalRow(b,a))continue;
                 assert(b.length<=1&&a.length===1,'INVALID_QUALIFIED_REPAIR_DELTA');
                 if(equalRow(t,a)){receipt.actions.push({kind,id,status:'ALREADY_APPLIED'});continue;}
+                // A missing-final repair can race with a legitimate autonomous
+                // publication. Retain the current final verbatim only when
+                // its exact native terminal evidence and consumer truth agree.
+                if(kind==='final'&&b.length===0&&t.length===1&&mutation.actions.includes('ADD_FINAL')){
+                  const current=t[0],expected=a[0];
+                  const obligation=historicalObligations.find(o=>o.native===mutation.native);
+                  const played=rebasedCanonical.filter(x=>x.canonicalId===id);
+                  const nativeSources=(current.sources||[]).filter(x=>x.provider==='flashscore'&&x.providerMatchId===mutation.native);
+                  const source=nativeSources[0];
+                  const exact=['matchId','dayKey','leagueSlug','homeTeam','awayTeam','scoreHome','scoreAway'].every(k=>current[k]===expected[k])&&Date.parse(current.kickoffUtc)===Date.parse(expected.kickoffUtc);
+                  const terminal=nativeSources.length===1&&source.finished===true&&source.playedFinal===true&&source.nonPlayedTerminal===false&&source.home===current.homeTeam&&source.away===current.awayTeam&&source.scoreHome===current.scoreHome&&source.scoreAway===current.scoreAway&&Date.parse(source.kickoffUtc)===Date.parse(current.kickoffUtc);
+                  if(exact&&terminal&&current.verifiedFinalTruth===true&&played.length===1&&obligation?.observations?.length&&obligation.observations.every(o=>validatePrematchFinalForm(o.row,played[0],current,Date.now()).ok)){
+                    receipt.actions.push({kind,id,status:'RETAIN_CURRENT_VERIFIED_FINAL',sha256:digestCombined(current)});continue;
+                  }
+                }
                 if(!equalRow(t,b)){receipt.actions.push({kind,id,status:'HOLD_BASELINE_DRIFT'});continue;}
                 pending.push({kind,id,target,old:t[0],next:a[0]});
               }
