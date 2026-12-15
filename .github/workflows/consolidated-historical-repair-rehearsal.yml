@@ -1,0 +1,110 @@
+name: Consolidated historical repair rehearsal
+on:
+  push:
+    branches: [work/consolidated-three-pr-integration-20261214]
+    paths: ['.github/workflows/consolidated-historical-repair-rehearsal.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 6aaa056592b72a55015b95ef924e51f335321763
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: 7404beee37f71fd6a2c8e1c8f2db69bc7553e2c3
+          path: .repair-input
+          persist-credentials: false
+          sparse-checkout: |
+            data/canonical-fixtures
+            data/final-results
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: Verify actual handoff archive and rehearse five exact historical candidates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/repair"
+          mkdir -p "$E"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49583358893" | jq -e '.head_sha=="6aaa056592b72a55015b95ef924e51f335321763" and .conclusion=="failure"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16901883614/zip" > "$E/source.zip"
+          echo "b4ebb84171709946c51e42ed2903f6041d2556f4478daa0280d4dff19a7eb48a  $E/source.zip" | sha256sum -c -
+          python3 - "$E" <<'PY'
+          import zipfile,pathlib,sys
+          e=pathlib.Path(sys.argv[1])
+          with zipfile.ZipFile(e/'source.zip') as z:
+              assert z.testzip() is None
+              assert len(z.namelist())==len(set(z.namelist()))
+              for native in ['OvxR2Du3','Oj2RRlkC','x20cyFCD','GrUSIMtT','42akMzWN']:
+                  name=native+'.persistent-candidate-review.json'
+                  hits=[n for n in z.namelist() if pathlib.PurePosixPath(n).name==name]
+                  assert len(hits)==1,(native,hits)
+                  (e/name).write_bytes(z.read(hits[0]))
+          PY
+          test "$(git -C .repair-input rev-parse HEAD)" = 7404beee37f71fd6a2c8e1c8f2db69bc7553e2c3
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import crypto from 'node:crypto';
+          import assert from 'node:assert/strict';
+          import {canonicalRowsInCheckout} from './engine-v1/jobs/apply-reviewed-archived-match-import.js';
+          import {verifiedFinalRowsInCheckout} from './engine-v1/jobs/apply-verified-history-recovery.js';
+          import {validatePrematchFinalForm} from './engine-v1/core/prematch-verified-final-form.js';
+          const root=path.resolve('.repair-input'),out=path.join(process.env.RUNNER_TEMP,'repair');
+          const canonical=canonicalRowsInCheckout(root),finals=verifiedFinalRowsInCheckout(root);
+          const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
+          const eq=(a,b)=>a.leagueSlug===b.leagueSlug&&a.homeTeam===b.homeTeam&&a.awayTeam===b.awayTeam&&Date.parse(a.kickoffUtc)===Date.parse(b.kickoffUtc)&&a.scoreHome===b.scoreHome&&a.scoreAway===b.scoreAway;
+          const rows=[];
+          for(const native of ['OvxR2Du3','Oj2RRlkC','x20cyFCD','GrUSIMtT','42akMzWN']){
+            const r=JSON.parse(fs.readFileSync(path.join(out,native+'.persistent-candidate-review.json')));
+            assert.equal(r.native,native);assert.equal(r.applicationAuthorized,false);
+            const c=r.proposal.canonicalProposal;
+            const cs=canonical.filter(x=>x.canonicalId===c.canonicalId);
+            const direct=canonical.filter(x=>x.providerIds?.flashscore===native||(x.source==='flashscore'&&(x.sourceMatchId||x.sourceId)===native));
+            const ff=finals.filter(x=>(x.matchId||x.canonicalId)===c.canonicalId||x.sources?.some(s=>s.provider==='flashscore'&&s.providerMatchId===native));
+            let status='HOLD_CURRENT_TRUTH_DRIFT',proposed=[];
+            const make=(rel,transform)=>{
+              const target=path.join(root,rel);const before=fs.existsSync(target)?fs.readFileSync(target):null;
+              const old=before?JSON.parse(before):null;
+              const next=transform(old);
+              const bytes=Buffer.from(JSON.stringify(next,null,2)+'\n');
+              const dest=path.join(out,'proposed',rel);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,bytes,{flag:'wx'});
+              proposed.push({path:rel,beforeSha256:before?hash(before):null,afterSha256:hash(bytes)});
+            };
+            const cp='data/canonical-fixtures/'+c.dayKey+'/'+c.leagueSlug+'.json';
+            const fp='data/final-results/'+c.dayKey+'/'+c.canonicalId+'.json';
+            if(native==='OvxR2Du3'&&r.status==='CANDIDATE_RESTORE_CANONICAL_RETAIN_EXISTING_FINAL'&&!cs.length&&!direct.length&&ff.length===1&&ff[0].verifiedFinalTruth===true&&eq(ff[0],c)){
+              make(cp,old=>{assert(old&&Array.isArray(old.fixtures));assert(!old.fixtures.some(x=>x.canonicalId===c.canonicalId));return {...old,count:old.fixtures.length+1,fixtures:[...old.fixtures,c]};});
+              status='PROPOSED_CANONICAL_RESTORE_FINAL_UNCHANGED';
+            }else if(['GrUSIMtT','42akMzWN'].includes(native)&&r.status==='PASS_REVIEW_ONLY_FINAL_METADATA_VIEW'&&cs.length===1&&direct.length===1&&ff.length===1&&eq(cs[0],c)){
+              const meta=r.metadataCandidate;
+              const raw=fs.readFileSync(path.join(root,fp));
+              if(hash(raw)===meta.baselineFinalSha256&&hash(fs.readFileSync(path.join(root,cp)))===meta.baselineCanonicalSha256){
+                make(fp,old=>{assert.equal(old.verifiedFinalTruth,true);const next={...old,homeTeam:c.homeTeam,awayTeam:c.awayTeam};assert.deepEqual(next.sources,old.sources);assert.equal(next.generatedAt,old.generatedAt);assert.equal(next.scoreHome,old.scoreHome);assert.equal(next.scoreAway,old.scoreAway);assert.equal(next.kickoffUtc,old.kickoffUtc);assert(eq(next,c));return next;});
+                status='PROPOSED_METADATA_ONLY';
+              }
+            }else if(['Oj2RRlkC','x20cyFCD'].includes(native)){
+              status='HOLD_SUPERSESSION_CONTRACT_APPLICATION_REQUIRED';
+            }
+            rows.push({native,status,canonicalId:c.canonicalId,proposed,existingFinalCount:ff.length,existingCanonicalCount:cs.length,productionWrites:0});
+          }
+          const receipt={status:'REVIEW_ONLY_REPAIR_PROPOSALS',inputCommit:'7404beee37f71fd6a2c8e1c8f2db69bc7553e2c3',rows,productionWrites:0,applicationAuthorized:false};
+          fs.writeFileSync(path.join(out,'repair-receipt.json'),JSON.stringify(receipt,null,2)+'\n');
+          console.log(JSON.stringify(receipt));
+          JS
+          test -z "$(git -C .repair-input status --porcelain --untracked-files=all)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: historical-repair-proposals
+          path: ${{ runner.temp }}/repair/
+          if-no-files-found: error
