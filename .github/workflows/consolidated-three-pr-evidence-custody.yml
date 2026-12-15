@@ -1,0 +1,119 @@
+name: Three PR exact candidate evidence custody
+on:
+  push:
+    branches: [work/consolidated-three-pr-integration-20261214]
+    paths: ['.github/workflows/consolidated-three-pr-evidence-custody.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  custody:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: d3c0de538ae2561ce6e205c8c8c58929feb57c7b
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Retrieve exact successful candidate evidence and verify archive
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/candidate-evidence"
+          mkdir -p "$E"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49506939696" > "$E/run.json"
+          jq -e '.conclusion=="success" and .head_sha=="ce19c6f23038e8a541fa0f66999cc7531484d2b3"' "$E/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16863499285/zip" > "$E/artifact.zip"
+          echo "530e3b573f8d21dce435778da0191c8a2cf132728e3c9738dc024f759c72085d  $E/artifact.zip" | sha256sum -c -
+          python3 - "$E" <<'PY'
+          import sys, pathlib, zipfile, stat
+          e=pathlib.Path(sys.argv[1])
+          with zipfile.ZipFile(e/'artifact.zip') as z:
+              assert z.testzip() is None
+              assert len(set(z.namelist()))==len(z.namelist())
+              for i in z.infolist():
+                  p=pathlib.PurePosixPath(i.filename)
+                  assert not p.is_absolute() and '..' not in p.parts
+                  assert not stat.S_ISLNK(i.external_attr>>16)
+              z.extractall(e/'verified')
+          PY
+      - name: Reconstruct exact candidate and verify protected data tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/candidate-evidence/verified"
+          test "$(git rev-parse HEAD)" = d3c0de538ae2561ce6e205c8c8c58929feb57c7b
+          test -z "$(git status --porcelain --untracked-files=all)"
+          mapfile -t identities < "$E/final-source-identities.txt"
+          test "${#identities[@]}" -eq 3
+          test "${identities[2]}" = 40a99f02831712d2081c9ce7b416b0b52074cfa0
+          test "$(sha256sum "$E/candidate.patch" | cut -d' ' -f1)" = "$(cut -d' ' -f1 "$E/candidate.patch.sha256")"
+          git apply --check --index "$E/candidate.patch"
+          git apply --index "$E/candidate.patch"
+          test "$(git write-tree)" = "${identities[1]}"
+          test -z "$(git diff --cached --name-only -- data)"
+          test "$(git diff --cached --name-only | wc -l)" -eq 162
+          git -c user.name="Integration qualification" -c user.email=qualification@invalid commit -m "Reconstruct exact tested candidate tree"
+          test "$(git rev-parse HEAD:data)" = "${identities[2]}"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          printf 'CANDIDATE_TREE=%s\nPROTECTED_DATA_TREE=%s\n' "${identities[1]}" "${identities[2]}"
+      - name: Bind regression and installation evidence to candidate
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/candidate-evidence"
+          mkdir -p "$E/custody"
+          test "$(git rev-parse HEAD^{tree})" = 5279ad9cfa4b905d311f223a9c30228457702481
+          cp "$E/artifact.zip" "$E/custody/composition.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49512698071" > "$E/custody/regression-run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49514648597" > "$E/custody/install-run.json"
+          jq -e '.conclusion=="success" and .head_sha=="bca70f8c0731017f3635045c22575e66d0ed0494"' "$E/custody/regression-run.json"
+          jq -e '.conclusion=="success" and .head_sha=="c64f530e9a6c440c90683a6824f1866ece8e0880"' "$E/custody/install-run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16865117744/zip" > "$E/custody/regression.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16866377285/zip" > "$E/custody/install-200.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16866676900/zip" > "$E/custody/install-503.zip"
+          cd "$E/custody"
+          printf '%s\n' '530e3b573f8d21dce435778da0191c8a2cf132728e3c9738dc024f759c72085d  composition.zip' 'ff2a61ae83c73ff1a949ae95888ce63041eb656e09998a2f8956783eaaa65d6a  regression.zip' 'b3f1bf332a93d27eda3883bf85d1e7e93af3b5acdfdfdcc46a504a4414de50d3  install-200.zip' '25a80d5a2855a8c447e541ee93cb3d675c645bf91706860ebc3801f9694c810c  install-503.zip' | sha256sum -c -
+          python3 - <<'PY'
+          import json, zipfile, pathlib, hashlib, re
+          def read(z,name):
+              hits=[n for n in z.namelist() if pathlib.PurePosixPath(n).name==name]
+              assert len(hits)==1,(name,hits)
+              return z.read(hits[0])
+          for p in pathlib.Path('.').glob('*.zip'):
+              with zipfile.ZipFile(p) as z:
+                  assert z.testzip() is None
+                  assert len(z.namelist())==len(set(z.namelist()))
+          with zipfile.ZipFile('regression.zip') as z:
+              tap=read(z,'full-engine.tap').decode()
+              for k,v in [('tests',4430),('pass',4430),('fail',0),('cancelled',0),('skipped',0),('todo',0)]:
+                  assert re.search(r'(?m)^ℹ '+k+' '+str(v)+r'\s*$',tap),k
+          for status,day in [(200,'2026-12-14'),(503,'2026-12-12')]:
+              with zipfile.ZipFile(f'install-{status}.zip') as z:
+                  audit=json.loads(read(z,'production-only-audit.json'))
+                  assert audit['metadata']['vulnerabilities']['total']==0
+                  ready=json.loads(read(z,'ready.json'))
+                  health=json.loads(read(z,'health.json'))
+                  assert health['ok'] is True and health['service']=='engine-v1'
+                  assert ready['calendarDay']==ready['latestDay']==day
+                  assert ready['ok']==(status==200)
+                  assert ready['errors']==([] if status==200 else ['manifest_value_gate_not_ok'])
+          receipt={'status':'PINNED_REHEARSAL_EVIDENCE_VERIFIED','candidateTree':'5279ad9cfa4b905d311f223a9c30228457702481','dataTree':'40a99f02831712d2081c9ce7b416b0b52074cfa0','engineTests':4430,'readinessCases':2,'productionAuditFindings':0,'mergeAuthorized':False,'publicationAuthorized':False,'productionWrites':0}
+          pathlib.Path('receipt.json').write_text(json.dumps(receipt,indent=2)+'\n')
+          files=sorted(p for p in pathlib.Path('.').iterdir() if p.is_file())
+          pathlib.Path('SHA256SUMS').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in files))
+          print(json.dumps(receipt))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pinned-integrated-release-evidence
+          path: ${{ runner.temp }}/candidate-evidence/custody/
+          if-no-files-found: error
+          retention-days: 90
