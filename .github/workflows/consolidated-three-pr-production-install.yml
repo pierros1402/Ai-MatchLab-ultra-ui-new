@@ -1,0 +1,173 @@
+name: Three PR exact candidate production install qualification
+on:
+  push:
+    branches: [work/consolidated-three-pr-integration-20261214]
+    paths: ['.github/workflows/consolidated-three-pr-production-install.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  production-install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - input: 176b766dada5e7f9a5dfafbec17157b541a191a4
+            day: '2026-12-14'
+            expected: '200'
+          - input: 1c406ce74783c2b81df9536e13a32e53ee7a2c5b
+            day: '2026-12-12'
+            expected: '503'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: d3c0de538ae2561ce6e205c8c8c58929feb57c7b
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Retrieve exact successful candidate evidence and verify archive
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/candidate-evidence"
+          mkdir -p "$E"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49506939696" > "$E/run.json"
+          jq -e '.conclusion=="success" and .head_sha=="ce19c6f23038e8a541fa0f66999cc7531484d2b3"' "$E/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16863499285/zip" > "$E/artifact.zip"
+          echo "530e3b573f8d21dce435778da0191c8a2cf132728e3c9738dc024f759c72085d  $E/artifact.zip" | sha256sum -c -
+          python3 - "$E" <<'PY'
+          import sys, pathlib, zipfile, stat
+          e=pathlib.Path(sys.argv[1])
+          with zipfile.ZipFile(e/'artifact.zip') as z:
+              assert z.testzip() is None
+              assert len(set(z.namelist()))==len(z.namelist())
+              for i in z.infolist():
+                  p=pathlib.PurePosixPath(i.filename)
+                  assert not p.is_absolute() and '..' not in p.parts
+                  assert not stat.S_ISLNK(i.external_attr>>16)
+              z.extractall(e/'verified')
+          PY
+      - name: Reconstruct exact candidate and verify protected data tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/candidate-evidence/verified"
+          test "$(git rev-parse HEAD)" = d3c0de538ae2561ce6e205c8c8c58929feb57c7b
+          test -z "$(git status --porcelain --untracked-files=all)"
+          mapfile -t identities < "$E/final-source-identities.txt"
+          test "${#identities[@]}" -eq 3
+          test "${identities[2]}" = 40a99f02831712d2081c9ce7b416b0b52074cfa0
+          test "$(sha256sum "$E/candidate.patch" | cut -d' ' -f1)" = "$(cut -d' ' -f1 "$E/candidate.patch.sha256")"
+          git apply --check --index "$E/candidate.patch"
+          git apply --index "$E/candidate.patch"
+          test "$(git write-tree)" = "${identities[1]}"
+          test -z "$(git diff --cached --name-only -- data)"
+          test "$(git diff --cached --name-only | wc -l)" -eq 162
+          git -c user.name="Integration qualification" -c user.email=qualification@invalid commit -m "Reconstruct exact tested candidate tree"
+          test "$(git rev-parse HEAD:data)" = "${identities[2]}"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          printf 'CANDIDATE_TREE=%s\nPROTECTED_DATA_TREE=%s\n' "${identities[1]}" "${identities[2]}"
+      - name: Require successful exact-tree full regression
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49512698071" | jq -e '.conclusion=="success" and .head_sha=="bca70f8c0731017f3635045c22575e66d0ed0494"'
+          test "$(git rev-parse HEAD^{tree})" = 5279ad9cfa4b905d311f223a9c30228457702481
+      - name: Verify production excludes test reader and obsolete dependency chain
+        working-directory: engine-v1
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --omit=dev
+          node --input-type=module -e 'import fs from "node:fs";for(const n of ["exceljs","rimraf","unzipper","archiver","uuid"]){if(fs.existsSync("node_modules/"+n))throw Error("unexpected production package "+n)};const {writeResearchWorkbook}=await import("./value/write-research-workbook.js");const b=await writeResearchWorkbook(["Metadata","Statistics","Picks","Match Results"].map(n=>[n,["key"],[{key:"test"}]]));if(b.readUInt32LE(0)!==0x04034b50)throw Error("invalid ZIP");console.log("PRODUCTION_XLSX_WITHOUT_EXCELJS_PASS")'
+          if git grep -n -i exceljs -- '*.js' '*.mjs' '*.cjs' ':!*.test.js' ':!*.test.mjs' ':!*.test.cjs'; then echo "Unexpected non-test ExcelJS reference"; exit 1; else echo "NON_TEST_EXCELJS_REFERENCES_NONE"; fi
+          npm ls --omit=dev --all
+          rc=0
+          npm audit --omit=dev --json > "$RUNNER_TEMP/production-only-audit.json" || rc=$?
+          node -e 'const p=require(process.env.RUNNER_TEMP+"/production-only-audit.json");if(p.error||!p.metadata?.vulnerabilities)process.exit(2);console.log("PRODUCTION_ONLY_COUNTS="+JSON.stringify(p.metadata.vulnerabilities));console.log("PRODUCTION_ONLY_REMAINING="+JSON.stringify(Object.keys(p.vulnerabilities||{})))'
+          echo "PRODUCTION_ONLY_AUDIT_EXIT=$rc"
+          test "$rc" -eq 0
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.input }}
+          path: qualification-input
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Bind current production data independently of stale PR merge snapshot
+        run: |
+          set -euo pipefail
+          input="${{ matrix.input }}"
+          test "$(git -C qualification-input rev-parse HEAD)" = "$input"
+          git fetch --no-tags --no-write-fetch-head --update-shallow --depth=1 ./qualification-input "$input"
+          git restore --source="$input" --staged --worktree -- data
+          tree="$(git write-tree)"
+          test "$(git rev-parse "$tree:data")" = "$(git rev-parse "$input:data")"
+          git diff --cached --exit-code HEAD -- . ':(exclude)data'
+          rm -rf qualification-input
+          echo "PRODUCTION_BOOT_INPUT_SHA=$input"
+          echo "PRODUCTION_BOOT_DATA_TREE=$(git rev-parse "$tree:data")"
+          git write-tree > "$RUNNER_TEMP/boot-tree-before"
+      - name: Verify actual health and readiness with historical test clock
+        working-directory: engine-v1
+        env:
+          APP_MODE: SNAPSHOT_ONLY
+          PORT: '19371'
+          ALLOW_RUNTIME_BUILDS: '0'
+          AIML_ALLOW_RUNTIME_BUILDS: '0'
+          ALLOW_SNAPSHOT_SYNC: '0'
+          TEST_DAY: ${{ matrix.day }}
+          EXPECTED_HTTP: ${{ matrix.expected }}
+        run: |
+          set -euo pipefail
+          # Freeze only the wall clock in this disposable process to replay
+          # historical inputs. No application source or readiness gate changes.
+          cat > "$RUNNER_TEMP/historical-clock.cjs" <<'JS'
+          const RealDate=Date;
+          const now=RealDate.parse(process.env.TEST_DAY+'T10:00:00Z');
+          global.Date=class extends RealDate{
+            constructor(...args){super(...(args.length?args:[now]));}
+            static now(){return now;}
+          };
+          JS
+          node --require "$RUNNER_TEMP/historical-clock.cjs" index.js > "$RUNNER_TEMP/boot.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+          health=0
+          for n in $(seq 1 90); do
+            if ! kill -0 "$pid" 2>/dev/null; then
+              echo ENGINE_PROCESS_EXITED
+              cat "$RUNNER_TEMP/boot.log"
+              exit 1
+            fi
+            if curl --silent --fail --max-time 2 http://127.0.0.1:19371/health > "$RUNNER_TEMP/health.json"; then
+              health=1
+              break
+            fi
+            sleep 1
+          done
+          test "$health" = 1
+          node -e 'const p=require(process.env.RUNNER_TEMP+"/health.json");if(p.ok!==true||p.service!=="engine-v1")process.exit(1)'
+          grep -F 'boot sync disabled' "$RUNNER_TEMP/boot.log"
+          status="$(curl --silent --show-error --max-time 30 --write-out "%{http_code}" --output "$RUNNER_TEMP/ready.json" http://127.0.0.1:19371/ready)"
+          cat "$RUNNER_TEMP/ready.json"
+          echo "READINESS_HTTP=$status"
+          kill -0 "$pid"
+          echo ENGINE_PROCESS_ALIVE
+          test "$status" = "$EXPECTED_HTTP"
+          node -e 'const a=require("node:assert/strict"),p=require(process.env.RUNNER_TEMP+"/ready.json");a.equal(p.calendarDay,process.env.TEST_DAY);a.equal(p.latestDay,process.env.TEST_DAY);a.equal(p.ok,process.env.EXPECTED_HTTP==="200");if(process.env.EXPECTED_HTTP==="503")a.deepEqual(p.errors,["manifest_value_gate_not_ok"]);else a.deepEqual(p.errors,[])'
+          git diff --exit-code
+          test "$(git write-tree)" = "$(cat "$RUNNER_TEMP/boot-tree-before")"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: production-only-audit-${{ matrix.expected }}
+          path: |
+            ${{ runner.temp }}/production-only-audit.json
+            ${{ runner.temp }}/boot.log
+            ${{ runner.temp }}/health.json
+            ${{ runner.temp }}/ready.json
