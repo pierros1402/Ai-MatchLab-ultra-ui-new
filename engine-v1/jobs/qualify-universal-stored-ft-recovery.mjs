@@ -138,6 +138,35 @@ assert.equal(overlapReviews.length,residual.filter(r=>['SAME_DAY_IDENTITY_OVERLA
 const overlapReasonCounts={};
 for(const r of overlapReviews)overlapReasonCounts[r.category]=(overlapReasonCounts[r.category]||0)+1;
 save('overlap-fact-review.json',{rows:overlapReviews,reasonCounts:overlapReasonCounts,applicationAuthorized:false,identityAuthorityPromoted:false});
+// Qualify existing finalized identity bindings, never infer authority from
+// name similarity or from equal score/time alone. This is read-only.
+const {getProductionIdentityResolverRuntime}=await import('../core/production-identity-resolver-runtime.js');
+const {sameSquadMarkers}=await import('../core/team-identity.js');
+const identityRuntime=getProductionIdentityResolverRuntime();
+const aliasReviews=[];
+const resolve=(slug,alias)=>{
+  const r=identityRuntime.resolver.resolveTeamReference({leagueSlug:slug,alias});
+  return {ok:r?.ok===true,globalClubId:r?.ok===true?r.globalClubId:null,status:r?.status||null};
+};
+for(const review of overlapReviews.filter(r=>r.category==='TEAM_ALIAS_REQUIRES_AUTHORITY')){
+  const a=review.target,b=review.comparisons[0].stored;
+  const sides=['home','away'].map(side=>{
+    const left=a[side+'Team'],right=b[side+'Team'];
+    const l=resolve(a.leagueSlug,left),r=resolve(a.leagueSlug,right);
+    const squadParity=sameSquadMarkers(left,right);
+    const exactLabel=left===right;
+    const equalGlobal=!!(l.ok&&r.ok&&l.globalClubId&&l.globalClubId===r.globalClubId);
+    const conflictingGlobal=!!(l.ok&&r.ok&&l.globalClubId&&r.globalClubId&&l.globalClubId!==r.globalClubId);
+    return {side,left,right,l,r,squadParity,exactLabel,equalGlobal,conflictingGlobal,qualified:squadParity&&!conflictingGlobal&&(exactLabel||equalGlobal)};
+  });
+  const distinctTeams=!(sides[0].l.ok&&sides[1].l.ok&&sides[0].l.globalClubId===sides[1].l.globalClubId)&&!(sides[0].r.ok&&sides[1].r.ok&&sides[0].r.globalClubId===sides[1].r.globalClubId);
+  const status=sides.some(x=>x.conflictingGlobal||!x.squadParity)||!distinctTeams?'HOLD_IDENTITY_CONFLICT':sides.every(x=>x.qualified)?'EXISTING_TEAM_AUTHORITY_MATCH_EVENT_LINEAGE_NOT_CERTIFIED':'HOLD_TEAM_AUTHORITY_MISSING';
+  aliasReviews.push({key:review.key,storedId:b.id,sides,distinctTeams,status,applicationAuthorized:false});
+}
+assert.equal(aliasReviews.length,overlapReasonCounts.TEAM_ALIAS_REQUIRES_AUTHORITY||0);
+const aliasAuthorityCounts={};
+for(const r of aliasReviews)aliasAuthorityCounts[r.status]=(aliasAuthorityCounts[r.status]||0)+1;
+save('existing-team-authority-review.json',{rows:aliasReviews,counts:aliasAuthorityCounts,identityArtifactHashes:identityRuntime.hashes,applicationAuthorized:false,eventLineageCertified:false});
 const beforeReplay=manifest(path.join(data,'history'));
 const replay=[];
 for(const task of tasks){
@@ -153,6 +182,6 @@ save('write-set.json',changed);
 assert(changed.every(k=>/^(history|history-index|history-foundation|history-recovery-journal)\//.test(k)),'PROTECTED_DATA_CHANGED');
 assert.deepEqual(manifest(path.join(evidence,'data')),baseline,'EVIDENCE_TREE_CHANGED');
 assert.equal(git(evidence,['status','--porcelain']),'');
-const receipt={status:'ISOLATED_UNIVERSAL_RECOVERY_EXECUTED_REMAINING_HOLDS_NOT_CERTIFIED',codeCommit,evidenceCommit:pinned,requestedDays:tasks.length,requestedRows:requested.size,residualReasons,overlapReasonCounts,addedRows:additions.length,remainingMissing:dispositions.filter(d=>d.status==='HOLD_STILL_MISSING').length,lineageHolds:dispositions.filter(d=>d.status==='HOLD_LINEAGE_REVIEW').length,rebuiltSeasons:[...seasons],beforeMetrics:before.metrics,afterMetrics:after.metrics,replayHistoryByteIdentical:true,existingHistoryPreserved:true,protectedDataUnchanged:true,productionWrites:0,applicationAuthorized:false,actualEngineReadbackCertified:false,fullCoverageCertified:false};
+const receipt={status:'ISOLATED_UNIVERSAL_RECOVERY_EXECUTED_REMAINING_HOLDS_NOT_CERTIFIED',codeCommit,evidenceCommit:pinned,requestedDays:tasks.length,requestedRows:requested.size,residualReasons,overlapReasonCounts,aliasAuthorityCounts,addedRows:additions.length,remainingMissing:dispositions.filter(d=>d.status==='HOLD_STILL_MISSING').length,lineageHolds:dispositions.filter(d=>d.status==='HOLD_LINEAGE_REVIEW').length,rebuiltSeasons:[...seasons],beforeMetrics:before.metrics,afterMetrics:after.metrics,replayHistoryByteIdentical:true,existingHistoryPreserved:true,protectedDataUnchanged:true,productionWrites:0,applicationAuthorized:false,actualEngineReadbackCertified:false,fullCoverageCertified:false};
 save('receipt.json',receipt);console.log(JSON.stringify(receipt));
 assert(additions.length>0,'NO_NATURAL_ADDITIONS');
