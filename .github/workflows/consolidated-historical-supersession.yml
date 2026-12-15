@@ -1,0 +1,129 @@
+name: Consolidated historical supersession readback
+on:
+  push:
+    branches: [work/consolidated-three-pr-integration-20261214]
+    paths: ['.github/workflows/consolidated-historical-supersession.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 6aaa056592b72a55015b95ef924e51f335321763
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: 7404beee37f71fd6a2c8e1c8f2db69bc7553e2c3
+          path: .repair-input
+          persist-credentials: false
+          sparse-checkout: |
+            data/canonical-fixtures
+            data/final-results
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: Rehearse explicit supersession on two verified postponed occurrences
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/supersession"
+          mkdir -p "$E"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16901883614/zip" > "$E/handoff.zip"
+          echo "b4ebb84171709946c51e42ed2903f6041d2556f4478daa0280d4dff19a7eb48a  $E/handoff.zip" | sha256sum -c -
+          python3 - "$E" <<'PY'
+          import zipfile,pathlib,sys
+          e=pathlib.Path(sys.argv[1])
+          with zipfile.ZipFile(e/'handoff.zip') as z:
+              assert z.testzip() is None
+              assert len(z.namelist())==len(set(z.namelist()))
+              for name in ['persistent-historical-obligations.json','Oj2RRlkC.persistent-candidate-review.json','x20cyFCD.persistent-candidate-review.json']:
+                  hits=[n for n in z.namelist() if pathlib.PurePosixPath(n).name==name]
+                  assert len(hits)==1
+                  (e/name).write_bytes(z.read(hits[0]))
+          PY
+          test "$(git -C .repair-input rev-parse HEAD)" = 7404beee37f71fd6a2c8e1c8f2db69bc7553e2c3
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import crypto from 'node:crypto';
+          import assert from 'node:assert/strict';
+          import {canonicalRowsInCheckout} from './engine-v1/jobs/apply-reviewed-archived-match-import.js';
+          import {verifiedFinalRowsInCheckout} from './engine-v1/jobs/apply-verified-history-recovery.js';
+          import {classifyHistoricalOccurrence} from './engine-v1/core/historical-occurrence-classification.js';
+          import {validatePrematchFinalForm} from './engine-v1/core/prematch-verified-final-form.js';
+          const root=path.resolve('.repair-input'),out=path.join(process.env.RUNNER_TEMP,'supersession');
+          const read=p=>JSON.parse(fs.readFileSync(p));
+          const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
+          const obligations=read(path.join(out,'persistent-historical-obligations.json')).obligations;
+          assert.equal(obligations.length,17);
+          const canonical=canonicalRowsInCheckout(root),finals=verifiedFinalRowsInCheckout(root);
+          const report=[];
+          for(const native of ['Oj2RRlkC','x20cyFCD']){
+            const r=read(path.join(out,native+'.persistent-candidate-review.json'));
+            const o=obligations.find(x=>x.native===native);
+            assert.equal(r.native,native);
+            assert.equal(r.status,'CANDIDATE_EXACT_POSTPONED_OCCURRENCE_LINK');
+            assert.equal(r.applicationAuthorized,false);
+            const c=r.proposal.canonicalProposal;
+            const played=canonical.filter(x=>x.canonicalId===c.canonicalId);
+            const direct=canonical.filter(x=>x.providerIds?.flashscore===native||(x.source==='flashscore'&&(x.sourceMatchId||x.sourceId)===native));
+            assert.equal(played.length,1);assert.equal(direct.length,2);
+            const prior=direct.find(x=>x.canonicalId!==c.canonicalId);
+            const f=finals.filter(x=>(x.matchId||x.canonicalId)===c.canonicalId||x.sources?.some(s=>s.provider==='flashscore'&&s.providerMatchId===native));
+            assert.equal(f.length,1);
+            assert.equal(f[0].matchId,c.canonicalId);
+            assert.equal(f[0].verifiedFinalTruth,true);
+            assert.equal(prior.status,'STATUS_POSTPONED');
+            assert.equal(prior.scoreHome,null);assert.equal(prior.scoreAway,null);
+            assert.equal(prior.hasConflict!==true,true);
+            assert.equal(prior.homeTeam,played[0].homeTeam);assert.equal(prior.awayTeam,played[0].awayTeam);
+            assert.equal(prior.leagueSlug,played[0].leagueSlug);
+            assert(Date.parse(prior.kickoffUtc)<Date.parse(played[0].kickoffUtc));
+            assert(!finals.some(x=>(x.matchId||x.canonicalId)===prior.canonicalId));
+            const p=prior.statusCorrection?.providerEvidence;
+            assert.equal(p?.providerMatchId,native);assert.equal(p.nonPlayedTerminal,true);assert.equal(p.playedFinal,false);
+            assert.equal(Date.parse(p.kickoffUtc),Date.parse(prior.kickoffUtc));
+            assert.equal(p.home,prior.homeTeam);assert.equal(p.away,prior.awayTeam);
+            const original=r.allNativeOccurrences.find(x=>x.canonicalId===prior.canonicalId);
+            assert.deepEqual(prior,original,'PRIOR_EVIDENCE_DRIFT');
+            assert.equal(played[0].scoreHome,c.scoreHome);assert.equal(played[0].scoreAway,c.scoreAway);
+            assert.equal(Date.parse(played[0].kickoffUtc),Date.parse(c.kickoffUtc));
+            assert.equal(f[0].scoreHome,c.scoreHome);assert.equal(f[0].scoreAway,c.scoreAway);
+            const link=r.occurrenceCandidate.links.find(x=>x.priorCanonicalId===prior.canonicalId);
+            assert.equal(link.playedCanonicalId,c.canonicalId);assert.equal(link.native,native);
+            assert.equal(link.sourceSha256,r.sourceSha256);
+            assert(/^[a-f0-9]{64}$/.test(link.sourceSha256));
+            const next={...prior,statusCorrection:{...prior.statusCorrection,schema:'ai-matchlab.cross-day-verified-final-supersession.v1',providerEvidence:{...p,supersededCanonicalId:prior.canonicalId,evidenceCanonicalId:c.canonicalId,evidenceKickoffUtc:played[0].kickoffUtc,verifiedFinalTruth:true,verifiedFinalScoreHome:f[0].scoreHome,verifiedFinalScoreAway:f[0].scoreAway},previousNonplayedCorrection:prior.statusCorrection,reviewedSourceSha256:link.sourceSha256}};
+            const rel='data/canonical-fixtures/'+prior.dayKey+'/'+prior.leagueSlug+'.json';
+            const raw=fs.readFileSync(path.join(root,rel)),doc=JSON.parse(raw);
+            assert.equal(doc.fixtures.filter(x=>x.canonicalId===prior.canonicalId).length,1);
+            const replacement={...doc,fixtures:doc.fixtures.map(x=>x.canonicalId===prior.canonicalId?next:x)};
+            const proposed=Buffer.from(JSON.stringify(replacement,null,2)+'\n');
+            const overlay=canonical.map(x=>x.canonicalId===prior.canonicalId?next:x);
+            const checked=classifyHistoricalOccurrence({native,observations:o.observations,canonicalRows:overlay,finalRows:finals});
+            assert.equal(checked.explicitSupersession,true,checked.reason);
+            const v=validatePrematchFinalForm(checked.observed,checked.canonical,checked.final,Date.now());
+            assert.equal(v.ok,true,v.reason);
+            assert.equal(checked.canonical.homeTeam,checked.observed.home);assert.equal(checked.canonical.awayTeam,checked.observed.away);
+            assert.equal(classifyHistoricalOccurrence({native,observations:o.observations,canonicalRows:overlay.map(x=>x.canonicalId===prior.canonicalId?{...x,status:'STATUS_SCHEDULED'}:x),finalRows:finals}).status,'HOLD');
+            const dest=path.join(out,'proposed',rel);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,proposed,{flag:'wx'});
+            report.push({native,prior:prior.canonicalId,played:c.canonicalId,path:rel,beforeSha256:hash(raw),afterSha256:hash(proposed),consumerReadback:true,finalUnchanged:true});
+          }
+          assert.equal(report.length,2);
+          const receipt={status:'ISOLATED_SUPERSESSION_PROPOSAL_READBACK_PASS',rows:report,productionWrites:0,applicationAuthorized:false};
+          fs.writeFileSync(path.join(out,'receipt.json'),JSON.stringify(receipt,null,2)+'\n');
+          console.log(JSON.stringify(receipt));
+          JS
+          test -z "$(git -C .repair-input status --porcelain --untracked-files=all)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-supersession-proposals
+          path: ${{ runner.temp }}/supersession/
