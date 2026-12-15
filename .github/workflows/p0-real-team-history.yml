@@ -448,6 +448,80 @@ jobs:
           assert.equal(isolatedProgress.isolatedVerified+remaining.length,isolatedProgress.total);
           save('isolated-historical-progress.json',isolatedProgress);
           console.log(JSON.stringify({status:'ISOLATED_HISTORICAL_PROGRESS',...isolatedProgress}));
+          // Compose all individually qualified repairs into one private inventory.
+          // Preserve original nonplayed evidence and use the classifier's existing
+          // explicit supersession contract; never promote an arbitrary link.
+          const combinedCanonical=structuredClone(historicalCanonical);
+          const combinedFinals=structuredClone(historicalFinals);
+          const combinedMutations=[];
+          const digestCombined=v=>crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex');
+          const baselineCombined=digestCombined([historicalCanonical,historicalFinals]);
+          for(const receipt of repairReceipts){
+            const review=JSON.parse(fs.readFileSync(path.join(out,receipt.native+'.persistent-candidate-review.json'),'utf8'));
+            assert.equal(review.native,receipt.native);
+            assert.deepEqual(review.isolatedRestoration,receipt.isolatedRestoration);
+            const c=review.proposal.canonicalProposal;
+            const id=c.canonicalId;
+            assert.equal(id,receipt.canonicalId);
+            const cs=combinedCanonical.filter(x=>x.canonicalId===id);
+            const fsRows=combinedFinals.filter(x=>(x.matchId||x.canonicalId)===id);
+            const mutation={native:receipt.native,canonicalId:id,actions:[]};
+            if(receipt.status==='CANDIDATE_RESTORE_CANONICAL_RETAIN_EXISTING_FINAL'){
+              assert.equal(cs.length,0);assert.equal(fsRows.length,1);
+              combinedCanonical.push(structuredClone(c));mutation.actions.push('ADD_CANONICAL');
+            }else if(receipt.status==='PASS_REVIEW_ONLY_FINAL_METADATA_VIEW'){
+              assert.equal(cs.length,1);assert.equal(fsRows.length,1);
+              const old=fsRows[0],next={...old,homeTeam:c.homeTeam,awayTeam:c.awayTeam};
+              const changed=Object.keys(next).filter(k=>!Object.is(next[k],old[k]));
+              assert.deepEqual(changed,receipt.isolatedRestoration.changedFields);
+              combinedFinals[combinedFinals.indexOf(old)]=next;mutation.actions.push('REPAIR_FINAL_NAMES');
+            }else if(receipt.status==='CANDIDATE_CREATE_MISSING_FINAL_RETAIN_CANONICAL'){
+              assert.equal(cs.length,1);assert.equal(fsRows.length,0);
+              combinedFinals.push(structuredClone(review.proposal.finalProposal));mutation.actions.push('ADD_FINAL');
+            }else if(receipt.status==='CANDIDATE_EXACT_POSTPONED_OCCURRENCE_LINK'){
+              assert.equal(cs.length,1);assert(fsRows.length<=1);
+              const played=cs[0],final=review.occurrenceCandidate.finalCandidate;
+              if(!fsRows.length){combinedFinals.push(structuredClone(final));mutation.actions.push('ADD_FINAL');}
+              else assert.deepEqual(fsRows[0],final);
+              for(const link of review.occurrenceCandidate.links){
+                assert.equal(link.native,receipt.native);assert.equal(link.playedCanonicalId,id);
+                assert.equal(link.sourceSha256,review.sourceSha256);
+                assert.equal(Date.parse(link.playedKickoffUtc),Date.parse(played.kickoffUtc));
+                const priors=combinedCanonical.filter(x=>x.canonicalId===link.priorCanonicalId);
+                assert.equal(priors.length,1);
+                const prior=priors[0],p=prior.statusCorrection?.providerEvidence;
+                assert.equal(prior.status,'STATUS_POSTPONED');
+                assert.equal(prior.scoreHome,null);assert.equal(prior.scoreAway,null);
+                assert.equal(prior.hasConflict===true,false);
+                assert.equal(prior.leagueSlug,played.leagueSlug);
+                assert.equal(prior.homeTeam,played.homeTeam);assert.equal(prior.awayTeam,played.awayTeam);
+                assert.equal(p?.providerMatchId,receipt.native);
+                assert.equal(p.nonPlayedTerminal,true);assert.equal(p.playedFinal,false);
+                assert.equal(Date.parse(p.kickoffUtc),Date.parse(prior.kickoffUtc));
+                assert.equal(Date.parse(link.priorKickoffUtc),Date.parse(prior.kickoffUtc));
+                assert(Date.parse(prior.kickoffUtc)<Date.parse(played.kickoffUtc));
+                assert(!combinedFinals.some(x=>(x.matchId||x.canonicalId)===prior.canonicalId));
+                assert.equal(final.verifiedFinalTruth,true);
+                assert.equal(final.scoreHome,played.scoreHome);assert.equal(final.scoreAway,played.scoreAway);
+                const correction={...prior.statusCorrection,schema:'ai-matchlab.cross-day-verified-final-supersession.v1',providerEvidence:{...p,supersededCanonicalId:prior.canonicalId,evidenceCanonicalId:id,evidenceKickoffUtc:played.kickoffUtc,verifiedFinalTruth:true,verifiedFinalScoreHome:played.scoreHome,verifiedFinalScoreAway:played.scoreAway},originalStatusCorrection:structuredClone(prior.statusCorrection),isolatedSourceSha256:link.sourceSha256};
+                combinedCanonical[combinedCanonical.indexOf(prior)]={...prior,statusCorrection:correction};
+                mutation.actions.push('BIND_EXPLICIT_SUPERSESSION:'+prior.canonicalId);
+              }
+            }else throw Error('UNSUPPORTED_COMBINED_REPAIR');
+            combinedMutations.push(mutation);
+          }
+          assert.equal(digestCombined([historicalCanonical,historicalFinals]),baselineCombined);
+          const combinedFile=path.join(out,'combined-isolated-history.json');
+          fs.writeFileSync(combinedFile,JSON.stringify({canonicalRows:combinedCanonical.filter(x=>combinedMutations.some(m=>m.canonicalId===x.canonicalId||m.actions.includes('BIND_EXPLICIT_SUPERSESSION:'+x.canonicalId))),finalRows:combinedFinals.filter(x=>combinedMutations.some(m=>m.canonicalId===(x.matchId||x.canonicalId)))},null,2)+'\n',{flag:'wx'});
+          const combinedChecks=historicalObligations.map(o=>{
+            const classified=classifyHistoricalOccurrence({native:o.native,observations:o.observations,canonicalRows:combinedCanonical,finalRows:combinedFinals});
+            const check=classified.status==='READY_FOR_EXISTING_FINAL_VALIDATOR'?validatePrematchFinalForm(classified.observed,classified.canonical,classified.final,Date.now()):{ok:false,reason:classified.reason};
+            return {native:o.native,ok:check.ok,reason:check.reason||null,selectedCanonicalId:classified.selectedCanonicalId};
+          });
+          const combinedReceipt={schema:'ai-matchlab.combined-isolated-history-qualification.v1',evidenceCommit,codeCommit:historicalSummary.codeCommit,mutations:combinedMutations,checks:combinedChecks,verified:combinedChecks.filter(x=>x.ok).length,total:combinedChecks.length,productionWrites:0,applicationAuthorized:false};
+          save('combined-isolated-history-qualification.json',combinedReceipt);
+          console.log(JSON.stringify({status:'COMBINED_ISOLATED_HISTORY_QUALIFICATION',...combinedReceipt}));
+          assert(combinedChecks.filter(x=>verifiedNative.has(x.native)).every(x=>x.ok),'COMBINED_REPAIR_REGRESSION');
           // Preserve an exact occurrence-level authority queue independently of
           // the rotating selector. Missing final evidence is not a postponement.
           const authorityQueue=[];
