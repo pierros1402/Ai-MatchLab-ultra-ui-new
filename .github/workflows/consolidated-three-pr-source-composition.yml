@@ -1,4 +1,4 @@
-name: Three PR guarded source composition
+name: Three PR disposable integration qualification
 on:
   push:
     branches: [work/consolidated-three-pr-integration-20261214]
@@ -8,7 +8,7 @@ permissions:
 jobs:
   compose:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
@@ -136,7 +136,64 @@ jobs:
           print(json.dumps({'status':report['status'],'counts':dict(Counter(r['status'] for r in rows)),'holds':[{'path':r['path'],'status':r['status']} for r in held],'productionWrites':0}))
           assert all(r['status']=='HOLD_OVERLAP' for r in held),'UNRECONCILED_MAIN_OR_DELETION'
           assert len(held)==4
+          # Preserve the successful unique-leaf gate; only admit explicitly bound overlaps.
+          resolved={
+              '.github/workflows/unified-candidate-operational-validation.yml':({428:'7c546b1da77296d731ff787877217ec535405e93',417:'53e7ccf04d5aec3f813563e36ae0d263f7c1a4dc'},'499aca700e85d3ce15e73829ac8faf411a884470'),
+              'engine-v1/jobs/run-fixture-acquisition-chunk.js':({418:'2303c49066898d71ca02c554e4a48648278a105b',417:'e4d2454ff8cfb6e84f72c7d3eb836c5e7813a9aa'},'a45e43b5fd106f6371bf04d3c72900df8131f8d8')
+          }
+          for p,(expected,merged) in resolved.items():
+              assert {pr:new[1] for pr,old,new in claims[p]}==expected
+              assert all(entry(base,p)==old for pr,old,new in claims[p]),'overlap base divergence '+p
+              e=entry(root/'overlap',p)
+              assert e[1]==merged
+              install(root/'overlap',p,e)
+          test='engine-v1/core/daily-resume-static-import-graph.test.mjs'
+          import re
+          pattern=rb'assert\.equal\(r\.nodes,\d+\);assert\.equal\(r\.edges,\d+\);'
+          a=git(root/'pr417','show','HEAD:'+test)
+          b=git(root/'pr418','show','HEAD:'+test)
+          assert len(re.findall(pattern,a))==len(re.findall(pattern,b))==1
+          assert re.sub(pattern,b'COUNTS',a)==re.sub(pattern,b'COUNTS',b)
+          assert all(entry(base,test)==old for pr,old,new in claims[test])
+          install(root/'pr418',test,entry(root/'pr418',test))
+          graph='engine-v1/core/daily-resume-static-import-graph.json'
+          # Graph is explicitly stale in this intermediate source commit.
+          assert all(entry(base,graph)==old for pr,old,new in claims[graph])
+          install(root/'pr418',graph,entry(root/'pr418',graph))
+          git(base,'add','--',*sorted(claims))
+          assert git(base,'diff','--cached','--name-only','HEAD','--','data')==b''
+          staged=set(git(base,'diff','--cached','--name-only','HEAD').decode().splitlines())
+          assert staged<=set(claims) and len(staged)==158
+          git(base,'-c','user.name=Integration qualification','-c','user.email=qualification@invalid','commit','-m','Disposable exact source composition before graph regeneration')
+          assert git(base,'rev-parse','HEAD:data').decode().strip()==data_before
+          assert not git(base,'status','--porcelain','--untracked-files=all')
+          (evidence/'intermediate-source.json').write_text(json.dumps({'commit':git(base,'rev-parse','HEAD').decode().strip(),'tree':git(base,'rev-parse','HEAD^{tree}').decode().strip(),'dataTree':data_before,'stagedPaths':len(staged),'graphStale':True,'productionWrites':0},indent=2)+'\n')
           PY
+      - uses: actions/checkout@v7
+        with:
+          ref: a0a793bf21ffb7efc0ed797a8d994d26a738c6cb
+          path: graph-tool
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Rebuild graph and run independent graph tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/three-pr-compose"
+          SOURCE="$(git -C base rev-parse HEAD)"
+          node graph-tool/tools/rebuild-consolidated-lexical-graph.mjs base "$SOURCE" "$E/graph-output"
+          for p in daily-resume-real-producer-census.json daily-resume-static-import-graph.json daily-resume-static-import-graph.test.mjs; do
+            cp "$E/graph-output/engine-v1/core/$p" "base/engine-v1/core/$p"
+          done
+          (cd base && node --test engine-v1/core/daily-resume-static-import-graph.test.mjs) | tee "$E/graph-tests.tap"
+          git -C base diff --exit-code HEAD -- data
+          git -C base add -- engine-v1/core/daily-resume-real-producer-census.json engine-v1/core/daily-resume-static-import-graph.json engine-v1/core/daily-resume-static-import-graph.test.mjs
+          git -C base -c user.name="Integration qualification" -c user.email=qualification@invalid commit -m "Rebind exact lexical graph and census"
+          test "$(git -C base rev-parse HEAD:data)" = 53af4aade673ef712b67035d2d38674fa5ded47e
+          test -z "$(git -C base status --porcelain --untracked-files=all)"
+          git -C base rev-parse HEAD HEAD^{tree} HEAD:data > "$E/final-source-identities.txt"
+          git -C base diff --binary e71a82e20ac2164f01c9813d3a68d9c123d79d78 HEAD > "$E/candidate.patch"
+          sha256sum "$E/candidate.patch" > "$E/candidate.patch.sha256"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
