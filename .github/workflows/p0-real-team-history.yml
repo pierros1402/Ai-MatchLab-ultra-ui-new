@@ -482,17 +482,43 @@ jobs:
             if(!queryGroups.has(key))queryGroups.set(key,[]);
             queryGroups.get(key).push(row);
           }
+          // Discover ESPN's own league identifiers; internal slugs are not
+          // provider identifiers. Unsupported mappings remain explicit HOLD.
+          const providerLeagueCandidates={'aut.2':['aut.2'],'ukr.1':['ukr.1'],'mar.1':['mar.1'],'gab.1':['gab.1']};
+          const catalogUrl='https://site.api.espn.com/apis/site/v2/sports/soccer/scoreboard';
+          const catalogReceipt={url:catalogUrl,status:'HOLD_CATALOG_UNAVAILABLE'};
+          const providerLeagues=new Map();
+          const boundedJson=async url=>{
+            const response=await fetch(url,{signal:AbortSignal.timeout(12000),redirect:'error',headers:{accept:'application/json'}});
+            assert(response.ok,'ESPN_HTTP_'+response.status);
+            const chunks=[];let size=0;
+            for await(const chunk of response.body){size+=chunk.byteLength;assert(size<=5*1024*1024,'ESPN_RESPONSE_TOO_LARGE');chunks.push(Buffer.from(chunk));}
+            const bytes=Buffer.concat(chunks);return {bytes,doc:JSON.parse(bytes.toString('utf8'))};
+          };
+          try{
+            const {bytes,doc}=await boundedJson('https://site.api.espn.com/apis/site/v2/sports/soccer/leagues');
+            catalogReceipt.url='https://site.api.espn.com/apis/site/v2/sports/soccer/leagues';
+            const leagues=Array.isArray(doc.leagues)?doc.leagues:(doc.sports||[]).flatMap(x=>x.leagues||[]);
+            assert(leagues.length>0,'ESPN_LEAGUE_CATALOG_EMPTY');
+            fs.writeFileSync(path.join(out,'historical-espn-leagues.raw'),bytes,{flag:'wx'});
+            catalogReceipt.sha256=crypto.createHash('sha256').update(bytes).digest('hex');
+            catalogReceipt.leagues=leagues.map(x=>({id:x.id,slug:x.slug,name:x.name,abbreviation:x.abbreviation}));
+            catalogReceipt.status='CAPTURED_PROVIDER_CATALOG_REVIEW_REQUIRED';
+            for(const l of leagues)if(typeof l.slug==='string')providerLeagues.set(l.slug,l);
+          }catch(error){catalogReceipt.reason=error.message;}
+          save('historical-espn-league-catalog.json',catalogReceipt);
           for(const [key,rows] of queryGroups){
             const [league,day]=key.split('|');
-            const url='https://site.api.espn.com/apis/site/v2/sports/soccer/'+encodeURIComponent(league)+'/scoreboard?dates='+day.replaceAll('-','')+'&limit=1000';
-            const receipt={league,day,url,obligations:rows.map(r=>({native:r.native,canonicalId:r.canonicalId,reasons:r.reasons})),status:'HOLD_INDEPENDENT_SOURCE_UNAVAILABLE',applicationAuthorized:false};
+            const candidates=providerLeagueCandidates[league]||[];
+            const providerSlug=candidates.find(x=>providerLeagues.has(x));
+            const receipt={league,day,providerSlug:providerSlug||null,obligations:rows.map(r=>({native:r.native,canonicalId:r.canonicalId,reasons:r.reasons})),status:'HOLD_PROVIDER_LEAGUE_MAPPING_UNVERIFIED',applicationAuthorized:false};
+            if(!providerSlug){independentReceipts.push(receipt);continue;}
+            const url='https://site.api.espn.com/apis/site/v2/sports/soccer/'+encodeURIComponent(providerSlug)+'/scoreboard?dates='+day.replaceAll('-','')+'&limit=1000';
+            receipt.url=url;
             try{
-              const response=await fetch(url,{signal:AbortSignal.timeout(12000),redirect:'error',headers:{accept:'application/json'}});
-              assert(response.ok,'ESPN_HTTP_'+response.status);
-              const chunks=[];let size=0;
-              for await(const chunk of response.body){size+=chunk.byteLength;assert(size<=5*1024*1024,'ESPN_RESPONSE_TOO_LARGE');chunks.push(Buffer.from(chunk));}
-              const bytes=Buffer.concat(chunks),doc=JSON.parse(bytes.toString('utf8'));
+              const {bytes,doc}=await boundedJson(url);
               assert(Array.isArray(doc.events),'ESPN_EVENTS_MISSING');
+              assert((doc.leagues||[]).some(l=>l.slug===providerSlug),'ESPN_RETURNED_LEAGUE_MISMATCH');
               const file='historical-espn-'+league+'-'+day+'.raw';
               fs.writeFileSync(path.join(out,file),bytes,{flag:'wx'});
               receipt.sha256=crypto.createHash('sha256').update(bytes).digest('hex');
@@ -500,7 +526,7 @@ jobs:
               receipt.bytes=bytes.length;receipt.file=file;
               receipt.events=doc.events.map(e=>({id:e.id,date:e.date,name:e.name,competitions:(e.competitions||[]).map(c=>({id:c.id,date:c.date,status:c.status?.type,competitors:(c.competitors||[]).map(t=>({side:t.homeAway,id:t.team?.id,name:t.team?.displayName,score:t.score}))}))}));
               receipt.status=receipt.events.length?'CAPTURED_INDEPENDENT_EVENT_INVENTORY_REVIEW_REQUIRED':'HOLD_NO_EVENTS_RETURNED';
-            }catch(error){receipt.reason=error.message;}
+            }catch(error){receipt.status='HOLD_INDEPENDENT_SOURCE_UNAVAILABLE';receipt.reason=error.message;}
             independentReceipts.push(receipt);
           }
           save('historical-independent-espn-inventory.json',{schema:'ai-matchlab.historical-independent-source-inventory.v1',evidenceCommit,codeCommit:historicalSummary.codeCommit,receipts:independentReceipts,authorityPromoted:false,productionWrites:0,applicationAuthorized:false});
