@@ -167,6 +167,36 @@ assert.equal(aliasReviews.length,overlapReasonCounts.TEAM_ALIAS_REQUIRES_AUTHORI
 const aliasAuthorityCounts={};
 for(const r of aliasReviews)aliasAuthorityCounts[r.status]=(aliasAuthorityCounts[r.status]||0)+1;
 save('existing-team-authority-review.json',{rows:aliasReviews,counts:aliasAuthorityCounts,identityArtifactHashes:identityRuntime.hashes,applicationAuthorized:false,eventLineageCertified:false});
+// Numeric legacy identifiers are hypotheses, not proof of provider origin.
+const nativeClaims=new Map(),canonicalClaims=new Map();
+const canonicalDir=path.join(data,'canonical-fixtures');
+for(const day of fs.readdirSync(canonicalDir).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort()){
+  for(const name of fs.readdirSync(path.join(canonicalDir,day)).filter(n=>n.endsWith('.json')).sort()){
+    const doc=JSON.parse(fs.readFileSync(path.join(canonicalDir,day,name),'utf8'));
+    for(const row of doc.fixtures||[]){
+      const claim={day,row};
+      const list=canonicalClaims.get(row.canonicalId)||[];list.push(claim);canonicalClaims.set(row.canonicalId,list);
+      const ids=[row.providerIds?.espn,row.source==='espn'?(row.sourceMatchId||row.sourceId):null].filter(v=>v!==null&&v!==undefined&&String(v).length).map(String);
+      for(const native of new Set(ids)){const rows=nativeClaims.get(native)||[];rows.push(claim);nativeClaims.set(native,rows);}
+    }
+  }
+}
+const eventReviews=[];
+for(const review of overlapReviews){
+  const [season,day,targetId]=review.key;
+  const stored=review.comparisons.length===1?review.comparisons[0].stored:null;
+  const candidates=canonicalClaims.get(targetId)||[];
+  const legacy=stored&&/^\d+$/.test(String(stored.id))?String(stored.id):null;
+  const claims=legacy?(nativeClaims.get(legacy)||[]):[];
+  const target=candidates.length===1?candidates[0]:null;
+  const uniqueNative=!!target&&claims.length===1&&claims[0].row.canonicalId===targetId&&claims[0].day===day;
+  const exactFacts=!!stored&&!!review.target&&review.comparisons[0].exactCompetition&&review.comparisons[0].exactScore&&review.comparisons[0].exactTime&&review.comparisons[0].exactStatus;
+  const status=!legacy?'HOLD_LEGACY_PROVIDER_UNBOUND':!uniqueNative?'HOLD_NATIVE_EVENT_NOT_UNIQUE_OR_UNBOUND':!exactFacts?'HOLD_EVENT_FACT_CONFLICT':'EXACT_NATIVE_EVENT_CLAIM_REVIEW_REQUIRED';
+  eventReviews.push({key:review.key,legacyId:legacy,canonicalClaimCount:candidates.length,nativeClaimCount:claims.length,nativeClaimIds:claims.map(c=>({id:c.row.canonicalId,day:c.day})),uniqueNative,exactFacts,status,applicationAuthorized:false});
+}
+const eventAuthorityCounts={};
+for(const row of eventReviews)eventAuthorityCounts[row.status]=(eventAuthorityCounts[row.status]||0)+1;
+save('native-event-lineage-review.json',{rows:eventReviews,counts:eventAuthorityCounts,applicationAuthorized:false});
 const beforeReplay=manifest(path.join(data,'history'));
 const replay=[];
 for(const task of tasks){
@@ -182,6 +212,6 @@ save('write-set.json',changed);
 assert(changed.every(k=>/^(history|history-index|history-foundation|history-recovery-journal)\//.test(k)),'PROTECTED_DATA_CHANGED');
 assert.deepEqual(manifest(path.join(evidence,'data')),baseline,'EVIDENCE_TREE_CHANGED');
 assert.equal(git(evidence,['status','--porcelain']),'');
-const receipt={status:'ISOLATED_UNIVERSAL_RECOVERY_EXECUTED_REMAINING_HOLDS_NOT_CERTIFIED',codeCommit,evidenceCommit:pinned,requestedDays:tasks.length,requestedRows:requested.size,residualReasons,overlapReasonCounts,aliasAuthorityCounts,addedRows:additions.length,remainingMissing:dispositions.filter(d=>d.status==='HOLD_STILL_MISSING').length,lineageHolds:dispositions.filter(d=>d.status==='HOLD_LINEAGE_REVIEW').length,rebuiltSeasons:[...seasons],beforeMetrics:before.metrics,afterMetrics:after.metrics,replayHistoryByteIdentical:true,existingHistoryPreserved:true,protectedDataUnchanged:true,productionWrites:0,applicationAuthorized:false,actualEngineReadbackCertified:false,fullCoverageCertified:false};
+const receipt={status:'ISOLATED_UNIVERSAL_RECOVERY_EXECUTED_REMAINING_HOLDS_NOT_CERTIFIED',codeCommit,evidenceCommit:pinned,requestedDays:tasks.length,requestedRows:requested.size,residualReasons,overlapReasonCounts,aliasAuthorityCounts,eventAuthorityCounts,addedRows:additions.length,remainingMissing:dispositions.filter(d=>d.status==='HOLD_STILL_MISSING').length,lineageHolds:dispositions.filter(d=>d.status==='HOLD_LINEAGE_REVIEW').length,rebuiltSeasons:[...seasons],beforeMetrics:before.metrics,afterMetrics:after.metrics,replayHistoryByteIdentical:true,existingHistoryPreserved:true,protectedDataUnchanged:true,productionWrites:0,applicationAuthorized:false,actualEngineReadbackCertified:false,fullCoverageCertified:false};
 save('receipt.json',receipt);console.log(JSON.stringify(receipt));
 assert(additions.length>0,'NO_NATURAL_ADDITIONS');
