@@ -1,0 +1,84 @@
+name: Three PR exact candidate full regression
+on:
+  push:
+    branches: [work/consolidated-three-pr-integration-20261214]
+    paths: ['.github/workflows/consolidated-three-pr-regression.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: e71a82e20ac2164f01c9813d3a68d9c123d79d78
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Retrieve exact successful candidate evidence and verify archive
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/candidate-evidence"
+          mkdir -p "$E"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49498821869" > "$E/run.json"
+          jq -e '.conclusion=="success" and .head_sha=="3b36e3199e7dc81da6933fc1cd92891fa7bb961f"' "$E/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16860303251/zip" > "$E/artifact.zip"
+          echo "a0e21b782e90690b30e9cb6765fb42e74618cccd829d6e18d1128502ec2e0e6a  $E/artifact.zip" | sha256sum -c -
+          python3 - "$E" <<'PY'
+          import sys, pathlib, zipfile, stat
+          e=pathlib.Path(sys.argv[1])
+          with zipfile.ZipFile(e/'artifact.zip') as z:
+              assert z.testzip() is None
+              assert len(set(z.namelist()))==len(z.namelist())
+              for i in z.infolist():
+                  p=pathlib.PurePosixPath(i.filename)
+                  assert not p.is_absolute() and '..' not in p.parts
+                  assert not stat.S_ISLNK(i.external_attr>>16)
+              z.extractall(e/'verified')
+          PY
+      - name: Reconstruct exact candidate and verify protected data tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/candidate-evidence/verified"
+          test "$(git rev-parse HEAD)" = e71a82e20ac2164f01c9813d3a68d9c123d79d78
+          test -z "$(git status --porcelain --untracked-files=all)"
+          mapfile -t identities < "$E/final-source-identities.txt"
+          test "${#identities[@]}" -eq 3
+          test "${identities[2]}" = 53af4aade673ef712b67035d2d38674fa5ded47e
+          test "$(sha256sum "$E/candidate.patch" | cut -d' ' -f1)" = "$(cut -d' ' -f1 "$E/candidate.patch.sha256")"
+          git apply --check --index "$E/candidate.patch"
+          git apply --index "$E/candidate.patch"
+          test "$(git write-tree)" = "${identities[1]}"
+          test -z "$(git diff --cached --name-only -- data)"
+          test "$(git diff --cached --name-only | wc -l)" -eq 158
+          git -c user.name="Integration qualification" -c user.email=qualification@invalid commit -m "Reconstruct exact tested candidate tree"
+          test "$(git rev-parse HEAD:data)" = "${identities[2]}"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          printf 'CANDIDATE_TREE=%s\nPROTECTED_DATA_TREE=%s\n' "${identities[1]}" "${identities[2]}"
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: Run every tracked engine test and spec using authoritative regression command
+        shell: bash
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/candidate-evidence"
+          mapfile -d '' -t tests < <(git ls-files -z -- engine-v1 | grep -zE '\.(test|spec)\.(js|mjs|cjs)$')
+          test "${#tests[@]}" -gt 0
+          printf 'ENGINE_TEST_FILES=%s\n' "${#tests[@]}"
+          node --test --test-concurrency=1 "${tests[@]}" | tee "$E/full-engine.tap"
+          git diff --exit-code HEAD -- data
+          test -z "$(git ls-files --others --exclude-standard -- data)"
+          test "$(git rev-parse HEAD:data)" = 53af4aade673ef712b67035d2d38674fa5ded47e
+          printf 'FULL_ENGINE_REGRESSION_EXIT_ZERO\nPROTECTED_DATA_UNCHANGED\n'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-candidate-full-regression
+          path: ${{ runner.temp }}/candidate-evidence/full-engine.tap
+          if-no-files-found: warn
