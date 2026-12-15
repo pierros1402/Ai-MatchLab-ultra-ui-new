@@ -531,6 +531,35 @@ jobs:
           }
           save('historical-independent-espn-inventory.json',{schema:'ai-matchlab.historical-independent-source-inventory.v1',evidenceCommit,codeCommit:historicalSummary.codeCommit,receipts:independentReceipts,authorityPromoted:false,productionWrites:0,applicationAuthorized:false});
           console.log(JSON.stringify({status:'INDEPENDENT_HISTORICAL_INVENTORY_ACQUIRED',queries:independentReceipts.length,counts:independentReceipts.reduce((a,r)=>(a[r.status]=(a[r.status]||0)+1,a),{}),productionWrites:0}));
+          // Capture previously documented Morocco kickoff references without
+          // treating HTTP success or matching text as independent authority.
+          const moroccoReview=JSON.parse(fs.readFileSync('docs/history-coverage/20261212-morocco-kickoff-authority-review.json','utf8'));
+          assert.equal(moroccoReview.applicationAuthorized,false);
+          assert.equal(moroccoReview.native,'lIkqvwt9');
+          const moroccoReceipts=[];
+          for(const [index,reference] of moroccoReview.externalReferences.entries()){
+            const receipt={native:moroccoReview.native,url:reference.url,reported:reference.reported,status:'HOLD_SOURCE_UNAVAILABLE',applicationAuthorized:false};
+            try{
+              const u=new URL(reference.url);
+              assert.equal(u.protocol,'https:');
+              assert(['www.fotmob.com','directmatchfoot.com','gioscore.com'].includes(u.hostname),'UNEXPECTED_REFERENCE_HOST');
+              const response=await fetch(u,{signal:AbortSignal.timeout(15000),redirect:'error',headers:{'user-agent':'Mozilla/5.0',accept:'text/html'}});
+              assert(response.ok,'HTTP_'+response.status);
+              assert((response.headers.get('content-type')||'').includes('text/html'),'UNEXPECTED_CONTENT_TYPE');
+              const chunks=[];let size=0;
+              for await(const chunk of response.body){size+=chunk.byteLength;assert(size<=8*1024*1024,'SOURCE_TOO_LARGE');chunks.push(Buffer.from(chunk));}
+              const bytes=Buffer.concat(chunks);assert(bytes.length>0,'EMPTY_SOURCE');
+              const file='morocco-kickoff-reference-'+index+'.raw';
+              fs.writeFileSync(path.join(out,file),bytes,{flag:'wx'});
+              receipt.sha256=crypto.createHash('sha256').update(bytes).digest('hex');
+              assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(out,file))).digest('hex'),receipt.sha256);
+              receipt.bytes=bytes.length;receipt.file=file;
+              receipt.status='CAPTURED_RAW_SOURCE_SEMANTIC_AND_LINEAGE_REVIEW_REQUIRED';
+            }catch(error){receipt.reason=error.message;}
+            moroccoReceipts.push(receipt);
+          }
+          save('morocco-kickoff-independent-acquisition.json',{schema:'ai-matchlab.kickoff-reference-acquisition.v1',evidenceCommit,codeCommit:historicalSummary.codeCommit,receipts:moroccoReceipts,authorityPromoted:false,applicationAuthorized:false,productionWrites:0});
+          console.log(JSON.stringify({status:'MOROCCO_KICKOFF_REFERENCE_ACQUISITION',receipts:moroccoReceipts,productionWrites:0}));
           const currentRoot=path.resolve('.current-production');
           const currentCommit=execFileSync('git',['-C',currentRoot,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
           save('rotating-evidence-binding.json',{historicalEvidenceCommit:evidenceCommit,currentCommit,productionWrites:0,applicationAuthorized:false});
