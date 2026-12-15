@@ -696,6 +696,58 @@ jobs:
             const check=classified.status==='READY_FOR_EXISTING_FINAL_VALIDATOR'?validatePrematchFinalForm(classified.observed,classified.canonical,classified.final,Date.now()):{ok:false,reason:classified.reason};
             return {native:o.native,ok:check.ok,reason:check.reason||null};
           });
+          // Materialize the exact current-based candidate write set, not a
+          // stale frozen-tree patch. Every output is bound to original bytes.
+          const candidateRoot=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'current-history-candidate-'));
+          const candidatePaths=new Map();
+          for(const receipt of rebaseReceipts.filter(r=>r.status==='REBASED_PRIVATE_CANDIDATE')){
+            for(const action of receipt.actions.filter(a=>a.status==='APPLIED_PRIVATE_CANDIDATE')){
+              const rows=(action.kind==='canonical'?rebasedCanonical:rebasedFinals).filter(r=>rowId(r)===action.id);
+              assert.equal(rows.length,1);
+              const row=rows[0];
+              assert(/^\d{4}-\d{2}-\d{2}$/.test(row.dayKey));
+              assert(/^[a-z0-9_.-]+$/.test(row.leagueSlug));
+              assert(/^cid_[A-Za-z0-9_]+$/.test(action.id));
+              const rel=action.kind==='canonical'?'data/canonical-fixtures/'+row.dayKey+'/'+row.leagueSlug+'.json':'data/final-results/'+row.dayKey+'/'+action.id+'.json';
+              if(!candidatePaths.has(rel))candidatePaths.set(rel,[]);
+              candidatePaths.get(rel).push({kind:action.kind,id:action.id,row});
+            }
+          }
+          const candidateManifest=[];
+          const shaBytes=b=>crypto.createHash('sha256').update(b).digest('hex');
+          for(const [rel,changes] of candidatePaths){
+            const originalPath=path.join(currentRoot,rel);
+            const before=fs.existsSync(originalPath)?fs.readFileSync(originalPath):null;
+            assert(before,'CURRENT_CANDIDATE_MISSING_BASE_FILE');
+            const doc=JSON.parse(before.toString('utf8'));
+            let next;
+            if(changes[0].kind==='canonical'){
+              assert(Array.isArray(doc.fixtures));
+              const rows=structuredClone(doc.fixtures);
+              for(const change of changes){
+                const matches=rows.filter(r=>rowId(r)===change.id);
+                assert(matches.length<=1);
+                if(matches.length)rows[rows.indexOf(matches[0])]=change.row;else rows.push(change.row);
+              }
+              next={...doc,fixtures:rows};
+              for(const old of doc.fixtures.filter(r=>!changes.some(c=>c.id===rowId(r))))assert.deepEqual(next.fixtures.find(r=>rowId(r)===rowId(old)),old);
+            }else{
+              assert.equal(changes.length,1);assert.equal(rowId(doc),changes[0].id);
+              next=changes[0].row;
+              for(const key of Object.keys(doc))if(!['homeTeam','awayTeam'].includes(key))assert.deepEqual(next[key],doc[key],'UNEXPECTED_FINAL_MUTATION');
+            }
+            const bytes=Buffer.from(JSON.stringify(next,null,2)+'\n');
+            const dest=path.join(candidateRoot,rel);
+            fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,bytes,{flag:'wx'});
+            assert.deepEqual(fs.readFileSync(dest),bytes);
+            assert.deepEqual(fs.readFileSync(originalPath),before);
+            const artifactName='current-candidate-'+rel.replaceAll('/','__');
+            fs.writeFileSync(path.join(out,artifactName),bytes,{flag:'wx'});
+            candidateManifest.push({path:rel,artifactName,beforeSha256:shaBytes(before),afterSha256:shaBytes(bytes),beforeBytes:before.length,afterBytes:bytes.length,ids:changes.map(c=>c.id)});
+          }
+          save('current-history-candidate-manifest.json',{schema:'ai-matchlab.current-history-candidate-manifest.v1',currentCommit,codeCommit:historicalSummary.codeCommit,files:candidateManifest,productionWrites:0,applicationAuthorized:false,durableCrashRecoveryQualified:false});
+          console.log(JSON.stringify({status:'CURRENT_HISTORY_CANDIDATE_MATERIALIZED',files:candidateManifest,productionWrites:0,applicationAuthorized:false}));
+          fs.rmSync(candidateRoot,{recursive:true,force:true});
           const rebasedReceipt={schema:'ai-matchlab.current-private-history-rebase.v1',evidenceCommit,currentCommit,codeCommit:historicalSummary.codeCommit,receipts:rebaseReceipts,checks:rebaseChecks,verified:rebaseChecks.filter(x=>x.ok).length,total:rebaseChecks.length,productionWrites:0,applicationAuthorized:false};
           save('current-private-history-rebase.json',rebasedReceipt);
           console.log(JSON.stringify({status:'CURRENT_PRIVATE_HISTORY_REBASE',...rebasedReceipt}));
