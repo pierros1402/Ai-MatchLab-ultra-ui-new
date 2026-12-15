@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/p0-positive-provider-recovery.yml'
       - 'engine-v1/jobs/run-fixture-acquisition-chunk.js'
+      - 'engine-v1/jobs/select-history-qualification-target.js'
 permissions:
   contents: read
 jobs:
@@ -28,6 +29,8 @@ jobs:
             data/canonical-registry
             data/competition-discovery
             data/value-data-readiness
+            data/coverage-reports
+            data/competition-admission
           sparse-checkout-cone-mode: true
       - uses: actions/setup-node@v4
         with:
@@ -82,7 +85,7 @@ jobs:
           save('after.json',after);
           const paths=[...new Set([...execFileSync('git',['diff','--name-only','HEAD'],{encoding:'utf8'}).trim().split('\n'),...execFileSync('git',['ls-files','--others','--exclude-standard'],{encoding:'utf8'}).trim().split('\n')])].filter(p=>p&&p!=='.production-evidence/').sort();
           save('write-set.json',paths);
-          assert.equal(athensDayKey(),day);
+          assert.equal(athensDayKey(new Date(withheld.kickoffUtc)),day,'fixture Athens day mismatch');
           assert(Date.parse(withheld.kickoffUtc)>Date.now(),'test crossed kickoff');
           assert(paths.every(p=>[...seedPaths,'data/canonical-registry/'+day+'.json','data/coverage-reports/'+day+'.recovery.json'].includes(p)),'unexpected write set');
           assert.equal(after.length,original.fixtures.length);
