@@ -2,7 +2,7 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-15",
-  "generatedAt": "2026-12-15T02:00:14.982Z",
+  "generatedAt": "2026-12-15T02:47:44.617Z",
   "role": "derived_control_plane",
   "ledgerState": "OPEN",
   "truthFingerprint": "8e94d783ab51f17aba1a11db0dd1fa9056de37cd106e7a6e57de9b2881fee5b0",
@@ -2260,26 +2260,57 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-15",
-      "generatedAt": "2026-12-15T02:00:14.349Z",
+      "generatedAt": "2026-12-15T02:47:43.939Z",
       "severity": "warning",
       "issueCounts": {
         "error": 0,
         "warning": 4,
-        "info": 9
+        "info": 10
       },
-      "alert": true,
+      "alert": false,
       "alertCounts": {
         "error": 0,
-        "warning": 2,
+        "warning": 0,
         "info": 0
       },
-      "activeIssueCount": 13,
+      "activeIssueCount": 14,
       "actionableIssueCount": 4,
-      "newIssueCount": 7,
-      "newActionableIssueCount": 2,
-      "resolvedIssueCount": 8,
-      "persistentIssueCount": 6,
+      "newIssueCount": 1,
+      "newActionableIssueCount": 0,
+      "resolvedIssueCount": 0,
+      "persistentIssueCount": 13,
       "activeIssues": [
+        {
+          "severity": "info",
+          "source": "manifest",
+          "type": "frozen_value_age_preserved",
+          "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
+          "details": {
+            "fixtures": 45,
+            "valuePicks": 0,
+            "valueSource": "canonical_fixtures",
+            "latestCanonicalUpdatedAt": "2026-12-15T01:28:35.791Z",
+            "valueArtifactAt": "2026-12-14T22:20:00.064Z",
+            "valueFreshAgainstCanonical": false,
+            "mode": "frozen_snapshot",
+            "frozenIdentityBound": true,
+            "frozenReleaseSafe": true,
+            "frozenPickCount": 0,
+            "orphanPickCount": 0,
+            "orphanPickIds": [],
+            "missingMatchIdPickCount": 0,
+            "missingMatchIdPickIndexes": [],
+            "dayBound": true,
+            "canonicalSourceBound": true,
+            "recoveryContractBound": false,
+            "recoveryPublishedUniverseBound": false,
+            "recoveryUniverseEvidenceSource": null,
+            "recoveryUniverseEvidenceCount": null,
+            "recoveryUniverseEvidenceHash": null,
+            "recoveryUniverseEvidencePlans": [],
+            "ok": true
+          }
+        },
         {
           "severity": "info",
           "source": "invariant-report",
@@ -3549,6 +3580,41 @@
       "newIssues": [
         {
           "severity": "info",
+          "source": "manifest",
+          "type": "frozen_value_age_preserved",
+          "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
+          "details": {
+            "fixtures": 45,
+            "valuePicks": 0,
+            "valueSource": "canonical_fixtures",
+            "latestCanonicalUpdatedAt": "2026-12-15T01:28:35.791Z",
+            "valueArtifactAt": "2026-12-14T22:20:00.064Z",
+            "valueFreshAgainstCanonical": false,
+            "mode": "frozen_snapshot",
+            "frozenIdentityBound": true,
+            "frozenReleaseSafe": true,
+            "frozenPickCount": 0,
+            "orphanPickCount": 0,
+            "orphanPickIds": [],
+            "missingMatchIdPickCount": 0,
+            "missingMatchIdPickIndexes": [],
+            "dayBound": true,
+            "canonicalSourceBound": true,
+            "recoveryContractBound": false,
+            "recoveryPublishedUniverseBound": false,
+            "recoveryUniverseEvidenceSource": null,
+            "recoveryUniverseEvidenceCount": null,
+            "recoveryUniverseEvidenceHash": null,
+            "recoveryUniverseEvidencePlans": [],
+            "ok": true
+          }
+        }
+      ],
+      "newActionableIssues": [],
+      "resolvedIssues": [],
+      "persistentIssues": [
+        {
+          "severity": "info",
           "source": "invariant-report",
           "type": "coverage_floor_drop",
           "message": "Canonical fixtures are below static floor but meet the effective floor.",
@@ -3693,215 +3759,7 @@
               "cid_espcopadelrey_zamora_realbetis_20261215"
             ]
           }
-        }
-      ],
-      "newActionableIssues": [
-        {
-          "severity": "warning",
-          "source": "value-input",
-          "type": "plan_b_assessment_coverage_incomplete",
-          "message": "Plan B ran with incomplete model-assessment coverage; its output is not proof of a fully evaluated zero-pick day.",
-          "details": {
-            "plan": "B",
-            "missing": 6,
-            "ambiguous": 0,
-            "canonicalFixtures": 45,
-            "joinedMatches": 39,
-            "orphanAssessmentRows": 0,
-            "missingCanonicalIds": [
-              "cid_aus1_adelaideunited_brisbaneroar_20261215",
-              "cid_espcopadelrey_antequera_villarreal_20261215",
-              "cid_espcopadelrey_cartagena_sevilla_20261215",
-              "cid_espcopadelrey_ceeuropa_malaga_20261215",
-              "cid_espcopadelrey_realzaragoza_barcelona_20261215",
-              "cid_espcopadelrey_zamora_realbetis_20261215"
-            ]
-          }
         },
-        {
-          "severity": "warning",
-          "source": "value-input",
-          "type": "plan_b2_assessment_coverage_incomplete",
-          "message": "Plan B2 ran with incomplete model-assessment coverage; its output is not proof of a fully evaluated zero-pick day.",
-          "details": {
-            "plan": "B2",
-            "missing": 6,
-            "ambiguous": 0,
-            "canonicalFixtures": 45,
-            "joinedMatches": 39,
-            "orphanAssessmentRows": 0,
-            "missingCanonicalIds": [
-              "cid_aus1_adelaideunited_brisbaneroar_20261215",
-              "cid_espcopadelrey_antequera_villarreal_20261215",
-              "cid_espcopadelrey_cartagena_sevilla_20261215",
-              "cid_espcopadelrey_ceeuropa_malaga_20261215",
-              "cid_espcopadelrey_realzaragoza_barcelona_20261215",
-              "cid_espcopadelrey_zamora_realbetis_20261215"
-            ]
-          }
-        }
-      ],
-      "resolvedIssues": [
-        {
-          "severity": "info",
-          "source": "manifest",
-          "type": "frozen_value_age_preserved",
-          "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
-          "details": {
-            "fixtures": 61,
-            "valuePicks": 0,
-            "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-12-14T21:15:38.937Z",
-            "valueArtifactAt": "2026-12-13T22:18:55.584Z",
-            "valueFreshAgainstCanonical": false,
-            "mode": "frozen_snapshot",
-            "frozenIdentityBound": true,
-            "frozenReleaseSafe": true,
-            "frozenPickCount": 0,
-            "orphanPickCount": 0,
-            "orphanPickIds": [],
-            "missingMatchIdPickCount": 0,
-            "missingMatchIdPickIndexes": [],
-            "dayBound": true,
-            "canonicalSourceBound": true,
-            "recoveryContractBound": false,
-            "recoveryPublishedUniverseBound": false,
-            "recoveryUniverseEvidenceSource": null,
-            "recoveryUniverseEvidenceCount": null,
-            "recoveryUniverseEvidenceHash": null,
-            "recoveryUniverseEvidencePlans": [],
-            "ok": true
-          }
-        },
-        {
-          "severity": "warning",
-          "source": "freshness-report",
-          "type": "freshness_not_ok",
-          "message": "Freshness report is not OK.",
-          "details": {
-            "reasons": [
-              "snapshot_value_stale_against_canonical",
-              "snapshot_value_audit_stale_against_canonical"
-            ]
-          }
-        },
-        {
-          "severity": "warning",
-          "source": "freshness-report",
-          "type": "stale_derived_artifact",
-          "message": "Freshness report found stale derived artifact.",
-          "details": {
-            "kind": "snapshot_value",
-            "artifact": "deploy-snapshots/2026-12-14/value.json",
-            "at": 1797200335584,
-            "staleReason": "snapshot_value_stale_against_canonical",
-            "olderThanLatestCanonicalMs": -82603353
-          }
-        },
-        {
-          "severity": "warning",
-          "source": "freshness-report",
-          "type": "stale_derived_artifact",
-          "message": "Freshness report found stale derived artifact.",
-          "details": {
-            "kind": "snapshot_value_audit",
-            "artifact": "deploy-snapshots/2026-12-14/value-audit.json",
-            "at": "2026-12-13T22:18:55.583Z",
-            "staleReason": "snapshot_value_audit_stale_against_canonical",
-            "preservation": null,
-            "olderThanLatestCanonicalMs": -82603354
-          }
-        },
-        {
-          "severity": "info",
-          "source": "freshness-report",
-          "type": "skipped_freshness_input",
-          "message": "Freshness report skipped an optional/missing input.",
-          "details": {
-            "kind": "expected_matches",
-            "artifact": "expected-matches/2026-12-14.json",
-            "at": null,
-            "staleReason": "snapshot_stale_against_expected_matches",
-            "skipped": "artifact_missing_or_no_timestamp"
-          }
-        },
-        {
-          "severity": "info",
-          "source": "freshness-report",
-          "type": "skipped_freshness_input",
-          "message": "Freshness report skipped an optional/missing input.",
-          "details": {
-            "kind": "coverage_report",
-            "artifact": "coverage-reports/2026-12-14.json",
-            "at": null,
-            "staleReason": "snapshot_stale_against_coverage_report",
-            "skipped": "artifact_missing_or_no_timestamp"
-          }
-        },
-        {
-          "severity": "info",
-          "source": "freshness-report",
-          "type": "skipped_freshness_input",
-          "message": "Freshness report skipped an optional/missing input.",
-          "details": {
-            "kind": "plan_b",
-            "artifact": "value-plans/2026-12-14/plan-b.json",
-            "at": null,
-            "staleReason": "plan_b_stale_against_canonical",
-            "preservation": {
-              "reason": "frozen_value_observation_cohort_identity_preserved",
-              "requestedDay": "2026-12-14",
-              "currentAthensDay": "2026-12-14",
-              "fixtureCount": 61,
-              "frozenHash": "bddc2b209caad7fce668827d94bf4dc6e68df855db29c3471efd46ce810139b2",
-              "currentHash": "bddc2b209caad7fce668827d94bf4dc6e68df855db29c3471efd46ce810139b2",
-              "strictFrozenParity": true,
-              "membershipParity": true,
-              "descriptorDrift": false,
-              "publicationMembershipPreserved": false,
-              "authorizedShrink": false,
-              "removedFixtureIds": [],
-              "deferredCurrentFixtureIds": [],
-              "publishedOutsideFrozenFixtureIds": [],
-              "resolvedFrozenAliasMappings": [],
-              "removalEvidenceSource": "exact_current_frozen_membership"
-            },
-            "skipped": "artifact_missing_or_no_timestamp"
-          }
-        },
-        {
-          "severity": "info",
-          "source": "freshness-report",
-          "type": "skipped_freshness_input",
-          "message": "Freshness report skipped an optional/missing input.",
-          "details": {
-            "kind": "plan_b2",
-            "artifact": "value-plans/2026-12-14/plan-b2.json",
-            "at": null,
-            "staleReason": "plan_b2_stale_against_canonical",
-            "preservation": {
-              "reason": "frozen_value_observation_cohort_identity_preserved",
-              "requestedDay": "2026-12-14",
-              "currentAthensDay": "2026-12-14",
-              "fixtureCount": 61,
-              "frozenHash": "bddc2b209caad7fce668827d94bf4dc6e68df855db29c3471efd46ce810139b2",
-              "currentHash": "bddc2b209caad7fce668827d94bf4dc6e68df855db29c3471efd46ce810139b2",
-              "strictFrozenParity": true,
-              "membershipParity": true,
-              "descriptorDrift": false,
-              "publicationMembershipPreserved": false,
-              "authorizedShrink": false,
-              "removedFixtureIds": [],
-              "deferredCurrentFixtureIds": [],
-              "publishedOutsideFrozenFixtureIds": [],
-              "resolvedFrozenAliasMappings": [],
-              "removalEvidenceSource": "exact_current_frozen_membership"
-            },
-            "skipped": "artifact_missing_or_no_timestamp"
-          }
-        }
-      ],
-      "persistentIssues": [
         {
           "severity": "warning",
           "source": "value-input",
@@ -3920,7 +3778,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 29338,
+            "count": 29342,
             "informational": true
           }
         },
@@ -4559,8 +4417,8 @@
         "state": "OBSERVED_WARNING",
         "sourcePath": "data/system-health/2026-12-15.json",
         "severity": "warning",
-        "alert": true,
-        "activeIssueCount": 13,
+        "alert": false,
+        "activeIssueCount": 14,
         "actionableIssueCount": 4
       },
       "authority": {
