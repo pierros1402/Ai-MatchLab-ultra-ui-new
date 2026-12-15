@@ -1,0 +1,47 @@
+name: P0 universal stored FT isolated additive recovery
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-universal-stored-ft-recovery.yml'
+      - 'engine-v1/jobs/qualify-universal-stored-ft-recovery.mjs'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.number == 417 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 58a3ae0ed56abe2ab770f7d61a7ba3461e54267f
+          path: .production-evidence
+          persist-credentials: false
+          sparse-checkout: |
+            data
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Materialize exact production data under disposable candidate runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C .production-evidence rev-parse HEAD)" = 58a3ae0ed56abe2ab770f7d61a7ba3461e54267f
+          test -z "$(git -C .production-evidence status --porcelain)"
+          mv data "$RUNNER_TEMP/candidate-original-data"
+          cp -a .production-evidence/data data
+          mkdir -p "$RUNNER_TEMP/universal-ft-recovery"
+          node engine-v1/jobs/qualify-universal-stored-ft-recovery.mjs "$RUNNER_TEMP/universal-ft-recovery"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: universal-stored-ft-isolated-recovery
+          path: ${{ runner.temp }}/universal-ft-recovery
+          retention-days: 30
