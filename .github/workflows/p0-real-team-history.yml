@@ -639,6 +639,52 @@ jobs:
           save('rotating-evidence-binding.json',{historicalEvidenceCommit:evidenceCommit,currentCommit,productionWrites:0,applicationAuthorized:false});
           const canonicalRows=canonicalRowsInCheckout(currentRoot);
           const finalRows=verifiedFinalRowsInCheckout(currentRoot);
+          // Rebase the qualified repair set onto the actual current truth
+          // only in a private candidate. Exact baseline or already-applied
+          // bytes are required per row; unrelated current rows are retained.
+          const rebasedCanonical=structuredClone(canonicalRows);
+          const rebasedFinals=structuredClone(finalRows);
+          const rebaseReceipts=[];
+          const rowId=r=>r.canonicalId||r.matchId;
+          const equalRow=(a,b)=>{try{assert.deepEqual(a,b);return true;}catch{return false;}};
+          for(const mutation of combinedMutations){
+            const receipt={native:mutation.native,status:'HOLD_CURRENT_BASELINE_DRIFT',actions:[]};
+            const affected=new Set([mutation.canonicalId,...mutation.actions.filter(a=>a.startsWith('BIND_EXPLICIT_SUPERSESSION:')).map(a=>a.slice('BIND_EXPLICIT_SUPERSESSION:'.length))]);
+            const pending=[];
+            for(const [kind,before,after,target] of [['canonical',historicalCanonical,combinedCanonical,rebasedCanonical],['final',historicalFinals,combinedFinals,rebasedFinals]]){
+              for(const id of affected){
+                const b=before.filter(r=>rowId(r)===id),a=after.filter(r=>rowId(r)===id),t=target.filter(r=>rowId(r)===id);
+                if(equalRow(b,a))continue;
+                assert(b.length<=1&&a.length===1,'INVALID_QUALIFIED_REPAIR_DELTA');
+                if(equalRow(t,a)){receipt.actions.push({kind,id,status:'ALREADY_APPLIED'});continue;}
+                if(!equalRow(t,b)){receipt.actions.push({kind,id,status:'HOLD_BASELINE_DRIFT'});continue;}
+                pending.push({kind,id,target,old:t[0],next:a[0]});
+              }
+            }
+            if(!receipt.actions.some(a=>a.status==='HOLD_BASELINE_DRIFT')){
+              // Reject competing native claims introduced after the frozen
+              // capture before applying any member of this repair.
+              const hasNative=(r,n)=>r.providerIds?.flashscore===n||(r.source==='flashscore'&&(r.sourceMatchId||r.sourceId)===n)||r.sources?.some(x=>x.provider==='flashscore'&&x.providerMatchId===n);
+              const extraClaim=[...rebasedCanonical,...rebasedFinals].some(r=>hasNative(r,mutation.native)&&![...historicalCanonical,...historicalFinals,...combinedCanonical,...combinedFinals].some(x=>rowId(x)===rowId(r)&&hasNative(x,mutation.native)));
+              if(extraClaim){receipt.status='HOLD_NEW_NATIVE_CLAIM';rebaseReceipts.push(receipt);continue;}
+              for(const x of pending){
+                if(x.old)x.target[x.target.indexOf(x.old)]=structuredClone(x.next);
+                else x.target.push(structuredClone(x.next));
+                receipt.actions.push({kind:x.kind,id:x.id,status:'APPLIED_PRIVATE_CANDIDATE'});
+              }
+              receipt.status='REBASED_PRIVATE_CANDIDATE';
+            }
+            rebaseReceipts.push(receipt);
+          }
+          const rebaseChecks=historicalObligations.map(o=>{
+            const classified=classifyHistoricalOccurrence({native:o.native,observations:o.observations,canonicalRows:rebasedCanonical,finalRows:rebasedFinals});
+            const check=classified.status==='READY_FOR_EXISTING_FINAL_VALIDATOR'?validatePrematchFinalForm(classified.observed,classified.canonical,classified.final,Date.now()):{ok:false,reason:classified.reason};
+            return {native:o.native,ok:check.ok,reason:check.reason||null};
+          });
+          const rebasedReceipt={schema:'ai-matchlab.current-private-history-rebase.v1',evidenceCommit,currentCommit,codeCommit:historicalSummary.codeCommit,receipts:rebaseReceipts,checks:rebaseChecks,verified:rebaseChecks.filter(x=>x.ok).length,total:rebaseChecks.length,productionWrites:0,applicationAuthorized:false};
+          save('current-private-history-rebase.json',rebasedReceipt);
+          console.log(JSON.stringify({status:'CURRENT_PRIVATE_HISTORY_REBASE',...rebasedReceipt}));
+          assert(rebaseReceipts.filter(r=>r.status==='REBASED_PRIVATE_CANDIDATE').every(r=>rebaseChecks.find(c=>c.native===r.native)?.ok),'CURRENT_REBASE_CONSUMER_REGRESSION');
           // Keep the frozen regression evidence intact, but permit closure only
           // when the current committed truth passes the SAME strict classifier
           // and consumer validator against the original observations.
