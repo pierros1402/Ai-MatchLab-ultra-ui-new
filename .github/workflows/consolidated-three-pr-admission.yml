@@ -1,0 +1,131 @@
+name: Three PR release admission preflight
+on:
+  push:
+    branches: [work/consolidated-three-pr-integration-20261214]
+    paths: ['.github/workflows/consolidated-three-pr-admission.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  admission:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: d3c0de538ae2561ce6e205c8c8c58929feb57c7b
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Retrieve exact successful candidate evidence and verify archive
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/candidate-evidence"
+          mkdir -p "$E"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49506939696" > "$E/run.json"
+          jq -e '.conclusion=="success" and .head_sha=="ce19c6f23038e8a541fa0f66999cc7531484d2b3"' "$E/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16863499285/zip" > "$E/artifact.zip"
+          echo "530e3b573f8d21dce435778da0191c8a2cf132728e3c9738dc024f759c72085d  $E/artifact.zip" | sha256sum -c -
+          python3 - "$E" <<'PY'
+          import sys, pathlib, zipfile, stat
+          e=pathlib.Path(sys.argv[1])
+          with zipfile.ZipFile(e/'artifact.zip') as z:
+              assert z.testzip() is None
+              assert len(set(z.namelist()))==len(z.namelist())
+              for i in z.infolist():
+                  p=pathlib.PurePosixPath(i.filename)
+                  assert not p.is_absolute() and '..' not in p.parts
+                  assert not stat.S_ISLNK(i.external_attr>>16)
+              z.extractall(e/'verified')
+          PY
+      - name: Reconstruct exact candidate and verify protected data tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/candidate-evidence/verified"
+          test "$(git rev-parse HEAD)" = d3c0de538ae2561ce6e205c8c8c58929feb57c7b
+          test -z "$(git status --porcelain --untracked-files=all)"
+          mapfile -t identities < "$E/final-source-identities.txt"
+          test "${#identities[@]}" -eq 3
+          test "${identities[2]}" = 40a99f02831712d2081c9ce7b416b0b52074cfa0
+          test "$(sha256sum "$E/candidate.patch" | cut -d' ' -f1)" = "$(cut -d' ' -f1 "$E/candidate.patch.sha256")"
+          git apply --check --index "$E/candidate.patch"
+          git apply --index "$E/candidate.patch"
+          test "$(git write-tree)" = "${identities[1]}"
+          test -z "$(git diff --cached --name-only -- data)"
+          test "$(git diff --cached --name-only | wc -l)" -eq 162
+          git -c user.name="Integration qualification" -c user.email=qualification@invalid commit -m "Reconstruct exact tested candidate tree"
+          test "$(git rev-parse HEAD:data)" = "${identities[2]}"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          printf 'CANDIDATE_TREE=%s\nPROTECTED_DATA_TREE=%s\n' "${identities[1]}" "${identities[2]}"
+      - name: Read-only release admission preflight
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/candidate-evidence"
+          test "$(git rev-parse HEAD^{tree})" = 5279ad9cfa4b905d311f223a9c30228457702481
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49517929135" | jq -e '.conclusion=="success" and .head_sha=="b31778e3574480d8466301862cbc56b1f90a1a67"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16868810841/zip" > "$E/rollback.zip"
+          echo "720bb694bb0dc5dce898b6b5d2751f63e42289e172f02653f421510a618d3d80  $E/rollback.zip" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16865404945/zip" > "$E/custody.zip"
+          echo "589c5c9a61750653b0c3eb1fea4dd6cfb3dba8a9ad40fc60b943d2272087d5e9  $E/custody.zip" | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" > "$E/main-start.json"
+          MAIN="$(jq -er .object.sha "$E/main-start.json")"
+          gh api "repos/$GITHUB_REPOSITORY/git/commits/$MAIN" > "$E/main-commit.json"
+          TREE="$(jq -er .tree.sha "$E/main-commit.json")"
+          gh api "repos/$GITHUB_REPOSITORY/git/trees/$TREE" > "$E/main-tree.json"
+          for pr in 417 418 428; do
+            gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" > "$E/pr-$pr.json"
+          done
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" > "$E/main-end.json"
+          python3 - "$E" <<'PY'
+          import json, pathlib, sys, zipfile, subprocess
+          e=pathlib.Path(sys.argv[1])
+          def load(p): return json.loads((e/p).read_text())
+          def receipt(p,name):
+              with zipfile.ZipFile(e/p) as z:
+                  assert z.testzip() is None
+                  matches=[n for n in z.namelist() if pathlib.PurePosixPath(n).name==name]
+                  assert len(matches)==1
+                  return json.loads(z.read(matches[0]))
+          rb=receipt('rollback.zip','rollback-receipt.json')
+          cu=receipt('custody.zip','receipt.json')
+          assert rb['status']=='EXACT_SOURCE_ROLLBACK_REAPPLY_PASS'
+          assert cu['status']=='PINNED_REHEARSAL_EVIDENCE_VERIFIED'
+          assert rb['candidateTree']==cu['candidateTree']=='5279ad9cfa4b905d311f223a9c30228457702481'
+          assert rb['dataTree']==cu['dataTree']=='40a99f02831712d2081c9ce7b416b0b52074cfa0'
+          assert cu['engineTests']==4430 and cu['readinessCases']==2 and cu['productionAuditFindings']==0
+          assert rb['productionWrites']==cu['productionWrites']==0
+          start=load('main-start.json')['object']['sha']
+          end=load('main-end.json')['object']['sha']
+          tree=load('main-tree.json')
+          assert tree['truncated'] is False
+          assert tree['sha']==load('main-commit.json')['tree']['sha']
+          old={}
+          for line in subprocess.check_output(['git','ls-tree','-z','d3c0de538ae2561ce6e205c8c8c58929feb57c7b']).split(b'\0'):
+              if line:
+                  meta,p=line.decode().split('\t'); mode,typ,sha=meta.split(); old[p]=(mode,typ,sha)
+          new={x['path']:(x['mode'],x['type'],x['sha']) for x in tree['tree']}
+          assert len(new)==len(tree['tree'])
+          delta=sorted(p for p in old.keys()|new.keys() if old.get(p)!=new.get(p))
+          expected={417:'a9eb5af32ba6d682d96a69f13a3f86c112ab6cc4',418:'b67749972692e8d5a12a7929de0ca40ba74f6216',428:'55fedf3d9c3741ff9a17bfdaf39ac08252fc4aef'}
+          observed={n:load(f'pr-{n}.json')['head']['sha'] for n in expected}
+          holds=['FINAL_RELEASE_AUTHORIZATION_REQUIRED','FINAL_CURRENT_HEAD_OPERATIONAL_QUALIFICATION_REQUIRED']
+          if start!=end:holds.append('MAIN_MOVED_DURING_OBSERVATION')
+          if any(p!='data' for p in delta):holds.append('MAIN_SOURCE_DIVERGENCE')
+          if observed!=expected:holds.append('SOURCE_HEAD_RECONCILIATION_REQUIRED')
+          report={'status':'PREFLIGHT_EVIDENCE_VERIFIED_RELEASE_HOLD','candidateTree':cu['candidateTree'],'mainStart':start,'mainEnd':end,'mainRootDelta':delta,'observedPRHeads':observed,'certifiedPRHeads':expected,'holds':holds,'mergeAuthorized':False,'deploymentAuthorized':False,'productionWrites':0}
+          (e/'admission-preflight.json').write_text(json.dumps(report,indent=2)+'\n')
+          print(json.dumps(report))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-admission-preflight
+          path: ${{ runner.temp }}/candidate-evidence/admission-preflight.json
+          if-no-files-found: error
