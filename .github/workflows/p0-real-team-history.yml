@@ -814,6 +814,53 @@ jobs:
             }
             assert.equal(apply(),entries.length);
             assert.equal(apply(),0);
+            // Actual subprocess termination after one durable replacement.
+            // Unlike prefix simulation, the writer is killed by the parent
+            // while it is still alive. This does not claim power-loss proof.
+            const {spawn}=await import('node:child_process');
+            assert.equal(apply(true),entries.length);
+            const childInput=path.join(replica,'child-input.json');
+            fs.writeFileSync(childInput,JSON.stringify(entries.map(e=>({dest:e.dest,before:e.before.toString('base64'),after:e.after.toString('base64')}))),{flag:'wx'});
+            const writer=`
+              const fs=require('node:fs');
+              const entries=JSON.parse(fs.readFileSync(process.argv[1],'utf8'));
+              for(const e of entries)if(!fs.readFileSync(e.dest).equals(Buffer.from(e.before,'base64')))process.exit(41);
+              const e=entries[0],stage=e.dest+'.child-stage';
+              const fd=fs.openSync(stage,'wx');
+              try{fs.writeFileSync(fd,Buffer.from(e.after,'base64'));fs.fsyncSync(fd);}finally{fs.closeSync(fd);}
+              fs.renameSync(stage,e.dest);
+              const dir=fs.openSync(require('node:path').dirname(e.dest),'r');
+              try{fs.fsyncSync(dir);}finally{fs.closeSync(dir);}
+              process.stdout.write('FIRST_REPLACEMENT_DURABLE');
+              setInterval(()=>{},1000);
+            `;
+            await new Promise((resolve,reject)=>{
+              const child=spawn(process.execPath,['-e',writer,childInput],{stdio:['ignore','pipe','pipe']});
+              let output='',errors='',killed=false,timedOut=false;
+              const timer=setTimeout(()=>{timedOut=true;child.kill('SIGKILL');},15000);
+              child.stdout.on('data',chunk=>{
+                output+=chunk.toString();
+                if(output.includes('FIRST_REPLACEMENT_DURABLE')&&!killed){killed=child.kill('SIGKILL');}
+              });
+              child.stderr.on('data',chunk=>{errors+=chunk.toString();});
+              child.once('error',error=>{clearTimeout(timer);reject(error);});
+              child.once('close',(code,signal)=>{
+                clearTimeout(timer);
+                if(!timedOut&&killed&&signal==='SIGKILL'&&output.includes('FIRST_REPLACEMENT_DURABLE'))resolve();
+                else reject(Error('SUBPROCESS_TERMINATION_UNQUALIFIED:'+code+':'+signal+':'+errors));
+              });
+            });
+            assert.deepEqual(fs.readFileSync(entries[0].dest),entries[0].after);
+            for(const e of entries.slice(1))assert.deepEqual(fs.readFileSync(e.dest),e.before);
+            assert.equal(apply(),entries.length-1);
+            assert.equal(apply(),0);
+            assert.equal(apply(true),entries.length);
+            assert.equal(apply(true),0);
+            for(const e of entries)assert.deepEqual(fs.readFileSync(e.dest),e.before);
+            assert.equal(apply(),entries.length);
+            assert.equal(apply(),0);
+            save('history-real-process-termination.json',{schema:'ai-matchlab.history-real-process-termination.v1',currentCommit,codeCommit:historicalSummary.codeCommit,files:entries.length,signal:'SIGKILL',firstReplacementReadback:true,remainingFilesPreserved:true,resumeExact:true,rollbackExact:true,reapplyExact:true,powerLossQualified:false,rebootQualified:false,productionWrites:0,applicationAuthorized:false});
+            console.log(JSON.stringify({status:'PASS_REAL_SUBPROCESS_TERMINATION_REPLAY',files:entries.length,productionWrites:0,powerLossQualified:false,rebootQualified:false}));
             const receipt={schema:'ai-matchlab.history-batch-filesystem-replay.v1',currentCommit,codeCommit:historicalSummary.codeCommit,files:entries.length,driftRejectedBeforeMutation:true,interruptedPrefixReplay:true,rollbackExact:true,reapplyExact:true,productionWrites:0,applicationAuthorized:false,durableCrashRecoveryQualified:false};
             save('current-history-batch-filesystem-replay.json',receipt);
             console.log(JSON.stringify({status:'PASS_ISOLATED_BATCH_FILESYSTEM_REPLAY',...receipt}));
