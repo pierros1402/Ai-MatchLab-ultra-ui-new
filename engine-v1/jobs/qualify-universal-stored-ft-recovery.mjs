@@ -1,0 +1,103 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {auditGlobalHistoryCoverage} from './audit-global-history-coverage.js';
+import {appendFinalizedDayToHistory} from './append-finalized-day-to-history.js';
+import {buildCurrentSeasonIndexes} from './build-current-season-indexes.js';
+import {getProjectRoot} from '../storage/data-root.js';
+
+const root=getProjectRoot(), evidence=path.join(root,'.production-evidence');
+const out=path.resolve(process.argv[2]||'');
+const git=(cwd,args)=>execFileSync('git',['-C',cwd,...args],{encoding:'utf8',maxBuffer:128*1024*1024}).trim();
+const pinned='58a3ae0ed56abe2ab770f7d61a7ba3461e54267f', dayKey='2026-12-15';
+assert.equal(process.env.GITHUB_ACTIONS,'true','ISOLATED_CI_ONLY');
+assert(process.env.RUNNER_TEMP&&out.startsWith(path.resolve(process.env.RUNNER_TEMP)+path.sep),'RUNNER_ARTIFACT_ROOT_REQUIRED');
+assert.equal(git(evidence,['rev-parse','HEAD']),pinned);
+assert.equal(git(evidence,['status','--porcelain']),'');
+const save=(name,value)=>fs.writeFileSync(path.join(out,name),JSON.stringify(value,null,2)+'\n');
+const digest=b=>crypto.createHash('sha256').update(b).digest('hex');
+const manifest=(dir,base=dir)=>{
+  const result={};
+  if(!fs.existsSync(dir))return result;
+  for(const entry of fs.readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))){
+    const file=path.join(dir,entry.name);
+    assert(!entry.isSymbolicLink(),'SYMLINK_IN_EVIDENCE');
+    if(entry.isDirectory())Object.assign(result,manifest(file,base));
+    else if(entry.isFile())result[path.relative(base,file)]=digest(fs.readFileSync(file));
+    else throw Error('UNSUPPORTED_EVIDENCE_FILE');
+  }
+  return result;
+};
+const data=path.join(root,'data'), baseline=manifest(path.join(evidence,'data'));
+assert.deepEqual(manifest(data),baseline,'PINNED_DATA_COPY_MISMATCH');
+const codeCommit=git(root,['rev-parse','HEAD']);
+const id=r=>r.canonicalId||r.matchId||r.id;
+const readHistory=()=>{
+  const result=new Map(),dir=path.join(data,'history');
+  for(const name of fs.readdirSync(dir).filter(n=>/^\d{4}-\d{4}\.json$/.test(n)).sort()){
+    const doc=JSON.parse(fs.readFileSync(path.join(dir,name),'utf8'));
+    for(const day of doc.days||[])for(const row of day.rows||[]){
+      const key=JSON.stringify([doc.season,day.dayKey,id(row)]);
+      const list=result.get(key)||[];list.push(JSON.stringify(row));result.set(key,list);
+    }
+  }
+  return result;
+};
+const audit=()=>auditGlobalHistoryCoverage({dayKey,root,write:false,verifyTruth:true,lookAheadDays:7});
+const gapReason='VERIFIED_CANONICAL_RESULT_NOT_IN_HISTORY';
+const before=audit();
+assert.equal(before.coverageFunnel.identityReadViewRootBound,true,'RUNTIME_ROOT_NOT_BOUND');
+assert.equal(before.readErrors.length,0,'BASELINE_READ_ERRORS');
+const oldHistory=readHistory(), groups=new Map();
+for(const gap of before.gaps.filter(g=>g.reason===gapReason)){
+  assert(/^\d{4}-\d{2}-\d{2}$/.test(gap.dayKey)&&gap.dayKey<dayKey&&gap.id,'INVALID_RECOVERY_TARGET');
+  const group=groups.get(gap.dayKey)||{dayKey:gap.dayKey,season:gap.season,ids:new Set()};
+  assert.equal(group.season,gap.season);group.ids.add(gap.id);groups.set(gap.dayKey,group);
+}
+const tasks=[...groups.values()].sort((a,b)=>a.dayKey.localeCompare(b.dayKey)).map(t=>({...t,ids:[...t.ids].sort()}));
+assert(tasks.length>0,'NO_NATURAL_RECOVERY_TARGETS');
+save('before.json',{codeCommit,evidenceCommit:pinned,metrics:before.metrics,admission:before.wholeDayAdmissionAudit,consumerDiagnostics:before.consumerDiagnostics,gaps:before.gaps});
+save('all-day-repair-plan.json',tasks);
+const attempts=[], seasons=new Set();
+for(const task of tasks){
+  const result=await appendFinalizedDayToHistory(task.dayKey,{recoveryMatchIds:task.ids});
+  attempts.push({dayKey:task.dayKey,season:task.season,requested:task.ids,ok:result.ok,reason:result.reason||null,rowsWritten:result.rowsWritten||0,errors:result.errors||[]});
+  if(result.rowsWritten>0)seasons.add(task.season);
+  save('attempts.json',attempts);
+}
+const afterHistory=readHistory();
+for(const [key,rows] of oldHistory)assert.deepEqual(afterHistory.get(key),rows,'EXISTING_HISTORY_ROW_CHANGED '+key);
+const requested=new Map(tasks.flatMap(t=>t.ids.map(id=>[JSON.stringify([t.season,t.dayKey,id]),t])));
+const additions=[...afterHistory].filter(([key])=>!oldHistory.has(key));
+for(const [key,rows] of additions){assert(requested.has(key),'UNREQUESTED_HISTORY_ADDITION '+key);assert.equal(rows.length,1,'DUPLICATE_RECOVERY_ROW '+key);}
+save('admitted-history.json',additions.map(([key,rows])=>({key:JSON.parse(key),row:JSON.parse(rows[0])})));
+const rebuilds=[];
+for(const season of [...seasons].sort()){
+  const result=await buildCurrentSeasonIndexes({season,dayKey});
+  rebuilds.push(result);save('rebuilds.json',rebuilds);assert.equal(result.ok,true,'INDEX_REBUILD_FAILED '+season);
+}
+const after=audit();
+save('after.json',{metrics:after.metrics,admission:after.wholeDayAdmissionAudit,consumerDiagnostics:after.consumerDiagnostics,gaps:after.gaps});
+const afterGapKeys=new Set(after.gaps.filter(g=>g.reason===gapReason).map(g=>JSON.stringify([g.season,g.dayKey,g.id])));
+const dispositions=[...requested].map(([key])=>({key:JSON.parse(key),status:afterGapKeys.has(key)?'HOLD_STILL_MISSING':afterHistory.has(key)?'PRESENT_IN_HISTORY':'HOLD_LINEAGE_REVIEW'}));
+save('target-dispositions.json',dispositions);
+const beforeReplay=manifest(path.join(data,'history'));
+const replay=[];
+for(const task of tasks){
+  const result=await appendFinalizedDayToHistory(task.dayKey,{recoveryMatchIds:task.ids});
+  replay.push({dayKey:task.dayKey,rowsWritten:result.rowsWritten||0,ok:result.ok,reason:result.reason||null});
+  assert.equal(result.rowsWritten||0,0,'REPLAY_ADDED_HISTORY');
+}
+assert.deepEqual(manifest(path.join(data,'history')),beforeReplay,'REPLAY_CHANGED_HISTORY_BYTES');
+save('replay.json',replay);
+const current=manifest(data);
+const changed=[...new Set([...Object.keys(baseline),...Object.keys(current)])].filter(k=>baseline[k]!==current[k]).sort();
+save('write-set.json',changed);
+assert(changed.every(k=>/^(history|history-index|history-foundation|history-recovery-journal)\//.test(k)),'PROTECTED_DATA_CHANGED');
+assert.deepEqual(manifest(path.join(evidence,'data')),baseline,'EVIDENCE_TREE_CHANGED');
+assert.equal(git(evidence,['status','--porcelain']),'');
+const receipt={status:'ISOLATED_UNIVERSAL_RECOVERY_EXECUTED_REMAINING_HOLDS_NOT_CERTIFIED',codeCommit,evidenceCommit:pinned,requestedDays:tasks.length,requestedRows:requested.size,addedRows:additions.length,remainingMissing:dispositions.filter(d=>d.status==='HOLD_STILL_MISSING').length,lineageHolds:dispositions.filter(d=>d.status==='HOLD_LINEAGE_REVIEW').length,rebuiltSeasons:[...seasons],beforeMetrics:before.metrics,afterMetrics:after.metrics,replayHistoryByteIdentical:true,existingHistoryPreserved:true,protectedDataUnchanged:true,productionWrites:0,applicationAuthorized:false,actualEngineReadbackCertified:false,fullCoverageCertified:false};
+save('receipt.json',receipt);console.log(JSON.stringify(receipt));
+assert(additions.length>0,'NO_NATURAL_ADDITIONS');
