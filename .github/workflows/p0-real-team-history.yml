@@ -382,6 +382,26 @@ jobs:
           save('rotating-evidence-binding.json',{historicalEvidenceCommit:evidenceCommit,currentCommit,productionWrites:0,applicationAuthorized:false});
           const canonicalRows=canonicalRowsInCheckout(currentRoot);
           const finalRows=verifiedFinalRowsInCheckout(currentRoot);
+          // Keep the frozen regression evidence intact, but permit closure only
+          // when the current committed truth passes the SAME strict classifier
+          // and consumer validator against the original observations.
+          // Recheck every historical obligation, including prior PASS rows.
+          const currentHistoricalChecks=historicalObligations.map(obligation=>{
+            const classified=classifyHistoricalOccurrence({native:obligation.native,observations:obligation.observations,canonicalRows,finalRows});
+            const check=classified.status==='READY_FOR_EXISTING_FINAL_VALIDATOR'?validatePrematchFinalForm(classified.observed,classified.canonical,classified.final,Date.now()):{ok:false,reason:classified.reason};
+            // Exact ordered source names are required for new closure; no
+            // metadata view, alias inference, or synthetic final is accepted.
+            const orderedParity=classified.canonical&&classified.observed&&classified.canonical.homeTeam===classified.observed.home&&classified.canonical.awayTeam===classified.observed.away;
+            const verified=check.ok&&orderedParity===true;
+            return {native:obligation.native,pinnedStatus:obligation.status,pinnedReason:obligation.reason,status:verified?'VERIFIED_EXACT_HISTORICAL_FACT':'HOLD',reason:verified?null:check.ok?'CURRENT_ORDERED_TEAM_PARITY_REQUIRED':check.reason,selectedCanonicalId:classified.selectedCanonicalId,explicitSupersession:classified.explicitSupersession,consumerValidation:check,productionWrites:0,applicationAuthorized:false};
+          });
+          assert.equal(currentHistoricalChecks.length,historicalIds.length);
+          assert.equal(new Set(currentHistoricalChecks.map(x=>x.native)).size,historicalIds.length);
+          const currentHistoricalSummary={schema:'ai-matchlab.current-historical-qualification.v1',evidenceCommit,currentCommit,codeCommit:historicalSummary.codeCommit,total:currentHistoricalChecks.length,verified:currentHistoricalChecks.filter(r=>r.status==='VERIFIED_EXACT_HISTORICAL_FACT').length,holds:currentHistoricalChecks.filter(r=>r.status==='HOLD'),rows:currentHistoricalChecks,productionWrites:0,applicationAuthorized:false};
+          save('current-historical-qualification.json',currentHistoricalSummary);
+          console.log(JSON.stringify({status:'CURRENT_COMMITTED_HISTORICAL_READBACK',...currentHistoricalSummary}));
+          assert.equal(execFileSync('git',['-C',currentRoot,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
+
           async function reviewCrossProviderFacts(prepared,bindings,priorReviews=[]){
           const crossProviderReviews=[...priorReviews];
           const persistentCrossProviderObligations=[
