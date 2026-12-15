@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-15",
-  "generatedAt": "2026-12-15T14:03:36.718Z",
+  "generatedAt": "2026-12-15T14:49:09.600Z",
   "role": "derived_control_plane",
   "ledgerState": "OPEN",
-  "truthFingerprint": "15410430d7dd1039f89072490442f30b9634688d9cea2ce523f76754ac1803f6",
+  "truthFingerprint": "64e7ecc23d9be56bb95d91e7091facf294998310b46cf79b8c4a80e9000686a2",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -17,26 +17,26 @@
   },
   "summary": {
     "canonicalRows": 45,
-    "playedTerminal": 2,
+    "playedTerminal": 4,
     "nonPlayedTerminal": 1,
-    "scheduled": 42,
+    "scheduled": 40,
     "live": 0,
     "interrupted": 0,
     "delayed": 0,
     "operationalConflict": 0,
     "operationalUnresolved": 0,
-    "verifiedFinalArtifacts": 2,
-    "acceptedVerifiedFinalArtifacts": 2,
-    "convergedPlayedFinal": 2,
+    "verifiedFinalArtifacts": 4,
+    "acceptedVerifiedFinalArtifacts": 4,
+    "convergedPlayedFinal": 4,
     "convergedNonPlayedTerminal": 1,
     "pendingVerifiedFinal": 0,
-    "openRows": 42,
+    "openRows": 40,
     "unresolvedRows": 0,
     "conflictRows": 0,
     "orphanVerifiedFinals": 0,
     "duplicateVerifiedFinalFixtureIds": 0,
-    "historyEligible": 2,
-    "scoredSettlementEligible": 2,
+    "historyEligible": 4,
+    "scoredSettlementEligible": 4,
     "voidSettlementEligible": 1
   },
   "fixtures": [
@@ -1075,31 +1075,31 @@
       "homeTeam": "Al Bukiryah",
       "awayTeam": "Jeddah",
       "kickoffUtc": "2026-12-15T12:20:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 3,
+        "scoreAway": 0
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-15",
+        "scoreHome": 3,
+        "scoreAway": 0,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -1124,31 +1124,31 @@
       "homeTeam": "Damac",
       "awayTeam": "Al Raed",
       "kickoffUtc": "2026-12-15T12:30:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 1,
+        "scoreAway": 1
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-15",
+        "scoreHome": 1,
+        "scoreAway": 1,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -2260,7 +2260,7 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-15",
-      "generatedAt": "2026-12-15T14:03:36.182Z",
+      "generatedAt": "2026-12-15T14:49:08.905Z",
       "severity": "warning",
       "issueCounts": {
         "error": 0,
@@ -2289,7 +2289,7 @@
             "fixtures": 45,
             "valuePicks": 0,
             "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-12-15T10:37:29.093Z",
+            "latestCanonicalUpdatedAt": "2026-12-15T14:29:16.174Z",
             "valueArtifactAt": "2026-12-14T22:20:00.064Z",
             "valueFreshAgainstCanonical": false,
             "mode": "frozen_snapshot",
@@ -2476,7 +2476,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 29372,
+            "count": 29374,
             "informational": true
           }
         },
@@ -4369,17 +4369,19 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "15410430d7dd1039f89072490442f30b9634688d9cea2ce523f76754ac1803f6",
+      "truthFingerprint": "64e7ecc23d9be56bb95d91e7091facf294998310b46cf79b8c4a80e9000686a2",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
         "sourceExists": true,
         "sourcePath": "data/history/2026-2027.json",
-        "expectedEligibleRows": 2,
+        "expectedEligibleRows": 4,
         "persistedRows": 0,
         "missingEligibleFixtureIds": [
           "cid_aus1_adelaideunited_brisbaneroar_20261215",
-          "cid_chi1_ucatolica_everton_20261215"
+          "cid_chi1_ucatolica_everton_20261215",
+          "cid_ksa2_albukiryah_jeddah_20261215",
+          "cid_ksa2_damac_alraed_20261215"
         ],
         "unexpectedFixtureIds": [],
         "duplicateFixtureIds": [],
@@ -4439,7 +4441,7 @@
     },
     "verifiedFinal": {
       "source": "data/final-results/2026-12-15",
-      "fileCount": 2,
+      "fileCount": 4,
       "authority": "scored_final_evidence"
     },
     "downstream": {
