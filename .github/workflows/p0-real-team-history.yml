@@ -356,6 +356,27 @@ jobs:
           assert.equal(execFileSync('git',['-C',evidenceRoot,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
           save('independent-historical-qualification.json',historicalSummary);
           console.log(JSON.stringify(historicalSummary));
+          // Preserve an exact occurrence-level authority queue independently of
+          // the rotating selector. Missing final evidence is not a postponement.
+          const authorityQueue=[];
+          for(const obligation of historicalObligations.filter(r=>r.status==='HOLD')){
+            const native=obligation.native;
+            const rows=historicalCanonical.filter(c=>obligation.canonicalIds.includes(c.canonicalId));
+            const claims=historicalFinals.filter(f=>obligation.finalIds.includes(f.canonicalId||f.matchId));
+            for(const c of rows){
+              const finals=claims.filter(f=>(f.canonicalId||f.matchId)===c.canonicalId);
+              const reasons=[];
+              if(['STATUS_SCHEDULED','SCHEDULED'].includes(c.status))reasons.push('INDEPENDENT_NONPLAYED_OR_RESCHEDULE_AUTHORITY_REQUIRED');
+              if(rows.filter(r=>r.status==='FT').length>1)reasons.push('INDEPENDENT_EVENT_OCCURRENCE_AUTHORITY_REQUIRED');
+              if(finals.length!==1)reasons.push(finals.length?'DUPLICATE_FINAL_CLAIM':'FINAL_CLAIM_MISSING');
+              if(finals.some(f=>f.scoreHome!==c.scoreHome||f.scoreAway!==c.scoreAway))reasons.push('INDEPENDENT_SCORE_AUTHORITY_REQUIRED');
+              if(!reasons.length)reasons.push(obligation.reason);
+              authorityQueue.push({native,canonicalId:c.canonicalId,leagueSlug:c.leagueSlug,dayKey:c.dayKey,kickoffUtc:c.kickoffUtc,homeTeam:c.homeTeam,awayTeam:c.awayTeam,status:c.status,canonicalScore:[c.scoreHome,c.scoreAway],finalClaims:finals.map(f=>({matchId:f.matchId,score:[f.scoreHome,f.scoreAway],sources:f.sources||[]})),reasons,sourceObservationHashes:[...new Set(obligation.observations.map(o=>o.sha256))].sort(),applicationAuthorized:false});
+            }
+            if(!rows.length)authorityQueue.push({native,canonicalId:null,finalClaims:claims.map(f=>({matchId:f.matchId,score:[f.scoreHome,f.scoreAway],sources:f.sources||[]})),reasons:[obligation.reason],sourceObservationHashes:[...new Set(obligation.observations.map(o=>o.sha256))].sort(),applicationAuthorized:false});
+          }
+          assert.equal(new Set(authorityQueue.map(r=>r.native)).size,historicalSummary.holds.length);
+          save('historical-independent-authority-queue.json',{schema:'ai-matchlab.historical-independent-authority-queue.v1',evidenceCommit,codeCommit:historicalSummary.codeCommit,status:'HOLD_INDEPENDENT_AUTHORITY_REQUIRED',rows:authorityQueue,productionWrites:0,applicationAuthorized:false});
           const currentRoot=path.resolve('.current-production');
           const currentCommit=execFileSync('git',['-C',currentRoot,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
           save('rotating-evidence-binding.json',{historicalEvidenceCommit:evidenceCommit,currentCommit,productionWrites:0,applicationAuthorized:false});
