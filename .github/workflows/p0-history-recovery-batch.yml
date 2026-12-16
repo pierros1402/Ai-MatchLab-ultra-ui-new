@@ -114,10 +114,45 @@ jobs:
           // tree, never to the production evidence checkout or code tree.
           const {applyVerifiedHistoryRecovery}=await import('./engine-v1/jobs/apply-verified-history-recovery.js');
           const {selectPrematchResearchEvidence,collectPrematchFinalForm}=await import('./engine-v1/core/prematch-verified-final-form.js');
-          const prepared=result.prepared;
+          let prepared=result.prepared;
+          let applicationMode='NATURAL';
+          const withheldIds=new Set(),withheldNative=new Set();
           if(!prepared?.batch?.ok||!prepared.accepted){
-            save('isolated-application.json',{status:'HOLD_NO_NEW_VERIFIED_PROPOSALS',productionWrites:0});
-            throw Error('HOLD_NO_NEW_VERIFIED_PROPOSALS');
+            // No natural deficit is not proof of application. Exercise the
+            // identical batch pipeline with real, deliberately withheld rows
+            // from distinct bound teams, keeping the natural HOLD explicit.
+            const {prepareVerifiedHistoryRecovery}=await import('./engine-v1/jobs/prepare-verified-history-recovery.js');
+            const candidates=[];
+            const seenNative=new Set(),seenTeams=new Set();
+            for(const b of result.checkpoint.bindings){
+              for(const d of b.documents){
+                for(const row of d.rows||[]){
+                  const native=row.providerMatchId;
+                  if(seenNative.has(native)||seenTeams.has(b.target.key))continue;
+                  const matches=options.canonicalRows.filter(c=>(c.providerIds?.flashscore||(c.source==='flashscore'?(c.sourceMatchId||c.sourceId):null))===native);
+                  if(matches.length!==1)continue;
+                  const c=matches[0];
+                  if(c.status!=='FT'||c.hasConflict===true||c.leagueSlug!==row.leagueSlug||Date.parse(c.kickoffUtc)!==Date.parse(row.kickoffUtc)||c.homeTeam!==row.home||c.awayTeam!==row.away||c.scoreHome!==row.scoreHome||c.scoreAway!==row.scoreAway)continue;
+                  const finals=options.finalRows.filter(f=>(f.matchId||f.canonicalId)===c.canonicalId);
+                  if(finals.length!==1||finals[0].verifiedFinalTruth!==true||finals[0].scoreHome!==c.scoreHome||finals[0].scoreAway!==c.scoreAway)continue;
+                  seenNative.add(native);seenTeams.add(b.target.key);candidates.push({native,id:c.canonicalId,team:b.target.key});
+                }
+              }
+            }
+            const selected=candidates.slice(0,8);
+            save('withheld-batch-selection.json',{naturalStatus:'HOLD_NO_NEW_VERIFIED_PROPOSALS',candidates,selected,productionWrites:0});
+            assert(selected.length>=2,'HOLD_INSUFFICIENT_EXACT_WITHHELD_BATCH');
+            for(const c of selected){withheldIds.add(c.id);withheldNative.add(c.native);}
+            const scoped=result.checkpoint.bindings.map(b=>({...b,documents:b.documents.map(d=>({...d,rows:(d.rows||[]).filter(r=>withheldNative.has(r.providerMatchId))}))}));
+            prepared=await prepareVerifiedHistoryRecovery(scoped,{fixtures:queue.map(e=>e.fixture),canonicalRows:options.canonicalRows.filter(c=>!withheldIds.has(c.canonicalId)),finalRows:options.finalRows.filter(f=>!withheldIds.has(f.matchId||f.canonicalId)),maxCandidates:8});
+            save('withheld-batch-prepared.json',prepared);
+            assert(prepared.batch.ok&&prepared.accepted>=2,'HOLD_WITHHELD_MULTI_TEAM_APPLICATION_UNQUALIFIED');
+            const acceptedIds=prepared.proposals.map(p=>p.canonicalProposal.canonicalId);
+            assert(acceptedIds.every(id=>withheldIds.has(id)),'WITHHELD_IDENTITY_DRIFT');
+            assert(new Set(selected.filter(c=>acceptedIds.includes(c.id)).map(c=>c.team)).size>=2,'WITHHELD_TEAM_SCOPE_NOT_MET');
+            // Restore rows only for accepted exact proposals, not every candidate.
+            withheldIds.clear();for(const id of acceptedIds)withheldIds.add(id);
+            applicationMode='WITHHELD_REAL_HISTORY';
           }
           const isolated=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'natural-history-application-'));
           const read=p=>JSON.parse(fs.readFileSync(path.join(isolated,p),'utf8'));
@@ -126,9 +161,14 @@ jobs:
             for(const f of prepared.batch.files){
               const src=path.join(root,f.path),dst=path.join(isolated,f.path);
               if(fs.existsSync(src)){
+                if(applicationMode==='WITHHELD_REAL_HISTORY'&&!f.path.startsWith('data/canonical-fixtures/'))continue;
                 assert.equal(f.mode,'MERGE_ADDITIVE_ONLY_AFTER_REVIEW');
                 const bytes=fs.readFileSync(src);originals.set(f.path,bytes);
-                fs.mkdirSync(path.dirname(dst),{recursive:true});fs.writeFileSync(dst,bytes);
+                fs.mkdirSync(path.dirname(dst),{recursive:true});
+                if(applicationMode==='WITHHELD_REAL_HISTORY'&&f.path.startsWith('data/canonical-fixtures/')){
+                  const doc=JSON.parse(bytes.toString('utf8')),fixtures=doc.fixtures.filter(c=>!withheldIds.has(c.canonicalId));
+                  fs.writeFileSync(dst,JSON.stringify({...doc,count:fixtures.length,fixtures},null,2)+'\n');
+                }else fs.writeFileSync(dst,bytes);
               }
             }
             const applied=applyVerifiedHistoryRecovery(prepared,{root:isolated,dayKey:chosen.today,sourcePolicy:prepared.sourcePolicy,checkpoint:(_day,stage)=>stages.push(stage)});
@@ -138,7 +178,7 @@ jobs:
             const partitions=prepared.batch.files.filter(f=>f.path.startsWith('data/canonical-fixtures/'));
             let retained=0;
             for(const p of partitions){
-              const before=originals.has(p.path)?JSON.parse(originals.get(p.path).toString('utf8')).fixtures:[];
+              const before=originals.has(p.path)?JSON.parse(originals.get(p.path).toString('utf8')).fixtures.filter(c=>applicationMode==='NATURAL'||!withheldIds.has(c.canonicalId)):[];
               const after=read(p.path).fixtures;
               assert.equal(after.length,before.length+p.payload.fixtures.length);
               for(const row of before){assert.deepEqual(after.filter(x=>x.canonicalId===row.canonicalId),[row]);retained++;}
@@ -155,7 +195,7 @@ jobs:
             for(const [p,bytes] of beforeReplay)assert.deepEqual(fs.readFileSync(path.join(isolated,p)),bytes);
             for(const [p,bytes] of originals)assert.deepEqual(fs.readFileSync(path.join(root,p)),bytes);
             assert.equal(git(['status','--porcelain'],root),'');
-            const receipt={status:'PASS_NATURAL_BATCH_ISOLATED_APPLICATION_AND_CONSUMER',accepted:prepared.accepted,retained,paths:applied.writtenPaths,consumer:consumed.summary,replayRejectedWithoutChanges:true,productionWrites:0,durableCheckpointQualified:false};
+            const receipt={status:applicationMode==='NATURAL'?'PASS_NATURAL_BATCH_ISOLATED_APPLICATION_AND_CONSUMER':'PASS_WITHHELD_REAL_MULTI_TEAM_APPLICATION_AND_CONSUMER',naturalAcquisitionStatus:applicationMode==='NATURAL'?'PASS':'HOLD_NO_NEW_VERIFIED_PROPOSALS',applicationMode,accepted:prepared.accepted,retained,paths:applied.writtenPaths,consumer:consumed.summary,replayRejectedWithoutChanges:true,productionWrites:0,durableCheckpointQualified:false};
             save('isolated-application.json',receipt);console.log(JSON.stringify(receipt));
           }finally{fs.rmSync(isolated,{recursive:true,force:true});}
           JS
