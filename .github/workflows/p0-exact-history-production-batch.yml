@@ -20,8 +20,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
+          fetch-depth: 1
+          fetch-tags: false
           persist-credentials: false
+      - name: Fetch only the exact PR base and original branch baseline
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags --depth=1 origin "$BASE_SHA" 58a3ae0ed56abe2ab770f7d61a7ba3461e54267f
+          git cat-file -e "$BASE_SHA^{commit}"
+          git cat-file -e '58a3ae0ed56abe2ab770f7d61a7ba3461e54267f^{commit}'
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -45,7 +55,7 @@ jobs:
           const hash=b=>createHash('sha256').update(b).digest('hex');
           const base=process.env.BASE_SHA;
           assert.match(base,/^[a-f0-9]{40}$/);
-          const changed=git('diff','--name-only','--no-renames',base+'...HEAD').toString().trim().split('\n').sort();
+          const changed=git('diff','--name-only','--no-renames','58a3ae0ed56abe2ab770f7d61a7ba3461e54267f','HEAD').toString().trim().split('\n').sort();
           assert.deepEqual(changed,[...specs.map(x=>x[0]),'.github/workflows/p0-exact-history-production-batch.yml'].sort());
           for(const [path,before,after] of specs){
             const old=git('show',base+':'+path), next=readFileSync(path);
