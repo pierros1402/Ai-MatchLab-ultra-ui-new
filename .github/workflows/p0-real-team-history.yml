@@ -557,7 +557,9 @@ jobs:
             queryGroups.get(key).push(row);
           }
           // Discover ESPN's own league identifiers; internal slugs are not
-          // provider identifiers. Unsupported mappings remain explicit HOLD.
+          // provider identifiers. Probe candidate slugs even if the global catalog fails;
+          // accept inventory only after exact returned provider league validation.
+          // Unsupported mappings remain explicit HOLD; no truth promotion.
           const providerLeagueCandidates={'aut.2':['aut.2'],'ukr.1':['ukr.1'],'mar.1':['mar.1'],'gab.1':['gab.1']};
           const catalogUrl='https://site.api.espn.com/apis/site/v2/sports/soccer/scoreboard';
           const catalogReceipt={url:catalogUrl,status:'HOLD_CATALOG_UNAVAILABLE'};
@@ -584,7 +586,7 @@ jobs:
           for(const [key,rows] of queryGroups){
             const [league,day]=key.split('|');
             const candidates=providerLeagueCandidates[league]||[];
-            const providerSlug=candidates.find(x=>providerLeagues.has(x));
+            const providerSlug=candidates.find(x=>providerLeagues.has(x))||candidates[0];
             const receipt={league,day,providerSlug:providerSlug||null,obligations:rows.map(r=>({native:r.native,canonicalId:r.canonicalId,reasons:r.reasons})),status:'HOLD_PROVIDER_LEAGUE_MAPPING_UNVERIFIED',applicationAuthorized:false};
             if(!providerSlug){independentReceipts.push(receipt);continue;}
             const url='https://site.api.espn.com/apis/site/v2/sports/soccer/'+encodeURIComponent(providerSlug)+'/scoreboard?dates='+day.replaceAll('-','')+'&limit=1000';
@@ -593,6 +595,7 @@ jobs:
               const {bytes,doc}=await boundedJson(url);
               assert(Array.isArray(doc.events),'ESPN_EVENTS_MISSING');
               assert((doc.leagues||[]).some(l=>l.slug===providerSlug),'ESPN_RETURNED_LEAGUE_MISMATCH');
+              receipt.mappingEvidence='EXACT_RETURNED_PROVIDER_LEAGUE_SLUG';
               const file='historical-espn-'+league+'-'+day+'.raw';
               fs.writeFileSync(path.join(out,file),bytes,{flag:'wx'});
               receipt.sha256=crypto.createHash('sha256').update(bytes).digest('hex');
