@@ -2192,6 +2192,40 @@ function readSettlementIsolationRows(dayKey){
     return payload.fixtures;
   });
 }
+
+// A final revision may close only after the persisted canonical truth agrees.
+// Do not use a normalized runtime target as a substitute for the disk row.
+export function terminalRevisionCanonicalParity({dayKey, target, replacementPayload, rows}) {
+  const fail = reason => ({ok:false,reason});
+  const id = target?.matchId;
+  const revision = replacementPayload?.terminalScoreRevision;
+  if (!id || replacementPayload?.matchId !== id ||
+      revision?.state !== "APPLIED" || revision?.provider !== "flashscore" ||
+      !revision?.providerMatchId || replacementPayload?.verifiedFinalTruth !== true)
+    return fail("terminal_revision_invalid_authority");
+  const matches = rows.filter(r => r.canonicalId === id);
+  const claims = rows.filter(r => r.providerIds?.flashscore === revision.providerMatchId ||
+    (r.source === "flashscore" && (r.sourceMatchId || r.sourceId) === revision.providerMatchId));
+  if (matches.length !== 1 || claims.length !== 1 || claims[0] !== matches[0])
+    return fail("terminal_revision_canonical_identity_not_unique");
+  const row = matches[0];
+  if (row.source !== "flashscore" || row.status !== "FT" || row.hasConflict === true ||
+      verifiedFinalVetoReason(row) || row.dayKey !== dayKey ||
+      replacementPayload.dayKey !== dayKey ||
+      row.leagueSlug !== replacementPayload.leagueSlug ||
+      row.homeTeam !== replacementPayload.homeTeam || row.awayTeam !== replacementPayload.awayTeam ||
+      !Number.isFinite(Date.parse(row.kickoffUtc)) ||
+      Date.parse(row.kickoffUtc) !== Date.parse(replacementPayload.kickoffUtc))
+    return fail("terminal_revision_canonical_metadata_mismatch");
+  const home = row.scoreHome, away = row.scoreAway;
+  if (![home,away,replacementPayload.scoreHome,replacementPayload.scoreAway].every(n=>Number.isSafeInteger(n)&&n>=0) ||
+      revision.correctedScore !== replacementPayload.scoreHome+"-"+replacementPayload.scoreAway)
+    return fail("terminal_revision_invalid_score");
+  if (home !== replacementPayload.scoreHome || away !== replacementPayload.scoreAway)
+    return fail("terminal_revision_canonical_score_parity_required");
+  return {ok:true,reason:null};
+}
+
 export async function exportVerifiedFinalResultsDay(dayKey, options = {}) {
   const safeDayKey = clean(dayKey);
 
@@ -2793,6 +2827,15 @@ export async function exportVerifiedFinalResultsDay(dayKey, options = {}) {
         correctionReason: "stable_same_provider_terminal_revision"
       };
 
+      const parity = terminalRevisionCanonicalParity({
+        dayKey: safeDayKey, target: candidate.target, replacementPayload,
+        rows: readSettlementIsolationRows(safeDayKey)
+      });
+      if (!parity.ok) {
+        candidate.conflictRow.canonicalParityReason = parity.reason;
+        entry.canonicalParityReason = parity.reason;
+        continue;
+      }
       if (options.write === true) {
         writeJsonPretty(candidate.conflictRow.filePath, replacementPayload);
         correctedTerminalScores.push(correctionRow);
