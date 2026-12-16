@@ -749,6 +749,11 @@ jobs:
           console.log(JSON.stringify({status:'CURRENT_HISTORY_CANDIDATE_MATERIALIZED',files:candidateManifest,productionWrites:0,applicationAuthorized:false}));
           // Exercise the exact manifest against a separate filesystem replica.
           // Preflight the entire batch before any mutation; refuse drift.
+          if(candidateManifest.length===0){
+            const receipt={schema:'ai-matchlab.history-batch-filesystem-replay.v1',currentCommit,codeCommit:historicalSummary.codeCommit,files:0,status:'NO_PENDING_MUTATIONS_REPLAY_NOT_APPLICABLE',driftRejectedBeforeMutation:null,interruptedPrefixReplay:null,rollbackExact:null,reapplyExact:null,productionWrites:0,applicationAuthorized:false,durableCrashRecoveryQualified:false};
+            save('current-history-batch-filesystem-replay.json',receipt);
+            console.log(JSON.stringify(receipt));
+          }else{
           const replica=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'history-apply-replay-'));
           try{
             const entries=candidateManifest.map(m=>{
@@ -909,6 +914,7 @@ jobs:
             save('current-history-batch-filesystem-replay.json',receipt);
             console.log(JSON.stringify({status:'PASS_ISOLATED_BATCH_FILESYSTEM_REPLAY',...receipt}));
           }finally{fs.rmSync(replica,{recursive:true,force:true});}
+          }
           fs.rmSync(candidateRoot,{recursive:true,force:true});
           const rebasedReceipt={schema:'ai-matchlab.current-private-history-rebase.v1',evidenceCommit,currentCommit,codeCommit:historicalSummary.codeCommit,receipts:rebaseReceipts,checks:rebaseChecks,verified:rebaseChecks.filter(x=>x.ok).length,total:rebaseChecks.length,productionWrites:0,applicationAuthorized:false};
           save('current-private-history-rebase.json',rebasedReceipt);
