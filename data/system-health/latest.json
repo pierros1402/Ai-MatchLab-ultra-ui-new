@@ -1,12 +1,12 @@
 {
   "schema": "ai-matchlab.system-health-alerts.v1",
   "dayKey": "2026-12-16",
-  "generatedAt": "2026-12-16T14:40:21.850Z",
+  "generatedAt": "2026-12-16T15:37:07.185Z",
   "severity": "warning",
   "issueCounts": {
     "error": 0,
     "warning": 4,
-    "info": 9
+    "info": 10
   },
   "alert": false,
   "alertCounts": {
@@ -14,13 +14,44 @@
     "warning": 0,
     "info": 0
   },
-  "activeIssueCount": 13,
+  "activeIssueCount": 14,
   "actionableIssueCount": 4,
-  "newIssueCount": 0,
+  "newIssueCount": 1,
   "newActionableIssueCount": 0,
-  "resolvedIssueCount": 4,
+  "resolvedIssueCount": 0,
   "persistentIssueCount": 13,
   "activeIssues": [
+    {
+      "severity": "info",
+      "source": "manifest",
+      "type": "frozen_value_age_preserved",
+      "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
+      "details": {
+        "fixtures": 45,
+        "valuePicks": 0,
+        "valueSource": "canonical_fixtures",
+        "latestCanonicalUpdatedAt": "2026-12-16T15:15:48.541Z",
+        "valueArtifactAt": "2026-12-15T22:19:59.170Z",
+        "valueFreshAgainstCanonical": false,
+        "mode": "frozen_snapshot",
+        "frozenIdentityBound": true,
+        "frozenReleaseSafe": true,
+        "frozenPickCount": 0,
+        "orphanPickCount": 0,
+        "orphanPickIds": [],
+        "missingMatchIdPickCount": 0,
+        "missingMatchIdPickIndexes": [],
+        "dayBound": true,
+        "canonicalSourceBound": true,
+        "recoveryContractBound": false,
+        "recoveryPublishedUniverseBound": false,
+        "recoveryUniverseEvidenceSource": null,
+        "recoveryUniverseEvidenceCount": null,
+        "recoveryUniverseEvidenceHash": null,
+        "recoveryUniverseEvidencePlans": [],
+        "ok": true
+      }
+    },
     {
       "severity": "info",
       "source": "invariant-report",
@@ -194,7 +225,7 @@
       "details": {
         "component": "historySemantic",
         "reason": "age_expired_results_rows_present",
-        "count": 29436,
+        "count": 29466,
         "informational": true
       }
     },
@@ -1271,9 +1302,7 @@
       }
     }
   ],
-  "newIssues": [],
-  "newActionableIssues": [],
-  "resolvedIssues": [
+  "newIssues": [
     {
       "severity": "info",
       "source": "manifest",
@@ -1283,7 +1312,7 @@
         "fixtures": 45,
         "valuePicks": 0,
         "valueSource": "canonical_fixtures",
-        "latestCanonicalUpdatedAt": "2026-12-16T12:19:26.456Z",
+        "latestCanonicalUpdatedAt": "2026-12-16T15:15:48.541Z",
         "valueArtifactAt": "2026-12-15T22:19:59.170Z",
         "valueFreshAgainstCanonical": false,
         "mode": "frozen_snapshot",
@@ -1304,47 +1333,10 @@
         "recoveryUniverseEvidencePlans": [],
         "ok": true
       }
-    },
-    {
-      "severity": "warning",
-      "source": "freshness-report",
-      "type": "freshness_not_ok",
-      "message": "Freshness report is not OK.",
-      "details": {
-        "reasons": [
-          "snapshot_value_stale_against_canonical",
-          "snapshot_value_audit_stale_against_canonical"
-        ]
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "freshness-report",
-      "type": "stale_derived_artifact",
-      "message": "Freshness report found stale derived artifact.",
-      "details": {
-        "kind": "snapshot_value",
-        "artifact": "deploy-snapshots/2026-12-16/value.json",
-        "at": 1797373199170,
-        "staleReason": "snapshot_value_stale_against_canonical",
-        "olderThanLatestCanonicalMs": -50367286
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "freshness-report",
-      "type": "stale_derived_artifact",
-      "message": "Freshness report found stale derived artifact.",
-      "details": {
-        "kind": "snapshot_value_audit",
-        "artifact": "deploy-snapshots/2026-12-16/value-audit.json",
-        "at": "2026-12-15T22:19:59.168Z",
-        "staleReason": "snapshot_value_audit_stale_against_canonical",
-        "preservation": null,
-        "olderThanLatestCanonicalMs": -50367288
-      }
     }
   ],
+  "newActionableIssues": [],
+  "resolvedIssues": [],
   "persistentIssues": [
     {
       "severity": "info",
@@ -1519,7 +1511,7 @@
       "details": {
         "component": "historySemantic",
         "reason": "age_expired_results_rows_present",
-        "count": 29436,
+        "count": 29466,
         "informational": true
       }
     },
