@@ -51,3 +51,17 @@ test("dry run performs no writes; final drift rejects before canonical write",()
   assert.equal(apply(args).ok,true);
   assert.equal(apply({...args,write:true,readFinal:()=>({unexpected:true})}).reason,"terminal_revision_final_baseline_drift");
 });
+
+import { inspectPlayedFinalScoreParity as inspect } from "../jobs/promote-verified-final-truth-to-canonical-day.js";
+test("played final parity diagnostic reports old terminal score without modifying truth",()=>{
+  const x=fixture();x.replacementPayload.finalTruthVerdict="verified_final_result";
+  x.rows[0].statusType="STATUS_FINAL";x.rows[0].rawStatus="STATUS_FINAL";
+  x.rows[0].scoreHome=0;x.rows[0].scoreAway=0;
+  const before=structuredClone(x);
+  assert.deepEqual(inspect(x.rows[0],x.replacementPayload),{checked:true,ok:false,reason:"played_final_score_parity_mismatch",canonicalScore:"0-0",verifiedScore:"3-1"});
+  assert.deepEqual(x,before);
+  x.rows[0].scoreHome=3;x.rows[0].scoreAway=1;
+  assert.deepEqual(inspect(x.rows[0],x.replacementPayload),{checked:true,ok:true});
+  x.replacementPayload.verifiedFinalTruth=false;
+  assert.deepEqual(inspect(x.rows[0],x.replacementPayload),{checked:false});
+});
