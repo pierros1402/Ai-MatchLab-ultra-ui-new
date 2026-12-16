@@ -1,0 +1,68 @@
+name: P0 terminal revision parity qualification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-terminal-revision-parity.yml'
+      - 'data/canonical-fixtures/2026-10-10/ukr.1.json'
+      - 'data/canonical-fixtures/2026-11-02/ukr.1.json'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.number == 430 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+          fetch-tags: false
+          persist-credentials: false
+      - name: Fetch exact baseline and verify current target blobs
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags --depth=1 origin "$BASE_SHA" 0decacaa4c77d4e287cf02ce08c6fd7d747929c0
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+          const base=process.env.BASE_SHA, original='0decacaa4c77d4e287cf02ce08c6fd7d747929c0';
+          const specs=[
+            ['2026-10-10','cid_ukr1_koloskovalivka_epitsentr_20261010','0UKV5FLc','df0fef18d982d648ea4cfaa1aef11239c7a94881','06007843eb17361dc2e5e7a67c1136422bf1eec2','869a0e89a7fd93fedce606877e13d98e670e8488',3,1],
+            ['2026-11-02','cid_ukr1_zoryaluhansk_epitsentr_20261102','AuhdI4SH','1facf0fc3b43a6bd06b3ddd33656c02ed533b209','c258c4579d9c32b15135814a221bf2ca854859d6','1fcef6d31d62c46d8125010964c658acbea7c231',1,0]
+          ];
+          assert.deepEqual(git('diff','--name-only','--no-renames',original,'HEAD').split('\n').sort(),['.github/workflows/p0-terminal-revision-parity.yml',...specs.map(s=>'data/canonical-fixtures/'+s[0]+'/ukr.1.json')].sort());
+          for(const [day,id,native,oldBlob,newBlob,finalBlob,home,away] of specs){
+            const cp='data/canonical-fixtures/'+day+'/ukr.1.json', fp='data/final-results/'+day+'/'+id+'.json';
+            for(const ref of [base,original]){
+              assert.equal(git('rev-parse',ref+':'+cp),oldBlob);
+              assert.equal(git('rev-parse',ref+':'+fp),finalBlob);
+            }
+            assert.equal(git('rev-parse','HEAD:'+cp),newBlob);
+            assert.equal(git('rev-parse','HEAD:'+fp),finalBlob);
+            const before=JSON.parse(git('show',base+':'+cp)),after=JSON.parse(git('show','HEAD:'+cp)),f=JSON.parse(git('show','HEAD:'+fp));
+            assert.equal(before.fixtures.filter(r=>r.canonicalId===id).length,1);
+            const r=before.fixtures.find(r=>r.canonicalId===id);
+            assert.equal(r.providerIds.flashscore,native);
+            assert.equal(r.status,'FT');
+            assert.equal(f.matchId,id);
+            assert.equal(f.verifiedFinalTruth,true);
+            for(const k of ['dayKey','leagueSlug','homeTeam','awayTeam','kickoffUtc'])assert.equal(r[k],f[k]);
+            assert.equal(f.terminalScoreRevision.state,'APPLIED');
+            assert.equal(f.terminalScoreRevision.providerMatchId,native);
+            assert.equal(f.terminalScoreRevision.previousScore,r.scoreHome+'-'+r.scoreAway);
+            assert.equal(f.terminalScoreRevision.correctedScore,home+'-'+away);
+            assert.deepEqual([f.scoreHome,f.scoreAway],[home,away]);
+            assert(f.sources.some(s=>s.providerMatchId===native&&s.playedFinal===true&&s.scoreHome===home&&s.scoreAway===away));
+            r.scoreHome=home;r.scoreAway=away;
+            assert.deepEqual(after,before);
+            console.log('PASS exact canonical-only correction',id,oldBlob,newBlob,finalBlob);
+          }
+          JS
+      - name: Verify clean checkout
+        run: test -z "$(git status --porcelain --untracked-files=no)"
