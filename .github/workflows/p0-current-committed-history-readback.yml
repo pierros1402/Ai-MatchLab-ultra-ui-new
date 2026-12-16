@@ -32,7 +32,7 @@ jobs:
       - name: Checkout current production for rotating prematch qualification
         uses: actions/checkout@v4
         with:
-          ref: 2a9b8a9003ec5c10509dc2c271880fc124438e0f
+          ref: 11c83b27e8973a1c6cca075a22bef62bbdb98035
           path: .current-production
           persist-credentials: false
           sparse-checkout: |
@@ -104,7 +104,7 @@ jobs:
           assert.equal(historicalObligations.length,historicalIds.length);
           const currentRoot=path.resolve('.current-production');
           const currentCommit=execFileSync('git',['-C',currentRoot,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
-          assert.equal(currentCommit,'2a9b8a9003ec5c10509dc2c271880fc124438e0f');
+          assert.equal(currentCommit,'11c83b27e8973a1c6cca075a22bef62bbdb98035');
           const canonicalRows=canonicalRowsInCheckout(currentRoot),finalRows=verifiedFinalRowsInCheckout(currentRoot);
           const historicalSummary={codeCommit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()};
           const currentHistoricalChecks=historicalObligations.map(obligation=>{
@@ -123,12 +123,12 @@ jobs:
           console.log(JSON.stringify({status:'CURRENT_COMMITTED_HISTORICAL_READBACK',...currentHistoricalSummary}));
           assert.equal(execFileSync('git',['-C',currentRoot,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
 
-          for(const id of ['bTzf4ZZj','nsuAQMLU'])assert.equal(currentHistoricalChecks.find(r=>r.native===id)?.status,'VERIFIED_EXACT_HISTORICAL_FACT',id);
           const queue=currentHistoricalChecks.filter(r=>r.status==='HOLD').map(r=>({native:r.native,reason:r.reason,observations:historicalRows.get(r.native).map(o=>({file:o.file,sha256:o.sha256,row:o.row})),canonical:canonicalRows.filter(c=>[c.providerIds?.flashscore,c.source==='flashscore'?c.sourceMatchId||c.sourceId:null].includes(r.native)),finals:finalRows.filter(f=>f.sources?.some(x=>x.provider==='flashscore'&&x.providerMatchId===r.native))}));
           save('remaining-authority-queue.json',queue);
           for(const q of queue)console.log(JSON.stringify({status:'REMAINING_AUTHORITY_QUEUE',native:q.native,reason:q.reason,observations:q.observations.map(o=>({file:o.file,sha256:o.sha256,kickoffUtc:o.row.kickoffUtc,home:o.row.home,away:o.row.away,scoreHome:o.row.scoreHome,scoreAway:o.row.scoreAway})),canonical:q.canonical.map(c=>({id:c.canonicalId,day:c.dayKey,kickoffUtc:c.kickoffUtc,status:c.status,home:c.homeTeam,away:c.awayTeam,scoreHome:c.scoreHome,scoreAway:c.scoreAway})),finals:q.finals.map(f=>({id:f.matchId,kickoffUtc:f.kickoffUtc,scoreHome:f.scoreHome,scoreAway:f.scoreAway}))}));
           assert.equal(execFileSync('git',['-C',evidenceRoot,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
           assert.equal(execFileSync('git',['status','--porcelain','--untracked-files=no'],{encoding:'utf8'}).trim(),'');
+          for(const id of ['bTzf4ZZj','nsuAQMLU'])assert.equal(currentHistoricalChecks.find(r=>r.native===id)?.status,'VERIFIED_EXACT_HISTORICAL_FACT',id);
           JS
       - uses: actions/upload-artifact@v4
         if: always()
