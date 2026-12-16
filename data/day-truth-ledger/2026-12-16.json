@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-16",
-  "generatedAt": "2026-12-16T20:05:01.014Z",
+  "generatedAt": "2026-12-16T20:58:07.072Z",
   "role": "derived_control_plane",
-  "ledgerState": "CONFLICT",
-  "truthFingerprint": "4a8482187df0d6c803e297b5703211bb07a16b29163bd8427f20472590af7371",
+  "ledgerState": "OPEN",
+  "truthFingerprint": "7add86a5950ecab6d2f14f31fadca6dfc9220655896710966af37cf7d4a41534",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -17,26 +17,26 @@
   },
   "summary": {
     "canonicalRows": 45,
-    "playedTerminal": 26,
+    "playedTerminal": 32,
     "nonPlayedTerminal": 0,
-    "scheduled": 14,
-    "live": 5,
+    "scheduled": 4,
+    "live": 9,
     "interrupted": 0,
     "delayed": 0,
     "operationalConflict": 0,
     "operationalUnresolved": 0,
-    "verifiedFinalArtifacts": 29,
-    "acceptedVerifiedFinalArtifacts": 29,
-    "convergedPlayedFinal": 26,
+    "verifiedFinalArtifacts": 32,
+    "acceptedVerifiedFinalArtifacts": 32,
+    "convergedPlayedFinal": 32,
     "convergedNonPlayedTerminal": 0,
     "pendingVerifiedFinal": 0,
-    "openRows": 16,
+    "openRows": 13,
     "unresolvedRows": 0,
-    "conflictRows": 3,
+    "conflictRows": 0,
     "orphanVerifiedFinals": 0,
     "duplicateVerifiedFinalFixtureIds": 0,
-    "historyEligible": 26,
-    "scoredSettlementEligible": 26,
+    "historyEligible": 32,
+    "scoredSettlementEligible": 32,
     "voidSettlementEligible": 0
   },
   "fixtures": [
@@ -291,31 +291,31 @@
       "homeTeam": "Al Masry",
       "awayTeam": "Ghazl El Mahallah",
       "kickoffUtc": "2026-12-16T18:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 2,
+        "scoreAway": 2
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-16",
+        "scoreHome": 2,
+        "scoreAway": 2,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -389,31 +389,31 @@
       "homeTeam": "Enppi",
       "awayTeam": "El Gaish",
       "kickoffUtc": "2026-12-16T18:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 1,
+        "scoreAway": 0
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-16",
+        "scoreHome": 1,
+        "scoreAway": 0,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -438,6 +438,300 @@
       "homeTeam": "Crystal Palace",
       "awayTeam": "Sunderland",
       "kickoffUtc": "2026-12-16T19:30Z",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
+      "canonical": {
+        "status": "SECOND_HALF",
+        "statusType": null,
+        "rawStatus": "STATUS_SECOND_HALF",
+        "scoreHome": 1,
+        "scoreAway": 0
+      },
+      "verifiedFinal": {
+        "present": false,
+        "accepted": false,
+        "reason": "verified_final_missing",
+        "verdict": null,
+        "dayKey": null,
+        "scoreHome": null,
+        "scoreAway": null,
+        "scoreParity": null
+      },
+      "decision": {
+        "status": "OPEN",
+        "reason": "canonical_live",
+        "operationallyClosed": false,
+        "historyEligible": false,
+        "scoredSettlementEligible": false,
+        "voidSettlementEligible": false,
+        "repairAuthorized": false
+      },
+      "downstream": {
+        "history": {
+          "observed": false,
+          "present": null
+        },
+        "settlement": {
+          "observed": false,
+          "state": null
+        },
+        "publication": {
+          "observed": true,
+          "present": true
+        }
+      }
+    },
+    {
+      "canonicalId": "cid_engleaguecup_liverpool_bournemouth_20261216",
+      "leagueSlug": "eng.league_cup",
+      "homeTeam": "Liverpool",
+      "awayTeam": "AFC Bournemouth",
+      "kickoffUtc": "2026-12-16T20:00Z",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
+      "canonical": {
+        "status": "FIRST_HALF",
+        "statusType": null,
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 0
+      },
+      "verifiedFinal": {
+        "present": false,
+        "accepted": false,
+        "reason": "verified_final_missing",
+        "verdict": null,
+        "dayKey": null,
+        "scoreHome": null,
+        "scoreAway": null,
+        "scoreParity": null
+      },
+      "decision": {
+        "status": "OPEN",
+        "reason": "canonical_live",
+        "operationallyClosed": false,
+        "historyEligible": false,
+        "scoredSettlementEligible": false,
+        "voidSettlementEligible": false,
+        "repairAuthorized": false
+      },
+      "downstream": {
+        "history": {
+          "observed": false,
+          "present": null
+        },
+        "settlement": {
+          "observed": false,
+          "state": null
+        },
+        "publication": {
+          "observed": true,
+          "present": true
+        }
+      }
+    },
+    {
+      "canonicalId": "cid_espcopadelrey_arosa_atleticomadrid_20261216",
+      "leagueSlug": "esp.copa_del_rey",
+      "homeTeam": "Arosa",
+      "awayTeam": "Atlético Madrid",
+      "kickoffUtc": "2026-12-16T20:00Z",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
+      "canonical": {
+        "status": "FIRST_HALF",
+        "statusType": null,
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 1
+      },
+      "verifiedFinal": {
+        "present": false,
+        "accepted": false,
+        "reason": "verified_final_missing",
+        "verdict": null,
+        "dayKey": null,
+        "scoreHome": null,
+        "scoreAway": null,
+        "scoreParity": null
+      },
+      "decision": {
+        "status": "OPEN",
+        "reason": "canonical_live",
+        "operationallyClosed": false,
+        "historyEligible": false,
+        "scoredSettlementEligible": false,
+        "voidSettlementEligible": false,
+        "repairAuthorized": false
+      },
+      "downstream": {
+        "history": {
+          "observed": false,
+          "present": null
+        },
+        "settlement": {
+          "observed": false,
+          "state": null
+        },
+        "publication": {
+          "observed": true,
+          "present": true
+        }
+      }
+    },
+    {
+      "canonicalId": "cid_espcopadelrey_castellon_albacete_20261216",
+      "leagueSlug": "esp.copa_del_rey",
+      "homeTeam": "Castellón",
+      "awayTeam": "Albacete",
+      "kickoffUtc": "2026-12-16T18:00Z",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
+      "canonical": {
+        "status": "FT",
+        "statusType": null,
+        "rawStatus": "STATUS_FULL_TIME",
+        "scoreHome": 3,
+        "scoreAway": 1
+      },
+      "verifiedFinal": {
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-16",
+        "scoreHome": 3,
+        "scoreAway": 1,
+        "scoreParity": true
+      },
+      "decision": {
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
+        "voidSettlementEligible": false,
+        "repairAuthorized": false
+      },
+      "downstream": {
+        "history": {
+          "observed": false,
+          "present": null
+        },
+        "settlement": {
+          "observed": false,
+          "state": null
+        },
+        "publication": {
+          "observed": true,
+          "present": true
+        }
+      }
+    },
+    {
+      "canonicalId": "cid_espcopadelrey_girona_alaves_20261216",
+      "leagueSlug": "esp.copa_del_rey",
+      "homeTeam": "Girona",
+      "awayTeam": "Alavés",
+      "kickoffUtc": "2026-12-16T18:00Z",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
+      "canonical": {
+        "status": "FT",
+        "statusType": null,
+        "rawStatus": "STATUS_FULL_TIME",
+        "scoreHome": 0,
+        "scoreAway": 3
+      },
+      "verifiedFinal": {
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-16",
+        "scoreHome": 0,
+        "scoreAway": 3,
+        "scoreParity": true
+      },
+      "decision": {
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
+        "voidSettlementEligible": false,
+        "repairAuthorized": false
+      },
+      "downstream": {
+        "history": {
+          "observed": false,
+          "present": null
+        },
+        "settlement": {
+          "observed": false,
+          "state": null
+        },
+        "publication": {
+          "observed": true,
+          "present": true
+        }
+      }
+    },
+    {
+      "canonicalId": "cid_espcopadelrey_mirandes_deportivo_20261216",
+      "leagueSlug": "esp.copa_del_rey",
+      "homeTeam": "Mirandés",
+      "awayTeam": "Deportivo",
+      "kickoffUtc": "2026-12-16T20:00Z",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
+      "canonical": {
+        "status": "FIRST_HALF",
+        "statusType": null,
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 0
+      },
+      "verifiedFinal": {
+        "present": false,
+        "accepted": false,
+        "reason": "verified_final_missing",
+        "verdict": null,
+        "dayKey": null,
+        "scoreHome": null,
+        "scoreAway": null,
+        "scoreParity": null
+      },
+      "decision": {
+        "status": "OPEN",
+        "reason": "canonical_live",
+        "operationallyClosed": false,
+        "historyEligible": false,
+        "scoredSettlementEligible": false,
+        "voidSettlementEligible": false,
+        "repairAuthorized": false
+      },
+      "downstream": {
+        "history": {
+          "observed": false,
+          "present": null
+        },
+        "settlement": {
+          "observed": false,
+          "state": null
+        },
+        "publication": {
+          "observed": true,
+          "present": true
+        }
+      }
+    },
+    {
+      "canonicalId": "cid_espcopadelrey_rayomajadahonda_osasuna_20261216",
+      "leagueSlug": "esp.copa_del_rey",
+      "homeTeam": "Rayo Majadahonda",
+      "awayTeam": "Osasuna",
+      "kickoffUtc": "2026-12-16T20:00Z",
       "baseState": "UNKNOWN",
       "operationalState": "LIVE",
       "canonical": {
@@ -482,330 +776,36 @@
       }
     },
     {
-      "canonicalId": "cid_engleaguecup_liverpool_bournemouth_20261216",
-      "leagueSlug": "eng.league_cup",
-      "homeTeam": "Liverpool",
-      "awayTeam": "AFC Bournemouth",
-      "kickoffUtc": "2026-12-16T20:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
-      "canonical": {
-        "status": "PRE",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
-      },
-      "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
-      },
-      "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
-        "voidSettlementEligible": false,
-        "repairAuthorized": false
-      },
-      "downstream": {
-        "history": {
-          "observed": false,
-          "present": null
-        },
-        "settlement": {
-          "observed": false,
-          "state": null
-        },
-        "publication": {
-          "observed": true,
-          "present": true
-        }
-      }
-    },
-    {
-      "canonicalId": "cid_espcopadelrey_arosa_atleticomadrid_20261216",
-      "leagueSlug": "esp.copa_del_rey",
-      "homeTeam": "Arosa",
-      "awayTeam": "Atlético Madrid",
-      "kickoffUtc": "2026-12-16T20:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
-      "canonical": {
-        "status": "PRE",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
-      },
-      "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
-      },
-      "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
-        "voidSettlementEligible": false,
-        "repairAuthorized": false
-      },
-      "downstream": {
-        "history": {
-          "observed": false,
-          "present": null
-        },
-        "settlement": {
-          "observed": false,
-          "state": null
-        },
-        "publication": {
-          "observed": true,
-          "present": true
-        }
-      }
-    },
-    {
-      "canonicalId": "cid_espcopadelrey_castellon_albacete_20261216",
-      "leagueSlug": "esp.copa_del_rey",
-      "homeTeam": "Castellón",
-      "awayTeam": "Albacete",
-      "kickoffUtc": "2026-12-16T18:00Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
-      "canonical": {
-        "status": "SECOND_HALF",
-        "statusType": null,
-        "rawStatus": "STATUS_SECOND_HALF",
-        "scoreHome": 3,
-        "scoreAway": 1
-      },
-      "verifiedFinal": {
-        "present": true,
-        "accepted": true,
-        "reason": "verified_final_result",
-        "verdict": "verified_final_result",
-        "dayKey": "2026-12-16",
-        "scoreHome": 3,
-        "scoreAway": 1,
-        "scoreParity": true
-      },
-      "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
-        "voidSettlementEligible": false,
-        "repairAuthorized": false
-      },
-      "downstream": {
-        "history": {
-          "observed": false,
-          "present": null
-        },
-        "settlement": {
-          "observed": false,
-          "state": null
-        },
-        "publication": {
-          "observed": true,
-          "present": true
-        }
-      }
-    },
-    {
-      "canonicalId": "cid_espcopadelrey_girona_alaves_20261216",
-      "leagueSlug": "esp.copa_del_rey",
-      "homeTeam": "Girona",
-      "awayTeam": "Alavés",
-      "kickoffUtc": "2026-12-16T18:00Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
-      "canonical": {
-        "status": "SECOND_HALF",
-        "statusType": null,
-        "rawStatus": "STATUS_SECOND_HALF",
-        "scoreHome": 0,
-        "scoreAway": 3
-      },
-      "verifiedFinal": {
-        "present": true,
-        "accepted": true,
-        "reason": "verified_final_result",
-        "verdict": "verified_final_result",
-        "dayKey": "2026-12-16",
-        "scoreHome": 0,
-        "scoreAway": 3,
-        "scoreParity": true
-      },
-      "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
-        "voidSettlementEligible": false,
-        "repairAuthorized": false
-      },
-      "downstream": {
-        "history": {
-          "observed": false,
-          "present": null
-        },
-        "settlement": {
-          "observed": false,
-          "state": null
-        },
-        "publication": {
-          "observed": true,
-          "present": true
-        }
-      }
-    },
-    {
-      "canonicalId": "cid_espcopadelrey_mirandes_deportivo_20261216",
-      "leagueSlug": "esp.copa_del_rey",
-      "homeTeam": "Mirandés",
-      "awayTeam": "Deportivo",
-      "kickoffUtc": "2026-12-16T20:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
-      "canonical": {
-        "status": "PRE",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
-      },
-      "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
-      },
-      "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
-        "voidSettlementEligible": false,
-        "repairAuthorized": false
-      },
-      "downstream": {
-        "history": {
-          "observed": false,
-          "present": null
-        },
-        "settlement": {
-          "observed": false,
-          "state": null
-        },
-        "publication": {
-          "observed": true,
-          "present": true
-        }
-      }
-    },
-    {
-      "canonicalId": "cid_espcopadelrey_rayomajadahonda_osasuna_20261216",
-      "leagueSlug": "esp.copa_del_rey",
-      "homeTeam": "Rayo Majadahonda",
-      "awayTeam": "Osasuna",
-      "kickoffUtc": "2026-12-16T20:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
-      "canonical": {
-        "status": "PRE",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
-      },
-      "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
-      },
-      "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
-        "voidSettlementEligible": false,
-        "repairAuthorized": false
-      },
-      "downstream": {
-        "history": {
-          "observed": false,
-          "present": null
-        },
-        "settlement": {
-          "observed": false,
-          "state": null
-        },
-        "publication": {
-          "observed": true,
-          "present": true
-        }
-      }
-    },
-    {
       "canonicalId": "cid_espcopadelrey_reusreddis_realsociedad_20261216",
       "leagueSlug": "esp.copa_del_rey",
       "homeTeam": "Reus FC Reddis",
       "awayTeam": "Real Sociedad",
       "kickoffUtc": "2026-12-16T18:00Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "SECOND_HALF",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_SECOND_HALF",
+        "rawStatus": "STATUS_FULL_TIME",
         "scoreHome": 1,
         "scoreAway": 2
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-16",
+        "scoreHome": 1,
+        "scoreAway": 2,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_live",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -830,14 +830,14 @@
       "homeTeam": "Sant Andreu",
       "awayTeam": "Valencia",
       "kickoffUtc": "2026-12-16T20:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 1,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -851,7 +851,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -1026,14 +1026,14 @@
       "homeTeam": "Napoli",
       "awayTeam": "Fiorentina",
       "kickoffUtc": "2026-12-16T20:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 1
       },
       "verifiedFinal": {
         "present": false,
@@ -1047,7 +1047,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -1617,11 +1617,11 @@
       "baseState": "UNKNOWN",
       "operationalState": "LIVE",
       "canonical": {
-        "status": "FIRST_HALF",
+        "status": "LIVE",
         "statusType": null,
-        "rawStatus": "STATUS_FIRST_HALF",
-        "scoreHome": 0,
-        "scoreAway": 0
+        "rawStatus": "STATUS_IN_PROGRESS",
+        "scoreHome": 1,
+        "scoreAway": 1
       },
       "verifiedFinal": {
         "present": false,
@@ -1663,14 +1663,14 @@
       "homeTeam": "PSV Eindhoven",
       "awayTeam": "Vitesse",
       "kickoffUtc": "2026-12-16T20:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -1684,7 +1684,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -1761,14 +1761,14 @@
       "homeTeam": "Maritimo",
       "awayTeam": "Lusitania FC",
       "kickoffUtc": "2026-12-16T18:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 4,
+        "scoreAway": 1
       },
       "verifiedFinal": {
         "present": true,
@@ -1778,14 +1778,14 @@
         "dayKey": "2026-12-16",
         "scoreHome": 4,
         "scoreAway": 1,
-        "scoreParity": null
+        "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -2249,11 +2249,7 @@
   "anomalies": {
     "orphanVerifiedFinals": [],
     "duplicateVerifiedFinalFixtureIds": [],
-    "conflictFixtureIds": [
-      "cid_espcopadelrey_castellon_albacete_20261216",
-      "cid_espcopadelrey_girona_alaves_20261216",
-      "cid_portacaportugal_maritimo_lusitania_20261216"
-    ],
+    "conflictFixtureIds": [],
     "pendingVerifiedFinalFixtureIds": []
   },
   "downstream": {
@@ -2264,7 +2260,7 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-16",
-      "generatedAt": "2026-12-16T20:05:00.343Z",
+      "generatedAt": "2026-12-16T20:58:06.551Z",
       "severity": "warning",
       "issueCounts": {
         "error": 0,
@@ -2457,7 +2453,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 29520,
+            "count": 29522,
             "informational": true
           }
         },
@@ -4499,19 +4495,24 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "4a8482187df0d6c803e297b5703211bb07a16b29163bd8427f20472590af7371",
+      "truthFingerprint": "7add86a5950ecab6d2f14f31fadca6dfc9220655896710966af37cf7d4a41534",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
         "sourceExists": true,
         "sourcePath": "data/history/2026-2027.json",
-        "expectedEligibleRows": 26,
+        "expectedEligibleRows": 32,
         "persistedRows": 0,
         "missingEligibleFixtureIds": [
           "cid_aze2_gancabasar_mingachevir_20261216",
           "cid_aze2_sabail_bakusporting_20261216",
           "cid_aze2_sahdagqusar_shimal_20261216",
+          "cid_egy1_almasry_ghazlelmahallah_20261216",
           "cid_egy1_arabcontractors_modernsport_20261216",
+          "cid_egy1_enppi_elgaish_20261216",
+          "cid_espcopadelrey_castellon_albacete_20261216",
+          "cid_espcopadelrey_girona_alaves_20261216",
+          "cid_espcopadelrey_reusreddis_realsociedad_20261216",
           "cid_geo1_shturmi_gagra_20261216",
           "cid_gre1_atromitos_aekathens_20261216",
           "cid_idn1_persijajakarta_maduraunited_20261216",
@@ -4526,6 +4527,7 @@
           "cid_ksa2_alokhdood_aljeel_20261216",
           "cid_ksa2_alwehda_alula_20261216",
           "cid_nedcup_gvvv_feyenoordrotterdam_20261216",
+          "cid_portacaportugal_maritimo_lusitania_20261216",
           "cid_portacaportugal_vianense_mafra_20261216",
           "cid_rsa1_polokwanecity_goldenarrows_20261216",
           "cid_rsa1_richardsbay_orlandopirates_20261216",
@@ -4593,7 +4595,7 @@
     },
     "verifiedFinal": {
       "source": "data/final-results/2026-12-16",
-      "fileCount": 29,
+      "fileCount": 32,
       "authority": "scored_final_evidence"
     },
     "downstream": {
