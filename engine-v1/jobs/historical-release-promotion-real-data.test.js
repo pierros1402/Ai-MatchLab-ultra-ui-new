@@ -70,7 +70,7 @@ function promoteHistoricalReleaseGuardedSandbox(options) {
 const DAY = "2026-11-08";
 
 const EXPECTED_MANIFEST =
-  "0f9f3ab7518cac7fddcd171bb806f2628b98b6376f6644144145f2034b8a2865";
+  "98fdd0f09bbdcb5df44f05242fa83fe648e838f1fb59ec42ee3016fb8f9be059";
 
 const original = resolveDataPath("deploy-snapshots", DAY);
 const latest = resolveDataPath("deploy-snapshots", "latest.json");
@@ -151,9 +151,19 @@ test("397-fixture guarded adapter: promotion and both crash recoveries", async (
     }) => {
       observerExecuted = true;
 
+      // The newly recovered occurrence must reach the staged fixture and detail.
+      const recoveredId = "cid_aut2_askvoitsberg_kapfenberg_20261108";
+      const recoveredRows = JSON.parse(fs.readFileSync(path.join(stageDir, "fixtures.json"), "utf8")).fixtures.filter(row => (row.canonicalId || row.matchId) === recoveredId);
+      assert.equal(recoveredRows.length, 1);
+      assert.deepEqual([recoveredRows[0].status, recoveredRows[0].scoreHome, recoveredRows[0].scoreAway], ["FT", 4, 0]);
+      const recoveredDetail = JSON.parse(fs.readFileSync(path.join(stageDir, "details", recoveredId + ".json"), "utf8"));
+      assert.deepEqual([recoveredDetail.basic.status, recoveredDetail.basic.scoreHome, recoveredDetail.basic.scoreAway], ["FT", 4, 0]);
+      const recoveredSignature = JSON.parse(recoveredDetail.meta.signature);
+      assert.deepEqual([recoveredSignature.status, recoveredSignature.scoreHome, recoveredSignature.scoreAway], ["FT", 4, 0]);
+
       assert.equal(manifestHash, EXPECTED_MANIFEST);
       assert.equal(fixtureCount, 397);
-      assert.equal(upgradeCount, 22);
+      assert.equal(upgradeCount, 23);
 
       const temporary = fs.mkdtempSync(
         path.join(os.tmpdir(), "aiml-v35-real-adapter-")
@@ -170,7 +180,7 @@ test("397-fixture guarded adapter: promotion and both crash recoveries", async (
           parentDir: success.parentDir
         });
 
-        assert.equal(inspected.changed.length, 24);
+        assert.equal(inspected.changed.length, 25);
 
         const promoted = promoteHistoricalReleaseGuardedSandbox({
           parentDir: success.parentDir,
@@ -179,12 +189,12 @@ test("397-fixture guarded adapter: promotion and both crash recoveries", async (
 
         assert.equal(promoted.ok, true);
         assert.equal(promoted.sandboxOnly, true);
-        assert.equal(promoted.changedFiles.length, 24);
+        assert.equal(promoted.changedFiles.length, 25);
 
         await verifyPublished(success.target);
 
         console.log("REAL_DATA_PROMOTION=PASS");
-        console.log("PROMOTED_CHANGED_FILES=24");
+        console.log("PROMOTED_CHANGED_FILES=25");
         console.log("PROMOTED_FIXTURES=397");
         console.log("PROMOTED_DETAILS=397");
 
@@ -278,8 +288,8 @@ test("397-fixture guarded adapter: promotion and both crash recoveries", async (
   assert.equal(result.fixtureCount, 397);
   assert.equal(result.detailCount, 397);
   assert.equal(result.carriedCount, 10);
-  assert.equal(result.upgradeCount, 22);
-  assert.equal(result.modifiedDetailCount, 22);
+  assert.equal(result.upgradeCount, 23);
+  assert.equal(result.modifiedDetailCount, 23);
   assert.equal(result.publicationAuthorized, false);
 
   assert.equal(
