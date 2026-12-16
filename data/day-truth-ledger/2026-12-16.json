@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-16",
-  "generatedAt": "2026-12-16T15:37:03.192Z",
+  "generatedAt": "2026-12-16T16:20:19.610Z",
   "role": "derived_control_plane",
-  "ledgerState": "CONFLICT",
-  "truthFingerprint": "a8c03b73605bb501dea66cb4dbf24494839de35eaf8415639cccace89206d0b4",
+  "ledgerState": "OPEN",
+  "truthFingerprint": "d8daa5b52b64ca3ed9b6073ba8c970f786497c679212686a735b5bfab9326b5d",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -17,26 +17,26 @@
   },
   "summary": {
     "canonicalRows": 45,
-    "playedTerminal": 7,
+    "playedTerminal": 12,
     "nonPlayedTerminal": 0,
-    "scheduled": 35,
-    "live": 3,
+    "scheduled": 31,
+    "live": 2,
     "interrupted": 0,
     "delayed": 0,
     "operationalConflict": 0,
     "operationalUnresolved": 0,
-    "verifiedFinalArtifacts": 9,
-    "acceptedVerifiedFinalArtifacts": 9,
-    "convergedPlayedFinal": 7,
+    "verifiedFinalArtifacts": 12,
+    "acceptedVerifiedFinalArtifacts": 12,
+    "convergedPlayedFinal": 12,
     "convergedNonPlayedTerminal": 0,
     "pendingVerifiedFinal": 0,
-    "openRows": 36,
+    "openRows": 33,
     "unresolvedRows": 0,
-    "conflictRows": 2,
+    "conflictRows": 0,
     "orphanVerifiedFinals": 0,
     "duplicateVerifiedFinalFixtureIds": 0,
-    "historyEligible": 7,
-    "scoredSettlementEligible": 7,
+    "historyEligible": 12,
+    "scoredSettlementEligible": 12,
     "voidSettlementEligible": 0
   },
   "fixtures": [
@@ -879,31 +879,31 @@
       "homeTeam": "Shturmi",
       "awayTeam": "Gagra",
       "kickoffUtc": "2026-12-16T14:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 1,
+        "scoreAway": 2
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-16",
+        "scoreHome": 1,
+        "scoreAway": 2,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -1176,9 +1176,9 @@
       "baseState": "UNKNOWN",
       "operationalState": "LIVE",
       "canonical": {
-        "status": "FIRST_HALF",
+        "status": "SECOND_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_FIRST_HALF",
+        "rawStatus": "STATUS_SECOND_HALF",
         "scoreHome": 1,
         "scoreAway": 0
       },
@@ -1274,11 +1274,11 @@
       "baseState": "UNKNOWN",
       "operationalState": "LIVE",
       "canonical": {
-        "status": "FIRST_HALF",
+        "status": "SECOND_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_FIRST_HALF",
+        "rawStatus": "STATUS_SECOND_HALF",
         "scoreHome": 0,
-        "scoreAway": 0
+        "scoreAway": 1
       },
       "verifiedFinal": {
         "present": false,
@@ -1957,12 +1957,12 @@
       "homeTeam": "Richards Bay FC",
       "awayTeam": "Orlando Pirates",
       "kickoffUtc": "2026-12-16T13:30Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "SECOND_HALF",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_SECOND_HALF",
+        "rawStatus": "STATUS_FULL_TIME",
         "scoreHome": 0,
         "scoreAway": 0
       },
@@ -1977,11 +1977,11 @@
         "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -2006,31 +2006,31 @@
       "homeTeam": "Hungry Lions",
       "awayTeam": "Lerumo Lions",
       "kickoffUtc": "2026-12-16T13:30:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 0,
+        "scoreAway": 1
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-16",
+        "scoreHome": 0,
+        "scoreAway": 1,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -2055,14 +2055,14 @@
       "homeTeam": "Midlands Wanderers",
       "awayTeam": "Highbury",
       "kickoffUtc": "2026-12-16T13:30:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 3,
+        "scoreAway": 2
       },
       "verifiedFinal": {
         "present": true,
@@ -2072,14 +2072,14 @@
         "dayKey": "2026-12-16",
         "scoreHome": 3,
         "scoreAway": 2,
-        "scoreParity": null
+        "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -2104,31 +2104,31 @@
       "homeTeam": "The Bees",
       "awayTeam": "Orbit College",
       "kickoffUtc": "2026-12-16T13:30:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 4,
+        "scoreAway": 2
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-16",
+        "scoreHome": 4,
+        "scoreAway": 2,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -2249,10 +2249,7 @@
   "anomalies": {
     "orphanVerifiedFinals": [],
     "duplicateVerifiedFinalFixtureIds": [],
-    "conflictFixtureIds": [
-      "cid_rsa1_richardsbay_orlandopirates_20261216",
-      "cid_rsa2_midlandswanderers_highbury_20261216"
-    ],
+    "conflictFixtureIds": [],
     "pendingVerifiedFinalFixtureIds": []
   },
   "downstream": {
@@ -2263,7 +2260,7 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-16",
-      "generatedAt": "2026-12-16T15:37:02.680Z",
+      "generatedAt": "2026-12-16T16:20:18.963Z",
       "severity": "warning",
       "issueCounts": {
         "error": 0,
@@ -2280,7 +2277,7 @@
       "actionableIssueCount": 4,
       "newIssueCount": 0,
       "newActionableIssueCount": 0,
-      "resolvedIssueCount": 4,
+      "resolvedIssueCount": 1,
       "persistentIssueCount": 13,
       "activeIssues": [
         {
@@ -2456,7 +2453,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 29466,
+            "count": 29470,
             "informational": true
           }
         },
@@ -3545,7 +3542,7 @@
             "fixtures": 45,
             "valuePicks": 0,
             "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-12-16T12:19:26.456Z",
+            "latestCanonicalUpdatedAt": "2026-12-16T15:15:48.541Z",
             "valueArtifactAt": "2026-12-15T22:19:59.170Z",
             "valueFreshAgainstCanonical": false,
             "mode": "frozen_snapshot",
@@ -3565,45 +3562,6 @@
             "recoveryUniverseEvidenceHash": null,
             "recoveryUniverseEvidencePlans": [],
             "ok": true
-          }
-        },
-        {
-          "severity": "warning",
-          "source": "freshness-report",
-          "type": "freshness_not_ok",
-          "message": "Freshness report is not OK.",
-          "details": {
-            "reasons": [
-              "snapshot_value_stale_against_canonical",
-              "snapshot_value_audit_stale_against_canonical"
-            ]
-          }
-        },
-        {
-          "severity": "warning",
-          "source": "freshness-report",
-          "type": "stale_derived_artifact",
-          "message": "Freshness report found stale derived artifact.",
-          "details": {
-            "kind": "snapshot_value",
-            "artifact": "deploy-snapshots/2026-12-16/value.json",
-            "at": 1797373199170,
-            "staleReason": "snapshot_value_stale_against_canonical",
-            "olderThanLatestCanonicalMs": -50367286
-          }
-        },
-        {
-          "severity": "warning",
-          "source": "freshness-report",
-          "type": "stale_derived_artifact",
-          "message": "Freshness report found stale derived artifact.",
-          "details": {
-            "kind": "snapshot_value_audit",
-            "artifact": "deploy-snapshots/2026-12-16/value-audit.json",
-            "at": "2026-12-15T22:19:59.168Z",
-            "staleReason": "snapshot_value_audit_stale_against_canonical",
-            "preservation": null,
-            "olderThanLatestCanonicalMs": -50367288
           }
         }
       ],
@@ -3781,7 +3739,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 29436,
+            "count": 29470,
             "informational": true
           }
         },
@@ -4356,22 +4314,27 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "a8c03b73605bb501dea66cb4dbf24494839de35eaf8415639cccace89206d0b4",
+      "truthFingerprint": "d8daa5b52b64ca3ed9b6073ba8c970f786497c679212686a735b5bfab9326b5d",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
         "sourceExists": true,
         "sourcePath": "data/history/2026-2027.json",
-        "expectedEligibleRows": 7,
+        "expectedEligibleRows": 12,
         "persistedRows": 0,
         "missingEligibleFixtureIds": [
           "cid_aze2_sahdagqusar_shimal_20261216",
+          "cid_geo1_shturmi_gagra_20261216",
           "cid_idn1_persijajakarta_maduraunited_20261216",
           "cid_jpn1_gambaosaka_kashiwareysol_20261216",
           "cid_jpn1_kashimaantlers_machidazelvia_20261216",
           "cid_ksa2_alanwar_aljabalain_20261216",
           "cid_ksa2_aljandal_alorubah_20261216",
-          "cid_ksa2_alokhdood_aljeel_20261216"
+          "cid_ksa2_alokhdood_aljeel_20261216",
+          "cid_rsa1_richardsbay_orlandopirates_20261216",
+          "cid_rsa2_hungrylions_lerumolions_20261216",
+          "cid_rsa2_midlandswanderers_highbury_20261216",
+          "cid_rsa2_thebees_orbitcollege_20261216"
         ],
         "unexpectedFixtureIds": [],
         "duplicateFixtureIds": [],
@@ -4431,7 +4394,7 @@
     },
     "verifiedFinal": {
       "source": "data/final-results/2026-12-16",
-      "fileCount": 9,
+      "fileCount": 12,
       "authority": "scored_final_evidence"
     },
     "downstream": {
