@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-16",
-  "generatedAt": "2026-12-16T17:18:35.924Z",
+  "generatedAt": "2026-12-16T18:51:23.203Z",
   "role": "derived_control_plane",
-  "ledgerState": "CONFLICT",
-  "truthFingerprint": "a63ae13299434e86a262c7af234965c787c37c1f3da12e665ae03fc90e679f40",
+  "ledgerState": "OPEN",
+  "truthFingerprint": "e3c329b8bd18961ab2400f969554ac10a21e40c004b758878272d11b8b2aab8d",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -17,26 +17,26 @@
   },
   "summary": {
     "canonicalRows": 45,
-    "playedTerminal": 17,
+    "playedTerminal": 23,
     "nonPlayedTerminal": 0,
-    "scheduled": 26,
-    "live": 2,
+    "scheduled": 17,
+    "live": 5,
     "interrupted": 0,
     "delayed": 0,
     "operationalConflict": 0,
     "operationalUnresolved": 0,
-    "verifiedFinalArtifacts": 18,
-    "acceptedVerifiedFinalArtifacts": 18,
-    "convergedPlayedFinal": 17,
+    "verifiedFinalArtifacts": 23,
+    "acceptedVerifiedFinalArtifacts": 23,
+    "convergedPlayedFinal": 23,
     "convergedNonPlayedTerminal": 0,
     "pendingVerifiedFinal": 0,
-    "openRows": 27,
+    "openRows": 22,
     "unresolvedRows": 0,
-    "conflictRows": 1,
+    "conflictRows": 0,
     "orphanVerifiedFinals": 0,
     "duplicateVerifiedFinalFixtureIds": 0,
-    "historyEligible": 17,
-    "scoredSettlementEligible": 17,
+    "historyEligible": 23,
+    "scoredSettlementEligible": 23,
     "voidSettlementEligible": 0
   },
   "fixtures": [
@@ -46,14 +46,14 @@
       "homeTeam": "Gancabasar",
       "awayTeam": "Mingachevir",
       "kickoffUtc": "2026-12-16T15:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 0,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": true,
@@ -63,14 +63,14 @@
         "dayKey": "2026-12-16",
         "scoreHome": 0,
         "scoreAway": 0,
-        "scoreParity": null
+        "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -340,31 +340,31 @@
       "homeTeam": "Arab Contractors",
       "awayTeam": "Modern Sport",
       "kickoffUtc": "2026-12-16T15:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 1,
+        "scoreAway": 3
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-16",
+        "scoreHome": 1,
+        "scoreAway": 3,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -585,14 +585,14 @@
       "homeTeam": "Castellón",
       "awayTeam": "Albacete",
       "kickoffUtc": "2026-12-16T18:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 1,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -606,7 +606,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -634,14 +634,14 @@
       "homeTeam": "Girona",
       "awayTeam": "Alavés",
       "kickoffUtc": "2026-12-16T18:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 1
       },
       "verifiedFinal": {
         "present": false,
@@ -655,7 +655,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -781,14 +781,14 @@
       "homeTeam": "Reus FC Reddis",
       "awayTeam": "Real Sociedad",
       "kickoffUtc": "2026-12-16T18:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -802,7 +802,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -928,14 +928,14 @@
       "homeTeam": "Atromitos",
       "awayTeam": "AEK Athens",
       "kickoffUtc": "2026-12-16T17:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "SECOND_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_SECOND_HALF",
+        "scoreHome": 0,
+        "scoreAway": 2
       },
       "verifiedFinal": {
         "present": false,
@@ -949,7 +949,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -1222,31 +1222,31 @@
       "homeTeam": "Al Fayha",
       "awayTeam": "Al Nassr",
       "kickoffUtc": "2026-12-16T17:30Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "HALF_TIME",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_HALFTIME",
-        "scoreHome": 1,
-        "scoreAway": 2
+        "rawStatus": "STATUS_FULL_TIME",
+        "scoreHome": 2,
+        "scoreAway": 4
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-16",
+        "scoreHome": 2,
+        "scoreAway": 4,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_live",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -1516,31 +1516,31 @@
       "homeTeam": "Al Wehda",
       "awayTeam": "Al Ula",
       "kickoffUtc": "2026-12-16T15:15:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 0,
+        "scoreAway": 3
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-16",
+        "scoreHome": 0,
+        "scoreAway": 3,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -1565,14 +1565,14 @@
       "homeTeam": "GVVV",
       "awayTeam": "Feyenoord Rotterdam",
       "kickoffUtc": "2026-12-16T17:45Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -1586,7 +1586,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -1908,31 +1908,31 @@
       "homeTeam": "Polokwane City FC",
       "awayTeam": "Golden Arrows",
       "kickoffUtc": "2026-12-16T16:00Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "HALF_TIME",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_HALFTIME",
+        "rawStatus": "STATUS_FULL_TIME",
         "scoreHome": 0,
-        "scoreAway": 0
+        "scoreAway": 1
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-16",
+        "scoreHome": 0,
+        "scoreAway": 1,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_live",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -2153,31 +2153,31 @@
       "homeTeam": "Loznica",
       "awayTeam": "Metalac",
       "kickoffUtc": "2026-12-16T16:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 2,
+        "scoreAway": 3
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-16",
+        "scoreHome": 2,
+        "scoreAway": 3,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -2249,9 +2249,7 @@
   "anomalies": {
     "orphanVerifiedFinals": [],
     "duplicateVerifiedFinalFixtureIds": [],
-    "conflictFixtureIds": [
-      "cid_aze2_gancabasar_mingachevir_20261216"
-    ],
+    "conflictFixtureIds": [],
     "pendingVerifiedFinalFixtureIds": []
   },
   "downstream": {
@@ -2262,57 +2260,26 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-16",
-      "generatedAt": "2026-12-16T17:18:35.281Z",
+      "generatedAt": "2026-12-16T18:51:22.597Z",
       "severity": "warning",
       "issueCounts": {
         "error": 0,
         "warning": 4,
-        "info": 10
+        "info": 9
       },
-      "alert": false,
+      "alert": true,
       "alertCounts": {
         "error": 0,
-        "warning": 0,
+        "warning": 2,
         "info": 0
       },
-      "activeIssueCount": 14,
+      "activeIssueCount": 13,
       "actionableIssueCount": 4,
-      "newIssueCount": 1,
-      "newActionableIssueCount": 0,
-      "resolvedIssueCount": 0,
-      "persistentIssueCount": 13,
+      "newIssueCount": 7,
+      "newActionableIssueCount": 2,
+      "resolvedIssueCount": 8,
+      "persistentIssueCount": 6,
       "activeIssues": [
-        {
-          "severity": "info",
-          "source": "manifest",
-          "type": "frozen_value_age_preserved",
-          "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
-          "details": {
-            "fixtures": 45,
-            "valuePicks": 0,
-            "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-12-16T16:50:05.021Z",
-            "valueArtifactAt": "2026-12-15T22:19:59.170Z",
-            "valueFreshAgainstCanonical": false,
-            "mode": "frozen_snapshot",
-            "frozenIdentityBound": true,
-            "frozenReleaseSafe": true,
-            "frozenPickCount": 0,
-            "orphanPickCount": 0,
-            "orphanPickIds": [],
-            "missingMatchIdPickCount": 0,
-            "missingMatchIdPickIndexes": [],
-            "dayBound": true,
-            "canonicalSourceBound": true,
-            "recoveryContractBound": false,
-            "recoveryPublishedUniverseBound": false,
-            "recoveryUniverseEvidenceSource": null,
-            "recoveryUniverseEvidenceCount": null,
-            "recoveryUniverseEvidenceHash": null,
-            "recoveryUniverseEvidencePlans": [],
-            "ok": true
-          }
-        },
         {
           "severity": "info",
           "source": "invariant-report",
@@ -2486,7 +2453,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 29476,
+            "count": 29486,
             "informational": true
           }
         },
@@ -3566,41 +3533,6 @@
       "newIssues": [
         {
           "severity": "info",
-          "source": "manifest",
-          "type": "frozen_value_age_preserved",
-          "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
-          "details": {
-            "fixtures": 45,
-            "valuePicks": 0,
-            "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-12-16T15:58:40.811Z",
-            "valueArtifactAt": "2026-12-15T22:19:59.170Z",
-            "valueFreshAgainstCanonical": false,
-            "mode": "frozen_snapshot",
-            "frozenIdentityBound": true,
-            "frozenReleaseSafe": true,
-            "frozenPickCount": 0,
-            "orphanPickCount": 0,
-            "orphanPickIds": [],
-            "missingMatchIdPickCount": 0,
-            "missingMatchIdPickIndexes": [],
-            "dayBound": true,
-            "canonicalSourceBound": true,
-            "recoveryContractBound": false,
-            "recoveryPublishedUniverseBound": false,
-            "recoveryUniverseEvidenceSource": null,
-            "recoveryUniverseEvidenceCount": null,
-            "recoveryUniverseEvidenceHash": null,
-            "recoveryUniverseEvidencePlans": [],
-            "ok": true
-          }
-        }
-      ],
-      "newActionableIssues": [],
-      "resolvedIssues": [],
-      "persistentIssues": [
-        {
-          "severity": "info",
           "source": "invariant-report",
           "type": "coverage_floor_drop",
           "message": "Canonical fixtures are below static floor but meet the effective floor.",
@@ -3753,7 +3685,223 @@
               "cid_portacaportugal_vianense_mafra_20261216"
             ]
           }
+        }
+      ],
+      "newActionableIssues": [
+        {
+          "severity": "warning",
+          "source": "value-input",
+          "type": "plan_b_assessment_coverage_incomplete",
+          "message": "Plan B ran with incomplete model-assessment coverage; its output is not proof of a fully evaluated zero-pick day.",
+          "details": {
+            "plan": "B",
+            "missing": 10,
+            "ambiguous": 0,
+            "canonicalFixtures": 45,
+            "joinedMatches": 35,
+            "orphanAssessmentRows": 0,
+            "missingCanonicalIds": [
+              "cid_bol1_minerospotosi_academiadelbalompie_20261216",
+              "cid_espcopadelrey_arosa_atleticomadrid_20261216",
+              "cid_espcopadelrey_mirandes_deportivo_20261216",
+              "cid_espcopadelrey_rayomajadahonda_osasuna_20261216",
+              "cid_espcopadelrey_reusreddis_realsociedad_20261216",
+              "cid_espcopadelrey_santandreu_valencia_20261216",
+              "cid_nedcup_gvvv_feyenoordrotterdam_20261216",
+              "cid_nedcup_hsvhoek_azalkmaar_20261216",
+              "cid_portacaportugal_sportingcp_atleticocp_20261216",
+              "cid_portacaportugal_vianense_mafra_20261216"
+            ]
+          }
         },
+        {
+          "severity": "warning",
+          "source": "value-input",
+          "type": "plan_b2_assessment_coverage_incomplete",
+          "message": "Plan B2 ran with incomplete model-assessment coverage; its output is not proof of a fully evaluated zero-pick day.",
+          "details": {
+            "plan": "B2",
+            "missing": 10,
+            "ambiguous": 0,
+            "canonicalFixtures": 45,
+            "joinedMatches": 35,
+            "orphanAssessmentRows": 0,
+            "missingCanonicalIds": [
+              "cid_bol1_minerospotosi_academiadelbalompie_20261216",
+              "cid_espcopadelrey_arosa_atleticomadrid_20261216",
+              "cid_espcopadelrey_mirandes_deportivo_20261216",
+              "cid_espcopadelrey_rayomajadahonda_osasuna_20261216",
+              "cid_espcopadelrey_reusreddis_realsociedad_20261216",
+              "cid_espcopadelrey_santandreu_valencia_20261216",
+              "cid_nedcup_gvvv_feyenoordrotterdam_20261216",
+              "cid_nedcup_hsvhoek_azalkmaar_20261216",
+              "cid_portacaportugal_sportingcp_atleticocp_20261216",
+              "cid_portacaportugal_vianense_mafra_20261216"
+            ]
+          }
+        }
+      ],
+      "resolvedIssues": [
+        {
+          "severity": "info",
+          "source": "manifest",
+          "type": "frozen_value_age_preserved",
+          "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
+          "details": {
+            "fixtures": 61,
+            "valuePicks": 0,
+            "valueSource": "canonical_fixtures",
+            "latestCanonicalUpdatedAt": "2026-12-16T17:31:04.447Z",
+            "valueArtifactAt": "2026-12-13T22:18:55.584Z",
+            "valueFreshAgainstCanonical": false,
+            "mode": "frozen_snapshot",
+            "frozenIdentityBound": true,
+            "frozenReleaseSafe": true,
+            "frozenPickCount": 0,
+            "orphanPickCount": 0,
+            "orphanPickIds": [],
+            "missingMatchIdPickCount": 0,
+            "missingMatchIdPickIndexes": [],
+            "dayBound": true,
+            "canonicalSourceBound": true,
+            "recoveryContractBound": false,
+            "recoveryPublishedUniverseBound": false,
+            "recoveryUniverseEvidenceSource": null,
+            "recoveryUniverseEvidenceCount": null,
+            "recoveryUniverseEvidenceHash": null,
+            "recoveryUniverseEvidencePlans": [],
+            "ok": true
+          }
+        },
+        {
+          "severity": "warning",
+          "source": "freshness-report",
+          "type": "freshness_not_ok",
+          "message": "Freshness report is not OK.",
+          "details": {
+            "reasons": [
+              "snapshot_value_stale_against_canonical",
+              "snapshot_value_audit_stale_against_canonical"
+            ]
+          }
+        },
+        {
+          "severity": "warning",
+          "source": "freshness-report",
+          "type": "stale_derived_artifact",
+          "message": "Freshness report found stale derived artifact.",
+          "details": {
+            "kind": "snapshot_value",
+            "artifact": "deploy-snapshots/2026-12-14/value.json",
+            "at": 1797200335584,
+            "staleReason": "snapshot_value_stale_against_canonical",
+            "olderThanLatestCanonicalMs": -241928863
+          }
+        },
+        {
+          "severity": "warning",
+          "source": "freshness-report",
+          "type": "stale_derived_artifact",
+          "message": "Freshness report found stale derived artifact.",
+          "details": {
+            "kind": "snapshot_value_audit",
+            "artifact": "deploy-snapshots/2026-12-14/value-audit.json",
+            "at": "2026-12-13T22:18:55.583Z",
+            "staleReason": "snapshot_value_audit_stale_against_canonical",
+            "preservation": null,
+            "olderThanLatestCanonicalMs": -241928864
+          }
+        },
+        {
+          "severity": "info",
+          "source": "freshness-report",
+          "type": "skipped_freshness_input",
+          "message": "Freshness report skipped an optional/missing input.",
+          "details": {
+            "kind": "expected_matches",
+            "artifact": "expected-matches/2026-12-14.json",
+            "at": null,
+            "staleReason": "snapshot_stale_against_expected_matches",
+            "skipped": "artifact_missing_or_no_timestamp"
+          }
+        },
+        {
+          "severity": "info",
+          "source": "freshness-report",
+          "type": "skipped_freshness_input",
+          "message": "Freshness report skipped an optional/missing input.",
+          "details": {
+            "kind": "coverage_report",
+            "artifact": "coverage-reports/2026-12-14.json",
+            "at": null,
+            "staleReason": "snapshot_stale_against_coverage_report",
+            "skipped": "artifact_missing_or_no_timestamp"
+          }
+        },
+        {
+          "severity": "info",
+          "source": "freshness-report",
+          "type": "skipped_freshness_input",
+          "message": "Freshness report skipped an optional/missing input.",
+          "details": {
+            "kind": "plan_b",
+            "artifact": "value-plans/2026-12-14/plan-b.json",
+            "at": null,
+            "staleReason": "plan_b_stale_against_canonical",
+            "preservation": {
+              "reason": "frozen_value_observation_cohort_identity_preserved",
+              "requestedDay": "2026-12-14",
+              "currentAthensDay": "2026-12-16",
+              "fixtureCount": 61,
+              "frozenHash": "bddc2b209caad7fce668827d94bf4dc6e68df855db29c3471efd46ce810139b2",
+              "currentHash": "bddc2b209caad7fce668827d94bf4dc6e68df855db29c3471efd46ce810139b2",
+              "strictFrozenParity": true,
+              "membershipParity": true,
+              "descriptorDrift": false,
+              "publicationMembershipPreserved": false,
+              "authorizedShrink": false,
+              "removedFixtureIds": [],
+              "deferredCurrentFixtureIds": [],
+              "publishedOutsideFrozenFixtureIds": [],
+              "resolvedFrozenAliasMappings": [],
+              "removalEvidenceSource": "exact_current_frozen_membership"
+            },
+            "skipped": "artifact_missing_or_no_timestamp"
+          }
+        },
+        {
+          "severity": "info",
+          "source": "freshness-report",
+          "type": "skipped_freshness_input",
+          "message": "Freshness report skipped an optional/missing input.",
+          "details": {
+            "kind": "plan_b2",
+            "artifact": "value-plans/2026-12-14/plan-b2.json",
+            "at": null,
+            "staleReason": "plan_b2_stale_against_canonical",
+            "preservation": {
+              "reason": "frozen_value_observation_cohort_identity_preserved",
+              "requestedDay": "2026-12-14",
+              "currentAthensDay": "2026-12-16",
+              "fixtureCount": 61,
+              "frozenHash": "bddc2b209caad7fce668827d94bf4dc6e68df855db29c3471efd46ce810139b2",
+              "currentHash": "bddc2b209caad7fce668827d94bf4dc6e68df855db29c3471efd46ce810139b2",
+              "strictFrozenParity": true,
+              "membershipParity": true,
+              "descriptorDrift": false,
+              "publicationMembershipPreserved": false,
+              "authorizedShrink": false,
+              "removedFixtureIds": [],
+              "deferredCurrentFixtureIds": [],
+              "publishedOutsideFrozenFixtureIds": [],
+              "resolvedFrozenAliasMappings": [],
+              "removalEvidenceSource": "exact_current_frozen_membership"
+            },
+            "skipped": "artifact_missing_or_no_timestamp"
+          }
+        }
+      ],
+      "persistentIssues": [
         {
           "severity": "warning",
           "source": "value-input",
@@ -3772,7 +3920,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 29470,
+            "count": 29486,
             "informational": true
           }
         },
@@ -4347,32 +4495,38 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "a63ae13299434e86a262c7af234965c787c37c1f3da12e665ae03fc90e679f40",
+      "truthFingerprint": "e3c329b8bd18961ab2400f969554ac10a21e40c004b758878272d11b8b2aab8d",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
         "sourceExists": true,
         "sourcePath": "data/history/2026-2027.json",
-        "expectedEligibleRows": 17,
+        "expectedEligibleRows": 23,
         "persistedRows": 0,
         "missingEligibleFixtureIds": [
+          "cid_aze2_gancabasar_mingachevir_20261216",
           "cid_aze2_sabail_bakusporting_20261216",
           "cid_aze2_sahdagqusar_shimal_20261216",
+          "cid_egy1_arabcontractors_modernsport_20261216",
           "cid_geo1_shturmi_gagra_20261216",
           "cid_idn1_persijajakarta_maduraunited_20261216",
           "cid_jpn1_gambaosaka_kashiwareysol_20261216",
           "cid_jpn1_kashimaantlers_machidazelvia_20261216",
           "cid_ksa1_alfateh_alkholood_20261216",
+          "cid_ksa1_alfayha_alnassr_20261216",
           "cid_ksa1_alshabab_neom_20261216",
           "cid_ksa2_aladalah_hajer_20261216",
           "cid_ksa2_alanwar_aljabalain_20261216",
           "cid_ksa2_aljandal_alorubah_20261216",
           "cid_ksa2_alokhdood_aljeel_20261216",
+          "cid_ksa2_alwehda_alula_20261216",
           "cid_portacaportugal_vianense_mafra_20261216",
+          "cid_rsa1_polokwanecity_goldenarrows_20261216",
           "cid_rsa1_richardsbay_orlandopirates_20261216",
           "cid_rsa2_hungrylions_lerumolions_20261216",
           "cid_rsa2_midlandswanderers_highbury_20261216",
-          "cid_rsa2_thebees_orbitcollege_20261216"
+          "cid_rsa2_thebees_orbitcollege_20261216",
+          "cid_srb2_loznica_metalac_20261216"
         ],
         "unexpectedFixtureIds": [],
         "duplicateFixtureIds": [],
@@ -4411,8 +4565,8 @@
         "state": "OBSERVED_WARNING",
         "sourcePath": "data/system-health/2026-12-16.json",
         "severity": "warning",
-        "alert": false,
-        "activeIssueCount": 14,
+        "alert": true,
+        "activeIssueCount": 13,
         "actionableIssueCount": 4
       },
       "authority": {
@@ -4432,7 +4586,7 @@
     },
     "verifiedFinal": {
       "source": "data/final-results/2026-12-16",
-      "fileCount": 18,
+      "fileCount": 23,
       "authority": "scored_final_evidence"
     },
     "downstream": {
