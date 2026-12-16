@@ -37,7 +37,8 @@ jobs:
           const base=process.env.BASE_SHA,original='06e7b2dc797988d94520a3134137f04c5e128bc2';
           const id='cid_aut2_askvoitsberg_kapfenberg_20261108', native='bTzf4ZZj';
           const cp='data/canonical-fixtures/2026-11-08/aut.2.json',fp='data/final-results/2026-11-08/'+id+'.json';
-          assert.deepEqual(git('diff','--name-only','--no-renames',original,'HEAD').split('\n').sort(),[cp,fp,'.github/workflows/p0-historical-recovery-batch-20261216.yml'].sort());
+          assert.deepEqual(git('diff','--name-only','--no-renames',original,'HEAD').split('\n').sort(),[cp,fp,'.github/workflows/p0-historical-recovery-batch-20261216.yml','engine-v1/jobs/historical-release-promotion-real-data.test.js','engine-v1/jobs/stage-historical-status-release.test.js'].sort());
+          for(const [p,blob] of [['engine-v1/jobs/historical-release-promotion-real-data.test.js','a2168d4efa133f5d3b4053e7d0a106096166efd3'],['engine-v1/jobs/stage-historical-status-release.test.js','5b7032404bc8c0840db194d8383d6746860edf6a']]) assert.equal(git('rev-parse','HEAD:'+p),blob);
           for(const ref of [base,original]){
             assert.equal(git('rev-parse',ref+':'+cp),'3b79a525426ef38ef7e7ad46b6dcccb0d2e00d3a');
             assert.equal(git('ls-tree',ref,'--',fp),'');
