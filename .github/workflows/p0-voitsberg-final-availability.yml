@@ -1,0 +1,67 @@
+name: P0 Voitsberg availability consumer qualification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-voitsberg-final-availability.yml'
+      - 'data/final-results/2026-11-08/cid_aut2_askvoitsberg_kapfenberg_20261108.json'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.number == 435 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: Verify exact availability repair and actual consumer
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags --depth=1 origin "$BASE_SHA" d1e42f6aa5153fe96545495ec0b4fc5c22fa7a5d f8952342a0c4f2ae3a7b6bb0bbc479f33faafe92
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {validatePrematchFinalForm} from './engine-v1/core/prematch-verified-final-form.js';
+          const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+          const base=process.env.BASE_SHA,original='d1e42f6aa5153fe96545495ec0b4fc5c22fa7a5d',merge='f8952342a0c4f2ae3a7b6bb0bbc479f33faafe92';
+          const id='cid_aut2_askvoitsberg_kapfenberg_20261108',fp='data/final-results/2026-11-08/'+id+'.json',cp='data/canonical-fixtures/2026-11-08/aut.2.json';
+          assert.deepEqual(git('diff','--name-only',original,'HEAD').split('\n').sort(),[fp,'.github/workflows/p0-voitsberg-final-availability.yml'].sort());
+          for(const ref of [base,original,merge]){
+            assert.equal(git('rev-parse',ref+':'+fp),'2f1ce7c62890add7f6a97102c3882e6913023f21');
+            assert.equal(git('rev-parse',ref+':'+cp),'4b30ad05300ee8e6fcb6c2f90af77b9386376a11');
+          }
+          assert.equal(git('rev-parse','HEAD:'+fp),'683dfd088d66300d0150b48cc6c8c00d4e3d86f4');
+          const old=JSON.parse(git('show',base+':'+fp)),f=JSON.parse(git('show','HEAD:'+fp));
+          const t=Date.parse(git('show','-s','--format=%cI',merge));
+          assert.equal(Date.parse(f.generatedAt),t);
+          assert.equal(f.verification.generatedAt,f.generatedAt);
+          assert.deepEqual(f.verification.availabilityBasis,{kind:'first_committed_main_availability',commit:merge,notOriginalMatchCompletion:true});
+          const stripped=structuredClone(f);delete stripped.generatedAt;delete stripped.verification.generatedAt;delete stripped.verification.availabilityBasis;
+          assert.deepEqual(stripped,old);
+          const c=JSON.parse(git('show','HEAD:'+cp)).fixtures.find(x=>x.canonicalId===id);
+          const observed={providerMatchId:'bTzf4ZZj',leagueSlug:'aut.2',kickoffUtc:c.kickoffUtc,home:c.homeTeam,away:c.awayTeam,scoreHome:4,scoreAway:0};
+          assert.equal(validatePrematchFinalForm(observed,c,old,Date.now()).reason,'FINAL_AVAILABILITY_UNCONFIRMED');
+          const checked=validatePrematchFinalForm(observed,c,f,Date.now());
+          assert.equal(checked.ok,true,JSON.stringify(checked));
+          assert.equal(Date.parse(checked.row.verifiedFinalGeneratedAt),t);
+          assert.equal(validatePrematchFinalForm(observed,c,f,t-1).reason,'FINAL_AVAILABILITY_UNCONFIRMED');
+          console.log('PASS exact availability lineage, consumer acceptance and no lookahead');
+          JS
+      - name: Full engine regression
+        run: |
+          set -euo pipefail
+          mapfile -d '' tests < <(git ls-files -z engine-v1 | grep -zE '\.(test|spec)\.(js|mjs|cjs)$')
+          test "${#tests[@]}" -gt 0
+          node --test "${tests[@]}"
+      - run: test -z "$(git status --porcelain --untracked-files=no)"
