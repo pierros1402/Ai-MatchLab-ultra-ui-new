@@ -113,6 +113,21 @@ function evidenceProviderId(row) {
   return clean(row?.providerMatchId || row?.sourceId || row?.sourceMatchId || row?.matchId);
 }
 
+// Read-only diagnostic: an existing played final is not automatically
+// correct merely because its status is terminal. Do not promote or overwrite
+// a conflicting score through the scheduled-to-final lane.
+export function inspectPlayedFinalScoreParity(canonicalRow, finalResultRow) {
+  if (classifyMatchState(canonicalRow) !== MATCH_STATE_CLASS.PLAYED_FINAL ||
+      !hasVerifiedFinalVerdict(finalResultRow)) return { checked:false };
+  const id=clean(canonicalRow?.canonicalId || canonicalRow?.matchId);
+  if (!id || id!==clean(finalResultRow?.matchId)) return {checked:false};
+  const score=finalScoreOf(finalResultRow);
+  const home=strictScore(canonicalRow?.scoreHome), away=strictScore(canonicalRow?.scoreAway);
+  if (!score || home===null || away===null) return {checked:true,ok:false,reason:"played_final_score_unverifiable"};
+  return home===score.home && away===score.away ? {checked:true,ok:true} :
+    {checked:true,ok:false,reason:"played_final_score_parity_mismatch",canonicalScore:home+"-"+away,verifiedScore:score.home+"-"+score.away};
+}
+
 export function evaluateVerifiedFinalCanonicalConvergence({ canonicalRow, finalResultRow, finalResultPath = null, dayKey } = {}) {
   const expectedDay = clean(dayKey);
   if (!/^\d{4}-\d{2}-\d{2}$/u.test(expectedDay)) return { ok: false, reason: "invalid_day_key" };
@@ -263,6 +278,7 @@ export function promoteVerifiedFinalTruthToCanonicalDay(dayKey, { write = true }
     rejectedRows: 0,
     byReason: {},
     promoted: [],
+    playedFinalParityConflicts: [],
     readErrors: []
   };
 
@@ -330,7 +346,12 @@ export function promoteVerifiedFinalTruthToCanonicalDay(dayKey, { write = true }
 
     const state = classifyMatchState(target.row);
     if (state === MATCH_STATE_CLASS.PLAYED_FINAL) {
-      report.unchangedRows++;
+      const parity=inspectPlayedFinalScoreParity(target.row,finalResult);
+      if (parity.checked && !parity.ok) {
+        report.rejectedRows++;
+        report.byReason[parity.reason]=(report.byReason[parity.reason]||0)+1;
+        report.playedFinalParityConflicts.push({matchId:id,leagueSlug:target.row.leagueSlug,...parity});
+      } else report.unchangedRows++;
       continue;
     }
     report.eligibleCanonicalRows++;
