@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-17",
-  "generatedAt": "2026-12-17T00:17:47.604Z",
+  "generatedAt": "2026-12-17T01:12:21.062Z",
   "role": "derived_control_plane",
-  "ledgerState": "OPEN",
-  "truthFingerprint": "4b439abde601733184b7b868f95fd186419f3e6a240a9c778a882bf9fa270a10",
+  "ledgerState": "CONFLICT",
+  "truthFingerprint": "00c175e4aa8f7e57790f643cdc4f37e532cc59cbdd90ada7d3bc04fd33e80ec2",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -19,20 +19,20 @@
     "canonicalRows": 52,
     "playedTerminal": 0,
     "nonPlayedTerminal": 1,
-    "scheduled": 51,
-    "live": 0,
+    "scheduled": 50,
+    "live": 1,
     "interrupted": 0,
     "delayed": 0,
     "operationalConflict": 0,
     "operationalUnresolved": 0,
-    "verifiedFinalArtifacts": 0,
-    "acceptedVerifiedFinalArtifacts": 0,
+    "verifiedFinalArtifacts": 1,
+    "acceptedVerifiedFinalArtifacts": 1,
     "convergedPlayedFinal": 0,
     "convergedNonPlayedTerminal": 1,
     "pendingVerifiedFinal": 0,
-    "openRows": 51,
+    "openRows": 50,
     "unresolvedRows": 0,
-    "conflictRows": 0,
+    "conflictRows": 1,
     "orphanVerifiedFinals": 0,
     "duplicateVerifiedFinalFixtureIds": 0,
     "historyEligible": 0,
@@ -252,18 +252,18 @@
         "scoreAway": null
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-17",
+        "scoreHome": 1,
+        "scoreAway": 4,
         "scoreParity": null
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "status": "CONFLICT",
+        "reason": "verified_final_conflicts_with_open_canonical_state",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -291,14 +291,14 @@
       "homeTeam": "Atlético Bucaramanga",
       "awayTeam": "Independiente Santa Fe",
       "kickoffUtc": "2026-12-17T00:30Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -312,7 +312,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -2592,7 +2592,9 @@
   "anomalies": {
     "orphanVerifiedFinals": [],
     "duplicateVerifiedFinalFixtureIds": [],
-    "conflictFixtureIds": [],
+    "conflictFixtureIds": [
+      "cid_bol1_minerospotosi_academiadelbalompie_20261217"
+    ],
     "pendingVerifiedFinalFixtureIds": []
   },
   "downstream": {
@@ -2603,7 +2605,7 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-17",
-      "generatedAt": "2026-12-17T00:17:47.054Z",
+      "generatedAt": "2026-12-17T01:12:20.476Z",
       "severity": "warning",
       "issueCounts": {
         "error": 0,
@@ -4610,7 +4612,7 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "4b439abde601733184b7b868f95fd186419f3e6a240a9c778a882bf9fa270a10",
+      "truthFingerprint": "00c175e4aa8f7e57790f643cdc4f37e532cc59cbdd90ada7d3bc04fd33e80ec2",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
@@ -4677,7 +4679,7 @@
     },
     "verifiedFinal": {
       "source": "data/final-results/2026-12-17",
-      "fileCount": 0,
+      "fileCount": 1,
       "authority": "scored_final_evidence"
     },
     "downstream": {
