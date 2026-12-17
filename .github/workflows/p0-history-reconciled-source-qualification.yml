@@ -24,9 +24,10 @@ jobs:
         run: |
           set -euo pipefail
           base=453a4f9d8d540c42e9b7fb797d76977fcd08ee8f
-          current=ab1383baefcca4214e0d5c0d47b87ad50f702595
+          current=dab43d20565f81f06019532e38f8f29317d0d5ce
+          qualified=ab1383baefcca4214e0d5c0d47b87ad50f702595
           candidate=f68f23133dc7c9f0211df8b2a0102bbe4522cbbd
-          for sha in "$base" "$current" "$candidate"; do
+          for sha in "$base" "$current" "$candidate" "$qualified"; do
             git fetch --no-tags --depth=1 origin "$sha"
             test "$(git rev-parse "$sha^{commit}")" = "$sha"
           done
@@ -38,7 +39,36 @@ jobs:
           set -e
           test "$rc" = 1
           tree=$(head -n1 "$RUNNER_TEMP/reconciled-evidence/merge-tree.txt")
-          test "$tree" = 7e99da1b63a3189e4d44805f1c17d5b155f3f9f7
+          # Prove newer main changed only production data or the Master Plan.
+          git diff --no-renames --name-only -z "$qualified" "$current" > "$RUNNER_TEMP/reconciled-evidence/main-drift.z"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const dir=process.env.RUNNER_TEMP+'/reconciled-evidence/';
+          const read=p=>fs.readFileSync(dir+p,'utf8').split('\0').filter(Boolean);
+          const drift=read('main-drift.z'),candidate=new Set(read('candidate-paths.z'));
+          assert(drift.length>0);
+          assert(drift.every(p=>p.startsWith('data/')||p==='AI_MATCHLAB_AUTONOMY_MASTER_PLAN.md'));
+          assert(drift.every(p=>!candidate.has(p)));
+          console.log(JSON.stringify({status:'CURRENT_MAIN_DRIFT_DISJOINT',paths:drift.length,overlap:0}));
+          JS
+          set +e
+          git merge-tree --write-tree --messages --merge-base="$base" "$qualified" "$candidate" > "$RUNNER_TEMP/reconciled-evidence/prior-merge-tree.txt"
+          prior_rc=$?
+          set -e
+          test "$prior_rc" = 1
+          prior_tree=$(head -n1 "$RUNNER_TEMP/reconciled-evidence/prior-merge-tree.txt")
+          test "$prior_tree" = 7e99da1b63a3189e4d44805f1c17d5b155f3f9f7
+          node --input-type=module - "$prior_tree" "$tree" <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          const [oldTree,newTree]=process.argv.slice(2);
+          const paths=fs.readFileSync(process.env.RUNNER_TEMP+'/reconciled-evidence/candidate-paths.z','utf8').split('\0').filter(Boolean);
+          const entry=(tree,p)=>execFileSync('git',['ls-tree',tree,'--',p],{encoding:'utf8'}).trim();
+          for(const p of paths)assert.equal(entry(newTree,p),entry(oldTree,p),p);
+          console.log(JSON.stringify({status:'ALL_75_MERGE_TREE_ENTRIES_PRESERVED',paths:paths.length}));
+          JS
           git worktree add --detach "$RUNNER_TEMP/reconciled-source" "$current"
           cd "$RUNNER_TEMP/reconciled-source"
           git read-tree --reset -u "$tree"
@@ -105,6 +135,13 @@ jobs:
           git diff --cached --check
           git -c user.name='Isolated qualification' -c user.email='qualification@example.invalid' commit -m 'Local-only reconstructed static graph and assertions'
           git diff --check "$current" HEAD
+          git diff --binary --full-index "$current" HEAD > "$RUNNER_TEMP/reconciled-evidence/reconciled-source.patch"
+          git bundle create "$RUNNER_TEMP/reconciled-evidence/reconciled-source.bundle" HEAD ^"$current"
+          git bundle verify "$RUNNER_TEMP/reconciled-evidence/reconciled-source.bundle"
+          git rev-parse "$current^{tree}" > "$RUNNER_TEMP/reconciled-evidence/current-main-tree.txt"
+          git diff --raw --no-abbrev --no-renames "$current" HEAD > "$RUNNER_TEMP/reconciled-evidence/reconciled-blob-map.txt"
+          cat "$RUNNER_TEMP/reconciled-evidence/current-main-tree.txt"
+          cat "$RUNNER_TEMP/reconciled-evidence/reconciled-blob-map.txt"
           git diff --no-renames --name-only -z "$current" HEAD > "$RUNNER_TEMP/reconciled-evidence/reconciled-paths.z"
           node --input-type=module <<'JS'
           import fs from 'node:fs';
