@@ -927,6 +927,23 @@ jobs:
           // when the current committed truth passes the SAME strict classifier
           // and consumer validator against the original observations.
           // Recheck every historical obligation, including prior PASS rows.
+          // Independent read-only diagnostic; never substitutes for the strict closure gate.
+          const {classifyUkraineInterruptedOccurrence}=await import('./engine-v1/core/ukraine-interrupted-occurrence-authority.js');
+          const {hasGabonScheduledOccurrenceAuthority}=await import('./engine-v1/core/gabon-scheduled-occurrence-authority.js');
+          const interrupted=classifyUkraineInterruptedOccurrence({native:'8fOw4gjA',canonicalRows,finalRows});
+          const scheduledScope=['I1ZKR355','QRxTPszI','roI0vskB','plyDTPzg'];
+          const scheduled=[];
+          for(const native of scheduledScope){
+            const cs=canonicalRows.filter(c=>c.providerIds?.flashscore===native);
+            const played=cs.filter(c=>c.status==='FT');
+            for(const prior of cs.filter(c=>c.status==='STATUS_SCHEDULED')){
+              const exact=played.length===1&&hasGabonScheduledOccurrenceAuthority({native,prior,played:played[0],finalRows});
+              scheduled.push({native,priorCanonicalId:prior.canonicalId,exactCandidate:exact,authorityApproved:false});
+            }
+          }
+          const occurrenceDiagnostics={schema:'ai-matchlab.occurrence-authority-integration-diagnostic.v1',currentCommit,interrupted,scheduled,strictGateUnchanged:true,productionWrites:0,applicationAuthorized:false};
+          save('occurrence-authority-integration-diagnostic.json',occurrenceDiagnostics);
+          console.log(JSON.stringify({status:'OCCURRENCE_AUTHORITY_INTEGRATION_DIAGNOSTIC',...occurrenceDiagnostics}));
           const currentHistoricalChecks=historicalObligations.map(obligation=>{
             const classified=classifyHistoricalOccurrence({native:obligation.native,observations:obligation.observations,canonicalRows,finalRows});
             const check=classified.status==='READY_FOR_EXISTING_FINAL_VALIDATOR'?validatePrematchFinalForm(classified.observed,classified.canonical,classified.final,Date.now()):{ok:false,reason:classified.reason};
