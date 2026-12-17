@@ -1,0 +1,67 @@
+name: P0 Norway eleven historical repairs qualification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-nor-exact-history-batch.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.head.ref == 'work/p0-nor-history-batch-20261217' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Exact field preservation, global native uniqueness and strict consumer
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin ba8f8f2af27fbec4b9aa058c6af23d515ab05914
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import {execFileSync} from 'node:child_process';
+          import {validatePrematchFinalForm} from './engine-v1/core/prematch-verified-final-form.js';
+          const base='ba8f8f2af27fbec4b9aa058c6af23d515ab05914';
+          const specs=JSON.parse(fs.readFileSync('docs/history-coverage/20261217-nor-exact-repair-batch.json','utf8')).specs;
+          const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const old=p=>JSON.parse(git('show',base+':'+p));
+          const allowed=new Set(['.github/workflows/p0-nor-exact-history-batch.yml','docs/history-coverage/20261217-nor-exact-repair-batch.json']);
+          const canonical=[],finals=[];
+          for(const d of fs.readdirSync('data/canonical-fixtures',{withFileTypes:true}).filter(x=>x.isDirectory()))for(const f of fs.readdirSync(path.join('data/canonical-fixtures',d.name)).filter(x=>x.endsWith('.json'))){const v=read(path.join('data/canonical-fixtures',d.name,f));if(Array.isArray(v.fixtures))canonical.push(...v.fixtures);}
+          for(const d of fs.readdirSync('data/final-results',{withFileTypes:true}).filter(x=>x.isDirectory()))for(const f of fs.readdirSync(path.join('data/final-results',d.name)).filter(x=>x.endsWith('.json')))finals.push(read(path.join('data/final-results',d.name,f)));
+          for(const s of specs){
+            const cp='data/canonical-fixtures/'+s.day+'/nor.1.json',fp='data/final-results/'+s.day+'/'+s.id+'.json';
+            assert.equal(git('rev-parse',base+':'+cp),s.csha);assert.equal(git('rev-parse',base+':'+fp),s.fsha);
+            const c=old(cp),f=old(fp),r=c.fixtures.find(x=>x.canonicalId===s.id);
+            if(s.add){assert(!r.providerIds.flashscore);r.providerIds.flashscore=s.native;allowed.add(cp);}
+            assert.deepEqual(read(cp),c);
+            assert.equal(r.providerIds.flashscore,s.native);
+            assert.equal(r.providerIds.espn,s.espn);
+            assert.equal(f.scoreHome,r.scoreHome);assert.equal(f.scoreAway,r.scoreAway);assert.equal(Date.parse(f.kickoffUtc),Date.parse(r.kickoffUtc));
+            assert.equal(f.sources.filter(x=>x.provider==='flashscore'&&x.providerMatchId===s.native).length,1);
+            if(s.add)assert.equal(f.sources.filter(x=>x.provider==='espn'&&x.providerMatchId===s.espn).length,1);
+            assert(r.canonicalAliases.includes(s.alias));
+            for(const source of f.sources){assert.equal(source.scoreHome,r.scoreHome);assert.equal(source.scoreAway,r.scoreAway);assert.equal(Date.parse(source.kickoffUtc),Date.parse(r.kickoffUtc));}
+            f.homeTeam=r.homeTeam;f.awayTeam=r.awayTeam;allowed.add(fp);
+            assert.deepEqual(read(fp),f);
+            const claims=canonical.filter(x=>x.providerIds?.flashscore===s.native||(x.source==='flashscore'&&(x.sourceMatchId||x.sourceId)===s.native)||String(x.providerIds?.espn||'')===s.espn||(x.source==='espn'&&String(x.sourceMatchId||x.sourceId)===s.espn)||x.canonicalId===s.id);
+            assert.equal(claims.length,1);assert.equal(claims[0].canonicalId,s.id);
+            assert.equal(finals.filter(x=>x.matchId===s.id||x.sources?.some(y=>y.provider==='flashscore'&&y.providerMatchId===s.native||y.provider==='espn'&&String(y.providerMatchId)===s.espn)).length,1);
+            const result=validatePrematchFinalForm({providerMatchId:s.native,leagueSlug:r.leagueSlug,kickoffUtc:r.kickoffUtc,scoreHome:r.scoreHome,scoreAway:r.scoreAway},r,f,Date.parse('2026-12-17T10:00:00Z'));
+            assert(result.ok,result.reason);
+            console.log('PASS exact historical repair',s.id);
+          }
+          assert.deepEqual(git('diff','--name-only',base,'HEAD').split('\n').sort(),[...allowed].sort());
+          console.log(JSON.stringify({status:'PASS_EXACT_REPAIR',records:specs.length,canonicalRows:canonical.length,finalFiles:finals.length}));
+          JS
