@@ -1,0 +1,137 @@
+name: P0 history reconciled source qualification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-history-reconciled-source-qualification.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.head.ref == 'work/p0-history-merge-reconciliation-qualification-20261217' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Materialize exact isolated reconciliation
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=453a4f9d8d540c42e9b7fb797d76977fcd08ee8f
+          current=ab1383baefcca4214e0d5c0d47b87ad50f702595
+          candidate=f68f23133dc7c9f0211df8b2a0102bbe4522cbbd
+          for sha in "$base" "$current" "$candidate"; do
+            git fetch --no-tags --depth=1 origin "$sha"
+            test "$(git rev-parse "$sha^{commit}")" = "$sha"
+          done
+          mkdir -p "$RUNNER_TEMP/reconciled-evidence"
+          git diff --no-renames --name-only -z "$base" "$candidate" > "$RUNNER_TEMP/reconciled-evidence/candidate-paths.z"
+          set +e
+          git merge-tree --write-tree --messages --merge-base="$base" "$current" "$candidate" > "$RUNNER_TEMP/reconciled-evidence/merge-tree.txt"
+          rc=$?
+          set -e
+          test "$rc" = 1
+          tree=$(head -n1 "$RUNNER_TEMP/reconciled-evidence/merge-tree.txt")
+          test "$tree" = 7e99da1b63a3189e4d44805f1c17d5b155f3f9f7
+          git worktree add --detach "$RUNNER_TEMP/reconciled-source" "$current"
+          cd "$RUNNER_TEMP/reconciled-source"
+          git read-tree --reset -u "$tree"
+          graph=engine-v1/core/daily-resume-static-import-graph.json
+          tests=engine-v1/core/daily-resume-static-import-graph.test.mjs
+          git restore --source="$current" --staged --worktree -- "$graph" "$tests"
+          git -c user.name='Isolated qualification' -c user.email='qualification@example.invalid' commit -m 'Local-only reconciled source anchor'
+          git rev-parse HEAD > "$RUNNER_TEMP/reconciled-evidence/source-anchor.txt"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import crypto from 'node:crypto';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {verifyGraph,verifyRepositoryGraph} from './engine-v1/core/daily-resume-static-import-graph.mjs';
+          const graphPath='engine-v1/core/daily-resume-static-import-graph.json';
+          const testPath='engine-v1/core/daily-resume-static-import-graph.test.mjs';
+          const out=path.join(process.env.RUNNER_TEMP,'reconciled-evidence');
+          const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+          const graph=JSON.parse(fs.readFileSync(graphPath,'utf8'));
+          graph.sourceCommit=git('rev-parse','HEAD');
+          const nodes=new Map(), queue=[...graph.roots];
+          while(queue.length){
+            const p=queue.pop();
+            if(nodes.has(p))continue;
+            assert.match(p,/^[A-Za-z0-9._/-]+$/);
+            assert(!p.split('/').some(s=>!s||s==='.'||s==='..'));
+            const b=fs.readFileSync(p);
+            const blob=crypto.createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
+            assert.equal(blob,git('rev-parse','HEAD:'+p));
+            const pattern=/(?:\bfrom\s*|\bimport\s*|\brequire\s*\(\s*|\bimport\s*\(\s*)["'](\.[^"'\n]+)["']/g;
+            const edges=[...new Set([...b.toString('utf8').matchAll(pattern)].map(m=>path.posix.normalize(path.posix.join(path.posix.dirname(p),m[1]))))].sort();
+            nodes.set(p,{path:p,blob,edges});
+            queue.push(...edges);
+          }
+          graph.nodes=[...nodes.values()].sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+          const r=verifyGraph(graph,p=>fs.readFileSync(p));
+          assert.equal(r.nodes,268);
+          assert.equal(r.edges,841);
+          fs.writeFileSync(graphPath,JSON.stringify(graph,null,2)+'\n');
+          const old=fs.readFileSync(testPath,'utf8');
+          const needle='assert.equal(r.nodes,268);assert.equal(r.edges,839);';
+          assert.equal(old.split(needle).length,2);
+          fs.writeFileSync(testPath,old.replace(needle,'assert.equal(r.nodes,268);assert.equal(r.edges,841);'));
+          assert.deepEqual(verifyRepositoryGraph(),r);
+          fs.copyFileSync(graphPath,path.join(out,'reconciled-graph.json'));
+          fs.copyFileSync(testPath,path.join(out,'reconciled-graph.test.mjs'));
+          console.log(JSON.stringify({status:'RECONCILED_GRAPH_VERIFIED',...r,sourceCommit:graph.sourceCommit}));
+          JS
+          git add -- "$graph" "$tests"
+          git diff --cached --check
+          git -c user.name='Isolated qualification' -c user.email='qualification@example.invalid' commit -m 'Local-only reconstructed static graph and assertions'
+          git diff --check "$current" HEAD
+          git diff --no-renames --name-only -z "$current" HEAD > "$RUNNER_TEMP/reconciled-evidence/reconciled-paths.z"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          const out=process.env.RUNNER_TEMP+'/reconciled-evidence/';
+          const read=p=>fs.readFileSync(out+p,'utf8').split('\0').filter(Boolean).sort();
+          const original=read('candidate-paths.z'),actual=read('reconciled-paths.z');
+          assert.equal(original.length,75);
+          const unchanged=new Set(['engine-v1/core/gabon-scheduled-occurrence-authority.js','engine-v1/core/ukraine-interrupted-occurrence-authority.js']);
+          assert.deepEqual(actual,original.filter(p=>!unchanged.has(p)));
+          assert.equal(actual.length,73);
+          const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+          assert.equal(git('status','--porcelain'),'');
+          const result={status:'EXACT_RECONCILED_WRITE_SET',paths:actual,head:git('rev-parse','HEAD'),tree:git('rev-parse','HEAD^{tree}'),productionWrites:0,applicationAuthorized:false};
+          fs.writeFileSync(out+'reconciled-write-set.json',JSON.stringify(result,null,2)+'\n');
+          console.log(JSON.stringify(result));
+          JS
+      - name: Install dependencies in isolated source
+        working-directory: ${{ runner.temp }}/reconciled-source
+        run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: Targeted static graph tests
+        working-directory: ${{ runner.temp }}/reconciled-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test --test-reporter=tap engine-v1/core/daily-resume-static-import-graph.test.mjs | tee "$RUNNER_TEMP/reconciled-evidence/graph-tests.tap"
+      - name: Full reconciled engine regression
+        working-directory: ${{ runner.temp }}/reconciled-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' -t tests < <(git ls-files -z -- engine-v1 | grep -zE '\.(test|spec)\.(js|mjs|cjs)$')
+          test "${#tests[@]}" -gt 0
+          node --test --test-concurrency=1 --test-reporter=tap "${tests[@]}" > "$RUNNER_TEMP/reconciled-evidence/full-engine.tap"
+          tail -n 12 "$RUNNER_TEMP/reconciled-evidence/full-engine.tap"
+          test -z "$(git status --porcelain)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reconciled-source-qualification
+          path: ${{ runner.temp }}/reconciled-evidence
+          if-no-files-found: error
