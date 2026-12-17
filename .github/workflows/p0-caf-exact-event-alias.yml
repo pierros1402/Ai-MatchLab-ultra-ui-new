@@ -76,6 +76,38 @@ jobs:
           }
           console.log('PASS structural scope; independent source authority remains a separate review gate');
           JS
+      - name: Current main global identity qualification (read only)
+        env:
+          PINNED_MAIN: 572a1100bf83c9cd1af14038d5ea66428be0f5e7
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "$PINNED_MAIN"
+          git worktree add --detach ../current-main-caf "$PINNED_MAIN"
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import {execFileSync} from 'node:child_process';
+          const root='../current-main-caf';
+          const specs=JSON.parse(fs.readFileSync('docs/evidence/2026-12-16-caf-exact-event-alias-review.json')).entries;
+          const all=[];
+          for(const d of fs.readdirSync(path.join(root,'data/canonical-fixtures'),{withFileTypes:true}).filter(x=>x.isDirectory())){
+            for(const f of fs.readdirSync(path.join(root,'data/canonical-fixtures',d.name)).filter(x=>x.endsWith('.json'))){
+              const p=JSON.parse(fs.readFileSync(path.join(root,'data/canonical-fixtures',d.name,f)));
+              if(Array.isArray(p.fixtures))all.push(...p.fixtures);
+            }
+          }
+          assert.ok(all.length>0);
+          for(const s of specs){
+            const cp='data/canonical-fixtures/2026-12-05/'+s.slug+'.json',fp='data/final-results/2026-12-05/'+s.id+'.json';
+            for(const [p,h] of [[cp,s.before],[fp,s.final]])assert.equal(execFileSync('git',['-C',root,'rev-parse','HEAD:'+p],{encoding:'utf8'}).trim(),h);
+            const claims=all.filter(r=>r.canonicalId===s.id||r.canonicalId===s.alias||r.canonicalAliases?.includes(s.alias)||r.providerIds?.flashscore===s.native||(r.source==='flashscore'&&(r.sourceMatchId||r.sourceId)===s.native)||String(r.providerIds?.espn||'')===s.espn);
+            assert.equal(claims.length,1,s.id);
+            assert.equal(claims[0].canonicalId,s.id);
+          }
+          console.log(JSON.stringify({status:'PASS_PINNED_MAIN_GLOBAL_UNIQUENESS',main:process.env.PINNED_MAIN,rows:all.length,aliases:specs.length,productionWrites:0}));
+          JS
+          git worktree remove ../current-main-caf
       - run: npm ci --no-audit --no-fund --ignore-scripts
       - run: npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
       - name: Full engine regression
