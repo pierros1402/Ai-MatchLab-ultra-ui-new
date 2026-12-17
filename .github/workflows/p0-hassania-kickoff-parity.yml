@@ -1,0 +1,81 @@
+name: P0 Hassania kickoff parity qualification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-hassania-kickoff-parity.yml'
+      - 'data/canonical-fixtures/2026-11-06/mar.1.json'
+      - 'data/final-results/2026-11-06/cid_mar1_hassaniaagadir_berkane_20261106.json'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.number == 437 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: Verify exact paired metadata repair and historical consumer
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags --depth=1 origin "$BASE_SHA" 15f5e1e63b27ef8c63b78aa5627fcf3cb234c307
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {validatePrematchFinalForm} from './engine-v1/core/prematch-verified-final-form.js';
+          const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+          const base=process.env.BASE_SHA,original='15f5e1e63b27ef8c63b78aa5627fcf3cb234c307';
+          const id='cid_mar1_hassaniaagadir_berkane_20261106',fp='data/final-results/2026-11-06/'+id+'.json',cp='data/canonical-fixtures/2026-11-06/mar.1.json';
+          assert.deepEqual(git('diff','--name-only',original,'HEAD').split('\n').sort(),[fp,cp,'.github/workflows/p0-hassania-kickoff-parity.yml'].sort());
+          for(const ref of [base,original]){
+            assert.equal(git('rev-parse',ref+':'+fp),'6400cd998c834405dcc2e8a74f5a5954b34ed59e');
+            assert.equal(git('rev-parse',ref+':'+cp),'156df269eb42f5dea0c17b0232478afd4b8e610a');
+          }
+          assert.equal(git('rev-parse','HEAD:'+fp),'08e7b71dba7380da14687288cc0e54713979c9ec');
+          assert.equal(git('rev-parse','HEAD:'+cp),'4cde7bc1260b8693041ce9caf22440ea128561b9');
+          const old=JSON.parse(git('show',base+':'+fp)),f=JSON.parse(git('show','HEAD:'+fp));
+          const oldDoc=JSON.parse(git('show',base+':'+cp)),doc=JSON.parse(git('show','HEAD:'+cp));
+          const oldRows=oldDoc.fixtures.filter(x=>x.canonicalId===id),rows=doc.fixtures.filter(x=>x.canonicalId===id);
+          assert.equal(oldRows.length,1);assert.equal(rows.length,1);
+          const oc=oldRows[0],c=rows[0];
+          assert.equal(oc.kickoffUtc,old.kickoffUtc);
+          assert.deepEqual(c.kickoffCorrection,f.kickoffCorrection);
+          assert.equal(f.kickoffCorrection.previousKickoffUtc,old.kickoffUtc);
+          assert.equal(f.kickoffCorrection.previousFinalBlob,'6400cd998c834405dcc2e8a74f5a5954b34ed59e');
+          assert.equal(f.kickoffCorrection.previousCanonicalBlob,'156df269eb42f5dea0c17b0232478afd4b8e610a');
+          assert.equal(f.kickoffCorrection.correctedKickoffUtc,f.kickoffUtc);
+          const stripped=structuredClone(f);stripped.kickoffUtc=old.kickoffUtc;delete stripped.kickoffCorrection;
+          assert.deepEqual(stripped,old);
+          const strippedDoc=structuredClone(doc),sc=strippedDoc.fixtures.find(x=>x.canonicalId===id);
+          sc.kickoffUtc=oc.kickoffUtc;delete sc.kickoffCorrection;
+          assert.deepEqual(strippedDoc,oldDoc);
+          const observed={providerMatchId:'lIkqvwt9',leagueSlug:'mar.1',kickoffUtc:'2026-11-06T17:00:00.000Z',home:c.homeTeam,away:c.awayTeam,scoreHome:2,scoreAway:2};
+          assert.equal(c.kickoffUtc,observed.kickoffUtc);
+          assert.equal(f.sources[0].kickoffUtc,c.kickoffUtc);
+          assert.equal(f.kickoffUtc,c.kickoffUtc);
+          assert.equal(validatePrematchFinalForm(observed,oc,old,Date.now()).ok,false);
+          assert.equal(validatePrematchFinalForm(observed,c,old,Date.now()).ok,false);
+          assert.equal(validatePrematchFinalForm(observed,oc,f,Date.now()).ok,false);
+          const checked=validatePrematchFinalForm(observed,c,f,Date.now());
+          assert.equal(checked.ok,true,JSON.stringify(checked));
+          assert.equal(validatePrematchFinalForm(observed,c,f,Date.parse(f.generatedAt)-1).ok,false);
+          console.log('PASS paired canonical/final repair, exact preservation, partial-update rejection and historical consumer');
+          JS
+      - name: Full engine regression
+        run: |
+          set -euo pipefail
+          mapfile -d '' tests < <(git ls-files -z engine-v1 | grep -zE '\.(test|spec)\.(js|mjs|cjs)$')
+          test "${#tests[@]}" -gt 0
+          node --test "${tests[@]}"
+      - run: test -z "$(git status --porcelain --untracked-files=no)"
