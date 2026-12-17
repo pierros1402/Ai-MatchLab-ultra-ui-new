@@ -1,0 +1,89 @@
+name: P0 history merge reconciliation diagnostic
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-history-merge-reconciliation.yml'
+permissions:
+  contents: read
+jobs:
+  reconcile:
+    if: github.event.pull_request.head.ref == 'work/p0-history-merge-reconciliation-20261217' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Fetch exact three reconciliation commits
+        shell: bash
+        run: |
+          set -euo pipefail
+          for sha in 453a4f9d8d540c42e9b7fb797d76977fcd08ee8f ab1383baefcca4214e0d5c0d47b87ad50f702595 f68f23133dc7c9f0211df8b2a0102bbe4522cbbd; do
+            git fetch --no-tags --depth=1 origin "$sha"
+            test "$(git rev-parse "$sha^{commit}")" = "$sha"
+          done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Inspect exact candidate paths, merge tree and occurrence facts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/history-reconciliation"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import {execFileSync,spawnSync} from 'node:child_process';
+          import {classifyUkraineInterruptedOccurrence} from './engine-v1/core/ukraine-interrupted-occurrence-authority.js';
+          import {hasGabonScheduledOccurrenceAuthority} from './engine-v1/core/gabon-scheduled-occurrence-authority.js';
+          const base='453a4f9d8d540c42e9b7fb797d76977fcd08ee8f',current='ab1383baefcca4214e0d5c0d47b87ad50f702595',candidate='f68f23133dc7c9f0211df8b2a0102bbe4522cbbd';
+          const git=(...args)=>execFileSync('git',args,{encoding:'utf8',maxBuffer:128*1024*1024});
+          const out=path.join(process.env.RUNNER_TEMP,'history-reconciliation');
+          const save=(name,data)=>fs.writeFileSync(path.join(out,name),JSON.stringify(data,null,2)+'\n');
+          const paths=git('diff','--no-renames','--name-only','-z',base,candidate).split('\0').filter(Boolean).sort();
+          assert.equal(paths.length,75);
+          assert(paths.every(p=>p.startsWith('engine-v1/')||p.startsWith('.github/workflows/')||p.startsWith('docs/history-coverage/')));
+          const lookup=(ref,p)=>{const s=git('ls-tree',ref,'--',p).trim();return s?s.split(/\s+/)[2]:null};
+          const rows=paths.map(p=>{const b=lookup(base,p),c=lookup(current,p),h=lookup(candidate,p);return {path:p,base:b,current:c,candidate:h,relation:c===h?'IDENTICAL':c===b?'CANDIDATE_ONLY':h===b?'CURRENT_ONLY':'BOTH_CHANGED'};});
+          save('three-way-inventory.json',{base,current,candidate,rows});
+          console.log(JSON.stringify({status:'THREE_WAY_INVENTORY',paths:rows.length,bothChanged:rows.filter(r=>r.relation==='BOTH_CHANGED'),identical:rows.filter(r=>r.relation==='IDENTICAL').map(r=>r.path)}));
+          const merge=spawnSync('git',['merge-tree','--write-tree','--messages','--merge-base='+base,current,candidate],{encoding:'utf8',maxBuffer:128*1024*1024});
+          assert([0,1].includes(merge.status),merge.stderr||'merge-tree invocation failed');
+          const tree=merge.stdout.split('\n')[0].trim();
+          assert.match(tree,/^[a-f0-9]{40}$/);
+          const changed=git('diff','--no-renames','--name-only','-z',current,tree).split('\0').filter(Boolean).sort();
+          assert(changed.every(p=>paths.includes(p)));
+          save('merge-tree-diagnostic.json',{status:merge.status===0?'CLEAN_TREE_CANDIDATE':'CONFLICTS_REQUIRE_REVIEW',tree,base,current,candidate,stdout:merge.stdout,stderr:merge.stderr,changed,applicationAuthorized:false});
+          console.log(JSON.stringify({status:'MERGE_TREE_DIAGNOSTIC',exit:merge.status,tree,stdout:merge.stdout,changedCount:changed.length,applicationAuthorized:false}));
+          const natives=new Set(['8fOw4gjA','I1ZKR355','QRxTPszI','roI0vskB','plyDTPzg']);
+          const canonicalRows=[],finalRows=[];
+          for(const d of fs.readdirSync('data/canonical-fixtures',{withFileTypes:true}).filter(x=>x.isDirectory()))for(const league of ['gab.1','ukr.1']){
+            const p='data/canonical-fixtures/'+d.name+'/'+league+'.json';
+            if(!fs.existsSync(p))continue;
+            for(const r of JSON.parse(fs.readFileSync(p,'utf8')).fixtures)if(natives.has(r.providerIds?.flashscore)||natives.has(r.source==='flashscore'?(r.sourceMatchId||r.sourceId):null))canonicalRows.push(r);
+          }
+          const ids=new Set(canonicalRows.map(r=>r.canonicalId));
+          for(const d of fs.readdirSync('data/final-results',{withFileTypes:true}).filter(x=>x.isDirectory()))for(const f of fs.readdirSync('data/final-results/'+d.name).filter(x=>x.endsWith('.json'))){
+            const r=JSON.parse(fs.readFileSync('data/final-results/'+d.name+'/'+f,'utf8'));
+            if(ids.has(r.matchId||r.canonicalId)||r.sources?.some(s=>s.provider==='flashscore'&&natives.has(s.providerMatchId)))finalRows.push(r);
+          }
+          const interrupted=classifyUkraineInterruptedOccurrence({native:'8fOw4gjA',canonicalRows,finalRows});
+          const scheduled=[];
+          for(const native of [...natives].filter(n=>n!=='8fOw4gjA')){
+            const cs=canonicalRows.filter(c=>c.providerIds?.flashscore===native),played=cs.filter(c=>c.status==='FT');
+            for(const prior of cs.filter(c=>c.status==='STATUS_SCHEDULED'))scheduled.push({native,priorCanonicalId:prior.canonicalId,exactCandidate:played.length===1&&hasGabonScheduledOccurrenceAuthority({native,prior,played:played[0],finalRows}),authorityApproved:false});
+          }
+          const result={status:'READ_ONLY_OCCURRENCE_DIAGNOSTIC',current,interrupted,scheduled,canonicalCount:canonicalRows.length,finalCount:finalRows.length,productionWrites:0,applicationAuthorized:false};
+          save('occurrence-diagnostic.json',result);
+          console.log(JSON.stringify(result));
+          assert.equal(git('status','--porcelain').trim(),'');
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: history-merge-reconciliation-diagnostic
+          path: ${{ runner.temp }}/history-reconciliation
+          if-no-files-found: error
