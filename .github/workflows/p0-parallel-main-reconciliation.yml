@@ -1,0 +1,124 @@
+name: P0 parallel main advancement reconciliation (read only)
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  reconcile:
+    if: github.event.pull_request.number == 417 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+          fetch-tags: false
+          persist-credentials: false
+      - name: Fetch only immutable baseline and main snapshots
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          MAIN_SHA="$(gh api "/repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          [[ "$MAIN_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$(gh api "/repos/$GITHUB_REPOSITORY/compare/$BASE_SHA...$MAIN_SHA" --jq .merge_base_commit.sha)" = "$BASE_SHA"
+          COMMON_SHA="$(gh api "/repos/$GITHUB_REPOSITORY/compare/$MAIN_SHA...$CANDIDATE_SHA" --jq .merge_base_commit.sha)"
+          [[ "$COMMON_SHA" =~ ^[0-9a-f]{40}$ ]]
+          for TIP in "$MAIN_SHA" "$CANDIDATE_SHA"; do
+            test "$(gh api "/repos/$GITHUB_REPOSITORY/compare/$COMMON_SHA...$TIP" --jq .merge_base_commit.sha)" = "$COMMON_SHA"
+          done
+          echo "event_base=$BASE_SHA actual_common_base=$COMMON_SHA main=$MAIN_SHA candidate=$CANDIDATE_SHA"
+          BASE_SHA="$COMMON_SHA"
+          git fetch --no-tags --no-recurse-submodules --depth=1 origin "$BASE_SHA" "$MAIN_SHA"
+          test "$(git rev-parse "$BASE_SHA^{commit}")" = "$BASE_SHA"
+          test "$(git rev-parse "$MAIN_SHA^{commit}")" = "$MAIN_SHA"
+          printf '%s\n' "BOUND_MAIN_SHA=$MAIN_SHA" "BOUND_BASE_SHA=$BASE_SHA" >> "$GITHUB_ENV"
+      - name: Prove complete tree and exact overlap without API truncation
+        shell: bash
+        env:
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/parallel-main-reconciliation"
+          python3 - <<'PY'
+          import hashlib,json,os,subprocess
+          from pathlib import Path
+          out=Path(os.environ['RUNNER_TEMP'])/'parallel-main-reconciliation'
+          def git(*args,env=None):
+              return subprocess.check_output(['git',*args],env=env)
+          def ref(*args):
+              return git(*args).decode().strip()
+          def tree(commit):
+              result={}
+              for item in git('ls-tree','-r','-z',commit).split(b'\0'):
+                  if not item: continue
+                  meta,p=item.split(b'\t',1)
+                  mode,typ,oid=meta.decode().split()
+                  if p in result: raise RuntimeError('DUPLICATE_TREE_PATH')
+                  result[p]=(mode,typ,oid)
+              return result
+          head=ref('rev-parse','HEAD')
+          assert head==os.environ['CANDIDATE_SHA']
+          main=ref('rev-parse',os.environ['BOUND_MAIN_SHA']+'^{commit}')
+          base=ref('rev-parse',os.environ['BOUND_BASE_SHA']+'^{commit}')
+          b,h,m=map(tree,(base,head,main))
+          allpaths=set(b)|set(h)|set(m)
+          candidate={p for p in allpaths if b.get(p)!=h.get(p)}
+          remote={p for p in allpaths if b.get(p)!=m.get(p)}
+          overlap=candidate&remote
+          divergent={p for p in overlap if h.get(p)!=m.get(p)}
+          candidate_data={p for p in candidate if p.startswith(b'data/')}
+          def render(paths):
+              return [{'path':os.fsdecode(p),'base':b.get(p),'candidate':h.get(p),'main':m.get(p)} for p in sorted(paths)]
+          report={'schema':'ai-matchlab.parallel-main-reconciliation.v1','candidate':head,'main':main,'mergeBase':base,'candidateChanged':len(candidate),'mainChanged':len(remote),'candidateDataChanges':render(candidate_data),'mainNonDataChanges':render({p for p in remote if not p.startswith(b'data/')}),'overlap':render(overlap),'divergentOverlap':render(divergent),'candidateInventory':render(candidate),'mainInventory':render(remote),'productionWrites':0,'mergeAuthorized':False,'deployAuthorized':False,'candidateTree':None}
+          if divergent or candidate_data:
+              report['status']='HOLD_DIVERGENT_OVERLAP_OR_CANDIDATE_DATA'
+          else:
+              # Compose only in an alternate Git index; never touch the actual
+              # working tree, branch refs, or production data.
+              env=dict(os.environ,GIT_INDEX_FILE=str(out/'validation.index'))
+              git('read-tree',main,env=env)
+              records=[]
+              for p in sorted(candidate):
+                  entry=h.get(p)
+                  if entry is None:
+                      records.append(b'0 '+b'0'*40+b'\t'+p+b'\0')
+                  else:
+                      mode,typ,oid=entry
+                      assert typ=='blob','UNSUPPORTED_CANDIDATE_TREE_ENTRY'
+                      records.append(mode.encode()+b' '+oid.encode()+b'\t'+p+b'\0')
+              subprocess.run(['git','update-index','-z','--index-info'],input=b''.join(records),env=env,check=True)
+              composed=git('write-tree',env=env).decode().strip()
+              t=tree(composed)
+              expected=dict(m)
+              for p in candidate:
+                  if p in h: expected[p]=h[p]
+                  else: expected.pop(p,None)
+              assert t==expected,'COMPOSED_TREE_MEMBERSHIP_MISMATCH'
+              assert {p:v for p,v in t.items() if p.startswith(b'data/')}=={p:v for p,v in m.items() if p.startswith(b'data/')},'PRODUCTION_DATA_TREE_DRIFT'
+              assert all(t.get(p)==m.get(p) for p in remote),'MAIN_ADVANCEMENT_LOST'
+              assert all(t.get(p)==h.get(p) for p in candidate),'CANDIDATE_CHANGE_LOST'
+              assert ref('rev-parse','HEAD')==head
+              report['candidateTree']=composed
+              report['status']='PASS_EXACT_ISOLATED_TREE_COMPOSITION'
+              (out/'validation.index').unlink()
+          raw=(json.dumps(report,indent=2,ensure_ascii=True)+'\n').encode()
+          (out/'reconciliation.json').write_bytes(raw)
+          (out/'reconciliation.sha256').write_text(hashlib.sha256(raw).hexdigest()+'  reconciliation.json\n')
+          print(json.dumps({k:v for k,v in report.items() if k not in ('candidateInventory','mainInventory','overlap','divergentOverlap','candidateDataChanges','mainNonDataChanges')}))
+          print('DIVERGENT_OVERLAP_COUNT='+str(len(divergent)))
+          assert not git('status','--porcelain','--untracked-files=all').strip(),'WORKTREE_CHANGED'
+          assert report['status']=='PASS_EXACT_ISOLATED_TREE_COMPOSITION',report['status']
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: parallel-main-reconciliation
+          path: ${{ runner.temp }}/parallel-main-reconciliation
+          if-no-files-found: warn
+          retention-days: 14

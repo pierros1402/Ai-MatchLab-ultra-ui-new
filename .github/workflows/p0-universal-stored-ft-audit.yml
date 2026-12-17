@@ -1,0 +1,78 @@
+name: P0 universal stored FT history admission audit
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-universal-stored-ft-audit.yml'
+      - 'engine-v1/jobs/audit-global-history-coverage.js'
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.event.pull_request.number == 417 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 58a3ae0ed56abe2ab770f7d61a7ba3461e54267f
+          path: .production-evidence
+          persist-credentials: false
+          sparse-checkout: |
+            data/canonical-fixtures
+            data/final-results
+            data/history
+            data/history-archive
+            data/history-index
+            data/competition-format-registry
+            data/identity-decisions
+            data/value-data-readiness
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Census all observed stored final facts without production writes
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/universal-ft"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {auditGlobalHistoryCoverage} from './engine-v1/jobs/audit-global-history-coverage.js';
+          import {selectHistoryCoverageRepairs} from './engine-v1/jobs/run-global-history-coverage-day.js';
+          const root=path.resolve('.production-evidence'), out=path.join(process.env.RUNNER_TEMP,'universal-ft');
+          const git=(root,args)=>execFileSync('git',['-C',root,...args],{encoding:'utf8'}).trim();
+          const evidenceCommit=git(root,['rev-parse','HEAD']),codeCommit=git('.', ['rev-parse','HEAD']);
+          assert.equal(evidenceCommit,'58a3ae0ed56abe2ab770f7d61a7ba3461e54267f');
+          assert.equal(git(root,['status','--porcelain']),'');
+          const report=auditGlobalHistoryCoverage({dayKey:'2026-12-15',root,write:false,verifyTruth:true,lookAheadDays:7});
+          const admission=report.wholeDayAdmissionAudit;
+          assert.equal(admission.status,'DIAGNOSTIC_ONLY');
+          assert(report.truthDays.length>0,'NO_OBSERVED_TRUTH_DAYS');
+          assert.equal(admission.blockedDayCount,admission.blockedDays.length);
+          const repair=selectHistoryCoverageRepairs(report,{}, {nowMs:Date.parse('2026-12-15T00:00Z'),maxTasks:31});
+          const selectedIds=repair.selected.flatMap(t=>t.matchIds);
+          const deferredIds=repair.held.flatMap(t=>t.matchIds);
+          assert.equal(new Set([...selectedIds,...deferredIds]).size,new Set(report.gaps.filter(g=>g.reason==='VERIFIED_CANONICAL_RESULT_NOT_IN_HISTORY'&&g.dayKey<report.dayKey).map(g=>g.id)).size);
+          const reasonCounts={};
+          for(const g of report.gaps)reasonCounts[g.reason]=(reasonCounts[g.reason]||0)+1;
+          const receipt={status:'DIAGNOSTIC_CENSUS_NOT_RECOVERY_CERTIFICATION',codeCommit,evidenceCommit,metrics:report.metrics,reasonCounts,truthDays:report.truthDays.length,blockedDayCount:admission.blockedDayCount,potentiallyStrandedVerifiedRows:admission.potentiallyStrandedVerifiedRows,acceptedButAbsentFromHistoryCount:admission.acceptedButAbsentFromHistoryCount,repairSelectedDays:repair.selected.length,repairDeferredDays:repair.held.length,identityReadViewRootBound:report.coverageFunnel.identityReadViewRootBound,productionWrites:0,fullCoverageCertified:false};
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
+          save('receipt.json',receipt);save('whole-day-admission.json',admission);save('truth-days.json',report.truthDays);save('repair-candidate-queue.json',repair);save('gaps.json',report.gaps);save('consumer-diagnostics.json',report.consumerDiagnostics);save('input-provenance.json',report.provenance);
+          assert.equal(git(root,['status','--porcelain']),'');
+          assert.equal(git('.', ['diff','--name-only','HEAD']),'');
+          console.log(JSON.stringify(receipt));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: universal-stored-ft-audit
+          path: ${{ runner.temp }}/universal-ft
+          retention-days: 30

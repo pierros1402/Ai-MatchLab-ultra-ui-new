@@ -374,7 +374,15 @@ export async function persistVerifiedHistoryBuild(build, { journalRoot, historyP
   const scopedErrors = build.errors ?? [];
   const canRecover = additiveRecovery && build.reason === "history_truth_parity_failed" &&
     scopedErrors.length > 0 && scopedErrors.every(error => error.matchId);
-  if (!build.ok && !canRecover) return { ...build, recovery };
+  const admission = additiveRecovery ? new Map([...new Set(recoveryMatchIds)].map(id => [id, { id, status: "HOLD", reason: "NOT_EVALUATED" }])) : null;
+  const disposition = (id, status, reason, details = {}) => {
+    if (admission?.has(id)) admission.set(id, { id, status, reason, ...details });
+  };
+  const admissionReport = () => admission ? [...admission.values()] : undefined;
+  if (!build.ok && !canRecover) {
+    if (admission) for (const id of admission.keys()) disposition(id, "HOLD", "DAY_TRUTH_ADMISSION_BLOCKED", { buildReason: build.reason, unscopedErrors: scopedErrors.filter(e => !e.matchId).map(e => e.reason) });
+    return { ...build, recovery, ...(admission ? { admissionDispositions: admissionReport() } : {}) };
+  }
   const result = await withArtifactLock(historyPath + ".lock", async () => {
     const raw = await readOptional(historyPath);
     let existing;
@@ -425,13 +433,32 @@ export async function persistVerifiedHistoryBuild(build, { journalRoot, historyP
       const requested = new Set(recoveryMatchIds);
       const blocked = new Set(scopedErrors.map(error => error.matchId));
       const occupied = new Set(existing.days.flatMap(day => day.rows.map(row => row.id)));
+      for (const id of requested) {
+        if (blocked.has(id)) disposition(id, "HOLD", "TARGET_TRUTH_ERROR", { errors: scopedErrors.filter(e => e.matchId === id) });
+        else if (!proposed.has(id)) disposition(id, "HOLD", "TARGET_NOT_IN_VERIFIED_BUILD");
+      }
       rows = [...priorRows];
       for (const row of build.rows) {
-        if (!requested.has(row.id) || blocked.has(row.id) || crossDayBlocked.has(row.id) || occupied.has(row.id)) continue;
-        const overlappingPair = rows.some(old => old.leagueSlug === row.leagueSlug &&
+        if (!requested.has(row.id) || blocked.has(row.id)) continue;
+        if (crossDayBlocked.has(row.id)) {
+          disposition(row.id, "HOLD", "ADJACENT_DAY_IDENTITY_OVERLAP", { conflicts: crossDayConflicts.filter(e => e.matchId === row.id) });
+          continue;
+        }
+        if (occupied.has(row.id)) {
+          const claims = existing.days.flatMap(day => day.rows.filter(old => old.id === row.id).map(old => ({ dayKey: day.dayKey, exactFact: sameHistoryFact(old, row) })));
+          const exact = claims.length === 1 && claims[0].dayKey === build.dayKey && claims[0].exactFact;
+          disposition(row.id, exact ? "ALREADY_PRESENT" : "HOLD", exact ? "EXACT_EXISTING_HISTORY" : "OCCUPIED_HISTORY_ID_CONFLICT", { claims });
+          continue;
+        }
+        const overlappingPair = rows.filter(old => old.leagueSlug === row.leagueSlug &&
           historyTeamOverlap(row.leagueSlug, old.homeTeam, row.homeTeam, identityResolver) &&
           historyTeamOverlap(row.leagueSlug, old.awayTeam, row.awayTeam, identityResolver));
-        if (!overlappingPair) rows.push(row);
+        if (overlappingPair.length) {
+          disposition(row.id, "HOLD", "SAME_DAY_IDENTITY_OVERLAP", { otherMatchIds: overlappingPair.map(old => old.id) });
+        } else {
+          rows.push(row);
+          disposition(row.id, "ADMITTED", "VERIFIED_ADDITIVE_HISTORY");
+        }
       }
       rows.sort((a, b) => a.kickoff_ms - b.kickoff_ms || a.id.localeCompare(b.id));
     } else {
@@ -451,6 +478,10 @@ export async function persistVerifiedHistoryBuild(build, { journalRoot, historyP
     await atomicArtifact(historyPath, JSON.stringify({ ...existing, days }, null, 2) + "\n");
     return { ok: true, rowsWritten: rows.length - priorRows.length, atomicWrite: true, ...(canRecover ? { partialRecovery: true } : {}) };
   });
+  if (admission) {
+    for (const [id, entry] of admission) if (entry.reason === "NOT_EVALUATED") disposition(id, "HOLD", "STORE_ADMISSION_BLOCKED", { storeReason: result.reason || null });
+    result.admissionDispositions = admissionReport();
+  }
   if (!result.ok) {
     const hold = await journalHistoryBuild(journalRoot, { ...build, ...result });
     return { ...build, ...result, historyPath, recovery: hold };

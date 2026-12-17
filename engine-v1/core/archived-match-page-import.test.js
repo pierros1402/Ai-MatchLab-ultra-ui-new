@@ -49,3 +49,16 @@ test('batch preparation is additive and blocks all files on any existing or dupl
  assert.equal(planArchivedMatchImportBatch([p,p]).ok,false);
  assert.equal(planArchivedMatchImportBatch([{ok:false}]).ok,false);
 });
+
+test('Conference League exact phase-round labels retain competition scope',()=>{
+ for(const round of [2,3,4,5]){
+  const e=environment();
+  e.header.tournament={link:'/football/europe/conference-league/',tournament:'Conference League - League phase - Round '+round};
+  const c={...candidate,leagueSlug:'uefa.europa.conf'};
+  assert.equal(run(e,{candidate:c}).ok,true);
+  for(const label of ['Conference League - Qualification - Round '+round,'Conference League - Unknown phase - Round '+round,'Conference League - League phase - Round '+round+' - Qualification']){
+   e.header.tournament.tournament=label;
+   assert.equal(run(e,{candidate:c}).ok,false);
+  }
+ }
+});
