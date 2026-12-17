@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-17",
-  "generatedAt": "2026-12-17T02:36:37.025Z",
+  "generatedAt": "2026-12-17T03:15:53.868Z",
   "role": "derived_control_plane",
-  "ledgerState": "OPEN",
-  "truthFingerprint": "29aa42a571be50a7aec2b9f4ce52060f5ddc7ec275996186a34fb5f16797fed1",
+  "ledgerState": "INCOMPLETE",
+  "truthFingerprint": "5d46e9b4524aeb80007a45cf7548ed7e5a8a46e505e0f3967e86a29283e0db71",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -17,10 +17,10 @@
   },
   "summary": {
     "canonicalRows": 52,
-    "playedTerminal": 1,
+    "playedTerminal": 2,
     "nonPlayedTerminal": 1,
     "scheduled": 49,
-    "live": 1,
+    "live": 0,
     "interrupted": 0,
     "delayed": 0,
     "operationalConflict": 0,
@@ -29,8 +29,8 @@
     "acceptedVerifiedFinalArtifacts": 1,
     "convergedPlayedFinal": 1,
     "convergedNonPlayedTerminal": 1,
-    "pendingVerifiedFinal": 0,
-    "openRows": 50,
+    "pendingVerifiedFinal": 1,
+    "openRows": 49,
     "unresolvedRows": 0,
     "conflictRows": 0,
     "orphanVerifiedFinals": 0,
@@ -291,12 +291,12 @@
       "homeTeam": "Atlético Bucaramanga",
       "awayTeam": "Independiente Santa Fe",
       "kickoffUtc": "2026-12-17T00:30Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "SECOND_HALF",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_SECOND_HALF",
+        "rawStatus": "STATUS_FINAL_PEN",
         "scoreHome": 1,
         "scoreAway": 3
       },
@@ -311,9 +311,9 @@
         "scoreParity": null
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_live",
-        "operationallyClosed": false,
+        "status": "PENDING_VERIFIED_FINAL",
+        "reason": "played_terminal_requires_verified_final",
+        "operationallyClosed": true,
         "historyEligible": false,
         "scoredSettlementEligible": false,
         "voidSettlementEligible": false,
@@ -2593,7 +2593,9 @@
     "orphanVerifiedFinals": [],
     "duplicateVerifiedFinalFixtureIds": [],
     "conflictFixtureIds": [],
-    "pendingVerifiedFinalFixtureIds": []
+    "pendingVerifiedFinalFixtureIds": [
+      "cid_col1_atleticobucaramanga_independientesantafe_20261217"
+    ]
   },
   "downstream": {
     "historyObserved": false,
@@ -2603,12 +2605,12 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-17",
-      "generatedAt": "2026-12-17T02:36:36.525Z",
+      "generatedAt": "2026-12-17T03:15:53.217Z",
       "severity": "warning",
       "issueCounts": {
         "error": 0,
         "warning": 4,
-        "info": 8
+        "info": 9
       },
       "alert": false,
       "alertCounts": {
@@ -2616,13 +2618,44 @@
         "warning": 0,
         "info": 0
       },
-      "activeIssueCount": 12,
+      "activeIssueCount": 13,
       "actionableIssueCount": 4,
-      "newIssueCount": 4,
+      "newIssueCount": 1,
       "newActionableIssueCount": 0,
-      "resolvedIssueCount": 5,
-      "persistentIssueCount": 8,
+      "resolvedIssueCount": 0,
+      "persistentIssueCount": 12,
       "activeIssues": [
+        {
+          "severity": "info",
+          "source": "manifest",
+          "type": "frozen_value_age_preserved",
+          "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
+          "details": {
+            "fixtures": 52,
+            "valuePicks": 0,
+            "valueSource": "canonical_fixtures",
+            "latestCanonicalUpdatedAt": "2026-12-17T03:00:06.636Z",
+            "valueArtifactAt": "2026-12-16T22:43:00.166Z",
+            "valueFreshAgainstCanonical": false,
+            "mode": "frozen_snapshot",
+            "frozenIdentityBound": true,
+            "frozenReleaseSafe": true,
+            "frozenPickCount": 0,
+            "orphanPickCount": 0,
+            "orphanPickIds": [],
+            "missingMatchIdPickCount": 0,
+            "missingMatchIdPickIndexes": [],
+            "dayBound": true,
+            "canonicalSourceBound": true,
+            "recoveryContractBound": false,
+            "recoveryPublishedUniverseBound": false,
+            "recoveryUniverseEvidenceSource": null,
+            "recoveryUniverseEvidenceCount": null,
+            "recoveryUniverseEvidenceHash": null,
+            "recoveryUniverseEvidencePlans": [],
+            "ok": true
+          }
+        },
         {
           "severity": "info",
           "source": "freshness-report",
@@ -3801,6 +3834,41 @@
       "newIssues": [
         {
           "severity": "info",
+          "source": "manifest",
+          "type": "frozen_value_age_preserved",
+          "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
+          "details": {
+            "fixtures": 52,
+            "valuePicks": 0,
+            "valueSource": "canonical_fixtures",
+            "latestCanonicalUpdatedAt": "2026-12-17T03:00:06.636Z",
+            "valueArtifactAt": "2026-12-16T22:43:00.166Z",
+            "valueFreshAgainstCanonical": false,
+            "mode": "frozen_snapshot",
+            "frozenIdentityBound": true,
+            "frozenReleaseSafe": true,
+            "frozenPickCount": 0,
+            "orphanPickCount": 0,
+            "orphanPickIds": [],
+            "missingMatchIdPickCount": 0,
+            "missingMatchIdPickIndexes": [],
+            "dayBound": true,
+            "canonicalSourceBound": true,
+            "recoveryContractBound": false,
+            "recoveryPublishedUniverseBound": false,
+            "recoveryUniverseEvidenceSource": null,
+            "recoveryUniverseEvidenceCount": null,
+            "recoveryUniverseEvidenceHash": null,
+            "recoveryUniverseEvidencePlans": [],
+            "ok": true
+          }
+        }
+      ],
+      "newActionableIssues": [],
+      "resolvedIssues": [],
+      "persistentIssues": [
+        {
+          "severity": "info",
           "source": "freshness-report",
           "type": "skipped_freshness_input",
           "message": "Freshness report skipped an optional/missing input.",
@@ -3886,115 +3954,7 @@
             },
             "skipped": "artifact_missing_or_no_timestamp"
           }
-        }
-      ],
-      "newActionableIssues": [],
-      "resolvedIssues": [
-        {
-          "severity": "info",
-          "source": "invariant-report",
-          "type": "coverage_floor_drop",
-          "message": "Canonical fixtures are below static floor but meet the effective floor.",
-          "details": {
-            "type": "coverage_floor_drop",
-            "staticFloor": 45,
-            "effectiveFloor": 42,
-            "actualFixtures": 45,
-            "drop": 3,
-            "reason": "canonical_fixture_count_below_static_floor",
-            "effectiveFloorMet": true
-          }
         },
-        {
-          "severity": "info",
-          "source": "freshness-report",
-          "type": "skipped_freshness_input",
-          "message": "Freshness report skipped an optional/missing input.",
-          "details": {
-            "kind": "expected_matches",
-            "artifact": "expected-matches/2026-12-16.json",
-            "at": null,
-            "staleReason": "snapshot_stale_against_expected_matches",
-            "skipped": "artifact_missing_or_no_timestamp"
-          }
-        },
-        {
-          "severity": "info",
-          "source": "freshness-report",
-          "type": "skipped_freshness_input",
-          "message": "Freshness report skipped an optional/missing input.",
-          "details": {
-            "kind": "coverage_report",
-            "artifact": "coverage-reports/2026-12-16.json",
-            "at": null,
-            "staleReason": "snapshot_stale_against_coverage_report",
-            "skipped": "artifact_missing_or_no_timestamp"
-          }
-        },
-        {
-          "severity": "info",
-          "source": "freshness-report",
-          "type": "skipped_freshness_input",
-          "message": "Freshness report skipped an optional/missing input.",
-          "details": {
-            "kind": "plan_b",
-            "artifact": "value-plans/2026-12-16/plan-b.json",
-            "at": null,
-            "staleReason": "plan_b_stale_against_canonical",
-            "preservation": {
-              "reason": "frozen_value_observation_cohort_identity_preserved",
-              "requestedDay": "2026-12-16",
-              "currentAthensDay": "2026-12-16",
-              "fixtureCount": 45,
-              "frozenHash": "5190681af45f9216ac95cb1fce8eb272de0006ff51b7f1c7bd41d46da63a9e33",
-              "currentHash": "5190681af45f9216ac95cb1fce8eb272de0006ff51b7f1c7bd41d46da63a9e33",
-              "strictFrozenParity": true,
-              "membershipParity": true,
-              "descriptorDrift": false,
-              "publicationMembershipPreserved": false,
-              "authorizedShrink": false,
-              "removedFixtureIds": [],
-              "deferredCurrentFixtureIds": [],
-              "publishedOutsideFrozenFixtureIds": [],
-              "resolvedFrozenAliasMappings": [],
-              "removalEvidenceSource": "exact_current_frozen_membership"
-            },
-            "skipped": "artifact_missing_or_no_timestamp"
-          }
-        },
-        {
-          "severity": "info",
-          "source": "freshness-report",
-          "type": "skipped_freshness_input",
-          "message": "Freshness report skipped an optional/missing input.",
-          "details": {
-            "kind": "plan_b2",
-            "artifact": "value-plans/2026-12-16/plan-b2.json",
-            "at": null,
-            "staleReason": "plan_b2_stale_against_canonical",
-            "preservation": {
-              "reason": "frozen_value_observation_cohort_identity_preserved",
-              "requestedDay": "2026-12-16",
-              "currentAthensDay": "2026-12-16",
-              "fixtureCount": 45,
-              "frozenHash": "5190681af45f9216ac95cb1fce8eb272de0006ff51b7f1c7bd41d46da63a9e33",
-              "currentHash": "5190681af45f9216ac95cb1fce8eb272de0006ff51b7f1c7bd41d46da63a9e33",
-              "strictFrozenParity": true,
-              "membershipParity": true,
-              "descriptorDrift": false,
-              "publicationMembershipPreserved": false,
-              "authorizedShrink": false,
-              "removedFixtureIds": [],
-              "deferredCurrentFixtureIds": [],
-              "publishedOutsideFrozenFixtureIds": [],
-              "resolvedFrozenAliasMappings": [],
-              "removalEvidenceSource": "exact_current_frozen_membership"
-            },
-            "skipped": "artifact_missing_or_no_timestamp"
-          }
-        }
-      ],
-      "persistentIssues": [
         {
           "severity": "warning",
           "source": "value-input",
@@ -4610,7 +4570,7 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "29aa42a571be50a7aec2b9f4ce52060f5ddc7ec275996186a34fb5f16797fed1",
+      "truthFingerprint": "5d46e9b4524aeb80007a45cf7548ed7e5a8a46e505e0f3967e86a29283e0db71",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
@@ -4659,7 +4619,7 @@
         "sourcePath": "data/system-health/2026-12-17.json",
         "severity": "warning",
         "alert": false,
-        "activeIssueCount": 12,
+        "activeIssueCount": 13,
         "actionableIssueCount": 4
       },
       "authority": {
