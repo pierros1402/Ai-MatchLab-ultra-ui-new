@@ -1,0 +1,39 @@
+name: P0 Ukraine interrupted occurrence qualification
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/p0-ukraine-interrupted-occurrence.yml']
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.head.ref == 'work/p0-ukraine-interrupted-occurrence-20261217' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin 2021a3700f1bcdbd3870579c32fb10b2150fc403
+          node --test --test-reporter=tap engine-v1/core/ukraine-interrupted-occurrence-authority.test.js
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          import {classifyUkraineInterruptedOccurrence as classify} from './engine-v1/core/ukraine-interrupted-occurrence-authority.js';
+          const e=JSON.parse(fs.readFileSync('docs/history-coverage/20261217-ukraine-interrupted-occurrence.json','utf8'));
+          const git=(...a)=>execFileSync('git',a,{encoding:'utf8'}).trim();
+          const canonicalRows=[],finalRows=[];
+          for(const d of fs.readdirSync('data/canonical-fixtures',{withFileTypes:true}).filter(x=>x.isDirectory()))for(const f of fs.readdirSync('data/canonical-fixtures/'+d.name).filter(x=>x==='ukr.1.json'))canonicalRows.push(...JSON.parse(fs.readFileSync('data/canonical-fixtures/'+d.name+'/'+f)).fixtures);
+          for(const d of fs.readdirSync('data/final-results',{withFileTypes:true}).filter(x=>x.isDirectory()))for(const f of fs.readdirSync('data/final-results/'+d.name).filter(x=>x.endsWith('.json')))finalRows.push(JSON.parse(fs.readFileSync('data/final-results/'+d.name+'/'+f)));
+          for(const r of e.records)for(const [p,b] of [[r.cp,r.canonicalBlob],[r.fp,r.finalBlob]]){assert.equal(git('rev-parse',e.base+':'+p),b);assert.equal(git('rev-parse','HEAD:'+p),b);}
+          const result=classify({native:e.native,canonicalRows,finalRows});
+          assert.equal(result.status,'EXACT_INTERRUPTED_OCCURRENCE_CANDIDATE');assert.equal(result.applicationAuthorized,false);
+          assert.deepEqual(git('diff','--name-only',e.base,'HEAD').split('\n').sort(),['engine-v1/core/ukraine-interrupted-occurrence-authority.js','engine-v1/core/ukraine-interrupted-occurrence-authority.test.js','docs/history-coverage/20261217-ukraine-interrupted-occurrence.json','.github/workflows/p0-ukraine-interrupted-occurrence.yml'].sort());
+          console.log(JSON.stringify(result));
+          JS
