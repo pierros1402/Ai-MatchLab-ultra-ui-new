@@ -1,0 +1,146 @@
+name: P0 Ukraine derived migration inventory (read only)
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/p0-ukraine-derived-migration-inventory.yml']
+permissions:
+  contents: read
+jobs:
+  inventory:
+    if: github.event.pull_request.head.ref == 'work/p0-ukraine-derived-migration-inventory-20261217' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: cf9474eaf644294f481d0fb861b8e0b9653d839f
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pin source records and inventory existing references by exact identity and team pair
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "cf9474eaf644294f481d0fb861b8e0b9653d839f"
+          mkdir -p "$RUNNER_TEMP/ukraine-migration"
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,subprocess,collections
+          root=pathlib.Path('.')
+          out=pathlib.Path(os.environ['RUNNER_TEMP'])/'ukraine-migration'
+          e=json.loads(pathlib.Path('docs/history-coverage/20261217-ukraine-interrupted-occurrence.json').read_text())
+          p,c=e['records']
+          original=p['canonical']['canonicalId']; completion=c['canonical']['canonicalId']; native=e['native']
+          terms=[original,completion,native,'obolon','kryvbas']
+          for r in e['records']:
+              for kind,k in [('canonical','cp'),('final','fp')]:
+                  path=r[k]
+                  actual=subprocess.check_output(['git','rev-parse','HEAD:'+path],text=True).strip()
+                  assert actual==r[kind+'Blob'],(path,actual,r[kind+'Blob'])
+          def grep():
+              cmd=['git','grep','-I','-l','-z','-i','-F']
+              for t in terms: cmd+=['-e',t]
+              r=subprocess.run(cmd+['--','data'],stdout=subprocess.PIPE,check=False)
+              assert r.returncode in (0,1),r.returncode
+              paths={os.fsdecode(x) for x in r.stdout.split(b'\0') if x}
+              tracked=subprocess.check_output(['git','ls-files','-z','--','data']).split(b'\0')
+              for b in tracked:
+                  if b and any(t.casefold() in os.fsdecode(b).casefold() for t in terms[:3]): paths.add(os.fsdecode(b))
+              return sorted(paths)
+          def esc(s): return str(s).replace('~','~0').replace('/','~1')
+          def relevance(x):
+              s=str(x).casefold()
+              return [n for n in terms[:3] if n.casefold() in s]
+          def rows(obj,ptr='',inherited_day=None):
+              if isinstance(obj,dict):
+                  day=next((str(obj[k])[:10] for k in ('dayKey','date','kickoff','kickoffUtc') if isinstance(obj.get(k),str) and len(obj[k])>=10),inherited_day)
+                  direct={str(k):v for k,v in obj.items() if isinstance(v,(str,int,float,bool)) or v is None}
+                  matched=sorted({m for k,v in direct.items() for m in relevance(k)+relevance(v)})
+                  matched=sorted(set(matched)|{m for k in obj for m in relevance(k)})
+                  # Match direct team labels even when a derived row dropped the original identifier.
+                  teamstr=' '.join(str(v).casefold() for k,v in direct.items() if 'team' in k.casefold() or k.casefold() in ('home','away'))
+                  pair=('obolon' in teamstr and 'kryvbas' in teamstr and day in (p['day'],c['day']))
+                  if matched or pair:
+                      keys=('id','canonicalId','matchId','matchKey','sourceId','providerMatchId','leagueSlug','dayKey','date','homeTeam','awayTeam','scoreHome','scoreAway','homeScore','awayScore','scoreKey','status','outcome','result','settlementState','verdict')
+                      yield {'pointer':ptr or '/','identityMatches':matched,'teamPairDateCandidate':pair,'inheritedDay':day,'fields':{k:direct[k] for k in keys if k in direct}}
+                  for k,v in obj.items():
+                      if isinstance(v,(dict,list)): yield from rows(v,ptr+'/'+esc(k),day)
+              elif isinstance(obj,list):
+                  for i,v in enumerate(obj):
+                      if isinstance(v,(dict,list)): yield from rows(v,ptr+'/'+str(i),inherited_day)
+          inventory=[]; unparsed=[]; scanned=0
+          candidates=grep()
+          for f in candidates:
+              path=pathlib.Path(f)
+              raw=path.read_bytes(); low=raw.lower()
+              exact={t:low.count(t.lower().encode()) for t in terms[:3]}
+              pair=b'obolon' in low and b'kryvbas' in low
+              named=any(t.casefold() in f.casefold() for t in terms[:3])
+              if not any(exact.values()) and not pair and not named: continue
+              scanned+=1
+              item={'path':f,'category':f.split('/')[1],'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'exactRawCounts':exact,'identityInPath':named,'rows':[]}
+              if f.endswith('.json'):
+                  try: item['rows']=list(rows(json.loads(raw)))
+                  except (ValueError,UnicodeError,RecursionError) as ex: unparsed.append({'path':f,'reason':type(ex).__name__})
+              else: unparsed.append({'path':f,'reason':'non-json candidate; manual review'})
+              if any(exact.values()) or named or item['rows'] or any(x['path']==f for x in unparsed): inventory.append(item)
+          counts=collections.Counter(x['category'] for x in inventory)
+          report={'schema':'ai-matchlab.ukraine-derived-migration-inventory.v1','base':'cf9474eaf644294f481d0fb861b8e0b9653d839f','originalId':original,'completionId':completion,'native':native,'trackedTextSearchCandidates':len(candidates),'parsedOrReviewedCandidates':scanned,'matchedFiles':len(inventory),'categoryCounts':dict(counts),'unparsedCandidates':unparsed,'files':inventory,'scope':'tracked data text and exact path IDs; exact IDs/native or direct named team pair with target day; not proof of alias-only or aggregate lineage absence','applicationAuthorized':False,'productionWrites':0}
+          assert any(x['path']==p['fp'] for x in inventory)
+          assert any(x['path']==c['fp'] for x in inventory)
+          (out/'inventory.json').write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n')
+          print(json.dumps({k:v for k,v in report.items() if k not in ('files','unparsedCandidates')},ensure_ascii=False))
+          print('unparsedCandidates='+str(len(unparsed)))
+          for item in inventory:
+              print('REFERENCE',item['category'],item['path'],item['exactRawCounts'],len(item['rows']))
+          PY
+          git grep -n -I -E 'interruptedOriginalFinalHold|verifiedFinalVetoReason|normalizeFinalResultData|buildVerifiedHistoryDay' -- engine-v1 > "$RUNNER_TEMP/ukraine-migration/consumer-references.txt"
+          git diff --exit-code
+      - name: Exercise actual pinned input with current protected consumers without writing data
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund --ignore-scripts
+          npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {classifyUkraineInterruptedOccurrence} from './engine-v1/core/ukraine-interrupted-occurrence-authority.js';
+          import {buildVerifiedHistoryDay} from './engine-v1/jobs/append-finalized-day-to-history.js';
+          import {normalizeFinalResultData} from './engine-v1/jobs/build-value-settlement-from-final-results-day.js';
+          import {validatePrematchFinalForm} from './engine-v1/core/prematch-verified-final-form.js';
+          const e=JSON.parse(fs.readFileSync('docs/history-coverage/20261217-ukraine-interrupted-occurrence.json','utf8'));
+          const records=e.records.map(r=>{
+            const canonical=JSON.parse(fs.readFileSync(r.cp,'utf8')).fixtures.filter(x=>x.canonicalId===r.canonical.canonicalId);
+            assert.equal(canonical.length,1);
+            return {day:r.day,canonical:canonical[0],final:JSON.parse(fs.readFileSync(r.fp,'utf8')),fp:r.fp};
+          });
+          const [prior,completion]=records;
+          const projection=classifyUkraineInterruptedOccurrence({native:e.native,canonicalRows:records.map(x=>x.canonical),finalRows:records.map(x=>x.final)});
+          assert.equal(projection.status,'EXACT_INTERRUPTED_OCCURRENCE_CANDIDATE');
+          assert.equal(projection.applicationAuthorized,false);
+          const now=Date.parse('2026-12-17T12:00:00Z');
+          const builds=records.map(r=>buildVerifiedHistoryDay({dayKey:r.day,canonicalRows:[r.canonical],finalResultRows:[r.final],rebuiltAt:now}));
+          assert.equal(builds[0].rows.length,0);
+          assert(builds[0].errors.some(x=>x.reason==='interrupted_occurrence_review_hold'));
+          assert.equal(builds[1].ok,true);
+          assert.equal(builds[1].rows.length,1);
+          assert.equal(builds[1].rows[0].id,completion.canonical.canonicalId);
+          assert.equal(normalizeFinalResultData(prior.final,prior.fp),null);
+          const norm=normalizeFinalResultData(completion.final,completion.fp);
+          assert.equal(norm?.scoreKey,'2-0');
+          const form=validatePrematchFinalForm({providerMatchId:e.native,leagueSlug:completion.canonical.leagueSlug,kickoffUtc:completion.canonical.kickoffUtc,scoreHome:2,scoreAway:0},completion.canonical,completion.final,now);
+          assert.equal(form.ok,true,form.reason);
+          const result={status:'PINNED_CONSUMER_PREVIEW_PASS',projection,originalHistoryRows:0,completionHistoryRows:1,originalSettlementEligible:false,completionSettlementPreview:norm.scoreKey,completionFormEligible:form.ok,productionWrites:0,applicationAuthorized:false};
+          fs.writeFileSync(process.env.RUNNER_TEMP+'/ukraine-migration/consumer-preview.json',JSON.stringify(result,null,2)+'\n');
+          console.log(JSON.stringify(result));
+          JS
+          git diff --exit-code
+      - name: Preserve inventory and preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ukraine-derived-migration-inventory
+          path: ${{ runner.temp }}/ukraine-migration
+          if-no-files-found: error
+          retention-days: 30
