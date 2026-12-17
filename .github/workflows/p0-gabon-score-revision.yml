@@ -1,0 +1,52 @@
+name: P0 Gabon verified score revision qualification
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/p0-gabon-score-revision.yml']
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.head.ref == 'work/p0-gabon-score-revision-20261217' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          git fetch --no-tags --depth=1 origin fa3186dc3b79458463bf8b68c65d4e6019741aae
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          import {validatePrematchFinalForm} from './engine-v1/core/prematch-verified-final-form.js';
+          const m=JSON.parse(fs.readFileSync('docs/history-coverage/20261217-gabon-score-revision.json','utf8'));
+          const git=(...a)=>execFileSync('git',a,{encoding:'utf8'}).trim();
+          assert.equal(m.base,'fa3186dc3b79458463bf8b68c65d4e6019741aae');
+          assert.equal(git('rev-parse',m.base+':'+m.canonicalPath),m.canonicalBlob);
+          assert.equal(git('rev-parse',m.base+':'+m.finalPath),m.finalBlob);
+          assert.equal(git('rev-parse','HEAD:'+m.finalPath),m.finalBlob);
+          const old=JSON.parse(git('show',m.base+':'+m.canonicalPath));
+          const rows=old.fixtures.filter(x=>x.canonicalId===m.canonicalId);
+          assert.equal(rows.length,1);
+          const r=rows[0],f=JSON.parse(fs.readFileSync(m.finalPath,'utf8'));
+          assert.equal(r.providerIds.flashscore,m.native);
+          assert.deepEqual([r.scoreHome,r.scoreAway],[0,1]);
+          assert.deepEqual([f.scoreHome,f.scoreAway],[0,2]);
+          assert.deepEqual(f.terminalScoreRevision,m.revision);
+          assert.equal(f.terminalScoreRevision.state,'APPLIED');
+          assert.equal(f.terminalScoreRevision.previousScore,'0-1');
+          assert.equal(f.terminalScoreRevision.correctedScore,'0-2');
+          assert.equal(f.terminalScoreRevision.oddsUsed,false);
+          assert.equal(f.sources.filter(x=>x.provider==='flashscore'&&x.providerMatchId===m.native&&x.scoreHome===0&&x.scoreAway===2).length,1);
+          r.scoreAway=2;
+          assert.deepEqual(JSON.parse(fs.readFileSync(m.canonicalPath,'utf8')),old);
+          const result=validatePrematchFinalForm({providerMatchId:m.native,leagueSlug:r.leagueSlug,kickoffUtc:r.kickoffUtc,scoreHome:0,scoreAway:2},r,f,Date.parse('2026-12-17T10:00:00Z'));
+          assert(result.ok,result.reason);
+          assert.deepEqual(git('diff','--name-only',m.base,'HEAD').split('\n').sort(),['.github/workflows/p0-gabon-score-revision.yml','docs/history-coverage/20261217-gabon-score-revision.json',m.canonicalPath].sort());
+          console.log('PASS_SCORE_SYNC_ONLY_PRIOR_OCCURRENCES_STILL_HOLD');
+          JS
