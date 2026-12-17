@@ -1,0 +1,124 @@
+name: P0 Ukraine bounded full-day migration preview (read only)
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/p0-ukraine-bounded-migration-preview.yml']
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.event.pull_request.head.ref == 'work/p0-ukraine-bounded-migration-preview-20261217' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 7b838bd80c8fd79c0ce95299d05c54430fd3bff8
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          npm ci --no-audit --no-fund --ignore-scripts
+          npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Project exact interrupted occurrence out of entire history day, retain all other errors and facts
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "7b838bd80c8fd79c0ce95299d05c54430fd3bff8"
+          mkdir -p "$RUNNER_TEMP/ukraine-preview"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import crypto from 'node:crypto';
+          import {execFileSync,spawnSync} from 'node:child_process';
+          import {classifyUkraineInterruptedOccurrence} from './engine-v1/core/ukraine-interrupted-occurrence-authority.js';
+          import {buildVerifiedHistoryDay} from './engine-v1/jobs/append-finalized-day-to-history.js';
+          import {buildSettlementReport,loadFinalResults} from './engine-v1/jobs/build-value-settlement-from-final-results-day.js';
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const e=read('docs/history-coverage/20261217-ukraine-interrupted-occurrence.json');
+          const [p,c]=e.records;
+          const original=p.canonical.canonicalId,completion=c.canonical.canonicalId;
+          const sha=x=>crypto.createHash('sha256').update(x).digest('hex');
+          const evidence=[];
+          const snapshots=e.records.map(r=>{
+            for(const [file,expected] of [[r.cp,r.canonicalBlob],[r.fp,r.finalBlob]]){
+              assert.equal(execFileSync('git',['rev-parse','HEAD:'+file],{encoding:'utf8'}).trim(),expected);
+              const bytes=fs.readFileSync(file);evidence.push({file,blob:expected,sha256:sha(bytes)});
+            }
+            const canonDir='data/canonical-fixtures/'+r.day,finalDir='data/final-results/'+r.day;
+            const jsons=dir=>fs.readdirSync(dir).filter(n=>n.endsWith('.json')).sort().map(n=>read(path.join(dir,n)));
+            return {day:r.day,canonicalRows:jsons(canonDir).flatMap(x=>{assert(Array.isArray(x.fixtures));return x.fixtures}),finalRows:jsons(finalDir)};
+          });
+          const projection=classifyUkraineInterruptedOccurrence({native:e.native,canonicalRows:snapshots.flatMap(s=>s.canonicalRows),finalRows:snapshots.flatMap(s=>s.finalRows)});
+          assert.equal(projection.status,'EXACT_INTERRUPTED_OCCURRENCE_CANDIDATE');
+          assert.equal(projection.applicationAuthorized,false);
+          const now=Date.parse('2026-12-17T12:00:00Z');
+          const baseline=buildVerifiedHistoryDay({...snapshots[0],dayKey:p.day,finalResultRows:snapshots[0].finalRows,rebuiltAt:now});
+          const held=baseline.errors.filter(x=>x.matchId===original);
+          assert.deepEqual(held,[{reason:'interrupted_occurrence_review_hold',matchId:original}]);
+          const retainedCanonical=snapshots[0].canonicalRows.filter(x=>x.canonicalId!==original);
+          const retainedFinal=snapshots[0].finalRows.filter(x=>x.matchId!==original);
+          assert.equal(snapshots[0].canonicalRows.length-retainedCanonical.length,1);
+          assert.equal(snapshots[0].finalRows.length-retainedFinal.length,1);
+          const staged=buildVerifiedHistoryDay({dayKey:p.day,canonicalRows:retainedCanonical,finalResultRows:retainedFinal,rebuiltAt:now});
+          assert.deepEqual(staged.rows,baseline.rows,'unrelated history facts changed');
+          assert.deepEqual(staged.errors,baseline.errors.filter(x=>x.matchId!==original),'unrelated errors changed');
+          const complete=buildVerifiedHistoryDay({dayKey:c.day,canonicalRows:snapshots[1].canonicalRows,finalResultRows:snapshots[1].finalRows,rebuiltAt:now});
+          const actualCompletion=complete.rows.filter(x=>x.id===completion);
+          assert.equal(actualCompletion.length,1);
+          assert.equal(actualCompletion[0].scoreHome,2);assert.equal(actualCompletion[0].scoreAway,0);
+          const sourceHistory='data/history/2026-2027.json';
+          const hist=read(sourceHistory);
+          const ids=(obj,id)=>{
+            if(Array.isArray(obj))return obj.reduce((sum,v)=>sum+ids(v,id),0);
+            if(!obj||typeof obj!=='object')return 0;
+            const local=['id','matchId','canonicalId','matchKey'].some(k=>obj[k]===id)?1:0;
+            return local+Object.values(obj).reduce((sum,v)=>sum+ids(v,id),0);
+          };
+          const exactHistory={originalRows:ids(hist,original),completionRows:ids(hist,completion)};
+          assert.equal(exactHistory.originalRows,0);
+          assert.equal(exactHistory.completionRows,1);
+          const active=['data/history','data/history-index','data/history-archive','data/results-memory','data/h2h'];
+          const grep=id=>{
+            const r=spawnSync('git',['grep','-I','-l','-z','-F','-e',id,'--',...active],{encoding:'utf8'});
+            assert([0,1].includes(r.status),r.stderr);
+            return r.stdout.split('\0').filter(Boolean).sort();
+          };
+          const originalActiveRefs=grep(original),completionActiveRefs=grep(completion);
+          const plans=[];
+          for(const s of snapshots){
+            const finals=loadFinalResults(s.day);
+            assert.equal(finals.rows.filter(x=>x.matchId===original).length,0);
+            if(s.day===c.day)assert.equal(finals.rows.filter(x=>x.matchId===completion&&x.scoreKey==='2-0').length,1);
+            const dir='data/value-plans/'+s.day;
+            const files=[['A','data/value/'+s.day+'.json']];
+            if(fs.existsSync(dir))for(const n of fs.readdirSync(dir).sort())if(/^plan-[ab]2?\.json$/.test(n))files.push([n.replace(/^plan-|\.json$/g,'').toUpperCase(),path.join(dir,n)]);
+            for(const [plan,file] of files){
+              if(!fs.existsSync(file)){plans.push({day:s.day,plan,file,status:'ABSENT'});continue;}
+              const obj=read(file);const picks=Array.isArray(obj)?obj:obj.picks??obj.valuePicks??obj.rows;
+              assert(Array.isArray(picks),file);
+              const targets=picks.filter(x=>[x.matchId,x.canonicalId,x.id,x.fixtureId,x.eventId].includes(original));
+              const potential=picks.filter(x=>JSON.stringify(x).toLowerCase().includes('obolon')&&JSON.stringify(x).toLowerCase().includes('kryvbas'));
+              const report=buildSettlementReport(s.day,{valuePath:file,planKey:plan});
+              assert.equal(report.guarantees.productionWrite,false);
+              assert.equal(report.guarantees.dryRun,true);
+              assert(!report.settledRows.some(x=>x.matchId===original||x.canonicalId===original),'original incorrectly scored or voided');
+              plans.push({day:s.day,plan,file,sha256:sha(fs.readFileSync(file)),picks:picks.length,originalPicks:targets.length,teamPairCandidates:potential.length,settled:report.summary.settledRows,unresolved:report.summary.unresolvedRows});
+            }
+          }
+          // No invented VOID or historical rewrite. A real original pick or active reference remains an explicit review obligation.
+          const result={status:'BOUNDED_FULL_DAY_PROJECTION_VERIFIED',base:'7b838bd80c8fd79c0ce95299d05c54430fd3bff8',projection,evidence,historyOriginal:{baselineOk:baseline.ok,projectedOk:staged.ok,baselineRows:baseline.rows.length,projectedRows:staged.rows.length,removedError:held[0],remainingErrors:staged.errors,unrelatedRowsIdentical:true},historyCompletion:{ok:complete.ok,rows:complete.rows.length,errors:complete.errors,completionCount:actualCompletion.length},exactHistory,originalActiveRefs,completionActiveRefs,plans,scope:'exact identifiers, inspected actual plan picks and full-day dry runs; aliases/aggregate lineage and historical snapshot policy not certified',applicationAuthorized:false,productionWrites:0};
+          fs.writeFileSync(process.env.RUNNER_TEMP+'/ukraine-preview/preview.json',JSON.stringify(result,null,2)+'\n');
+          console.log(JSON.stringify(result));
+          JS
+          git diff --exit-code
+      - name: Preserve exact read-only migration preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ukraine-bounded-migration-preview
+          path: ${{ runner.temp }}/ukraine-preview
+          if-no-files-found: error
+          retention-days: 30
