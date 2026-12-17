@@ -1,0 +1,68 @@
+name: P0 historical recovery batch qualification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-historical-recovery-batch-20261216.yml'
+      - 'data/canonical-fixtures/2026-11-08/aut.2.json'
+      - 'data/final-results/2026-11-08/cid_aut2_askvoitsberg_kapfenberg_20261108.json'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.head.ref == 'work/p0-historical-recovery-batch-20261216' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+          fetch-tags: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact scope, lineage, identity and final parity
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags --depth=1 origin "$BASE_SHA" 06e7b2dc797988d94520a3134137f04c5e128bc2
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+          const base=process.env.BASE_SHA,original='06e7b2dc797988d94520a3134137f04c5e128bc2';
+          const id='cid_aut2_askvoitsberg_kapfenberg_20261108', native='bTzf4ZZj';
+          const cp='data/canonical-fixtures/2026-11-08/aut.2.json',fp='data/final-results/2026-11-08/'+id+'.json';
+          assert.deepEqual(git('diff','--name-only','--no-renames',original,'HEAD').split('\n').sort(),[cp,fp,'.github/workflows/p0-historical-recovery-batch-20261216.yml','engine-v1/jobs/historical-release-promotion-real-data.test.js','engine-v1/jobs/stage-historical-status-release.test.js'].sort());
+          for(const [p,blob] of [['engine-v1/jobs/historical-release-promotion-real-data.test.js','a2168d4efa133f5d3b4053e7d0a106096166efd3'],['engine-v1/jobs/stage-historical-status-release.test.js','5b7032404bc8c0840db194d8383d6746860edf6a']]) assert.equal(git('rev-parse','HEAD:'+p),blob);
+          for(const ref of [base,original]){
+            assert.equal(git('rev-parse',ref+':'+cp),'3b79a525426ef38ef7e7ad46b6dcccb0d2e00d3a');
+            assert.equal(git('ls-tree',ref,'--',fp),'');
+          }
+          assert.equal(git('rev-parse','HEAD:'+cp),'4b30ad05300ee8e6fcb6c2f90af77b9386376a11');
+          assert.equal(git('rev-parse','HEAD:'+fp),'2f1ce7c62890add7f6a97102c3882e6913023f21');
+          const old=JSON.parse(git('show',base+':'+cp)),next=JSON.parse(git('show','HEAD:'+cp)),f=JSON.parse(git('show','HEAD:'+fp));
+          assert.equal(old.fixtures.filter(r=>r.canonicalId===id).length,1);
+          const r=old.fixtures.find(r=>r.canonicalId===id),n=next.fixtures.find(r=>r.canonicalId===id);
+          assert.equal(r.providerIds.flashscore,native);
+          assert.equal(r.status,'STATUS_POSTPONED');
+          assert.equal(r.scoreHome,null);
+          assert.equal(r.scoreAway,null);
+          assert.deepEqual(n.statusCorrection.originalStatusCorrection,r.statusCorrection);
+          assert.deepEqual([n.status,n.rawStatus,n.statusType,n.minute,n.scoreHome,n.scoreAway,n.homeScore,n.awayScore,n.isDisplayFinal],['FT','STATUS_FINAL','STATUS_FINAL','FT',4,0,4,0,true]);
+          for(const k of ['status','rawStatus','statusType','minute','scoreHome','scoreAway','homeScore','awayScore','isDisplayFinal','statusCorrection'])r[k]=n[k];
+          assert.deepEqual(next,old);
+          assert.equal(f.matchId,id);
+          assert.equal(f.verifiedFinalTruth,true);
+          for(const k of ['dayKey','leagueSlug','homeTeam','awayTeam','kickoffUtc'])assert.equal(n[k],f[k]);
+          assert.deepEqual([f.scoreHome,f.scoreAway],[4,0]);
+          assert(f.sources.some(s=>s.provider==='flashscore'&&s.providerMatchId===native&&s.playedFinal&&s.scoreHome===4&&s.scoreAway===0));
+          assert(f.sources.some(s=>s.provider==='austrian_bundesliga_official'&&s.providerMatchId==='56888'&&s.playedFinal&&s.scoreHome===4&&s.scoreAway===0));
+          console.log('PASS exact occurrence recovery and preserved prior decision');
+          JS
+      - name: Verify clean checkout
+        run: test -z "$(git status --porcelain --untracked-files=no)"

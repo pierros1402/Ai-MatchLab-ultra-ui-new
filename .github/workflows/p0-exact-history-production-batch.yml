@@ -1,0 +1,94 @@
+name: P0 exact historical recovery batch validation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-exact-history-production-batch.yml'
+      - 'data/canonical-fixtures/2026-07-31/aut.2.json'
+      - 'data/canonical-fixtures/2026-12-04/aut.2.json'
+      - 'data/canonical-fixtures/2026-10-23/bel.2.json'
+      - 'data/final-results/2026-08-30/cid_mys1_melaka_negerisembilan_20260830.json'
+      - 'data/final-results/2026-09-06/cid_mys1_selangor_melaka_20260906.json'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.number == 429 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+          fetch-tags: false
+          persist-credentials: false
+      - name: Fetch only the exact PR base and original branch baseline
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags --depth=1 origin "$BASE_SHA" 58a3ae0ed56abe2ab770f7d61a7ba3461e54267f
+          git cat-file -e "$BASE_SHA^{commit}"
+          git cat-file -e '58a3ae0ed56abe2ab770f7d61a7ba3461e54267f^{commit}'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify exact scoped evidence and preserve existing truth
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {readFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const specs = [
+            ['data/canonical-fixtures/2026-07-31/aut.2.json','e7c2d0cb5ac497f0d3e72b0ef15c5f75d2807122a25d4169ab6a4d9cd3f9e134','139387e67dddd62055e7aa66d63f17462617011f6475c8b6acf3e6ea256e8aab'],
+            ['data/canonical-fixtures/2026-12-04/aut.2.json','f4ec688620fe6cbd1ef8996810e4948df2466fd186bc16d73eb89f47903b8143','768d878d9eb2de297c6fa09bc313165c514769c20d0125fbf4d3539f84f964f8'],
+            ['data/canonical-fixtures/2026-10-23/bel.2.json','d66ca92f10b725fffa42668d188a531bb79bda7a222c59f7f9f2b0a906ae0775','8d3348ea7a01ba557c1c61923a2b49088a839bf0b537d8a9b4e9fb4b76a2aa41'],
+            ['data/final-results/2026-08-30/cid_mys1_melaka_negerisembilan_20260830.json','bea19219782711f83304f7e2e31c06add78969e44da678e11b72a8448dd64546','ac9b1377de5cfba63dec13a1ac2ac278ceb6684f7c11eb7db1f847169c795cf7'],
+            ['data/final-results/2026-09-06/cid_mys1_selangor_melaka_20260906.json','5c4002bd6bf041b2d5d7937f47531ed474056dea7b7c50aa74a778f5862dac4c','775c27aa646d4b62be2387b430e3751141086ea6989e449893f9f08d57fe8ee1']
+          ];
+          const git=(...args)=>execFileSync('git',args);
+          const hash=b=>createHash('sha256').update(b).digest('hex');
+          const base=process.env.BASE_SHA;
+          assert.match(base,/^[a-f0-9]{40}$/);
+          const changed=git('diff','--name-only','--no-renames','58a3ae0ed56abe2ab770f7d61a7ba3461e54267f','HEAD').toString().trim().split('\n').sort();
+          assert.deepEqual(changed,[...specs.map(x=>x[0]),'.github/workflows/p0-exact-history-production-batch.yml'].sort());
+          for(const [path,before,after] of specs){
+            const old=git('show',base+':'+path), next=readFileSync(path);
+            assert.equal(hash(old),before,path+' baseline drift');
+            assert.equal(hash(next),after,path+' payload drift');
+            const a=JSON.parse(old), b=JSON.parse(next);
+            if(a.fixtures){
+              assert.equal(new Set(b.fixtures.map(x=>x.canonicalId)).size,b.fixtures.length);
+              for(const row of a.fixtures){
+                const found=b.fixtures.find(x=>x.canonicalId===row.canonicalId);
+                assert.ok(found,'lost canonical '+row.canonicalId);
+                const {statusCorrection:oldCorrection,...oldRest}=row;
+                const {statusCorrection:newCorrection,...newRest}=found;
+                assert.deepEqual(newRest,oldRest);
+                if(JSON.stringify(oldCorrection)!==JSON.stringify(newCorrection)) assert.deepEqual(newCorrection.originalStatusCorrection,oldCorrection);
+              }
+              assert.equal(b.fixtures.length,a.fixtures.length+(path.includes('2026-07-31')?1:0));
+            }else{
+              const field=path.includes('2026-08-30')?'homeTeam':'awayTeam';
+              assert.equal(b[field],'Melaka FC');
+              assert.deepEqual({...b,[field]:a[field]},a);
+            }
+            console.log('PASS',path,before,after);
+          }
+          console.log('PASS exact five-file scope and preservation; not production authorization');
+          JS
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Full engine regression
+        run: |
+          set -euo pipefail
+          mapfile -d '' tests < <(find engine-v1 -name '*.test.js' -not -path '*/node_modules/*' -print0 | sort -z)
+          test "${#tests[@]}" -gt 0
+          node --test "${tests[@]}"
+      - name: Verify clean checkout
+        run: test -z "$(git status --porcelain --untracked-files=no)"

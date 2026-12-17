@@ -12,7 +12,7 @@
  *     manifest hash at the same immutable commit.
  */
 
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
@@ -25,7 +25,7 @@ import {
 } from "../core/deploy-snapshot-release-contract.js";
 import { resolveDataPath } from "../storage/data-root.js";
 import { beginPublication, finishPublication, waitForPublicationReadersToDrain } from "../system-health/runtime-publication-guard.js";
-import { prepareImmutableGeneration, activateImmutableGeneration } from "./runtime-immutable-generation.js";
+import { prepareImmutableGeneration, activateImmutableGeneration, readPinnedImmutableGeneration } from "./runtime-immutable-generation.js";
 import { prepareSettlementRevision, activateSettlementRevision } from "./runtime-settlement-generation.js";
 import { athensDayKey, shiftDay } from "../core/daykey.js";
 import { validatePlanCShadowExportPayload } from "../value/plan-c-shadow-export.js";
@@ -71,6 +71,267 @@ export const REQUIRED_VALUE_COMPARISON_PLANS =
 
 // A historical release may legitimately lack a comparison from before its
 // original publication. Never relax this for the pinned release's latest day.
+export function publicationOrderRejection({ day, promoteLatest, activeLatest, activeManifest, manifest }) {
+  const validDay = v => typeof v === "string" && DAY_RE.test(v) &&
+    Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v;
+  const validManifest = v => v && v.date === day &&
+    typeof v.hash === "string" && /^[a-f0-9]{64}$/i.test(v.hash) &&
+    typeof v.generatedAt === "string" && Number.isFinite(Date.parse(v.generatedAt));
+  if (!validDay(day) || !validManifest(manifest)) return "publication_order_invalid_incoming";
+  if (promoteLatest && activeLatest !== undefined) {
+    if (!validDay(activeLatest?.date) || typeof activeLatest.hash !== "string" ||
+        !/^[a-f0-9]{64}$/i.test(activeLatest.hash)) return "publication_order_invalid_active_day";
+    if (activeLatest.date > day) return "publication_order_latest_day_regression";
+    if (activeLatest.date === day && (!activeManifest ||
+        activeLatest.hash.toLowerCase() !== String(activeManifest.hash).toLowerCase()))
+      return "publication_order_active_pointer_unbound";
+  }
+  if (activeManifest !== undefined) {
+    if (!validManifest(activeManifest)) return "publication_order_invalid_manifest_evidence";
+    const previous = Date.parse(activeManifest.generatedAt), incoming = Date.parse(manifest.generatedAt);
+    if (incoming < previous || (incoming === previous &&
+        activeManifest.hash.toLowerCase() !== manifest.hash.toLowerCase()))
+      return "publication_order_manifest_regression_or_conflict";
+  }
+  return null;
+}
+
+// Read only while the exclusive publication marker is held.
+export async function inspectPublicationOrder({ dataRoot, targetDayDir, day, promoteLatest, manifest }) {
+  async function optionalJson(file) {
+    try { return JSON.parse(await fsp.readFile(file, "utf8")); }
+    catch (error) { if (error?.code === "ENOENT") return undefined; throw error; }
+  }
+  const activeLatest = promoteLatest
+    ? await optionalJson(path.join(dataRoot, "deploy-snapshots", "latest.json")) : undefined;
+  const activeManifest = await optionalJson(path.join(targetDayDir, "manifest.json"));
+  if (activeManifest === undefined) {
+    try { await fsp.lstat(targetDayDir); return "publication_order_missing_active_manifest"; }
+    catch (error) { if (error?.code !== "ENOENT") throw error; }
+  } else if (!validateDeploySnapshotManifest(activeManifest, day).ok) {
+    return "publication_order_invalid_manifest_evidence";
+  }
+  return publicationOrderRejection({ day, promoteLatest, activeLatest, activeManifest, manifest });
+}
+
+// A newer timestamp alone cannot authorize a divergent Git release.
+// GitHub's compare URL is bound to the exact requested immutable endpoints.
+export async function fetchPublicationAncestry(repo, previousRef, incomingRef) {
+  if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo) ||
+      !SHA_RE.test(previousRef) || !SHA_RE.test(incomingRef))
+    throw new Error("publication_order_ancestry_locator_invalid");
+  // A commit lookup independently binds the incoming object. The comparison
+  // response may be paginated, so its last listed commit is not a head proof.
+  const head = await fetchWithTimeout(`https://api.github.com/repos/${repo}/commits/${incomingRef}`);
+  if (!head.ok || (await head.json())?.sha !== incomingRef)
+    throw new Error("publication_order_ancestry_head_unbound");
+  const response = await fetchWithTimeout(
+    `https://api.github.com/repos/${repo}/compare/${previousRef}...${incomingRef}?per_page=1`
+  );
+  if (!response.ok) throw new Error("publication_order_ancestry_http_failure");
+  return response.json();
+}
+
+export function publicationAncestryProven(proof, previousRef, incomingRef) {
+  return typeof previousRef === "string" && SHA_RE.test(previousRef) &&
+    typeof incomingRef === "string" && SHA_RE.test(incomingRef) &&
+    proof?.status === "ahead" && proof?.behind_by === 0 &&
+    Number.isInteger(proof?.ahead_by) && proof.ahead_by > 0 &&
+    proof?.base_commit?.sha === previousRef &&
+    proof?.merge_base_commit?.sha === previousRef;
+}
+
+export function publicationWitnessBinding({ day, ref, manifest, activeManifest, state, pinned }) {
+  const validEntry = entry => entry && typeof entry.ref === "string" && SHA_RE.test(entry.ref) &&
+    typeof entry.manifestHash === "string" && entry.manifestHash === activeManifest?.hash &&
+    entry.generatedAt === activeManifest?.generatedAt;
+  if (state !== undefined && (!state || state.schema !== "ai-matchlab.runtime-snapshot-sync.v2" ||
+      !state.days || typeof state.days !== "object" || Array.isArray(state.days)))
+    return { rejection: "publication_order_witness_invalid" };
+  const hasEntry = state !== undefined && Object.hasOwn(state.days, day);
+  const entry = hasEntry ? state.days[day] : undefined;
+  if (!activeManifest) {
+    return hasEntry || pinned ? { rejection: "publication_order_witness_without_manifest" } : { previousRef: null };
+  }
+  if (hasEntry && !validEntry(entry)) return { rejection: "publication_order_witness_unbound" };
+  if (pinned && (!validEntry(pinned) || (hasEntry && pinned.ref !== entry.ref)))
+    return { rejection: "publication_order_generation_unbound" };
+  const previous = entry || pinned;
+  if (!previous) {
+    // Even identical manifest hashes do not bind every runtime mirror.
+    // Legacy adoption therefore needs separately qualified evidence.
+    return { rejection: "publication_order_legacy_witness_required" };
+  }
+  if (previous.ref === ref && (activeManifest.hash !== manifest.hash ||
+      activeManifest.generatedAt !== manifest.generatedAt))
+    return { rejection: "publication_order_same_ref_conflict" };
+  return { previousRef: previous.ref };
+}
+
+// Read the witness and verified generation under the same exclusive guard
+// as the manifest ordering check. An absent pointer is not corrupt evidence.
+export async function inspectPublicationAncestry({ dataRoot, targetDayDir, day, repo, ref, manifest,
+  compare = (previousRef, incomingRef) => fetchPublicationAncestry(repo, previousRef, incomingRef)
+}) {
+  async function optionalJson(file) {
+    try { return JSON.parse(await fsp.readFile(file, "utf8")); }
+    catch (error) { if (error?.code === "ENOENT") return undefined; throw error; }
+  }
+  const state = await optionalJson(path.join(dataRoot, "deploy-snapshots", "runtime-sync-state.json"));
+  const activeManifest = await optionalJson(path.join(targetDayDir, "manifest.json"));
+  let pinned;
+  // Do not change the existing reader's error contract for other consumers.
+  // Inspect the pointer itself to distinguish absence from malformed content.
+  const pointer = path.join(dataRoot, ".snapshot-sync", "immutable-generations", day, "current.json");
+  let pointerPresent = true;
+  try { await fsp.lstat(pointer); }
+  catch (error) { if (error?.code === "ENOENT") pointerPresent = false; else throw error; }
+  if (pointerPresent) {
+    const generation = await readPinnedImmutableGeneration(dataRoot, day);
+    const pinnedManifest = JSON.parse(await fsp.readFile(path.join(generation.directory, "manifest.json"), "utf8"));
+    if (!validateDeploySnapshotManifest(pinnedManifest, day).ok || pinnedManifest.hash !== generation.manifestHash)
+      return "publication_order_generation_unbound";
+    pinned = { ref: generation.ref, manifestHash: generation.manifestHash, generatedAt: pinnedManifest.generatedAt };
+  }
+  const binding = publicationWitnessBinding({ day, ref, manifest, activeManifest, state, pinned });
+  if (binding.rejection) return binding.rejection;
+  if (!binding.previousRef || binding.previousRef === ref) return null;
+  let proof;
+  try { proof = await compare(binding.previousRef, ref); }
+  catch { return "publication_order_ancestry_unavailable"; }
+  return publicationAncestryProven(proof, binding.previousRef, ref)
+    ? null : "publication_order_ancestry_unproven";
+}
+
+// A settlement revision keeps the snapshot ref unchanged. Its own ref is
+// separately authoritative for comparison ordering.
+// Keep pointerless settlement history separate from the snapshot witness.
+// The marker protects the two mirrors and this witness as one transaction.
+function legacySettlementWitnessPath(dataRoot, day) {
+  return path.join(dataRoot, ".snapshot-sync", "legacy-settlement-witnesses", day + ".json");
+}
+
+export function legacySettlementWitnessRef(witness, {day, snapshotRef, manifestHash, bytes}) {
+  if (!witness || witness.schema !== "aiml.legacy-settlement-witness.v1" ||
+      witness.day !== day || witness.snapshotRef !== snapshotRef ||
+      witness.manifestHash !== manifestHash || typeof witness.settlementRef !== "string" ||
+      !SHA_RE.test(witness.settlementRef) || !Buffer.isBuffer(bytes) ||
+      witness.comparisonSha256 !== createHash("sha256").update(bytes).digest("hex"))
+    return null;
+  return witness.settlementRef;
+}
+
+export async function persistLegacySettlementWitness({dataRoot, day, ref, bytes}) {
+  const pointer = path.join(dataRoot, ".snapshot-sync", "immutable-generations", day, "current.json");
+  try { await fsp.lstat(pointer); throw new Error("legacy_settlement_pointer_present"); }
+  catch (error) { if (error?.code !== "ENOENT") throw error; }
+  const manifest = JSON.parse(await fsp.readFile(path.join(dataRoot,"deploy-snapshots",day,"manifest.json"),"utf8"));
+  const state = JSON.parse(await fsp.readFile(path.join(dataRoot,"deploy-snapshots","runtime-sync-state.json"),"utf8"));
+  if (!validateDeploySnapshotManifest(manifest,day).ok) throw new Error("legacy_settlement_manifest_invalid");
+  const binding = publicationWitnessBinding({day,ref,manifest,activeManifest:manifest,state});
+  if (binding.rejection || !binding.previousRef) throw new Error("legacy_settlement_snapshot_unbound");
+  for (const file of [path.join(dataRoot,"value-comparison",day+".json"),
+      path.join(dataRoot,"deploy-snapshots",day,"runtime","value-comparison.json")])
+    if (!(await fsp.readFile(file)).equals(bytes)) throw new Error("legacy_settlement_mirror_unbound");
+  const witness = {schema:"aiml.legacy-settlement-witness.v1",day,snapshotRef:binding.previousRef,
+    manifestHash:manifest.hash,settlementRef:ref,comparisonSha256:createHash("sha256").update(bytes).digest("hex")};
+  await writeFileAtomic(legacySettlementWitnessPath(dataRoot,day),Buffer.from(JSON.stringify(witness)+"\n"));
+  return witness;
+}
+
+export async function inspectSettlementOrder({ dataRoot, day, ref, repo, comparisonBytes,
+  fetchPriorComparison = previousRef => fetchBuffer(rawUrl(repo, previousRef, `data/value-comparison/${day}.json`), {optional:true}),
+  compare = (previousRef, incomingRef) => fetchPublicationAncestry(repo, previousRef, incomingRef)
+}) {
+  async function optionalBytes(file) {
+    try { return await fsp.readFile(file); }
+    catch (error) { if (error?.code === "ENOENT") return undefined; throw error; }
+  }
+  const pointer = path.join(dataRoot, ".snapshot-sync", "immutable-generations", day, "current.json");
+  try { await fsp.lstat(pointer); }
+  catch (error) {
+    if (error?.code !== "ENOENT") throw error;
+    // No implicit adoption of legacy bytes: a prior snapshot witness and
+    // exact immutable Git comparison bytes must jointly bind both mirrors.
+    const mirror = await optionalBytes(path.join(dataRoot, "value-comparison", day + ".json"));
+    const embedded = await optionalBytes(path.join(dataRoot, "deploy-snapshots", day, "runtime", "value-comparison.json"));
+    if (mirror === undefined && embedded === undefined) {
+      // A receipt without its payload is evidence of loss, not fresh bootstrap.
+      if (await optionalBytes(legacySettlementWitnessPath(dataRoot,day)) !== undefined)
+        return "settlement_order_legacy_witness_unbound";
+      return null;
+    }
+    if (mirror === undefined || embedded === undefined || !mirror.equals(embedded))
+      return "settlement_order_mirror_unbound";
+    const manifestBytes = await optionalBytes(path.join(dataRoot, "deploy-snapshots", day, "manifest.json"));
+    const stateBytes = await optionalBytes(path.join(dataRoot, "deploy-snapshots", "runtime-sync-state.json"));
+    if (!manifestBytes || !stateBytes) return "settlement_order_legacy_witness_required";
+    const activeManifest = JSON.parse(manifestBytes.toString("utf8"));
+    const state = JSON.parse(stateBytes.toString("utf8"));
+    if (!validateDeploySnapshotManifest(activeManifest, day).ok) return "settlement_order_legacy_manifest_invalid";
+    const binding = publicationWitnessBinding({day,ref,manifest:activeManifest,activeManifest,state});
+    if (binding.rejection || !binding.previousRef) return "settlement_order_legacy_witness_required";
+    const legacyWitnessBytes = await optionalBytes(legacySettlementWitnessPath(dataRoot,day));
+    let priorRef = binding.previousRef;
+    if (legacyWitnessBytes !== undefined) {
+      priorRef = legacySettlementWitnessRef(JSON.parse(legacyWitnessBytes.toString("utf8")),
+        {day,snapshotRef:binding.previousRef,manifestHash:activeManifest.hash,bytes:mirror});
+      if (!priorRef) return "settlement_order_legacy_witness_unbound";
+    }
+    let prior;
+    try { prior = await fetchPriorComparison(priorRef); }
+    catch { return "settlement_order_ancestry_unavailable"; }
+    if (!Buffer.isBuffer(prior) || !prior.equals(mirror))
+      return "settlement_order_legacy_witness_required";
+    if (!Buffer.isBuffer(comparisonBytes)) return "settlement_order_comparison_removal";
+    if (priorRef === ref)
+      return prior.equals(comparisonBytes) ? null : "settlement_order_same_ref_conflict";
+    let proof;
+    try { proof = await compare(priorRef, ref); }
+    catch { return "settlement_order_ancestry_unavailable"; }
+    return publicationAncestryProven(proof, priorRef, ref)
+      ? null : "settlement_order_ancestry_unproven";
+  }
+  const pinned = await readPinnedImmutableGeneration(dataRoot, day);
+  const bytes = await optionalBytes(path.join(pinned.directory, "runtime", "value-comparison.json"));
+  const provenanceBytes = await optionalBytes(path.join(pinned.directory, "runtime", "settlement-source.json"));
+  let previousRef = pinned.ref;
+  if (provenanceBytes !== undefined) {
+    const provenance = JSON.parse(provenanceBytes.toString("utf8"));
+    if (provenance?.schema !== "aiml.runtime-settlement-provenance.v35l" ||
+        provenance.day !== day || typeof provenance.settlementRef !== "string" ||
+        !SHA_RE.test(provenance.settlementRef) || bytes === undefined ||
+        provenance.comparisonSha256 !== createHash("sha256").update(bytes).digest("hex"))
+      return "settlement_order_provenance_unbound";
+    previousRef = provenance.settlementRef;
+  }
+  for (const file of [
+    path.join(dataRoot, "value-comparison", day + ".json"),
+    path.join(dataRoot, "deploy-snapshots", day, "runtime", "value-comparison.json")
+  ]) {
+    const mirror = await optionalBytes(file);
+    if ((mirror === undefined) !== (bytes === undefined) ||
+        (mirror !== undefined && !mirror.equals(bytes))) return "settlement_order_mirror_unbound";
+  }
+  if (bytes !== undefined && !Buffer.isBuffer(comparisonBytes)) return "settlement_order_comparison_removal";
+  if (previousRef === ref) {
+    if ((bytes === undefined) !== (comparisonBytes === undefined) ||
+        (bytes !== undefined && !bytes.equals(comparisonBytes))) return "settlement_order_same_ref_conflict";
+    return null;
+  }
+  let proof;
+  try { proof = await compare(previousRef, ref); }
+  catch { return "settlement_order_ancestry_unavailable"; }
+  return publicationAncestryProven(proof, previousRef, ref) ? null : "settlement_order_ancestry_unproven";
+}
+
+async function rejectSettlementOrder(dataRoot, publication, rejection) {
+  if (["settlement_order_ancestry_unavailable", "settlement_order_ancestry_unproven",
+       "settlement_order_legacy_witness_required"].includes(rejection))
+    await finishPublication(dataRoot, publication);
+  throw new Error(rejection);
+}
+
 export function shouldSyncRollingOddsForRelease(promoteLatest) {
   return promoteLatest === true;
 }
@@ -790,9 +1051,24 @@ async function syncValueComparison({
   // Preserve snapshot identity and issue a separate immutable settlement revision.
   // The old pointer is not switched until both legacy mirrors have been updated.
   // A failure deliberately leaves the publication marker in HOLD.
+  const settlementOrder = await inspectSettlementOrder({dataRoot:resolveDataPath(),day,ref,repo,comparisonBytes:buffer});
+  if (settlementOrder)
+    await rejectSettlementOrder(resolveDataPath(), publication, settlementOrder);
   const settlementRevision = await prepareSettlementRevision({
     dataRoot: resolveDataPath(), day, settlementRef: ref, comparisonBytes: buffer
   });
+  // A standalone comparison without an existing snapshot has no stable
+  // snapshot identity to bind. Leave it to full snapshot publication.
+  if (!settlementRevision && !fs.existsSync(runtimeDayRoot))
+    await rejectSettlementOrder(resolveDataPath(), publication, "settlement_order_legacy_witness_required");
+  if (!settlementRevision) {
+    // Preflight witness inputs before either mutable mirror is written.
+    const activeManifest = JSON.parse(await fsp.readFile(path.join(runtimeDayRoot,"manifest.json"),"utf8"));
+    const state = JSON.parse(await fsp.readFile(resolveDataPath("deploy-snapshots","runtime-sync-state.json"),"utf8"));
+    const binding = publicationWitnessBinding({day,ref,manifest:activeManifest,activeManifest,state});
+    if (!validateDeploySnapshotManifest(activeManifest,day).ok || binding.rejection || !binding.previousRef)
+      await rejectSettlementOrder(resolveDataPath(), publication, "settlement_order_legacy_witness_required");
+  }
 
   // readValueComparisonArtifact() prefers the embedded runtime release.
   // A settlement-only sync must update that copy before the generic
@@ -815,6 +1091,8 @@ async function syncValueComparison({
   stats.extraFilesWritten += 1;
   if (settlementRevision) {
     await activateSettlementRevision(resolveDataPath(), settlementRevision);
+  } else {
+    await persistLegacySettlementWitness({dataRoot:resolveDataPath(),day,ref,bytes:buffer});
   }
   await finishPublication(resolveDataPath(), publication);
 
@@ -976,6 +1254,34 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
       day, ref, manifestHash: manifest.hash, mode: "snapshot"
     });
     await waitForPublicationReadersToDrain(resolveDataPath());
+    const orderRejection = await inspectPublicationOrder({
+      dataRoot: resolveDataPath(), targetDayDir, day, promoteLatest, manifest
+    });
+    if (orderRejection) {
+      // Proven stale requests have not touched live files. Invalid evidence
+      // retains the guard for recovery; do not silently repair it.
+      if (orderRejection === "publication_order_latest_day_regression" ||
+          orderRejection === "publication_order_manifest_regression_or_conflict")
+        await finishPublication(resolveDataPath(), publication);
+      throw new Error(orderRejection);
+    }
+    const ancestryRejection = await inspectPublicationAncestry({
+      dataRoot: resolveDataPath(), targetDayDir, day, repo, ref, manifest
+    });
+    if (ancestryRejection) {
+      // These requests have performed no live writes. Keep corrupt evidence
+      // fail-closed, but do not strand the publication guard on a remote outage.
+      if (["publication_order_ancestry_unavailable", "publication_order_ancestry_unproven",
+           "publication_order_legacy_witness_required"].includes(ancestryRejection))
+        await finishPublication(resolveDataPath(), publication);
+      throw new Error(ancestryRejection);
+    }
+    const settlementOrder = await inspectSettlementOrder({
+      dataRoot:resolveDataPath(),day,ref,repo,
+      comparisonBytes:runtimeArtifacts.comparisonBuffer ?? undefined
+    });
+    if (settlementOrder)
+      await rejectSettlementOrder(resolveDataPath(), publication, settlementOrder);
     await promoteDirectory(stageDayDir, targetDayDir, backupDir);
 
     await mirrorRuntimeReleaseArtifacts({
@@ -999,6 +1305,8 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
     // Activate only after all legacy publication writes and their witness.
     // An error here deliberately retains the existing publication HOLD marker.
     await activateImmutableGeneration(resolveDataPath(), immutableGeneration);
+    // Legacy receipts remain historical evidence. Once a verified pointer
+    // exists it is authoritative; never delete the prior receipt on migration.
     // Remove the safety marker only after all publication writes succeed.
     await finishPublication(resolveDataPath(), publication);
 

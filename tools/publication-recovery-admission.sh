@@ -50,24 +50,27 @@ recovery_decision() {
   local api="https://api.github.com/repos/${GITHUB_REPOSITORY}/actions"
   local dir="$RUNNER_TEMP/publication-admission"
   mkdir -p "$dir"
-  local state
-  for state in queued in_progress requested waiting pending; do
-    recovery_inventory "$dir/$state.json" "$api/runs" \
-      --data-urlencode "branch=main" --data-urlencode "status=$state" || return 1
+  # Inventory can change while unrelated scheduled jobs start/finish.
+  # Retry the complete read; never admit a partial or truncated inventory.
+  local state attempt
+  for attempt in 1 2 3; do
+    if recovery_inventory "$dir/daily.json" "$api/workflows/daily-deploy-snapshot.yml/runs" \
+      --data-urlencode "branch=main" --data-urlencode "created=>=$since"; then
+      break
+    fi
+    echo "publication_admission_daily_inventory_retry=$attempt" >&2
+    [ "$attempt" -lt 3 ] || return 1
+    sleep 3
   done
-  recovery_inventory "$dir/daily.json" "$api/workflows/daily-deploy-snapshot.yml/runs" \
-    --data-urlencode "branch=main" --data-urlencode "created=>=$since" || return 1
+  # The Daily workflow rechecks the release and retry budget under the shared
+  # data-writer lock. Unrelated workflows cannot authorize or duplicate Daily.
+  # Use only the complete Daily inventory, not five racing repo-wide lists.
   node --input-type=module -e '
     import fs from "node:fs";
     import {completeInventory,recoveryAdmission} from "./engine-v1/core/publication-recovery-admission.mjs";
-    const [dir,target,start,own]=process.argv.slice(1);
-    const read=name=>completeInventory(JSON.parse(fs.readFileSync(dir+"/"+name+".json","utf8")));
-    const runs=read("daily");
-    // All active non-PR main workflows are treated as potential writers.
-    // Exclude only the current watchdog and other runs of its serialized workflow.
-    const writers=[...new Map(["queued","in_progress","requested","waiting","pending"].flatMap(read)
-      .filter(r=>r.event!=="pull_request" && r.path!==".github/workflows/publication-watchdog.yml" && String(r.id)!==own)
-      .map(r=>[r.id,r])).values()];
-    process.stdout.write(recoveryAdmission({runs,writers,now:Date.now(),dayStart:Number(start)*1000,targetDay:target}));
-  ' "$dir" "$target" "$start_epoch" "$GITHUB_RUN_ID"
+    const [dir,target,start]=process.argv.slice(1);
+    const runs=completeInventory(JSON.parse(fs.readFileSync(dir+"/daily.json","utf8")));
+    process.stdout.write(recoveryAdmission({runs,writers:[],now:Date.now(),dayStart:Number(start)*1000,targetDay:target}));
+  ' "$dir" "$target" "$start_epoch"
+  return $?
 }

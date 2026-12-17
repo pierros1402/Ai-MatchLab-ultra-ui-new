@@ -54,7 +54,12 @@ if (!/^[0-9a-f]{40}$/u.test(ref)) {
   throw new Error("immutable_ref_required");
 }
 
-if (!secret) {
+const readbackOnly = process.argv[4] === "--readback-only";
+if (process.argv.length > 4 && (!readbackOnly || process.argv.length !== 5)) {
+  throw new Error("invalid_sync_arguments");
+}
+
+if (!readbackOnly && !secret) {
   throw new Error("CRON_SECRET_required");
 }
 
@@ -126,8 +131,15 @@ const sourceSha = canonicalBufferSha256(sourceBuffer);
 const source = JSON.parse(sourceBuffer.toString('utf8'));
 assert.equal(source.ok, true);
 assert.equal(source.date, day);
-if (day >= '2026-10-18') requireValuePublicationIntegrity(source);
+let publicationOptions;
+if (day >= '2026-10-18') {
+  const snapshotUrl = `https://raw.githubusercontent.com/${repo}/${ref}/data/deploy-snapshots/${day}/fixtures.json`;
+  const snapshot = await fetchJson(snapshotUrl);
+  publicationOptions = {snapshot};
+  requireValuePublicationIntegrity(source, publicationOptions);
+}
 
+if (!readbackOnly) {
 const start =
   await fetchJson(
     `${engineBase}/ops/sync-value-comparison?date=${encodeURIComponent(day)}&ref=${encodeURIComponent(ref)}`,
@@ -247,6 +259,8 @@ assert.equal(
   "comparison sync result/source SHA mismatch"
 );
 
+}
+
 const served =
   await fetchJson(
     `${engineBase}/value-comparison?date=${encodeURIComponent(day)}&_sync=${encodeURIComponent(ref)}`,
@@ -300,24 +314,24 @@ assert.deepStrictEqual(
 // Byte parity does not establish that the coverage and selection claims agree.
 // An honestly incomplete day passes; contradictory certification must fail.
 if (day >= '2026-10-18') {
-  requireValuePublicationIntegrity(source);
-  const audit = requireValuePublicationIntegrity(served);
+  requireValuePublicationIntegrity(source, publicationOptions);
+  const audit = requireValuePublicationIntegrity(served, publicationOptions);
   console.log(`VALUE_PUBLICATION_COVERAGE=${audit.coverageStatus}`);
   console.log(`VALUE_PUBLICATION_OPEN_INPUTS=${audit.summary.insufficient}`);
 }
 
 console.log(
-  "VALUE_COMPARISON_SYNC_VERIFIED=true"
+  readbackOnly ? "VALUE_COMPARISON_READBACK_VERIFIED=true" : "VALUE_COMPARISON_SYNC_VERIFIED=true"
 );
 
 console.log(
-  `VALUE_COMPARISON_SYNC_DAY=${day}`
+  `${readbackOnly ? "VALUE_COMPARISON_READBACK" : "VALUE_COMPARISON_SYNC"}_DAY=${day}`
 );
 
 console.log(
-  `VALUE_COMPARISON_SYNC_REF=${ref}`
+  `${readbackOnly ? "VALUE_COMPARISON_READBACK" : "VALUE_COMPARISON_SYNC"}_REF=${ref}`
 );
 
 console.log(
-  `VALUE_COMPARISON_SYNC_SHA256=${sourceSha}`
+  `${readbackOnly ? "VALUE_COMPARISON_READBACK" : "VALUE_COMPARISON_SYNC"}_SHA256=${sourceSha}`
 );

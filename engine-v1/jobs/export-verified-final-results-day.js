@@ -2192,6 +2192,108 @@ function readSettlementIsolationRows(dayKey){
     return payload.fixtures;
   });
 }
+
+// A final revision may close only after the persisted canonical truth agrees.
+// Do not use a normalized runtime target as a substitute for the disk row.
+export function terminalRevisionCanonicalParity({dayKey, target, replacementPayload, rows}) {
+  const fail = reason => ({ok:false,reason});
+  const id = target?.matchId;
+  const revision = replacementPayload?.terminalScoreRevision;
+  if (!id || replacementPayload?.matchId !== id ||
+      revision?.state !== "APPLIED" || revision?.provider !== "flashscore" ||
+      !revision?.providerMatchId || replacementPayload?.verifiedFinalTruth !== true)
+    return fail("terminal_revision_invalid_authority");
+  const matches = rows.filter(r => r.canonicalId === id);
+  const claims = rows.filter(r => r.providerIds?.flashscore === revision.providerMatchId ||
+    (r.source === "flashscore" && (r.sourceMatchId || r.sourceId) === revision.providerMatchId));
+  if (matches.length !== 1 || claims.length !== 1 || claims[0] !== matches[0])
+    return fail("terminal_revision_canonical_identity_not_unique");
+  const row = matches[0];
+  if (row.source !== "flashscore" || row.status !== "FT" || row.hasConflict === true ||
+      verifiedFinalVetoReason(row) || row.dayKey !== dayKey ||
+      replacementPayload.dayKey !== dayKey ||
+      row.leagueSlug !== replacementPayload.leagueSlug ||
+      row.homeTeam !== replacementPayload.homeTeam || row.awayTeam !== replacementPayload.awayTeam ||
+      !Number.isFinite(Date.parse(row.kickoffUtc)) ||
+      Date.parse(row.kickoffUtc) !== Date.parse(replacementPayload.kickoffUtc))
+    return fail("terminal_revision_canonical_metadata_mismatch");
+  const home = row.scoreHome, away = row.scoreAway;
+  if (![home,away,replacementPayload.scoreHome,replacementPayload.scoreAway].every(n=>Number.isSafeInteger(n)&&n>=0) ||
+      revision.correctedScore !== replacementPayload.scoreHome+"-"+replacementPayload.scoreAway)
+    return fail("terminal_revision_invalid_score");
+  if (home !== replacementPayload.scoreHome || away !== replacementPayload.scoreAway)
+    return fail("terminal_revision_canonical_score_parity_required");
+  return {ok:true,reason:null};
+}
+
+// Only an already qualified same-provider revision may change canonical scores.
+// Canonical-first ordering permits retry after interruption: the old verified
+// final remains available until canonical readback succeeds. No snapshot writes.
+export function planTerminalRevisionCanonicalSync({dayKey,target,replacementPayload,existingArtifact,rows}) {
+  const args={dayKey,target,replacementPayload,rows};
+  const parity=terminalRevisionCanonicalParity(args);
+  if (!parity.ok && parity.reason !== "terminal_revision_canonical_score_parity_required") return parity;
+  const revision=replacementPayload.terminalScoreRevision;
+  const row=rows.find(r=>r.canonicalId===target.matchId);
+  const old=artifactScore(existingArtifact);
+  const next=artifactScore(replacementPayload);
+  const validSource=(artifact,score)=>artifact?.sources?.some(s=>
+    s.provider==="flashscore" && s.providerMatchId===revision.providerMatchId &&
+    s.playedFinal===true && s.nonPlayedTerminal!==true &&
+    s.scoreHome===score?.homeScore && s.scoreAway===score?.awayScore);
+  if (!isAutoCorrectableFlashscoreRevision({existingArtifact,target,candidatePayload:replacementPayload}) ||
+      !old || !next || old.scoreKey!==revision.previousScore || next.scoreKey!==revision.correctedScore ||
+      !validSource(existingArtifact,old) || !validSource(replacementPayload,next) ||
+      !Number.isSafeInteger(revision.observationCount) || revision.observationCount<2 ||
+      !Number.isFinite(revision.stableForMs) || revision.stableForMs<240000 ||
+      ["dayKey","leagueSlug","homeTeam","awayTeam"].some(k=>existingArtifact[k]!==replacementPayload[k]) ||
+      row.penalties || row.decidedBy || /PEN|AET|EXTRA/i.test(String(row.statusType||"")+" "+String(row.rawStatus||"")))
+    return {ok:false,reason:"terminal_revision_sync_authority_required"};
+  if (parity.ok) return {ok:true,needsCanonicalWrite:false};
+  if (row.scoreHome+"-"+row.scoreAway!==revision.previousScore)
+    return {ok:false,reason:"terminal_revision_unexpected_canonical_baseline"};
+  if (Object.hasOwn(row,"homeScore") || Object.hasOwn(row,"awayScore"))
+    return {ok:false,reason:"terminal_revision_secondary_score_fields_require_review"};
+  const proof={...revision,previousCanonicalScore:revision.previousScore};
+  const history= row.terminalScoreRevisionHistory ?? [];
+  if (!Array.isArray(history)) return {ok:false,reason:"terminal_revision_invalid_canonical_lineage"};
+  return {ok:true,needsCanonicalWrite:true,row:{...row,scoreHome:replacementPayload.scoreHome,scoreAway:replacementPayload.scoreAway,terminalScoreRevisionHistory:[...history,proof]}};
+}
+
+export function applyTerminalRevisionCanonicalSync({dayKey,target,replacementPayload,existingArtifact,finalPath,write=false,readRows=readSettlementIsolationRows,readPartition,writePartition=writeJsonPretty,readFinal=readJsonSafe,writeFinal=writeJsonPretty}) {
+  const args={dayKey,target,replacementPayload,existingArtifact};
+  const plan=planTerminalRevisionCanonicalSync({...args,rows:readRows(dayKey)});
+  if (!plan.ok || !write) return plan;
+  if (JSON.stringify(readFinal(finalPath,null))!==JSON.stringify(existingArtifact))
+    return {ok:false,reason:"terminal_revision_final_baseline_drift"};
+  if (plan.needsCanonicalWrite) {
+    const slug=plan.row.leagueSlug;
+    if (!/^[a-z0-9_.-]+$/u.test(slug)) return {ok:false,reason:"terminal_revision_invalid_partition"};
+    const partitionPath=resolveDataPath("canonical-fixtures",dayKey,slug+".json");
+    const read=readPartition||((p)=>JSON.parse(fs.readFileSync(p,"utf8")));
+    const doc=read(partitionPath);
+    if (doc.dayKey!==dayKey || doc.leagueSlug!==slug || !Array.isArray(doc.fixtures))
+      return {ok:false,reason:"terminal_revision_partition_mismatch"};
+    const matches=doc.fixtures.filter(r=>r.canonicalId===target.matchId);
+    const freshRows=readRows(dayKey);
+    const fresh=planTerminalRevisionCanonicalSync({...args,rows:freshRows});
+    if (matches.length!==1 || !fresh.ok || !fresh.needsCanonicalWrite ||
+        JSON.stringify(fresh.row)!==JSON.stringify(plan.row) ||
+        JSON.stringify(matches[0])!==JSON.stringify(freshRows.find(r=>r.canonicalId===target.matchId)) ||
+        JSON.stringify(read(partitionPath))!==JSON.stringify(doc))
+      return {ok:false,reason:"terminal_revision_canonical_baseline_drift"};
+    writePartition(partitionPath,{...doc,fixtures:doc.fixtures.map(r=>r.canonicalId===target.matchId?plan.row:r)});
+  }
+  const verified=terminalRevisionCanonicalParity({dayKey,target,replacementPayload,rows:readRows(dayKey)});
+  if (!verified.ok) return verified;
+  if (JSON.stringify(readFinal(finalPath,null))!==JSON.stringify(existingArtifact))
+    return {ok:false,reason:"terminal_revision_final_baseline_drift"};
+  writeFinal(finalPath,replacementPayload);
+  if (JSON.stringify(readFinal(finalPath,null))!==JSON.stringify(replacementPayload))
+    throw Error("terminal_revision_final_readback_failed");
+  return {ok:true,canonicalWritten:plan.needsCanonicalWrite};
+}
+
 export async function exportVerifiedFinalResultsDay(dayKey, options = {}) {
   const safeDayKey = clean(dayKey);
 
@@ -2793,8 +2895,18 @@ export async function exportVerifiedFinalResultsDay(dayKey, options = {}) {
         correctionReason: "stable_same_provider_terminal_revision"
       };
 
+      const parity = applyTerminalRevisionCanonicalSync({
+        dayKey: safeDayKey, target: candidate.target, replacementPayload,
+        existingArtifact: candidate.existingArtifact,
+        finalPath: candidate.conflictRow.filePath,
+        write: options.write === true
+      });
+      if (!parity.ok) {
+        candidate.conflictRow.canonicalParityReason = parity.reason;
+        entry.canonicalParityReason = parity.reason;
+        continue;
+      }
       if (options.write === true) {
-        writeJsonPretty(candidate.conflictRow.filePath, replacementPayload);
         correctedTerminalScores.push(correctionRow);
         correctedTerminalIds.add(entry.matchId);
       } else {

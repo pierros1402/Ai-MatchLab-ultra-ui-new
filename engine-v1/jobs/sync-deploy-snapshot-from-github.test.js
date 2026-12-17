@@ -208,3 +208,112 @@ test("retainBackup rejects an existing backup without deleting it", async t => {
     "KEEP"
   );
 });
+
+
+import { publicationOrderRejection, inspectPublicationOrder } from "./sync-deploy-snapshot-from-github.js";
+import { computeDeploySnapshotManifestHash } from "../core/deploy-snapshot-release-contract.js";
+const orderDay = "2026-12-13";
+const incomingOrder = {date:orderDay, hash:"a".repeat(64), generatedAt:"2026-12-13T12:00:00Z"};
+for (const [label, overrides, expected] of [
+  ["bootstrap", {}, null],
+  ["identical", {activeManifest:incomingOrder}, null],
+  ["newer", {activeManifest:{...incomingOrder,generatedAt:"2026-12-13T11:00:00Z"}}, null],
+  ["latest regression", {activeLatest:{date:"2026-12-14",hash:"b".repeat(64)}}, "publication_order_latest_day_regression"],
+  ["historical nonpromotion", {promoteLatest:false,activeLatest:{date:"2026-12-14",hash:"b".repeat(64)}}, null],
+  ["manifest regression", {activeManifest:{...incomingOrder,generatedAt:"2026-12-13T13:00:00Z"}}, "publication_order_manifest_regression_or_conflict"],
+  ["same time conflict", {activeManifest:{...incomingOrder,hash:"b".repeat(64)}}, "publication_order_manifest_regression_or_conflict"],
+  ["invalid day", {activeLatest:{date:"2026-02-30",hash:"a".repeat(64)}}, "publication_order_invalid_active_day"],
+  ["invalid pointer hash", {activeLatest:{date:orderDay,hash:"bad"}}, "publication_order_invalid_active_day"],
+  ["missing active day", {activeLatest:{date:orderDay,hash:incomingOrder.hash}}, "publication_order_active_pointer_unbound"],
+  ["unbound pointer", {activeLatest:{date:orderDay,hash:"b".repeat(64)},activeManifest:incomingOrder}, "publication_order_active_pointer_unbound"],
+  ["bound pointer", {activeLatest:{date:orderDay,hash:incomingOrder.hash},activeManifest:incomingOrder}, null],
+  ["wrong manifest date", {activeManifest:{...incomingOrder,date:"2026-12-12"}}, "publication_order_invalid_manifest_evidence"],
+  ["null manifest", {activeManifest:null}, "publication_order_invalid_manifest_evidence"],
+  ["invalid incoming", {manifest:{}}, "publication_order_invalid_incoming"]
+]) test("publication order: "+label,()=>assert.equal(publicationOrderRejection({day:orderDay,promoteLatest:true,manifest:incomingOrder,...overrides}),expected));
+
+test("publication order reads active evidence without changing it", async t=>{
+  const root=await fsp.mkdtemp(path.join(os.tmpdir(),"aiml-order-"));
+  t.after(()=>fsp.rm(root,{recursive:true,force:true}));
+  const targetDayDir=path.join(root,"deploy-snapshots",orderDay);
+  const options={dataRoot:root,targetDayDir,day:orderDay,promoteLatest:true,manifest:incomingOrder};
+  assert.equal(await inspectPublicationOrder(options),null);
+  await fsp.mkdir(targetDayDir,{recursive:true});
+  assert.equal(await inspectPublicationOrder(options),"publication_order_missing_active_manifest");
+  const file=path.join(targetDayDir,"manifest.json");
+  await fsp.writeFile(file,"{");
+  await assert.rejects(inspectPublicationOrder(options),SyntaxError);
+  assert.equal(await fsp.readFile(file,"utf8"),"{");
+  const active={ok:true,date:orderDay,counts:{details:0},details:[],generatedAt:"2026-12-13T11:00:00Z"};
+  active.hash=computeDeploySnapshotManifestHash(active);
+  const raw=JSON.stringify(active);
+  await fsp.writeFile(file,raw);
+  assert.equal(await inspectPublicationOrder(options),null);
+  await fsp.writeFile(path.join(root,"deploy-snapshots","latest.json"),JSON.stringify({date:orderDay,hash:active.hash}));
+  assert.equal(await inspectPublicationOrder(options),null);
+  assert.equal(await fsp.readFile(file,"utf8"),raw);
+  await fsp.writeFile(file,JSON.stringify({...active,hash:"f".repeat(64)}));
+  assert.equal(await inspectPublicationOrder(options),"publication_order_invalid_manifest_evidence");
+});
+
+
+import { publicationAncestryProven, publicationWitnessBinding, inspectPublicationAncestry } from "./sync-deploy-snapshot-from-github.js";
+const previousRef = "a".repeat(40);
+const incomingRef = "b".repeat(40);
+const priorManifest = {...incomingOrder, generatedAt:"2026-12-13T11:00:00Z"};
+const priorEntry = {ref:previousRef,manifestHash:priorManifest.hash,generatedAt:priorManifest.generatedAt};
+const priorState = {schema:"ai-matchlab.runtime-snapshot-sync.v2",days:{[orderDay]:priorEntry}};
+const ancestryProof = {status:"ahead",ahead_by:1,behind_by:0,base_commit:{sha:previousRef},merge_base_commit:{sha:previousRef}};
+for (const [label, proof, expected] of [
+  ["descendant",ancestryProof,true],
+  ["diverged",{...ancestryProof,status:"diverged"},false],
+  ["behind",{...ancestryProof,status:"behind"},false],
+  ["nonzero behind",{...ancestryProof,behind_by:1},false],
+  ["zero ahead",{...ancestryProof,ahead_by:0},false],
+  ["wrong base",{...ancestryProof,base_commit:{sha:incomingRef}},false],
+  ["wrong ancestor",{...ancestryProof,merge_base_commit:{sha:incomingRef}},false],
+  ["absent proof",null,false]
+]) test("publication ancestry: "+label,()=>assert.equal(publicationAncestryProven(proof,previousRef,incomingRef),expected));
+
+for (const [label, overrides, expected] of [
+  ["bound state",{}, {previousRef}],
+  ["bound state and generation",{pinned:priorEntry},{previousRef}],
+  ["generation fallback",{state:undefined,pinned:priorEntry},{previousRef}],
+  ["new day",{state:undefined,activeManifest:undefined},{previousRef:null}],
+  ["legacy missing",{state:undefined},{rejection:"publication_order_legacy_witness_required"}],
+  ["legacy identical hash and time",{state:undefined,manifest:priorManifest},{rejection:"publication_order_legacy_witness_required"}],
+  ["malformed state",{state:null},{rejection:"publication_order_witness_invalid"}],
+  ["null entry",{state:{...priorState,days:{[orderDay]:null}}},{rejection:"publication_order_witness_unbound"}],
+  ["witness without manifest",{activeManifest:undefined},{rejection:"publication_order_witness_without_manifest"}],
+  ["conflicting generation",{pinned:{...priorEntry,ref:incomingRef}},{rejection:"publication_order_generation_unbound"}],
+  ["same ref different release",{ref:previousRef},{rejection:"publication_order_same_ref_conflict"}],
+  ["same ref same release",{ref:previousRef,manifest:priorManifest},{previousRef}]
+]) test("publication witness: "+label,()=>assert.deepEqual(publicationWitnessBinding({
+  day:orderDay,ref:incomingRef,manifest:incomingOrder,activeManifest:priorManifest,state:priorState,...overrides
+}),expected));
+
+test("ancestry inspection is read-only and distinguishes missing proof from corrupt evidence",async t=>{
+  const root=await fsp.mkdtemp(path.join(os.tmpdir(),"aiml-ancestry-"));
+  t.after(()=>fsp.rm(root,{recursive:true,force:true}));
+  const targetDayDir=path.join(root,"deploy-snapshots",orderDay);
+  await fsp.mkdir(targetDayDir,{recursive:true});
+  const manifestFile=path.join(targetDayDir,"manifest.json");
+  const witnessFile=path.join(root,"deploy-snapshots","runtime-sync-state.json");
+  await fsp.writeFile(manifestFile,JSON.stringify(priorManifest));
+  await fsp.writeFile(witnessFile,JSON.stringify(priorState));
+  const options={dataRoot:root,targetDayDir,day:orderDay,ref:incomingRef,manifest:incomingOrder,repo:"test/repo"};
+  let calls=0;
+  assert.equal(await inspectPublicationAncestry({...options,compare:async(a,b)=>{
+    calls++;assert.equal(a,previousRef);assert.equal(b,incomingRef);return ancestryProof;
+  }}),null);
+  assert.equal(calls,1);
+  assert.equal(await inspectPublicationAncestry({...options,compare:async()=>{throw Error("transport");}}),"publication_order_ancestry_unavailable");
+  assert.equal(await inspectPublicationAncestry({...options,compare:async()=>null}),"publication_order_ancestry_unproven");
+  assert.equal(await fsp.readFile(manifestFile,"utf8"),JSON.stringify(priorManifest));
+  assert.equal(await fsp.readFile(witnessFile,"utf8"),JSON.stringify(priorState));
+  const pointer=path.join(root,".snapshot-sync","immutable-generations",orderDay,"current.json");
+  await fsp.mkdir(path.dirname(pointer),{recursive:true});
+  await fsp.writeFile(pointer,"{");
+  await assert.rejects(inspectPublicationAncestry({...options,compare:async()=>{throw Error("must not compare");}}),/pointer_missing_or_invalid/);
+  assert.equal(await fsp.readFile(pointer,"utf8"),"{");
+});

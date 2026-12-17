@@ -1,0 +1,64 @@
+name: P0 Polissya terminal parity qualification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-polissya-terminal-parity.yml'
+      - 'data/canonical-fixtures/2026-12-05/ukr.1.json'
+      - 'docs/evidence/2026-12-16-polissya-terminal-parity.json'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.number == 433 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+          fetch-tags: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact correction and preserved final proof
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags --depth=1 origin "$BASE_SHA" 4b1adfa205b865183b0fe2c5a1fdaa0bbc7565f6
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+          const base=process.env.BASE_SHA,original='4b1adfa205b865183b0fe2c5a1fdaa0bbc7565f6';
+          const id='cid_ukr1_polissyazhytomyr_epitsentr_20261205',native='nsuAQMLU';
+          const cp='data/canonical-fixtures/2026-12-05/ukr.1.json',fp='data/final-results/2026-12-05/'+id+'.json';
+          const ep='docs/evidence/2026-12-16-polissya-terminal-parity.json';
+          assert.deepEqual(git('diff','--name-only','--no-renames',original,'HEAD').split('\n').sort(),[cp,ep,'.github/workflows/p0-polissya-terminal-parity.yml'].sort());
+          for(const ref of [base,original]){
+            assert.equal(git('rev-parse',ref+':'+cp),'de68df57431be68956d16477f75879d77d00876b');
+            assert.equal(git('rev-parse',ref+':'+fp),'4c529cf49ea3f1609b0c9a43571c502a396cebd4');
+          }
+          assert.equal(git('rev-parse','HEAD:'+cp),'cb44cfc90fcc1d3bd022eae728bd1e86f2e5fc07');
+          assert.equal(git('rev-parse','HEAD:'+fp),'4c529cf49ea3f1609b0c9a43571c502a396cebd4');
+          const old=JSON.parse(git('show',base+':'+cp)),next=JSON.parse(git('show','HEAD:'+cp)),f=JSON.parse(git('show','HEAD:'+fp));
+          assert.equal(old.fixtures.filter(r=>r.canonicalId===id).length,1);
+          const r=old.fixtures.find(r=>r.canonicalId===id);
+          assert.equal(r.providerIds.flashscore,native);
+          assert.equal(r.status,'FT');
+          assert.deepEqual([r.scoreHome,r.scoreAway],[3,0]);
+          assert.equal(f.matchId,id);
+          assert.equal(f.verifiedFinalTruth,true);
+          for(const k of ['dayKey','leagueSlug','homeTeam','awayTeam','kickoffUtc'])assert.equal(r[k],f[k]);
+          assert.deepEqual([f.scoreHome,f.scoreAway],[6,0]);
+          assert(f.sources.some(s=>s.providerMatchId===native&&s.playedFinal===true&&s.scoreHome===6&&s.scoreAway===0));
+          r.scoreHome=6;
+          assert.deepEqual(next,old);
+          console.log('PASS exact one-field canonical correction and unchanged final');
+          JS
+      - name: Verify clean checkout
+        run: test -z "$(git status --porcelain --untracked-files=no)"

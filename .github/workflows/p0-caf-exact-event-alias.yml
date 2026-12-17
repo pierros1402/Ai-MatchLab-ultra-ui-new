@@ -1,0 +1,120 @@
+name: P0 exact CAF event alias qualification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-caf-exact-event-alias.yml'
+      - 'data/canonical-fixtures/2026-12-05/caf.*.json'
+      - 'docs/evidence/2026-12-16-caf-exact-event-alias-review.json'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.number == 432 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+          fetch-tags: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Prove exact additive scope and global identity uniqueness
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags --depth=1 origin "$BASE_SHA" a5bb39ab3023101d4010911cc62ba4c5ff6dfad1
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import fs from 'node:fs';
+          import path from 'node:path';
+          const git=(...args)=>execFileSync('git',args,{encoding:'utf8',maxBuffer:64*1024*1024}).trim();
+          const base=process.env.BASE_SHA,original='a5bb39ab3023101d4010911cc62ba4c5ff6dfad1';
+          const day='2026-12-05',ep='docs/evidence/2026-12-16-caf-exact-event-alias-review.json';
+          const e=JSON.parse(fs.readFileSync(ep));
+          const specs=e.entries;
+          assert.equal(specs.length,2);
+          assert.deepEqual(specs.map(s=>s.id),['cid_cafchampions_maghrebasfes_alhilalomdurman_20261205','cid_cafconfed_alahlitripoli_asfar_20261205']);
+          assert.deepEqual(specs.map(s=>s.alias),['cid_cafchampions_maghrebfezmar_alhilalomdurmansud_20261205','cid_cafconfed_alahlytripolilby_farrabatmar_20261205']);
+          assert.deepEqual(git('diff','--name-only','--no-renames',original,'HEAD').split('\n').sort(),[ep,'.github/workflows/p0-caf-exact-event-alias.yml',...specs.map(s=>'data/canonical-fixtures/'+day+'/'+s.slug+'.json')].sort());
+          const all=[];
+          for(const d of fs.readdirSync('data/canonical-fixtures',{withFileTypes:true}).filter(x=>x.isDirectory())) {
+            for(const f of fs.readdirSync(path.join('data/canonical-fixtures',d.name)).filter(x=>x.endsWith('.json'))){
+              const p=JSON.parse(fs.readFileSync(path.join('data/canonical-fixtures',d.name,f)));
+              if(Array.isArray(p.fixtures))all.push(...p.fixtures);
+            }
+          }
+          for(const s of specs){
+            const cp='data/canonical-fixtures/'+day+'/'+s.slug+'.json',fp='data/final-results/'+day+'/'+s.id+'.json';
+            for(const ref of [base,original]){
+              assert.equal(git('rev-parse',ref+':'+cp),s.before);
+              assert.equal(git('rev-parse',ref+':'+fp),s.final);
+            }
+            assert.equal(git('rev-parse','HEAD:'+fp),s.final);
+            const old=JSON.parse(git('show',base+':'+cp)),next=JSON.parse(fs.readFileSync(cp)),f=JSON.parse(fs.readFileSync(fp));
+            const claims=all.filter(r=>r.canonicalId===s.id||r.canonicalId===s.alias||r.canonicalAliases?.includes(s.alias)||r.providerIds?.flashscore===s.native||(r.source==='flashscore'&&(r.sourceMatchId||r.sourceId)===s.native)||String(r.providerIds?.espn||'')===s.espn);
+            assert.equal(claims.length,1,'nonunique global event claim '+s.id);
+            const r=next.fixtures.find(r=>r.canonicalId===s.id);
+            assert.deepEqual(r.canonicalAliases,[s.alias]);
+            assert.equal(r.providerIds.espn,s.espn);
+            assert.deepEqual([r.providerTeamIds.espn.home,r.providerTeamIds.espn.away],s.esTeams);
+            assert.deepEqual([r.scoreHome,r.scoreAway],s.score);
+            assert.equal(r.status,'FT');
+            assert.equal(f.verifiedFinalTruth,true);
+            assert.equal(f.matchId,s.id);
+            for(const k of ['dayKey','leagueSlug','homeTeam','awayTeam','kickoffUtc','scoreHome','scoreAway'])assert.equal(r[k],f[k]);
+            delete r.canonicalAliases;
+            assert.deepEqual(next,old);
+            console.log('PASS exact additive alias, no truth loss, unique canonical claim',s.id);
+          }
+          console.log('PASS structural scope; independent source authority remains a separate review gate');
+          JS
+      - name: Current main global identity qualification (read only)
+        env:
+          PINNED_MAIN: 572a1100bf83c9cd1af14038d5ea66428be0f5e7
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "$PINNED_MAIN"
+          git worktree add --detach ../current-main-caf "$PINNED_MAIN"
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import {execFileSync} from 'node:child_process';
+          const root='../current-main-caf';
+          const specs=JSON.parse(fs.readFileSync('docs/evidence/2026-12-16-caf-exact-event-alias-review.json')).entries;
+          const all=[];
+          for(const d of fs.readdirSync(path.join(root,'data/canonical-fixtures'),{withFileTypes:true}).filter(x=>x.isDirectory())){
+            for(const f of fs.readdirSync(path.join(root,'data/canonical-fixtures',d.name)).filter(x=>x.endsWith('.json'))){
+              const p=JSON.parse(fs.readFileSync(path.join(root,'data/canonical-fixtures',d.name,f)));
+              if(Array.isArray(p.fixtures))all.push(...p.fixtures);
+            }
+          }
+          assert.ok(all.length>0);
+          for(const s of specs){
+            const cp='data/canonical-fixtures/2026-12-05/'+s.slug+'.json',fp='data/final-results/2026-12-05/'+s.id+'.json';
+            for(const [p,h] of [[cp,s.before],[fp,s.final]])assert.equal(execFileSync('git',['-C',root,'rev-parse','HEAD:'+p],{encoding:'utf8'}).trim(),h);
+            const claims=all.filter(r=>r.canonicalId===s.id||r.canonicalId===s.alias||r.canonicalAliases?.includes(s.alias)||r.providerIds?.flashscore===s.native||(r.source==='flashscore'&&(r.sourceMatchId||r.sourceId)===s.native)||String(r.providerIds?.espn||'')===s.espn);
+            assert.equal(claims.length,1,s.id);
+            assert.equal(claims[0].canonicalId,s.id);
+          }
+          console.log(JSON.stringify({status:'PASS_PINNED_MAIN_GLOBAL_UNIQUENESS',main:process.env.PINNED_MAIN,rows:all.length,aliases:specs.length,productionWrites:0}));
+          JS
+          git worktree remove ../current-main-caf
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Full engine regression
+        run: |
+          set -euo pipefail
+          mapfile -d '' tests < <(find engine-v1 -name '*.test.js' -not -path '*/node_modules/*' -print0 | sort -z)
+          test "${#tests[@]}" -gt 0
+          node --test "${tests[@]}"
+      - name: Verify clean checkout
+        run: test -z "$(git status --porcelain --untracked-files=no)"

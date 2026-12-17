@@ -25,8 +25,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          # Dispatch runs may wait behind another data writer. Bind inputs only after admission.
+          ref: ${{ github.event_name == 'workflow_dispatch' && 'refs/heads/main' || github.sha }}
           fetch-depth: 1
           filter: blob:none
+      - name: Verify admitted workflow and source checkpoint
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          DISPATCH_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "$DISPATCH_SHA"
+          git diff --exit-code "$DISPATCH_SHA" HEAD -- .github/workflows/runtime-publication-recovery.yml
+          echo "RECOVERY_ADMITTED_SHA=$(git rev-parse HEAD)"
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
