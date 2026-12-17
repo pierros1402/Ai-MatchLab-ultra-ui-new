@@ -1,0 +1,59 @@
+name: P0 Gabon proven postponed occurrence links
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/p0-gabon-proven-postponements.yml']
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.head.ref == 'work/p0-gabon-proven-postponements-20261217' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin 316f6bf5b92089c0763055d957fa04323162a82f
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          import {validatePrematchFinalForm} from './engine-v1/core/prematch-verified-final-form.js';
+          const m=JSON.parse(fs.readFileSync('docs/history-coverage/20261217-gabon-proven-postponements.json','utf8'));
+          assert.equal(m.base,'316f6bf5b92089c0763055d957fa04323162a82f');
+          assert.equal(m.links.length,4);
+          const git=(...a)=>execFileSync('git',a,{encoding:'utf8'}).trim();
+          const old=p=>JSON.parse(git('show',m.base+':'+p));
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const expected=new Map();
+          const finals=[];
+          for(const d of fs.readdirSync('data/final-results',{withFileTypes:true}).filter(x=>x.isDirectory()))for(const f of fs.readdirSync('data/final-results/'+d.name).filter(x=>x.endsWith('.json')))finals.push(read('data/final-results/'+d.name+'/'+f));
+          for(const s of m.links){
+            for(const [p,b] of [[s.cp,s.canonicalBlob],[s.pp,s.playedBlob],[s.fp,s.finalBlob]])assert.equal(git('rev-parse',m.base+':'+p),b);
+            for(const [p,b] of [[s.pp,s.playedBlob],[s.fp,s.finalBlob]])assert.equal(git('rev-parse','HEAD:'+p),b);
+            if(!expected.has(s.cp))expected.set(s.cp,old(s.cp));
+            const rs=expected.get(s.cp).fixtures.filter(x=>x.canonicalId===s.id),vs=read(s.pp).fixtures.filter(x=>x.canonicalId===s.playedId);
+            assert.equal(rs.length,1);assert.equal(vs.length,1);
+            const r=rs[0],v=vs[0],f=read(s.fp),p=r.statusCorrection?.providerEvidence;
+            assert.equal(r.status,'STATUS_POSTPONED');assert.equal(r.scoreHome,null);assert.equal(r.scoreAway,null);assert.notEqual(r.hasConflict,true);
+            assert.equal(p.providerMatchId,s.native);assert.equal(p.nonPlayedTerminal,true);assert.equal(p.playedFinal,false);assert.equal(p.finished,false);
+            assert.equal(Date.parse(p.kickoffUtc),Date.parse(r.kickoffUtc));assert.equal(p.home,r.homeTeam);assert.equal(p.away,r.awayTeam);
+            assert.equal(r.providerIds.flashscore,s.native);assert.equal(v.providerIds.flashscore,s.native);assert.equal(v.status,'FT');
+            assert.equal(r.homeTeam,v.homeTeam);assert.equal(r.awayTeam,v.awayTeam);assert.equal(r.leagueSlug,v.leagueSlug);assert(Date.parse(r.kickoffUtc)<Date.parse(v.kickoffUtc));
+            assert(!finals.some(x=>(x.matchId||x.canonicalId)===s.id));
+            assert.equal(finals.filter(x=>x.sources?.some(y=>y.provider==='flashscore'&&y.providerMatchId===s.native)).length,1);
+            assert.equal(f.verifiedFinalTruth,true);assert.equal(f.matchId,s.playedId);assert.equal(f.scoreHome,v.scoreHome);assert.equal(f.scoreAway,v.scoreAway);
+            const result=validatePrematchFinalForm({providerMatchId:s.native,leagueSlug:v.leagueSlug,kickoffUtc:v.kickoffUtc,scoreHome:v.scoreHome,scoreAway:v.scoreAway},v,f,Date.parse('2026-12-17T12:00:00Z'));assert(result.ok,result.reason);
+            const original=structuredClone(r.statusCorrection);
+            r.statusCorrection={...original,schema:'ai-matchlab.cross-day-verified-final-supersession.v1',providerEvidence:{...p,supersededCanonicalId:s.id,evidenceCanonicalId:s.playedId,evidenceKickoffUtc:v.kickoffUtc,verifiedFinalTruth:true,verifiedFinalScoreHome:v.scoreHome,verifiedFinalScoreAway:v.scoreAway},originalStatusCorrection:original};
+          }
+          for(const [p,d] of expected)assert.deepEqual(read(p),d);
+          assert.deepEqual(git('diff','--name-only',m.base,'HEAD').split('\n').sort(),['.github/workflows/p0-gabon-proven-postponements.yml','docs/history-coverage/20261217-gabon-proven-postponements.json',...expected.keys()].sort());
+          console.log('PASS_FOUR_PROVEN_POSTPONEMENT_LINKS_ONLY_SEVEN_SCHEDULED_REMAIN_HOLD');
+          JS
