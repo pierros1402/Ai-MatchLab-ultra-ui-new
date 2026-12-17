@@ -1,3 +1,4 @@
+import { interruptedOriginalFinalHold } from "./ukraine-interrupted-final-hold.js";
 import fs from "node:fs";
 import path from "node:path";
 import { resolveDataPath } from "../storage/data-root.js";
@@ -16,6 +17,7 @@ export function validatePrematchFinalForm(candidate, canonical, final, nowMs) {
 function validateFinal(candidate, canonical, final, nowMs, identityLink, requireProvider = true) {
   const deny = reason => ({ ok: false, reason });
   if (!canonical || !final) return deny("CANONICAL_OR_VERIFIED_FINAL_MISSING");
+  if (interruptedOriginalFinalHold(canonical) || interruptedOriginalFinalHold(final)) return deny("INTERRUPTED_OCCURRENCE_REVIEW_HOLD");
   if (canonical.hasConflict === true) return deny("CANONICAL_IDENTITY_CONFLICT");
   const id = canonical.canonicalId;
   const kickoff = Date.parse(canonical.kickoffUtc);

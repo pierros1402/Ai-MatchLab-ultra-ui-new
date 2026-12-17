@@ -1,3 +1,4 @@
+import { interruptedOriginalFinalHold } from "../core/ukraine-interrupted-final-hold.js";
 import fsSync from "node:fs";
 import path from "node:path";
 
@@ -191,6 +192,10 @@ export function buildVerifiedHistoryDay({
   for (const [id, canonical] of canonicalById) {
     const state = classifyMatchState(canonical);
     const final = finalById.get(id) || null;
+    if (interruptedOriginalFinalHold(canonical) || interruptedOriginalFinalHold(final?.row)) {
+      errors.push({ reason: "interrupted_occurrence_review_hold", matchId: id });
+      continue;
+    }
 
     if (state === MATCH_STATE_CLASS.CONFLICT) {
       errors.push({ reason: "canonical_status_conflict", matchId: id });

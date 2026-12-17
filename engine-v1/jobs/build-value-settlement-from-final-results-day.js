@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
+import { interruptedOriginalFinalHold } from '../core/ukraine-interrupted-final-hold.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -205,6 +206,7 @@ function strictFinalScore(value) {
 
 function normalizeFinalResultData(data, filePath) {
   if (!data || data.verifiedFinalTruth !== true) return null;
+  if (interruptedOriginalFinalHold(data)) return null;
   if (!hasVerifiedFinalResultVerdict(data)) return null;
   if (hasProviderOnlyFinalTruthRisk(data)) return null;
 
