@@ -393,9 +393,14 @@ export const DOMESTIC_PATH_SLUG = {
   "/football/wales/cymru-north/": "wal.2",
 };
 
+// Audit-only lookup preserves disabled mappings without granting acquisition.
+export function configuredSlugFromPath(leaguePath) {
+  return PATH_SLUG_MAP[leaguePath] || DOMESTIC_PATH_SLUG[leaguePath] || null;
+}
+
 export function resolveSlugFromPath(leaguePath) {
   if (!leaguePath) return null;
-  const slug = PATH_SLUG_MAP[leaguePath] || DOMESTIC_PATH_SLUG[leaguePath] || null;
+  const slug = configuredSlugFromPath(leaguePath);
   if (slug && isDisabledLeague(slug)) return null;
   return slug;
 }
@@ -410,7 +415,7 @@ export function resolveResearchCompetition(row) {
   const label=String(row?.leagueName||'').trim().replace(/\s+/g,' ');
   if(/^(?:UEFA )?(?:Europa )?Conference League - Qualification(?: - .+)?$/i.test(label))return 'uecl.q';
   if(row.leaguePath===qualifier)return null;
-  return /^(?:UEFA )?(?:Europa )?Conference League(?: - (?:League phase|Group stage|Round \d+))?$/i.test(label)?'uefa.europa.conf':null;
+  return /^(?:UEFA )?(?:Europa )?Conference League(?: - (?:League phase(?: - Round \d+)?|Group stage(?: - Round \d+)?|Round \d+))?$/i.test(label)?'uefa.europa.conf':null;
 }
 
 /** All leaguePaths we have an explicit mapping for (cups/continental + domestic). */

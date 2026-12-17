@@ -403,7 +403,16 @@ async function loadModelPriors(season) {
 // ------------------------------------------------------------
 // INDEX LOADING
 // ------------------------------------------------------------
+// Explicit read-boundary invalidation after verified history changes. A load
+// already in flight must not repopulate the cache after invalidation.
+let indexesCacheGeneration = 0;
+export function invalidateValueIndexes() {
+  indexesCacheGeneration++;
+  __indexesCache.clear();
+}
+
 export async function loadValueIndexes(season = DEFAULT_SEASON) {
+  const cacheGeneration = indexesCacheGeneration;
   if (__indexesCache.has(season)) {
     return __indexesCache.get(season);
   }
@@ -417,7 +426,7 @@ export async function loadValueIndexes(season = DEFAULT_SEASON) {
       matchups: {},
       foundationGate: foundation.reason || "history_index_foundation_invalid"
     };
-    __indexesCache.set(season, gated);
+    if (cacheGeneration === indexesCacheGeneration) __indexesCache.set(season, gated);
     return gated;
   }
 
@@ -438,7 +447,7 @@ export async function loadValueIndexes(season = DEFAULT_SEASON) {
     matchups: matchups || {}
   };
 
-  __indexesCache.set(season, result);
+  if (cacheGeneration === indexesCacheGeneration) __indexesCache.set(season, result);
 
   console.log("[value] indexes loaded", {
     season,

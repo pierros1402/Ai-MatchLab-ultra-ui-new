@@ -211,12 +211,16 @@ function computeStats(matches) {
   };
 }
 
-function buildTeamIndex(allMatches) {
+export function buildTeamIndex(allMatches) {
   const teams = {};
 
   for (const m of allMatches) {
     const base = {
       id: m.id,
+      // Preserve the authoritative lineage already emitted by the shared
+      // index builder, so team-form and matchup readers resolve the same IDs.
+      ...(Array.isArray(m.sourceMatchIds) ? { sourceMatchIds: [...m.sourceMatchIds] } : {}),
+      ...(Array.isArray(m.legacyMatchIds) ? { legacyMatchIds: [...m.legacyMatchIds] } : {}),
       dayKey: m.dayKey,
       kickoff: m.kickoff,
       kickoff_ms: m.kickoff_ms,

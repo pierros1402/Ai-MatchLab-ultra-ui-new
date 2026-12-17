@@ -187,10 +187,17 @@ test('batch recovery imports only requested verified IDs and keeps conflicted ro
   const options = { historyPath, journalRoot: join(root, 'journal') };
   assert.equal((await persistVerifiedHistoryBuild(input, options)).ok, false);
   options.recoveryMatchIds = ['new', 'blocked', 'alternate-id'];
-  assert.equal((await persistVerifiedHistoryBuild(input, options)).rowsWritten, 1);
+  const first = await persistVerifiedHistoryBuild(input, options);
+  assert.equal(first.rowsWritten, 1);
+  assert.deepEqual(Object.fromEntries(first.admissionDispositions.map(d=>[d.id,d.reason])),{
+    new:'VERIFIED_ADDITIVE_HISTORY',blocked:'TARGET_TRUTH_ERROR','alternate-id':'SAME_DAY_IDENTITY_OVERLAP'
+  });
+  assert.deepEqual(first.admissionDispositions.find(d=>d.id==='alternate-id').otherMatchIds,['new']);
   const history = await fs.readFile(historyPath, 'utf8');
   assert.deepEqual(JSON.parse(history).days[0].rows.map(row => row.id), ['new']);
-  assert.equal((await persistVerifiedHistoryBuild(input, options)).rowsWritten, 0);
+  const replay = await persistVerifiedHistoryBuild(input, options);
+  assert.equal(replay.rowsWritten, 0);
+  assert.equal(replay.admissionDispositions.find(d=>d.id==='new').status,'ALREADY_PRESENT');
   assert.equal(await fs.readFile(historyPath, 'utf8'), history);
 });
 
@@ -228,6 +235,8 @@ test("adjacent-day overlap blocks normal and additive admission without rewritin
     assert.equal(await fs.readFile(historyPath,"utf8"),original);
     const recovery = await persistVerifiedHistoryBuild(build,{...options,recoveryMatchIds:[next.id]});
     assert.equal(recovery.rowsWritten,0);
+    assert.equal(recovery.admissionDispositions[0].reason,'ADJACENT_DAY_IDENTITY_OVERLAP');
+    assert.equal(recovery.admissionDispositions[0].conflicts[0].otherMatchId,old.id);
     assert.equal(await fs.readFile(historyPath,"utf8"),original);
   }
   const later = {...next,kickoff_ms:Date.parse("2026-08-09T18:00:00Z")};
@@ -257,4 +266,39 @@ test("Daily 974 reviewed H2H alias overlap cannot re-enter history under a canon
     assert.equal(result.rowsWritten,0);
     assert.equal(await fs.readFile(historyPath,'utf8'), original);
   }
+});
+
+test('unscoped day errors and absent requested IDs retain precise admission holds',async t=>{
+  const fs=await import('node:fs/promises');
+  const {tmpdir}=await import('node:os');
+  const {join}=await import('node:path');
+  const {persistVerifiedHistoryBuild}=await import('./append-finalized-day-to-history.js');
+  const root=await fs.mkdtemp(join(tmpdir(),'matchlab-admission-receipt-'));
+  t.after(()=>fs.rm(root,{recursive:true,force:true}));
+  const opts={historyPath:join(root,'history.json'),journalRoot:join(root,'journal'),recoveryMatchIds:['cid_missing']};
+  const base={dayKey:'2026-08-08',season:'2026-2027',rows:[]};
+  const blocked=await persistVerifiedHistoryBuild({...base,ok:false,reason:'history_truth_parity_failed',errors:[{reason:'canonical_id_required'}]},opts);
+  assert.deepEqual(blocked.admissionDispositions,[{id:'cid_missing',status:'HOLD',reason:'DAY_TRUTH_ADMISSION_BLOCKED',buildReason:'history_truth_parity_failed',unscopedErrors:['canonical_id_required']}]);
+  const absent=await persistVerifiedHistoryBuild({...base,ok:true,errors:[]},opts);
+  assert.deepEqual(absent.admissionDispositions,[{id:'cid_missing',status:'HOLD',reason:'TARGET_NOT_IN_VERIFIED_BUILD'}]);
+  await assert.rejects(fs.access(opts.historyPath));
+});
+
+test('occupied ID on a different day is not an already-present success',async t=>{
+  const fs=await import('node:fs/promises');
+  const {tmpdir}=await import('node:os');
+  const {join}=await import('node:path');
+  const {persistVerifiedHistoryBuild}=await import('./append-finalized-day-to-history.js');
+  const root=await fs.mkdtemp(join(tmpdir(),'matchlab-occupied-receipt-'));
+  t.after(()=>fs.rm(root,{recursive:true,force:true}));
+  const historyPath=join(root,'history.json');
+  const old={id:'cid_occupied',dayKey:'2026-08-01',leagueSlug:'test.1',homeTeam:'Home',awayTeam:'Away',kickoff_ms:Date.parse('2026-08-01T12:00Z'),scoreHome:1,scoreAway:0,status:'FT'};
+  const original=JSON.stringify({season:'2026-2027',days:[{dayKey:old.dayKey,rows:[old]}]});
+  await fs.writeFile(historyPath,original);
+  const next={...old,dayKey:'2026-08-08',kickoff_ms:Date.parse('2026-08-08T12:00Z')};
+  const result=await persistVerifiedHistoryBuild({ok:true,season:'2026-2027',dayKey:next.dayKey,rows:[next],errors:[]},{historyPath,journalRoot:join(root,'journal'),recoveryMatchIds:[next.id]});
+  assert.equal(result.rowsWritten,0);
+  assert.equal(result.admissionDispositions[0].reason,'OCCUPIED_HISTORY_ID_CONFLICT');
+  assert.equal(result.admissionDispositions[0].claims[0].exactFact,false);
+  assert.equal(await fs.readFile(historyPath,'utf8'),original);
 });
