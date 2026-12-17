@@ -1,0 +1,88 @@
+name: P0 history persist qualified V4 candidate
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/p0-history-persist-qualified-v4.yml'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  persist:
+    if: github.event.pull_request.number == 449 && github.event.pull_request.head.ref == 'work/p0-history-merge-reconciliation-qualification-20261217' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dab43d20565f81f06019532e38f8f29317d0d5ce
+          fetch-depth: 1
+          persist-credentials: true
+      - name: Verify and persist the exact qualified Git bundle to a new branch only
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base=dab43d20565f81f06019532e38f8f29317d0d5ce
+          anchor=6b81bb09dc5f0e19f4801d4ae543e9846429355a
+          head=6fc041b6233e66e818364b6c92e2db12bb4f2d18
+          tree=41aff4aead6b26161331af5f8a0daa90e215679c
+          destination=refs/heads/work/p0-history-reconciled-v4-20261217
+          test "$(git rev-parse HEAD)" = "$base"
+          test "$(git rev-parse HEAD^{tree})" = 55e455e25fba1a7505e7f304e21e18c9cb863ff7
+          mkdir -p "$RUNNER_TEMP/v4-transfer"
+          export EVIDENCE="$RUNNER_TEMP/v4-transfer"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17152305192/zip" > "$EVIDENCE/v4.zip"
+          printf '%s  %s\n' 1e000e4c9ca87b24f6f8b62248cde6757e9791097704d65d55ed58ea94fa9089 "$EVIDENCE/v4.zip" | sha256sum --check
+          python3 - <<'PY'
+          import zipfile,os,json,re
+          from pathlib import Path
+          p=Path(os.environ['EVIDENCE'])
+          with zipfile.ZipFile(p/'v4.zip') as z:
+              assert z.testzip() is None
+              assert len(z.namelist())==15
+              for n in ('reconciled-source.bundle','reconciled-blob-map.txt','reconciled-write-set.json','full-engine.tap','graph-tests.tap','source-anchor.txt'):
+                  assert n in z.namelist()
+                  (p/n).write_bytes(z.read(n))
+          report=json.loads((p/'reconciled-write-set.json').read_text())
+          assert report['head']=='6fc041b6233e66e818364b6c92e2db12bb4f2d18'
+          assert report['tree']=='41aff4aead6b26161331af5f8a0daa90e215679c'
+          assert report['productionWrites']==0 and report['applicationAuthorized'] is False
+          assert len(report['paths'])==len(set(report['paths']))==73
+          assert all(n.startswith(('engine-v1/','.github/workflows/','docs/history-coverage/')) for n in report['paths'])
+          assert (p/'source-anchor.txt').read_text().strip()=='6b81bb09dc5f0e19f4801d4ae543e9846429355a'
+          for f,count in [('full-engine.tap',4290),('graph-tests.tap',14)]:
+              t=(p/f).read_text()
+              for k,v in [('tests',count),('pass',count),('fail',0),('cancelled',0),('skipped',0),('todo',0)]:
+                  assert re.findall(r'^# '+k+r' (\d+)$',t,re.M)[-1:]==[str(v)],(f,k)
+          PY
+          git bundle verify "$EVIDENCE/reconciled-source.bundle"
+          test "$(git bundle list-heads "$EVIDENCE/reconciled-source.bundle")" = "$head refs/heads/qualification-export"
+          git fetch --no-tags "$EVIDENCE/reconciled-source.bundle" refs/heads/qualification-export:refs/heads/local-qualified-v4
+          test "$(git rev-parse refs/heads/local-qualified-v4)" = "$head"
+          test "$(git rev-parse "$head^{tree}")" = "$tree"
+          test "$(git rev-parse "$head^")" = "$anchor"
+          test "$(git rev-parse "$anchor^")" = "$base"
+          git diff --check "$base" "$head"
+          git diff --raw --no-abbrev --no-renames "$base" "$head" > "$EVIDENCE/observed-blob-map.txt"
+          cmp "$EVIDENCE/reconciled-blob-map.txt" "$EVIDENCE/observed-blob-map.txt"
+          git diff --name-only --no-renames -z "$base" "$head" > "$EVIDENCE/observed-paths.z"
+          python3 - <<'PY'
+          import os,json
+          from pathlib import Path
+          p=Path(os.environ['EVIDENCE'])
+          actual=(p/'observed-paths.z').read_text().split('\0')[:-1]
+          expected=json.loads((p/'reconciled-write-set.json').read_text())['paths']
+          assert sorted(actual)==sorted(expected) and len(actual)==73
+          PY
+          test -z "$(git status --porcelain)"
+          existing=$(git ls-remote --heads origin "$destination")
+          if [ -n "$existing" ]; then
+            test "$existing" = "$(printf '%s\t%s' "$head" "$destination")"
+          else
+            git push --force-with-lease="$destination:" origin "$head:$destination"
+          fi
+          test "$(git ls-remote --heads origin "$destination")" = "$(printf '%s\t%s' "$head" "$destination")"
+          printf 'PASS_EXACT_V4_PERSISTED branch=%s head=%s tree=%s paths=73 productionWrites=0 mergeAuthorized=false\n' "$destination" "$head" "$tree"
