@@ -45,6 +45,19 @@ jobs:
           graph=engine-v1/core/daily-resume-static-import-graph.json
           tests=engine-v1/core/daily-resume-static-import-graph.test.mjs
           git restore --source="$current" --staged --worktree -- "$graph" "$tests"
+          # Exact candidate EOF repair; no semantic edits or whitespace exemptions.
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          const p='engine-v1/core/verified-final-provider-identity.js';
+          const b=fs.readFileSync(p);
+          assert.equal(execFileSync('git',['hash-object',p],{encoding:'utf8'}).trim(),'9338a4ea6e1a29977e079ce237f8bef0261f1172');
+          assert.equal(b.subarray(-3).toString(),'}\n\n');
+          fs.writeFileSync(p,b.subarray(0,-1));
+          assert.deepEqual(fs.readFileSync(p),b.subarray(0,-1));
+          JS
+          git add -- engine-v1/core/verified-final-provider-identity.js
           git -c user.name='Isolated qualification' -c user.email='qualification@example.invalid' commit -m 'Local-only reconciled source anchor'
           git rev-parse HEAD > "$RUNNER_TEMP/reconciled-evidence/source-anchor.txt"
           node --input-type=module <<'JS'
