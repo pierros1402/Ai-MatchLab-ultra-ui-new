@@ -43,8 +43,8 @@ export function selectTeamHistoryTargets(evidence, incidents, fixtures, attempts
     return priority(a) - priority(b) || (Date.parse(a.previousAttemptAt) || 0) - (Date.parse(b.previousAttemptAt) || 0)
       || Date.parse(a.kickoffUtc) - Date.parse(b.kickoffUtc) || a.key.localeCompare(b.key);
   });
-  const effectiveLimit = Math.min(2, Math.max(0, Math.floor(Number(limit) || 0)));
-  return { targets: ordered.slice(0, effectiveLimit), deferred: Math.max(0, ordered.length - effectiveLimit), unresolved };
+  const effectiveLimit = Math.min(8, Math.max(0, Math.floor(Number(limit) || 0)));
+  return { targets: ordered.slice(0, effectiveLimit), deferred: Math.max(0, ordered.length - effectiveLimit), deferredTargets: ordered.slice(effectiveLimit), unresolved };
 }
 
 export async function researchTeamHistory(target, { nowMs = Date.now(), fetchFn = fetch } = {}) {

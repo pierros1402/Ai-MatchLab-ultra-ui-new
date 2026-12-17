@@ -48,13 +48,14 @@ export function selectHistoryCoverageRepairs(report,ledger,{nowMs,maxTasks=7}={}
 
 // This is an audit and a bounded caller of the existing authoritative history
 // append/index jobs. It creates no alternative result store or acquisition path.
-export async function runGlobalHistoryCoverageDay(dayKey,{root=getProjectRoot(),recover=false,nowMs=Date.now(),maxTasks=7,dependencies={}}={}) {
+export async function runGlobalHistoryCoverageDay(dayKey,{root=getProjectRoot(),recover=false,nowMs=Date.now(),maxTasks=7,lookAheadDays=7,dependencies={}}={}) {
+  if(!Number.isInteger(lookAheadDays)||lookAheadDays<0||lookAheadDays>14)throw Error('INVALID_GLOBAL_COVERAGE_SCOPE');
   if (recover && path.resolve(root)!==path.resolve(getProjectRoot()) &&
       (!dependencies.append || !dependencies.rebuild)) {
     throw Error('COVERAGE_RECOVERY_ROOT_REQUIRES_BOUND_DEPENDENCIES');
   }
   return withArtifactLock(path.join(root,'data/history-coverage/recovery.lock'),()=>
-    runLockedCoverageDay(dayKey,{root,recover,nowMs,maxTasks,dependencies}));
+    runLockedCoverageDay(dayKey,{root,recover,nowMs,maxTasks,lookAheadDays,dependencies}));
 }
 
 // Exercise the actual publication primitive in the target directory. An
@@ -73,9 +74,9 @@ export async function preflightHistoryJournal(root) {
   }
 }
 
-async function runLockedCoverageDay(dayKey,{root,recover,nowMs,maxTasks,dependencies}) {
+async function runLockedCoverageDay(dayKey,{root,recover,nowMs,maxTasks,lookAheadDays,dependencies}) {
   const audit=dependencies.audit||auditGlobalHistoryCoverage;
-  const before=audit({dayKey,root,write:true,phase:'before'});
+  const before=audit({dayKey,root,write:true,phase:'before',lookAheadDays});
   const file=path.join(root,'data/history-coverage/recovery-ledger.json');
   const ledger=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):{};
   const rebuildFile=path.join(root,'data/history-coverage/pending-rebuilds.json');
@@ -110,9 +111,9 @@ async function runLockedCoverageDay(dayKey,{root,recover,nowMs,maxTasks,dependen
     rebuilds.push(result);
     if(result?.ok===true){delete pending[season];save(rebuildFile,pending);}
   }
-  const after=audit({dayKey,root,write:true,phase:'after'});
+  const after=audit({dayKey,root,write:true,phase:'after',lookAheadDays});
   const result={schema:'ai-matchlab.global-history-recovery-day.v1',dayKey,
-    recover,attempts,rebuilds,deferred:selection.held,storage,
+    recover,lookAheadDays,attempts,rebuilds,deferred:selection.held,storage,
     pendingRebuildSeasons:Object.keys(pending).sort(),
     externalAcquisition:'EXISTING_VALUE_DATA_ALARM_AND_APPROVED_BACKFILL_JOBS_REQUIRED',
     fullCoverageCertified:false,beforeMetrics:before.metrics,afterMetrics:after.metrics,

@@ -1,0 +1,208 @@
+name: P0 multi-team history recovery qualification (read only)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-history-recovery-batch.yml'
+      - 'engine-v1/jobs/qualify-history-recovery-batch.js'
+      - 'engine-v1/jobs/qualify-history-recovery-batch.test.js'
+      - 'engine-v1/jobs/select-history-qualification-target.js'
+      - 'engine-v1/jobs/prepare-verified-history-recovery.js'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.number == 417 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/heads/main
+          path: .production-evidence
+          persist-credentials: false
+          sparse-checkout: |
+            data/canonical-fixtures
+            data/final-results
+            data/competition-discovery
+            data/competition-admission
+            data/value-data-acquisition
+            data/value-data-readiness
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - run: node --test engine-v1/jobs/qualify-history-recovery-batch.test.js
+      - name: Acquire actual multi-team source evidence without production writes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/history-batch"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {selectHistoryQualificationTarget} from './engine-v1/jobs/select-history-qualification-target.js';
+          import {qualifyHistoryRecoveryBatch} from './engine-v1/jobs/qualify-history-recovery-batch.js';
+          import {canonicalRowsInCheckout} from './engine-v1/jobs/apply-reviewed-archived-match-import.js';
+          import {verifiedFinalRowsInCheckout} from './engine-v1/jobs/apply-verified-history-recovery.js';
+          const root=path.resolve('.production-evidence'),out=path.join(process.env.RUNNER_TEMP,'history-batch');
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
+          const git=(args,cwd=process.cwd())=>execFileSync('git',args,{cwd,encoding:'utf8'}).trim();
+          const sourceCommit=git(['rev-parse','HEAD'],root),codeCommit=git(['rev-parse','HEAD']);
+          const chosen=selectHistoryQualificationTarget({root,mode:'team',includeCandidates:true});
+          if(chosen.status!=='SELECTED'){save('receipt.json',{...chosen,sourceCommit,codeCommit,productionWrites:0,applicationAuthorized:false});throw Error(chosen.status);}
+          const queue=chosen.candidates;
+          assert.equal(queue.length,chosen.candidateCount);
+          save('queue.json',{sourceCommit,codeCommit,rows:queue.map(e=>({fixture:e.fixture,selection:e.selection,deficit:e.deficit})),diagnostics:chosen.diagnostics});
+          const {atomicArtifact}=await import('./engine-v1/storage/evidence-bound-history-store.js');
+          const file=path.join(out,'checkpoint.json');
+          const options={canonicalRows:canonicalRowsInCheckout(root),finalRows:verifiedFinalRowsInCheckout(root),pathExists:p=>fs.existsSync(path.join(root,p)),onCheckpoint:async x=>atomicArtifact(file,JSON.stringify({sourceCommit,codeCommit,...x},null,2)+'\n')};
+          const first=await qualifyHistoryRecoveryBatch(queue,options);
+          save('first-batch.json',first);
+          const checkpoint=JSON.parse(fs.readFileSync(file,'utf8'));
+          assert.equal(checkpoint.sourceCommit,sourceCommit);assert.equal(checkpoint.codeCommit,codeCommit);
+          let result=await qualifyHistoryRecoveryBatch(queue,{...options,resume:checkpoint});
+          const second=result;
+          save('second-batch.json',second);
+          const continuation=[];
+          // Bounded full queue traversal for this exact source revision.
+          // Preserve remaining work explicitly if the execution budget ends.
+          const deadline=Date.now()+180000;
+          while(result.deferred.length&&continuation.length<3&&Date.now()<deadline){
+            const prior=result;
+            const saved=JSON.parse(fs.readFileSync(file,'utf8'));
+            assert.equal(saved.sourceCommit,sourceCommit);
+            assert.equal(saved.codeCommit,codeCommit);
+            result=await qualifyHistoryRecoveryBatch(queue,{...options,resume:saved});
+            assert.equal(result.previouslyProcessed,prior.receipts.length);
+            assert.deepEqual(result.receipts.slice(0,prior.receipts.length),prior.receipts);
+            assert(result.selected>0,'NON_ADVANCING_BATCH_CHECKPOINT');
+            continuation.push({processed:result.selected,total:result.receipts.length,deferred:result.deferred.length});
+          }
+          save('continuation-evidence.json',{continuation,totalProcessed:result.receipts.length,deferred:result.deferred.length,fullQueueTraversed:result.deferred.length===0,productionWrites:0});
+          assert.equal(second.previouslyProcessed,first.receipts.length);
+          assert.deepEqual(result.receipts.slice(0,first.receipts.length),first.receipts);
+          assert.equal(new Set(result.receipts.map(r=>r.key)).size,result.receipts.length);
+          save('resume-evidence.json',{firstProcessed:first.receipts.length,secondProcessed:second.selected,continuation,totalProcessed:result.receipts.length,deferred:result.deferred.length,duplicateReceiptKeys:0,productionWrites:0,processCrashQualified:false});
+          save('receipt.json',{sourceCommit,codeCommit,...result});
+          assert.equal(git(['status','--porcelain'],root),'');
+          assert.equal(git(['status','--porcelain','--untracked-files=no']),'');
+          console.log(JSON.stringify({status:result.status,queueFixtures:result.queueFixtures,uniqueTeamTargets:result.uniqueTeamTargets,selected:result.selected,previouslyProcessed:result.previouslyProcessed,receipts:result.receipts.length,held:result.held.length,deferred:result.deferred.length,accepted:result.prepared?.accepted||0,reconciled:result.prepared?.reconciledExisting?.length||0,productionWrites:0,applicationAuthorized:false}));
+          assert.equal(result.receipts.length,result.selected+result.previouslyProcessed);
+          assert(result.previouslyProcessed>2,'HOLD_INSUFFICIENT_LIVE_BATCH_SCOPE');
+          // A live queue can legitimately fit into its first batch. In that
+          // case the resumed traversal must be an exact no-op, not a failure.
+          // Multi-batch advancement remains mandatory when work was deferred.
+          if(first.deferred.length){
+            assert(second.selected>0,'HOLD_NON_ADVANCING_LIVE_BATCH');
+          }else{
+            assert.equal(second.selected,0);
+            assert.equal(second.deferred.length,0);
+            assert.deepEqual(second.receipts,first.receipts);
+            assert.deepEqual(second.checkpoint,first.checkpoint);
+          }
+          console.log(JSON.stringify({status:'PASS_LIVE_BATCH_RESUME_SCOPE',mode:first.deferred.length?'MULTI_BATCH_ADVANCEMENT':'EXHAUSTED_QUEUE_NO_OP',firstProcessed:first.receipts.length,resumedProcessed:second.selected,productionWrites:0}));
+          assert(result.receipts.some(r=>r.responseSha256&&r.documents>0),'HOLD_NO_ACTUAL_TEAM_SOURCE_EVIDENCE');
+          // Apply only freshly qualified natural proposals to a disposable
+          // tree, never to the production evidence checkout or code tree.
+          const {applyVerifiedHistoryRecovery}=await import('./engine-v1/jobs/apply-verified-history-recovery.js');
+          const {selectPrematchResearchEvidence,collectPrematchFinalForm}=await import('./engine-v1/core/prematch-verified-final-form.js');
+          let prepared=result.prepared;
+          let applicationMode='NATURAL';
+          const withheldIds=new Set(),withheldNative=new Set();
+          if(!prepared?.batch?.ok||!prepared.accepted){
+            // No natural deficit is not proof of application. Exercise the
+            // identical batch pipeline with real, deliberately withheld rows
+            // from distinct bound teams, keeping the natural HOLD explicit.
+            const {prepareVerifiedHistoryRecovery}=await import('./engine-v1/jobs/prepare-verified-history-recovery.js');
+            const candidates=[];
+            const seenNative=new Set(),seenTeams=new Set();
+            for(const b of result.checkpoint.bindings){
+              for(const d of b.documents){
+                for(const row of d.rows||[]){
+                  const native=row.providerMatchId;
+                  if(seenNative.has(native)||seenTeams.has(b.target.key))continue;
+                  const matches=options.canonicalRows.filter(c=>(c.providerIds?.flashscore||(c.source==='flashscore'?(c.sourceMatchId||c.sourceId):null))===native);
+                  if(matches.length!==1)continue;
+                  const c=matches[0];
+                  if(c.status!=='FT'||c.hasConflict===true||c.leagueSlug!==row.leagueSlug||Date.parse(c.kickoffUtc)!==Date.parse(row.kickoffUtc)||c.homeTeam!==row.home||c.awayTeam!==row.away||c.scoreHome!==row.scoreHome||c.scoreAway!==row.scoreAway)continue;
+                  const finals=options.finalRows.filter(f=>(f.matchId||f.canonicalId)===c.canonicalId);
+                  if(finals.length!==1||finals[0].verifiedFinalTruth!==true||finals[0].scoreHome!==c.scoreHome||finals[0].scoreAway!==c.scoreAway)continue;
+                  seenNative.add(native);seenTeams.add(b.target.key);candidates.push({native,id:c.canonicalId,team:b.target.key});
+                }
+              }
+            }
+            const selected=candidates.slice(0,8);
+            save('withheld-batch-selection.json',{naturalStatus:'HOLD_NO_NEW_VERIFIED_PROPOSALS',candidates,selected,productionWrites:0});
+            assert(selected.length>=2,'HOLD_INSUFFICIENT_EXACT_WITHHELD_BATCH');
+            for(const c of selected){withheldIds.add(c.id);withheldNative.add(c.native);}
+            const scoped=result.checkpoint.bindings.map(b=>({...b,documents:b.documents.map(d=>({...d,rows:(d.rows||[]).filter(r=>withheldNative.has(r.providerMatchId))}))}));
+            prepared=await prepareVerifiedHistoryRecovery(scoped,{fixtures:queue.map(e=>e.fixture),canonicalRows:options.canonicalRows.filter(c=>!withheldIds.has(c.canonicalId)),finalRows:options.finalRows.filter(f=>!withheldIds.has(f.matchId||f.canonicalId)),maxCandidates:8});
+            save('withheld-batch-prepared.json',prepared);
+            assert(prepared.batch.ok&&prepared.accepted>=2,'HOLD_WITHHELD_MULTI_TEAM_APPLICATION_UNQUALIFIED');
+            const acceptedIds=prepared.proposals.map(p=>p.canonicalProposal.canonicalId);
+            assert(acceptedIds.every(id=>withheldIds.has(id)),'WITHHELD_IDENTITY_DRIFT');
+            assert(new Set(selected.filter(c=>acceptedIds.includes(c.id)).map(c=>c.team)).size>=2,'WITHHELD_TEAM_SCOPE_NOT_MET');
+            // Restore rows only for accepted exact proposals, not every candidate.
+            withheldIds.clear();for(const id of acceptedIds)withheldIds.add(id);
+            applicationMode='WITHHELD_REAL_HISTORY';
+          }
+          const isolated=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'natural-history-application-'));
+          const read=p=>JSON.parse(fs.readFileSync(path.join(isolated,p),'utf8'));
+          const originals=new Map(),stages=[];
+          try{
+            for(const f of prepared.batch.files){
+              const src=path.join(root,f.path),dst=path.join(isolated,f.path);
+              if(fs.existsSync(src)){
+                if(applicationMode==='WITHHELD_REAL_HISTORY'&&!f.path.startsWith('data/canonical-fixtures/'))continue;
+                assert.equal(f.mode,'MERGE_ADDITIVE_ONLY_AFTER_REVIEW');
+                const bytes=fs.readFileSync(src);originals.set(f.path,bytes);
+                fs.mkdirSync(path.dirname(dst),{recursive:true});
+                if(applicationMode==='WITHHELD_REAL_HISTORY'&&f.path.startsWith('data/canonical-fixtures/')){
+                  const doc=JSON.parse(bytes.toString('utf8')),fixtures=doc.fixtures.filter(c=>!withheldIds.has(c.canonicalId));
+                  fs.writeFileSync(dst,JSON.stringify({...doc,count:fixtures.length,fixtures},null,2)+'\n');
+                }else fs.writeFileSync(dst,bytes);
+              }
+            }
+            const applied=applyVerifiedHistoryRecovery(prepared,{root:isolated,dayKey:chosen.today,sourcePolicy:prepared.sourcePolicy,checkpoint:(_day,stage)=>stages.push(stage)});
+            assert.equal(applied.canonicalAdditions,prepared.accepted);
+            assert.deepEqual(stages,['before-automatic-verified-history','after-automatic-verified-history']);
+            assert.deepEqual([...applied.writtenPaths].sort(),prepared.batch.files.map(f=>f.path).sort());
+            const partitions=prepared.batch.files.filter(f=>f.path.startsWith('data/canonical-fixtures/'));
+            let retained=0;
+            for(const p of partitions){
+              const before=originals.has(p.path)?JSON.parse(originals.get(p.path).toString('utf8')).fixtures.filter(c=>applicationMode==='NATURAL'||!withheldIds.has(c.canonicalId)):[];
+              const after=read(p.path).fixtures;
+              assert.equal(after.length,before.length+p.payload.fixtures.length);
+              for(const row of before){assert.deepEqual(after.filter(x=>x.canonicalId===row.canonicalId),[row]);retained++;}
+              for(const row of p.payload.fixtures)assert.deepEqual(after.filter(x=>x.canonicalId===row.canonicalId),[row]);
+            }
+            const docs=prepared.batch.files.filter(f=>f.path.startsWith('data/value-data-acquisition/')).map(f=>read(f.path));
+            const rows=partitions.flatMap(p=>read(p.path).fixtures);
+            const selected=selectPrematchResearchEvidence(docs,Date.now());
+            const consumed=collectPrematchFinalForm({},selected.candidates,Date.now(),{fixturesForDay:d=>rows.filter(f=>f.dayKey===d),finalForFixture:(d,id)=>read('data/final-results/'+d+'/'+id+'.json')});
+            assert.equal(consumed.summary.accepted,prepared.accepted);
+            assert.deepEqual(consumed.summary.rejected,{});
+            const beforeReplay=new Map(applied.writtenPaths.map(p=>[p,fs.readFileSync(path.join(isolated,p))]));
+            assert.throws(()=>applyVerifiedHistoryRecovery(prepared,{root:isolated,dayKey:chosen.today,sourcePolicy:prepared.sourcePolicy,checkpoint:()=>{}}),/ARCHIVED_IMPORT_EXISTING/);
+            for(const [p,bytes] of beforeReplay)assert.deepEqual(fs.readFileSync(path.join(isolated,p)),bytes);
+            for(const [p,bytes] of originals)assert.deepEqual(fs.readFileSync(path.join(root,p)),bytes);
+            assert.equal(git(['status','--porcelain'],root),'');
+            const receipt={status:applicationMode==='NATURAL'?'PASS_NATURAL_BATCH_ISOLATED_APPLICATION_AND_CONSUMER':'PASS_WITHHELD_REAL_MULTI_TEAM_APPLICATION_AND_CONSUMER',naturalAcquisitionStatus:applicationMode==='NATURAL'?'PASS':'HOLD_NO_NEW_VERIFIED_PROPOSALS',applicationMode,accepted:prepared.accepted,retained,paths:applied.writtenPaths,consumer:consumed.summary,replayRejectedWithoutChanges:true,productionWrites:0,durableCheckpointQualified:false};
+            save('isolated-application.json',receipt);console.log(JSON.stringify(receipt));
+          }finally{fs.rmSync(isolated,{recursive:true,force:true});}
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: multi-team-history-qualification
+          path: ${{ runner.temp }}/history-batch
+          if-no-files-found: warn
+          retention-days: 30

@@ -1,0 +1,95 @@
+name: P0 complete verified final inventory compatibility
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-final-inventory-compatibility.yml'
+      - 'engine-v1/jobs/apply-verified-history-recovery.js'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.number == 417 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Validate full stored final inventory independently of live kickoff
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/final-inventory"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import os from 'node:os';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {verifiedFinalRowsInCheckout} from './engine-v1/jobs/apply-verified-history-recovery.js';
+          const out=path.join(process.env.RUNNER_TEMP,'final-inventory');
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
+          const root='data/final-results', files=[];
+          for(const d of fs.readdirSync(root).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)).sort()){
+            for(const f of fs.readdirSync(path.join(root,d)).filter(x=>/^cid_[a-zA-Z0-9_]+\.json$/.test(x)).sort()){
+              files.push(path.join(root,d,f));
+            }
+          }
+          assert(files.length>0);
+          // Inventory census is independent of loader acceptance. Collect every
+          // incompatible row in one pass rather than stopping at the first one.
+          const census={direct:0,legacy:0,incompatible:[],parseErrors:[]};
+          for(const file of files){
+            try{
+              const d=JSON.parse(fs.readFileSync(file,'utf8')),id=path.basename(file,'.json');
+              if(d.schema==='ai-matchlab.verified-final-result.v1'&&d.matchId===id&&(!d.canonicalId||d.canonicalId===id))census.direct++;
+              else if(d.schema==='ai-matchlab.verified-final-result.v1'&&d.canonicalId===id&&Array.isArray(d.settlementIdentityAliases)&&d.settlementIdentityAliases.includes(id)&&typeof d.matchId==='string'&&d.matchId===d.providerMatchId&&Array.isArray(d.sources)&&d.sources.some(s=>s.provider&&String(s.providerMatchId)===d.matchId))census.legacy++;
+              else census.incompatible.push({file,schema:d.schema,matchId:d.matchId,canonicalId:d.canonicalId,providerMatchId:d.providerMatchId,aliases:d.settlementIdentityAliases,sourceIds:d.sources?.map(s=>({provider:s.provider,id:s.providerMatchId}))});
+            }catch(e){census.parseErrors.push({file,error:e.message});}
+          }
+          save('census.json',census);
+          console.log(JSON.stringify({status:'INVENTORY_CENSUS',files:files.length,direct:census.direct,legacy:census.legacy,incompatible:census.incompatible.length,parseErrors:census.parseErrors.length}));
+          const rows=verifiedFinalRowsInCheckout(process.cwd());
+          assert.equal(rows.length,files.length);
+          const legacy=rows.find(r=>r.canonicalId==='cid_bol1_realoruro_independientepetrolero_20260801');
+          assert.equal(legacy?.matchId,'401873326');
+          assert.equal(legacy.scoreAway,3);
+          const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'final-inventory-negative-'));
+          try{
+            const dir=path.join(tmp,'data/final-results/2026-08-01');
+            fs.mkdirSync(dir,{recursive:true});
+            const file=path.join(dir,legacy.canonicalId+'.json');
+            const mutations=[
+              {...legacy,canonicalId:'cid_other'},
+              {...legacy,settlementIdentityAliases:[]},
+              {...legacy,providerMatchId:'wrong'},
+              {...legacy,sources:[]},
+              {...legacy,schema:'wrong'}
+            ];
+            fs.writeFileSync(file,JSON.stringify(legacy));
+            assert.deepEqual(verifiedFinalRowsInCheckout(tmp),[legacy]);
+            for(const doc of mutations){
+              fs.writeFileSync(file,JSON.stringify(doc));
+              assert.throws(()=>verifiedFinalRowsInCheckout(tmp),/VERIFIED_FINAL_INVENTORY_INVALID/);
+            }
+            fs.writeFileSync(file,'{');
+            assert.throws(()=>verifiedFinalRowsInCheckout(tmp),SyntaxError);
+          }finally{fs.rmSync(tmp,{recursive:true,force:true});}
+          assert.equal(execFileSync('git',['status','--porcelain'],{encoding:'utf8'}).trim(),'');
+          const receipt={status:'PASS_COMPLETE_STORED_FINAL_INVENTORY_COMPATIBILITY',files:files.length,direct:census.direct,legacy:census.legacy,negativeTests:6,productionWrites:0,fullCoverageCertified:false};
+          save('receipt.json',receipt);console.log(JSON.stringify(receipt));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-inventory-compatibility
+          path: ${{ runner.temp }}/final-inventory
+          if-no-files-found: warn
+          retention-days: 14

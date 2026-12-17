@@ -1,0 +1,138 @@
+name: P0 committed historical readback after 433 and 434
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-current-committed-history-readback.yml'
+permissions:
+  contents: read
+jobs:
+  verify-history:
+    if: github.event.pull_request.number == 417 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Checkout pinned production data in separate read-only evidence tree
+        uses: actions/checkout@v4
+        with:
+          ref: 420a0fd439df15250d8382a0994f6cb13de2521b
+          path: .production-evidence
+          persist-credentials: false
+          sparse-checkout: |
+            data/canonical-fixtures
+            data/final-results
+            data/competition-discovery
+            data/value-data-acquisition
+            data/value-data-readiness
+          sparse-checkout-cone-mode: true
+      - name: Checkout current production for rotating prematch qualification
+        uses: actions/checkout@v4
+        with:
+          ref: 11c83b27e8973a1c6cca075a22bef62bbdb98035
+          path: .current-production
+          persist-credentials: false
+          sparse-checkout: |
+            data/canonical-fixtures
+            data/final-results
+            data/competition-discovery
+            data/value-data-acquisition
+            data/value-data-readiness
+          sparse-checkout-cone-mode: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Verify occurrence classification regressions
+        run: node --test engine-v1/core/historical-occurrence-classification.test.js
+      - name: Read-only committed history and remaining authority queue
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/team-history"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import crypto from 'node:crypto';
+          import {proposeArchivedMatchImport} from './engine-v1/core/archived-match-page-import.js';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {athensDayKey} from './engine-v1/core/daykey.js';
+          import {selectTeamHistoryTargets,researchTeamHistory} from './engine-v1/source-discovery/team-history-researcher.js';
+          import {prepareVerifiedHistoryRecovery} from './engine-v1/jobs/prepare-verified-history-recovery.js';
+          import {canonicalRowsInCheckout} from './engine-v1/jobs/apply-reviewed-archived-match-import.js';
+          import {verifiedFinalRowsInCheckout} from './engine-v1/jobs/apply-verified-history-recovery.js';
+          import {classifyHistoricalOccurrence} from './engine-v1/core/historical-occurrence-classification.js';
+          import {validatePrematchFinalForm} from './engine-v1/core/prematch-verified-final-form.js';
+          import {resolveTerminalScoreConvergence,buildConvergedVerifiedFinalResult} from './engine-v1/jobs/export-verified-final-results-day.js';
+          import {reconcileVerifiedFinalProviderIdentity} from './engine-v1/core/verified-final-provider-identity.js';
+          import {selectHistoryQualificationTarget} from './engine-v1/jobs/select-history-qualification-target.js';
+          const out=path.join(process.env.RUNNER_TEMP,'team-history');
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
+          const evidenceRoot=path.resolve('.production-evidence');
+          const evidenceCommit=execFileSync('git',['-C',evidenceRoot,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+          assert.equal(evidenceCommit,'420a0fd439df15250d8382a0994f6cb13de2521b');
+          save('evidence-binding.json',{evidenceCommit,codeCommit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()});
+          // Historical regression anchors remain obligations after the future
+          // fixture selector moves on. Recover exact original source rows from
+          // pinned acquisition evidence, never turn a different team PASS into
+          // closure of an older rejected native ID.
+          const historicalIds=['OvxR2Du3','bTzf4ZZj','Oj2RRlkC','A9PE0CjD','I1ZKR355','GrUSIMtT','42akMzWN','QRxTPszI','lIkqvwt9','x20cyFCD','roI0vskB','plyDTPzg','S6wNR8jn','8fOw4gjA','0UKV5FLc','AuhdI4SH','nsuAQMLU'];
+          const historicalCanonical=canonicalRowsInCheckout(evidenceRoot),historicalFinals=verifiedFinalRowsInCheckout(evidenceRoot);
+          const historicalRows=new Map(historicalIds.map(id=>[id,[]]));
+          const acquisition=path.join(evidenceRoot,'data/value-data-acquisition');
+          for(const date of fs.readdirSync(acquisition).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort()){
+            for(const name of fs.readdirSync(path.join(acquisition,date)).filter(n=>(n.startsWith('aut.2.')||n.startsWith('gab.1.')||n.startsWith('mys.1.')||n.startsWith('mar.1.')||n.startsWith('bel.2.')||n.startsWith('ukr.1.'))&&n.endsWith('.results.research.json')).sort()){
+              const file=path.join(acquisition,date,name),bytes=fs.readFileSync(file),doc=JSON.parse(bytes.toString('utf8'));
+              if(doc.source!=='flashscore'||!Array.isArray(doc.rows))continue;
+              for(const row of doc.rows)if(historicalRows.has(row.providerMatchId))historicalRows.get(row.providerMatchId).push({row,file:path.relative(evidenceRoot,file),sha256:crypto.createHash('sha256').update(bytes).digest('hex')});
+            }
+          }
+          const historicalObligations=[];
+          for(const [native,observations] of historicalRows){
+            const cs=historicalCanonical.filter(c=>[c.providerIds?.flashscore,c.source==='flashscore'?c.sourceMatchId||c.sourceId:null].includes(native));
+            const claims=historicalFinals.filter(f=>cs.some(c=>c.canonicalId===(f.canonicalId||f.matchId))||f.sources?.some(x=>x.provider==='flashscore'&&x.providerMatchId===native));
+            const classified=classifyHistoricalOccurrence({native,observations,canonicalRows:historicalCanonical,finalRows:historicalFinals});
+            const check=classified.status==='READY_FOR_EXISTING_FINAL_VALIDATOR'?validatePrematchFinalForm(classified.observed,classified.canonical,classified.final,Date.now()):{ok:false,reason:classified.reason};
+            const occurrenceReview={playedCandidateIds:classified.playedCandidateIds,priorOccurrenceIds:classified.priorOccurrenceIds,explicitSupersession:classified.explicitSupersession,selectedCanonicalId:classified.selectedCanonicalId,canonicalWrites:0};
+            historicalObligations.push({native,status:check.ok?'VERIFIED_EXACT_HISTORICAL_FACT':'HOLD',reason:check.reason||null,occurrenceReview,canonicalIds:cs.map(c=>c.canonicalId),finalIds:claims.map(f=>f.canonicalId||f.matchId),observations,applicationAuthorized:false});
+          }
+          assert.equal(historicalObligations.length,historicalIds.length);
+          const currentRoot=path.resolve('.current-production');
+          const currentCommit=execFileSync('git',['-C',currentRoot,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+          assert.equal(currentCommit,'11c83b27e8973a1c6cca075a22bef62bbdb98035');
+          const canonicalRows=canonicalRowsInCheckout(currentRoot),finalRows=verifiedFinalRowsInCheckout(currentRoot);
+          const historicalSummary={codeCommit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()};
+          const currentHistoricalChecks=historicalObligations.map(obligation=>{
+            const classified=classifyHistoricalOccurrence({native:obligation.native,observations:obligation.observations,canonicalRows,finalRows});
+            const check=classified.status==='READY_FOR_EXISTING_FINAL_VALIDATOR'?validatePrematchFinalForm(classified.observed,classified.canonical,classified.final,Date.now()):{ok:false,reason:classified.reason};
+            // Exact ordered source names are required for new closure; no
+            // metadata view, alias inference, or synthetic final is accepted.
+            const orderedParity=classified.canonical&&classified.observed&&classified.canonical.homeTeam===classified.observed.home&&classified.canonical.awayTeam===classified.observed.away;
+            const verified=check.ok&&orderedParity===true;
+            return {native:obligation.native,pinnedStatus:obligation.status,pinnedReason:obligation.reason,status:verified?'VERIFIED_EXACT_HISTORICAL_FACT':'HOLD',reason:verified?null:check.ok?'CURRENT_ORDERED_TEAM_PARITY_REQUIRED':check.reason,selectedCanonicalId:classified.selectedCanonicalId,explicitSupersession:classified.explicitSupersession,consumerValidation:check,productionWrites:0,applicationAuthorized:false};
+          });
+          assert.equal(currentHistoricalChecks.length,historicalIds.length);
+          assert.equal(new Set(currentHistoricalChecks.map(x=>x.native)).size,historicalIds.length);
+          const currentHistoricalSummary={schema:'ai-matchlab.current-historical-qualification.v1',evidenceCommit,currentCommit,codeCommit:historicalSummary.codeCommit,total:currentHistoricalChecks.length,verified:currentHistoricalChecks.filter(r=>r.status==='VERIFIED_EXACT_HISTORICAL_FACT').length,holds:currentHistoricalChecks.filter(r=>r.status==='HOLD'),rows:currentHistoricalChecks,productionWrites:0,applicationAuthorized:false};
+          save('current-historical-qualification.json',currentHistoricalSummary);
+          console.log(JSON.stringify({status:'CURRENT_COMMITTED_HISTORICAL_READBACK',...currentHistoricalSummary}));
+          assert.equal(execFileSync('git',['-C',currentRoot,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
+
+          const queue=currentHistoricalChecks.filter(r=>r.status==='HOLD').map(r=>({native:r.native,reason:r.reason,observations:historicalRows.get(r.native).map(o=>({file:o.file,sha256:o.sha256,row:o.row})),canonical:canonicalRows.filter(c=>[c.providerIds?.flashscore,c.source==='flashscore'?c.sourceMatchId||c.sourceId:null].includes(r.native)),finals:finalRows.filter(f=>f.sources?.some(x=>x.provider==='flashscore'&&x.providerMatchId===r.native))}));
+          save('remaining-authority-queue.json',queue);
+          for(const q of queue)console.log(JSON.stringify({status:'REMAINING_AUTHORITY_QUEUE',native:q.native,reason:q.reason,observations:q.observations.map(o=>({file:o.file,sha256:o.sha256,kickoffUtc:o.row.kickoffUtc,home:o.row.home,away:o.row.away,scoreHome:o.row.scoreHome,scoreAway:o.row.scoreAway})),canonical:q.canonical.map(c=>({id:c.canonicalId,day:c.dayKey,kickoffUtc:c.kickoffUtc,status:c.status,home:c.homeTeam,away:c.awayTeam,scoreHome:c.scoreHome,scoreAway:c.scoreAway})),finals:q.finals.map(f=>({id:f.matchId,kickoffUtc:f.kickoffUtc,scoreHome:f.scoreHome,scoreAway:f.scoreAway}))}));
+          assert.equal(execFileSync('git',['-C',evidenceRoot,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
+          assert.equal(execFileSync('git',['status','--porcelain','--untracked-files=no'],{encoding:'utf8'}).trim(),'');
+          for(const id of ['bTzf4ZZj','nsuAQMLU'])assert.equal(currentHistoricalChecks.find(r=>r.native===id)?.status,'VERIFIED_EXACT_HISTORICAL_FACT',id);
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: committed-history-readback
+          path: ${{ runner.temp }}/team-history
+          retention-days: 14

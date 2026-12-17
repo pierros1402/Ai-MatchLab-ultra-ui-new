@@ -1,0 +1,105 @@
+name: P0 historical truth correction candidate qualification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-historical-truth-correction.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.number == 417 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Prepare exact source-bound correction candidate with prior truth retained
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/truth-correction"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import crypto from 'node:crypto';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {prepareArchivedMatchImport} from './engine-v1/jobs/prepare-archived-match-import.js';
+          import {canonicalRowsInCheckout} from './engine-v1/jobs/apply-reviewed-archived-match-import.js';
+          import {verifiedFinalRowsInCheckout} from './engine-v1/jobs/apply-verified-history-recovery.js';
+          import {resolveTerminalScoreConvergence,buildConvergedVerifiedFinalResult} from './engine-v1/jobs/export-verified-final-results-day.js';
+          import {reconcileVerifiedFinalProviderIdentity} from './engine-v1/core/verified-final-provider-identity.js';
+          import {validatePrematchFinalForm} from './engine-v1/core/prematch-verified-final-form.js';
+          const out=path.join(process.env.RUNNER_TEMP,'truth-correction');
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
+          const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const universe=canonicalRowsInCheckout(process.cwd()),finals=verifiedFinalRowsInCheckout(process.cwd());
+          const sourceFile='data/value-data-acquisition/2026-12-10/egy.1.team-EPsYDm4A.caf.confed.results.research.json';
+          const rows=read(sourceFile).rows;
+          const specs=[
+            {id:'cid_cafconfed_alahly_kitara_20261025',native:'GrQXrdIl',day:'2026-10-25',espn:'401912242',old:[0,0],expected:[4,0],canonicalAlias:'cid_cafconfed_alahlyegy_kitarauga_20261025'},
+            {id:'cid_cafconfed_askokara_alahly_20261206',native:'CUBCy17C',day:'2026-12-06',espn:'401932119',old:[0,2],expected:[0,2]}
+          ];
+          const results=[];
+          for(const spec of specs){
+            const matches=universe.filter(r=>r.canonicalId===spec.id),fsRows=finals.filter(r=>r.matchId===spec.id),profile=rows.filter(r=>r.providerMatchId===spec.native);
+            assert.equal(matches.length,1);assert.equal(fsRows.length,1);assert.equal(profile.length,1);
+            const c=matches[0],old=fsRows[0],row=profile[0];
+            assert.equal(c.providerIds?.espn,spec.espn);
+            assert.deepEqual([old.scoreHome,old.scoreAway],spec.old);
+            assert.deepEqual([c.scoreHome,c.scoreAway],spec.expected);
+            const report=await prepareArchivedMatchImport({schema:'ai-matchlab.archived-match-review-batch.v1',candidates:[row]},{canonicalRows:universe,finalRows:finals});
+            save(spec.native+'.source-proof.json',report);
+            const proposal=report.proposals[0];
+            assert.equal(proposal?.ok,true);
+            const fl=proposal.finalProposal.sources.find(s=>s.provider==='flashscore');
+            assert(fl&&fl.providerMatchId===spec.native);
+            assert.equal(Date.parse(fl.kickoffUtc),Date.parse(c.kickoffUtc));
+            assert.deepEqual([fl.scoreHome,fl.scoreAway],spec.expected);
+            // Existing alias is a necessary historical claim, not proof by itself.
+            // No score or time-only association may manufacture a team binding.
+            const aliasBound=Boolean(spec.canonicalAlias&&c.canonicalAliases?.includes(spec.canonicalAlias)&&proposal.canonicalProposal.canonicalId===spec.canonicalAlias);
+            const canonicalPath='data/canonical-fixtures/'+spec.day+'/caf.confed.json',finalPath='data/final-results/'+spec.day+'/'+spec.id+'.json';
+            const bindings={canonicalBlobSha256:hash(fs.readFileSync(canonicalPath)),previousFinalSha256:hash(fs.readFileSync(finalPath)),profileSha256:hash(fs.readFileSync(sourceFile)),matchPageSha256:proposal.canonicalProposal.archivedSourceEvidence.sourceSha256};
+            if(!aliasBound){results.push({id:spec.id,native:spec.native,status:'HOLD_INDEPENDENT_ORDERED_TEAM_BINDING_REQUIRED',bindings,scoreParity:true});continue;}
+            const target={canonicalFixture:c,matchId:c.canonicalId,leagueSlug:c.leagueSlug,leagueName:c.leagueName,homeTeam:c.homeTeam,awayTeam:c.awayTeam};
+            const flashscoreRow={...fl,matchId:fl.providerMatchId};
+            const convergence=resolveTerminalScoreConvergence({target,dayKey:spec.day,flashscoreMatch:{ok:true,row:flashscoreRow}});
+            assert.equal(convergence.state,'converged');
+            const candidate=buildConvergedVerifiedFinalResult(spec.day,target,flashscoreRow,convergence);
+            // Candidate is quarantined: existing alias is not independently
+            // attested here. Consumer validation is conditional on reviewed
+            // identity, never an authorization or backdated availability.
+            const view={...c,providerIds:{...c.providerIds,flashscore:spec.native}};
+            const checked=validatePrematchFinalForm(row,view,candidate,Date.now());
+            assert.equal(checked.ok,true);
+            assert.equal(validatePrematchFinalForm(row,view,old,Date.now()).ok,false);
+            const conflict=resolveTerminalScoreConvergence({target,dayKey:spec.day,flashscoreMatch:{ok:true,row:{...flashscoreRow,scoreHome:fl.scoreHome+1}}});
+            assert.equal(conflict.state,'pending_recheck');
+            const envelope={schema:'ai-matchlab.historical-truth-correction-candidate.v1',canonicalId:spec.id,bindings,oldFinal:old,candidateFinal:candidate,sourceEvidence:proposal.canonicalProposal.archivedSourceEvidence,identityEvidence:{existingCanonicalAlias:spec.canonicalAlias,sourceNativeCanonicalId:proposal.canonicalProposal.canonicalId,independentOrderedTeamBindingVerified:false},consumerValidation:'CONDITIONAL_PASS',applicationAuthorized:false,productionWrites:0,backdatedAvailability:false};
+            save(spec.native+'.correction-candidate.json',envelope);
+            results.push({id:spec.id,native:spec.native,status:'QUARANTINED_SCORE_CORRECTION_CANDIDATE',bindings,oldScore:spec.old,candidateScore:spec.expected,conditionalConsumerAccepted:true,applicationAuthorized:false});
+          }
+          assert.equal(execFileSync('git',['status','--porcelain'],{encoding:'utf8'}).trim(),'');
+          const receipt={status:'CANDIDATE_REVIEW_COMPLETE_APPLICATION_FORBIDDEN',results,productionWrites:0,fullCoverageCertified:false};
+          save('receipt.json',receipt);console.log(JSON.stringify(receipt));
+          assert.equal(results.length,2);
+          assert(results.some(r=>r.status==='QUARANTINED_SCORE_CORRECTION_CANDIDATE'),'expected exact alias-bound candidate not established');
+          assert(results.some(r=>r.status==='HOLD_INDEPENDENT_ORDERED_TEAM_BINDING_REQUIRED'));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: historical-truth-correction
+          path: ${{ runner.temp }}/truth-correction
+          if-no-files-found: warn
+          retention-days: 14

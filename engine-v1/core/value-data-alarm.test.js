@@ -102,3 +102,20 @@ test("imminent priority never bypasses retry cooldown",()=>{
   assert.equal(dueValueDataResearch(q,now+60000,1).length,0);
   assert.equal(dueValueDataResearch(q,now+15*60000,1).length,1);
 });
+
+test("capacity-deferred future team obligation survives rollover and shortens league backoff without bypassing cooldown",()=>{
+ const f={...fixture,kickoffUtc:"2026-10-06T10:00Z"};
+ let q=update(null,[f]);
+ const task=dueValueDataResearch(q,now)[0];
+ q.research[task.key]={attempts:12,lastAttemptAt:new Date(now).toISOString(),nextAttemptAt:new Date(now+86400000).toISOString()};
+ q.teamHistoryObligations={"test.1|native01":{canonicalId:f.canonicalId,leagueSlug:f.leagueSlug,kickoffUtc:f.kickoffUtc,status:"OPEN_RESEARCH_REQUIRED"}};
+ assert.equal(dueValueDataResearch(q,now+60000).length,0);
+ assert.equal(dueValueDataResearch(q,now+900000).length,1);
+ q=update(q,[],[],now+900000,"2026-10-02");
+ assert.equal(dueValueDataResearch(q,now+900000).length,1);
+ q.teamHistoryObligations["test.1|native01"].kickoffUtc="2026-10-07T10:00Z";
+ assert.equal(dueValueDataResearch(q,now+900000).length,0);
+ q.teamHistoryObligations["test.1|native01"].kickoffUtc=f.kickoffUtc;
+ q.incidents[f.canonicalId].status="RESOLVED";
+ assert.equal(dueValueDataResearch(q,now+900000).length,0);
+});

@@ -66,7 +66,13 @@ export function planArchivedMatchImportBatch(proposals,{canonicalRows=[],finalRo
     if(ids.has(c.canonicalId)||nativeIds.has(key)){conflicts.push('DUPLICATE_PROPOSED_IDENTITY');continue;}
     ids.add(c.canonicalId);nativeIds.add(key);
     if(canonicalRows.some(old=>old.canonicalId===c.canonicalId||old.providerIds?.flashscore===native||old.source==='flashscore'&&(old.sourceMatchId||old.sourceId)===native)){conflicts.push('EXISTING_CANONICAL_IDENTITY_REQUIRES_RECONCILIATION');continue;}
-    if(finalRows.some(old=>old.matchId===c.canonicalId)){conflicts.push('EXISTING_FINAL_MUST_NOT_BE_OVERWRITTEN');continue;}
+    // Final evidence can own a native identity even when canonical binding is absent.
+    // Preserve legacy canonicalId/aliases and reject native claims globally.
+    if(finalRows.some(old=>old.matchId===c.canonicalId||old.canonicalId===c.canonicalId||
+      (Array.isArray(old.aliases)&&old.aliases.includes(c.canonicalId))||
+      (Array.isArray(old.sources)&&old.sources.some(source=>source.provider==='flashscore'&&source.providerMatchId===native)))){
+      conflicts.push('EXISTING_FINAL_MUST_NOT_BE_OVERWRITTEN');continue;
+    }
     const path=`data/canonical-fixtures/${c.dayKey}/${c.leagueSlug}.json`;
     const rows=groups.get(path)||[];rows.push(c);groups.set(path,rows);
     files.push({path:`data/final-results/${c.dayKey}/${c.canonicalId}.json`,mode:'CREATE_ONLY_AFTER_REVIEW',payload:f});

@@ -1,0 +1,372 @@
+name: P0 existing native final gap qualification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p0-existing-native-final-gap.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.number == 417 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: c424f132078b328c767ad32a052bc78345c68a26
+          path: .production-evidence
+          persist-credentials: false
+          sparse-checkout: |
+            data/canonical-fixtures
+            data/final-results
+          sparse-checkout-cone-mode: true
+      - name: Checkout current production for dependency and drift verification
+        uses: actions/checkout@v4
+        with:
+          ref: refs/heads/main
+          path: .current-production
+          persist-credentials: false
+          sparse-checkout: |
+            data
+          sparse-checkout-cone-mode: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Independently recheck exact native facts and qualify final-only proposals
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/native-final-gaps"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {buildVerifiedHistoryDay,persistVerifiedHistoryBuild} from './engine-v1/jobs/append-finalized-day-to-history.js';
+          import path from 'node:path';
+          import crypto from 'node:crypto';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {canonicalRowsInCheckout} from './engine-v1/jobs/apply-reviewed-archived-match-import.js';
+          import {verifiedFinalRowsInCheckout} from './engine-v1/jobs/apply-verified-history-recovery.js';
+          import {proposeArchivedMatchImport} from './engine-v1/core/archived-match-page-import.js';
+          import {validatePrematchFinalForm} from './engine-v1/core/prematch-verified-final-form.js';
+          const root=path.resolve('.production-evidence'),out=path.join(process.env.RUNNER_TEMP,'native-final-gaps');
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
+          const sha=raw=>crypto.createHash('sha256').update(raw).digest('hex');
+          const evidenceCommit=execFileSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+          assert.equal(evidenceCommit,'c424f132078b328c767ad32a052bc78345c68a26');
+          const canonical=canonicalRowsInCheckout(root),finals=verifiedFinalRowsInCheckout(root);
+          const targets=[
+            {id:'cid_mys1_melaka_kualalumpurcity_20261017',providerMatchId:'SbV4TCfl',leagueSlug:'mys.1',home:'Melaka FC',away:'Kuala Lumpur City',homeProviderTeamId:'d4mW0ZS6',awayProviderTeamId:'re2YdYmN',kickoffUtc:'2026-10-17T13:00:00.000Z',scoreHome:3,scoreAway:2,status:'FT',kind:'METADATA'},
+            {id:'cid_mys1_sabah_melaka_20261205',providerMatchId:'WCoc7Sxg',leagueSlug:'mys.1',home:'Sabah',away:'Melaka FC',homeProviderTeamId:'WUPN62XK',awayProviderTeamId:'d4mW0ZS6',kickoffUtc:'2026-12-05T09:00:00.000Z',scoreHome:3,scoreAway:0,status:'FT',kind:'MISSING'}
+          ];
+          const receipts=[];
+          const proposals=[];
+          for(const t of targets){
+            const cs=canonical.filter(c=>c.canonicalId===t.id||(c.providerIds?.flashscore||(c.source==='flashscore'?(c.sourceMatchId||c.sourceId):null))===t.providerMatchId);
+            assert.equal(cs.length,1);const c=cs[0];
+            assert.equal(c.canonicalId,t.id);assert.equal(c.providerIds.flashscore,t.providerMatchId);
+            assert.equal(c.homeTeam,t.home);assert.equal(c.awayTeam,t.away);
+            assert.equal(c.scoreHome,t.scoreHome);assert.equal(c.scoreAway,t.scoreAway);
+            assert.equal(Date.parse(c.kickoffUtc),Date.parse(t.kickoffUtc));assert.equal(c.leagueSlug,t.leagueSlug);
+            const fsRows=finals.filter(f=>(f.canonicalId||f.matchId)===t.id||f.sources?.some(s=>s.provider==='flashscore'&&s.providerMatchId===t.providerMatchId));
+            assert.equal(fsRows.length,t.kind==='METADATA'?1:0);
+            const url='https://www.flashscore.com/match/'+t.providerMatchId+'/';
+            const response=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{'user-agent':'Mozilla/5.0',accept:'text/html'}});
+            assert.equal(response.ok,true);
+            const html=await response.text(),now=Date.now();
+            const p=proposeArchivedMatchImport({html,candidate:t,sourceUrl:url,acquiredAt:new Date(now).toISOString(),nowMs:now});
+            save(t.providerMatchId+'.source.json',p);
+            assert.equal(p.ok,true,p.reason);assert.equal(p.canonicalProposal.canonicalId,c.canonicalId);
+            const finalPath='data/final-results/'+c.dayKey+'/'+c.canonicalId+'.json';
+            const absolute=path.join(root,finalPath);
+            let proposed,baselineSha256=null;
+            if(t.kind==='METADATA'){
+              const old=fsRows[0];
+              assert.equal(old.homeTeam,'Melaka');assert.equal(old.awayTeam,c.awayTeam);
+              assert.equal(old.scoreHome,c.scoreHome);assert.equal(old.scoreAway,c.scoreAway);
+              assert.equal(Date.parse(old.kickoffUtc),Date.parse(c.kickoffUtc));
+              assert.equal(old.leagueSlug,c.leagueSlug);
+              assert(old.sources.some(s=>s.provider==='flashscore'&&s.providerMatchId===t.providerMatchId&&s.home===c.homeTeam&&s.away===c.awayTeam&&s.scoreHome===c.scoreHome&&s.scoreAway===c.scoreAway&&Date.parse(s.kickoffUtc)===Date.parse(c.kickoffUtc)));
+              baselineSha256=sha(fs.readFileSync(absolute));
+              proposed={...old,homeTeam:c.homeTeam};
+              assert.deepEqual(Object.keys(proposed).filter(k=>JSON.stringify(proposed[k])!==JSON.stringify(old[k])),['homeTeam']);
+            }else{
+              assert(!fs.existsSync(absolute));
+              proposed=p.finalProposal;
+            }
+            const validation=validatePrematchFinalForm(t,c,proposed,now);
+            assert.equal(validation.ok,true,validation.reason);
+            const bad=validatePrematchFinalForm(t,c,{...proposed,scoreHome:proposed.scoreHome+1},now);
+            assert.equal(bad.ok,false);
+            save(t.providerMatchId+'.proposal.json',{path:finalPath,mode:t.kind==='METADATA'?'REPLACE_EXACT_BASELINE_AFTER_REVIEW':'CREATE_ONLY_AFTER_REVIEW',baselineSha256,payload:proposed,validation,sourceSha256:p.canonicalProposal.archivedSourceEvidence.sourceSha256,applicationAuthorized:false});
+            proposals.push({target:t,canonical:c,path:finalPath,baselineSha256,payload:proposed});
+            receipts.push({id:t.id,native:t.providerMatchId,kind:t.kind,consumerValidation:'PASSED',baselineSha256,productionWrites:0});
+          }
+          // Exercise the exact candidate bytes in a disposable final-only tree.
+          // Preflight the entire batch before writes; never touch source evidence.
+          const sandbox=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'final-only-'));
+          const before=new Map();
+          for(const p of proposals){
+            const original=path.join(root,p.path),dest=path.join(sandbox,p.path);
+            fs.mkdirSync(path.dirname(dest),{recursive:true});
+            if(p.baselineSha256!==null){
+              const raw=fs.readFileSync(original);assert.equal(sha(raw),p.baselineSha256);
+              fs.writeFileSync(dest,raw);before.set(p.path,raw);
+            }else{assert(!fs.existsSync(original));before.set(p.path,null);}
+          }
+          function applyBatch(){
+            for(const p of proposals){
+              const dest=path.join(sandbox,p.path);
+              if(p.baselineSha256===null){if(fs.existsSync(dest))throw Error('CREATE_TARGET_OCCUPIED');}
+              else if(!fs.existsSync(dest)||sha(fs.readFileSync(dest))!==p.baselineSha256)throw Error('BASELINE_DRIFT');
+            }
+            const written=[];
+            try{
+              for(const p of proposals){
+                const dest=path.join(sandbox,p.path);
+                fs.writeFileSync(dest,JSON.stringify(p.payload,null,2)+'\n',{flag:p.baselineSha256===null?'wx':'w'});
+                written.push(p.path);
+              }
+            }catch(e){
+              for(const rel of written.reverse()){
+                const raw=before.get(rel),dest=path.join(sandbox,rel);
+                if(raw===null)fs.rmSync(dest);else fs.writeFileSync(dest,raw);
+              }
+              throw e;
+            }
+          }
+          const destFor=p=>path.join(sandbox,p.path);
+          const hashes=()=>proposals.map(p=>fs.existsSync(destFor(p))?sha(fs.readFileSync(destFor(p))):null);
+          const baseline=hashes();
+          // Drift and occupied-create tests must stop before any other write.
+          const metadata=proposals.find(p=>p.baselineSha256!==null),missing=proposals.find(p=>p.baselineSha256===null);
+          fs.appendFileSync(destFor(metadata),' ');
+          const drifted=hashes();
+          assert.throws(applyBatch,/BASELINE_DRIFT/);assert.deepEqual(hashes(),drifted);
+          fs.writeFileSync(destFor(metadata),before.get(metadata.path));
+          fs.writeFileSync(destFor(missing),'occupied');
+          const occupied=hashes();
+          assert.throws(applyBatch,/CREATE_TARGET_OCCUPIED/);assert.deepEqual(hashes(),occupied);
+          fs.rmSync(destFor(missing));assert.deepEqual(hashes(),baseline);
+          applyBatch();
+          const after=hashes();
+          for(const p of proposals){
+            const stored=JSON.parse(fs.readFileSync(destFor(p),'utf8'));
+            assert.deepEqual(stored,p.payload);
+            assert.equal(validatePrematchFinalForm(p.target,p.canonical,stored,Date.now()).ok,true);
+          }
+          assert.throws(applyBatch,/BASELINE_DRIFT|CREATE_TARGET_OCCUPIED/);
+          assert.deepEqual(hashes(),after);
+          save('isolated-application.json',{status:'PASS_FINAL_ONLY_ISOLATED_APPLICATION',paths:proposals.map((p,i)=>({path:p.path,before:baseline[i],after:after[i]})),negativeTests:3,consumerVerified:2,productionWrites:0,durableCrashRecoveryQualified:false,applicationAuthorized:false});
+          fs.rmSync(sandbox,{recursive:true,force:true});
+          // The reviewed baseline is not authority to write a newer main.
+          // Bind a handoff to the actual current production tree and report
+          // every explicit reference, including immutable prediction artifacts.
+          const currentRoot=path.resolve('.current-production');
+          const currentCommit=execFileSync('git',['-C',currentRoot,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+          const currentCanonical=canonicalRowsInCheckout(currentRoot),currentFinals=verifiedFinalRowsInCheckout(currentRoot);
+          const drift=[];
+          for(const p of proposals){
+            const native=p.target.providerMatchId,id=p.target.id;
+            const cs=currentCanonical.filter(c=>c.canonicalId===id||(c.providerIds?.flashscore||(c.source==='flashscore'?(c.sourceMatchId||c.sourceId):null))===native);
+            const fsRows=currentFinals.filter(f=>(f.canonicalId||f.matchId)===id||f.sources?.some(x=>x.provider==='flashscore'&&x.providerMatchId===native));
+            const file=path.join(currentRoot,p.path);
+            const actual=fs.existsSync(file)?sha(fs.readFileSync(file)):null;
+            assert.equal(cs.length,1,'CURRENT_CANONICAL_IDENTITY_NOT_UNIQUE');
+            assert.deepEqual(cs[0],p.canonical,'CURRENT_CANONICAL_DRIFT');
+            if(actual!==p.baselineSha256){
+              // A concurrently created final is not permission to overwrite it.
+              // Reconcile only the exact independently reviewed fact and retain
+              // every original source, availability and settlement field.
+              assert(p.baselineSha256===null&&actual!==null,'CURRENT_FINAL_BASELINE_DRIFT');
+              assert.equal(fsRows.length,1,'CURRENT_FINAL_CLAIM_DRIFT');
+              const stored=JSON.parse(fs.readFileSync(file,'utf8'));
+              assert.deepEqual(stored,fsRows[0],'CURRENT_FINAL_PATH_CLAIM_MISMATCH');
+              assert.equal(stored.matchId,id);
+              assert.equal(stored.verifiedFinalTruth,true);
+              assert.equal(stored.leagueSlug,p.canonical.leagueSlug);
+              assert.equal(Date.parse(stored.kickoffUtc),Date.parse(p.canonical.kickoffUtc));
+              assert.equal(stored.scoreHome,p.canonical.scoreHome);
+              assert.equal(stored.scoreAway,p.canonical.scoreAway);
+              const sources=stored.sources.filter(s=>s.provider==='flashscore'&&s.providerMatchId===native);
+              assert.equal(sources.length,1);
+              const source=sources[0];
+              assert.equal(source.playedFinal,true);
+              assert.equal(source.home,p.canonical.homeTeam);
+              assert.equal(source.away,p.canonical.awayTeam);
+              assert.equal(source.scoreHome,p.canonical.scoreHome);
+              assert.equal(source.scoreAway,p.canonical.scoreAway);
+              assert.equal(Date.parse(source.kickoffUtc),Date.parse(p.canonical.kickoffUtc));
+              assert.equal(stored.homeTeam,p.canonical.homeTeam);
+              assert([p.canonical.awayTeam,'Melaka'].includes(stored.awayTeam)&&native==='WCoc7Sxg','UNREVIEWED_CURRENT_FINAL_METADATA');
+              const corrected={...stored,awayTeam:p.canonical.awayTeam};
+              assert.equal(validatePrematchFinalForm(p.target,p.canonical,corrected,Date.now()).ok,true);
+              save(native+'.concurrent-final-reconciliation.json',{oldBaselineSha256:p.baselineSha256,currentBaselineSha256:actual,retained:stored,candidate:corrected,changedFields:Object.keys(corrected).filter(k=>JSON.stringify(corrected[k])!==JSON.stringify(stored[k])),productionWrites:0,applicationAuthorized:false});
+              // Requalify the new exact baseline in a disposable tree.
+              const temp=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'concurrent-final-'));
+              try{
+                const dest=path.join(temp,'final.json'),raw=fs.readFileSync(file);
+                fs.writeFileSync(dest,raw,{flag:'wx'});
+                const candidate=Buffer.from(JSON.stringify(corrected,null,2)+'\n');
+                const apply=()=>{
+                  assert.equal(sha(fs.readFileSync(dest)),actual,'CURRENT_BASELINE_CHANGED');
+                  fs.writeFileSync(dest+'.tmp',candidate,{flag:'wx'});
+                  fs.renameSync(dest+'.tmp',dest);
+                };
+                fs.appendFileSync(dest,' ');
+                const drifted=sha(fs.readFileSync(dest));
+                assert.throws(apply,/CURRENT_BASELINE_CHANGED/);
+                assert.equal(sha(fs.readFileSync(dest)),drifted);
+                fs.writeFileSync(dest,raw);
+                apply();
+                assert.deepEqual(JSON.parse(fs.readFileSync(dest,'utf8')),corrected);
+                assert.equal(sha(fs.readFileSync(dest)),sha(candidate));
+                assert.equal(validatePrematchFinalForm(p.target,p.canonical,corrected,Date.now()).ok,true);
+                if(sha(candidate)!==actual)assert.throws(apply,/CURRENT_BASELINE_CHANGED/);
+                assert.deepEqual(fs.readFileSync(file),raw);
+                save(native+'.current-baseline-isolated.json',{status:'PASS_CURRENT_BASELINE_ISOLATED_REPLACEMENT',baselineSha256:actual,candidateSha256:sha(candidate),productionWrites:0,applicationAuthorized:false,durableCrashRecoveryQualified:false});
+              }finally{fs.rmSync(temp,{recursive:true,force:true});}
+              p.baselineSha256=actual;
+              p.payload=corrected;
+            }
+            assert.equal(fsRows.length,p.baselineSha256===null?0:1,'CURRENT_FINAL_CLAIM_DRIFT');
+            drift.push({id,native,path:p.path,baselineSha256:actual,canonicalUnchanged:true,claimCount:fsRows.length});
+          }
+          const tracked=execFileSync('git',['-C',currentRoot,'ls-files','-z','data'],{encoding:'utf8',maxBuffer:128*1024*1024}).split('\0').filter(p=>/\.(json|jsonl)$/.test(p));
+          const dependencies=[];
+          for(const rel of tracked){
+            const raw=fs.readFileSync(path.join(currentRoot,rel)),str=raw.toString('utf8');
+            const matches=proposals.filter(p=>str.includes(p.target.id)||str.includes(p.target.providerMatchId)).map(p=>p.target.id);
+            if(!matches.length)continue;
+            const family=rel.split('/')[1];
+            dependencies.push({path:rel,family,sha256:sha(raw),ids:matches,disposition:rel.startsWith('data/final-results/')&&proposals.some(p=>p.path===rel)?'REVIEWED_FINAL_TARGET':'REVIEW_DEPENDENCY_DO_NOT_MUTATE_AUTOMATICALLY'});
+          }
+          const counts={};for(const d of dependencies)counts[d.family]=(counts[d.family]||0)+1;
+          const handoff={schema:'ai-matchlab.reviewed-final-correction-handoff.v1',currentCommit,evidenceCommit,qualificationCodeCommit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),status:'BASELINE_REVALIDATED_DEPENDENCY_REVIEW_REQUIRED',drift,dependencies,dependencyCounts:counts,proposals:proposals.map(p=>({path:p.path,baselineSha256:p.baselineSha256,mode:p.baselineSha256===null?'CREATE_ONLY_AFTER_REVIEW':'REPLACE_EXACT_BASELINE_AFTER_REVIEW',payload:p.payload,payloadSha256:sha(Buffer.from(JSON.stringify(p.payload,null,2)+'\n'))})),productionWrites:0,applicationAuthorized:false,dependencyClosureCertified:false,frozenPredictionsRegenerationAuthorized:false};
+          // Exercise the existing authoritative additive history writer against
+          // the complete current season in a separate disposable directory.
+          // Preserve all previously stored facts byte-semantically, including
+          // their original rebuiltAt and source metadata.
+          const historySandbox=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'reviewed-history-'));
+          const season='2026-2027',historyPath=path.join(historySandbox,season+'.json');
+          const sourceHistory=path.join(currentRoot,'data/history',season+'.json');
+          const originalHistory=JSON.parse(fs.readFileSync(sourceHistory,'utf8'));
+          fs.copyFileSync(sourceHistory,historyPath);
+          const initialRows=originalHistory.days.flatMap(d=>d.rows);
+          const historyResults=[];
+          const reviewedHistoryChanges=new Map();
+          for(const p of proposals){
+            const build=buildVerifiedHistoryDay({dayKey:p.canonical.dayKey,canonicalRows:[p.canonical],finalResultRows:[p.payload],season});
+            assert(build.ok,build.reason);assert.equal(build.rows.length,1);
+            const stored=initialRows.filter(r=>r.id===p.target.id);
+            assert(stored.length<=1,'HISTORY_DUPLICATE_ID');
+            if(stored.length){
+              const facts=r=>[r.id,r.dayKey,r.leagueSlug,r.kickoff_ms,r.homeTeam,r.awayTeam,r.scoreHome,r.scoreAway,r.status];
+              if(JSON.stringify(facts(stored[0]))!==JSON.stringify(facts(build.rows[0]))){
+                // Exact reviewed metadata repair only; no generic alias or score rewrite.
+                const field=p.target.id==='cid_mys1_melaka_kualalumpurcity_20261017'?'homeTeam':p.target.id==='cid_mys1_sabah_melaka_20261205'?'awayTeam':null;
+                assert(field,'UNREVIEWED_HISTORY_METADATA_TARGET');
+                assert.equal(stored[0][field],'Melaka');
+                assert.equal(build.rows[0][field],'Melaka FC');
+                const corrected={...stored[0],[field]:build.rows[0][field]};
+                assert.deepEqual(facts(corrected),facts(build.rows[0]),'UNREVIEWED_HISTORY_FACT_DIFFERENCE');
+                const current=JSON.parse(fs.readFileSync(historyPath,'utf8'));
+                const matches=current.days.flatMap(d=>d.rows).filter(r=>r.id===p.target.id);
+                assert.equal(matches.length,1);assert.deepEqual(matches[0],stored[0]);
+                const preHash=sha(fs.readFileSync(historyPath));
+                for(const d of current.days)d.rows=d.rows.map(r=>r.id===p.target.id?corrected:r);
+                fs.writeFileSync(historyPath,JSON.stringify(current,null,2)+'\n');
+                reviewedHistoryChanges.set(p.target.id,corrected);
+                save('reviewed-history-metadata-change.json',{id:p.target.id,field,before:stored[0],after:corrected,baselineSha256:preHash,candidateSha256:sha(fs.readFileSync(historyPath)),isolatedOnly:true,applicationAuthorized:false});
+              }
+            }
+            const result=await persistVerifiedHistoryBuild(build,{historyPath,journalRoot:path.join(historySandbox,'journal'),recoveryMatchIds:[p.target.id]});
+            assert(result.ok,result.reason);
+            const storedAfter=JSON.parse(fs.readFileSync(historyPath,'utf8')).days.flatMap(d=>d.rows).filter(r=>r.id===p.target.id);
+            assert.equal(storedAfter.length,1,'REPAIRED_HISTORY_ID_NOT_UNIQUE');
+            historyResults.push({id:p.target.id,previouslyStored:stored.length,rowsWritten:result.rowsWritten,verified:true});
+          }
+          const repaired=JSON.parse(fs.readFileSync(historyPath,'utf8'));
+          const afterRows=repaired.days.flatMap(d=>d.rows);
+          const afterById=new Map(afterRows.map(r=>[r.id,r]));
+          assert.equal(afterById.size,afterRows.length,'HISTORY_DUPLICATE_AFTER_REPAIR');
+          for(const old of initialRows)assert.deepEqual(afterById.get(old.id),reviewedHistoryChanges.get(old.id)||old,'UNREVIEWED_HISTORY_FACT_CHANGED');
+          assert.equal(afterRows.length,initialRows.length+historyResults.reduce((n,r)=>n+r.rowsWritten,0));
+          const historyAfterHash=sha(fs.readFileSync(historyPath));
+          for(const p of proposals){
+            const build=buildVerifiedHistoryDay({dayKey:p.canonical.dayKey,canonicalRows:[p.canonical],finalResultRows:[p.payload],season});
+            const again=await persistVerifiedHistoryBuild(build,{historyPath,journalRoot:path.join(historySandbox,'journal'),recoveryMatchIds:[p.target.id]});
+            assert(again.ok);assert.equal(again.rowsWritten,0);
+          }
+          assert.equal(sha(fs.readFileSync(historyPath)),historyAfterHash);
+          handoff.historyQualification={status:'PASS_EXISTING_WRITER_ADDITIVE_HISTORY_AND_REPLAY',initialRows:initialRows.length,afterRows:afterRows.length,historyResults,baselineSha256:sha(fs.readFileSync(sourceHistory)),candidateSha256:historyAfterHash,unrelatedRowsPreserved:true,reviewedMetadataChanges:[...reviewedHistoryChanges.keys()],indexRebuildQualified:false,productionWrites:0};
+          save('history-writer-qualification.json',handoff.historyQualification);
+          // Run the real index builder in a disposable copy of candidate code
+          // plus the complete current production data. Its DATA_ROOT is fixed
+          // relative to the module, so changing cwd alone is not isolation.
+          const indexSandbox=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'reviewed-index-'));
+          try{
+            for(const name of ['engine-v1','workers','package.json','node_modules']){
+              const source=path.resolve(name);
+              if(fs.existsSync(source))fs.cpSync(source,path.join(indexSandbox,name),{recursive:true,dereference:false});
+            }
+            const data=path.join(indexSandbox,'data');
+            fs.cpSync(path.join(currentRoot,'data'),data,{recursive:true});
+            const repairedHistory=path.join(data,'history',season+'.json');
+            fs.copyFileSync(historyPath,repairedHistory);
+            for(const p of proposals){
+              const dest=path.join(indexSandbox,p.path);
+              fs.mkdirSync(path.dirname(dest),{recursive:true});
+              fs.writeFileSync(dest,JSON.stringify(p.payload,null,2)+'\n');
+            }
+            const indexPaths=['team-form','league-form','matchups','competition-validation'].map(f=>'data/history-index/'+f+'/'+season+'.json');
+            const priorMatchups=JSON.parse(fs.readFileSync(path.join(indexSandbox,indexPaths[2]),'utf8'));
+            const priorIds=new Set(Object.values(priorMatchups).flatMap(e=>(e.matches||[]).map(r=>r.id||r.matchId)));
+            const log=execFileSync(process.execPath,['engine-v1/jobs/build-current-season-indexes.js',season,'2026-12-11'],{cwd:indexSandbox,encoding:'utf8',timeout:240000,maxBuffer:16*1024*1024});
+            fs.writeFileSync(path.join(out,'index-rebuild.log'),log);
+            const indexes=indexPaths.map(p=>({path:p,sha256:sha(fs.readFileSync(path.join(indexSandbox,p))),payload:JSON.parse(fs.readFileSync(path.join(indexSandbox,p),'utf8'))}));
+            const teamRows=Object.values(indexes[0].payload).flatMap(e=>e.matches||[]);
+            const matchupRows=Object.values(indexes[2].payload).flatMap(e=>e.matches||[]);
+            const newIds=new Set(matchupRows.flatMap(r=>[r.id||r.matchId,...(r.legacyMatchIds||[]),...(r.sourceMatchIds||[])]));
+            const missingPrior=[...priorIds].filter(id=>!newIds.has(id));
+            const membership=proposals.map(p=>{
+              const has=r=>[r.id,r.matchId,...(r.legacyMatchIds||[]),...(r.sourceMatchIds||[])].includes(p.target.id);
+              const teams=teamRows.filter(has),matches=matchupRows.filter(has);
+              assert.equal(matches.length,1,'REPAIRED_MATCHUP_MEMBERSHIP');
+              assert.equal(teams.length,2,'REPAIRED_TEAM_MEMBERSHIP');
+              for(const r of [...teams,...matches]){
+                assert.equal(r.leagueSlug,p.target.leagueSlug);
+                assert.equal(r.scoreHome,p.target.scoreHome);
+                assert.equal(r.scoreAway,p.target.scoreAway);
+                assert.equal(Date.parse(r.kickoff||r.kickoffUtc),Date.parse(p.target.kickoffUtc));
+              }
+              return {id:p.target.id,teamRows:teams.length,matchupRows:matches.length,teamNames:teams.map(r=>r.team),score:[p.target.scoreHome,p.target.scoreAway]};
+            });
+            const indexReceipt={status:missingPrior.length?'HOLD_PRIOR_INDEX_IDENTITY_REVIEW':'PASS_REAL_INDEX_REBUILD_MEMBERSHIP',membership,priorIds:priorIds.size,missingPrior,outputs:indexes.map(({path,sha256})=>({path,sha256})),productionWrites:0,applicationAuthorized:false};
+            save('index-rebuild-qualification.json',indexReceipt);
+            assert.equal(missingPrior.length,0,'PRIOR_INDEX_IDENTITY_REVIEW_REQUIRED');
+            handoff.historyQualification.indexRebuildQualified=true;
+            handoff.indexQualification=indexReceipt;
+          }finally{fs.rmSync(indexSandbox,{recursive:true,force:true});}
+
+          fs.rmSync(historySandbox,{recursive:true,force:true});
+          save('current-main-handoff.json',handoff);
+          console.log(JSON.stringify({status:handoff.status,currentCommit,targets:drift.length,dependentPaths:dependencies.length,dependencyCounts:counts,productionWrites:0,applicationAuthorized:false}));
+          assert.equal(execFileSync('git',['-C',currentRoot,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
+          assert.equal(execFileSync('git',['-C',root,'status','--porcelain'],{encoding:'utf8'}).trim(),'');
+          assert.equal(execFileSync('git',['diff','--name-only','HEAD'],{encoding:'utf8'}).trim(),'');
+          const receipt={status:'PASS_FINAL_ONLY_CANDIDATE_AND_ISOLATED_APPLICATION_NOT_PRODUCTION',evidenceCommit,targets:receipts,productionWrites:0,applicationAuthorized:false};
+          save('receipt.json',receipt);console.log(JSON.stringify(receipt));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: existing-native-final-gap
+          path: ${{ runner.temp }}/native-final-gaps
+          retention-days: 14
