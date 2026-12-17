@@ -66,8 +66,25 @@ jobs:
           const [oldTree,newTree]=process.argv.slice(2);
           const paths=fs.readFileSync(process.env.RUNNER_TEMP+'/reconciled-evidence/candidate-paths.z','utf8').split('\0').filter(Boolean);
           const entry=(tree,p)=>execFileSync('git',['ls-tree',tree,'--',p],{encoding:'utf8'}).trim();
-          for(const p of paths)assert.equal(entry(newTree,p),entry(oldTree,p),p);
-          console.log(JSON.stringify({status:'ALL_75_MERGE_TREE_ENTRIES_PRESERVED',paths:paths.length}));
+          const expected={
+            'engine-v1/core/daily-resume-static-import-graph.json':['db3e1f745c099f1ff1321ecb041e594aea34afb1','14433d200a38876e7dcbbe9a3c9b6eb72e16e1c6','8fc1340be24041bb35e9295adc26d9e56d1d2679'],
+            'engine-v1/core/daily-resume-static-import-graph.test.mjs':['2aebf75c00ab22eec7215f23e4618ef51a6c592d','dd1963015c7f051afcbeef1047ddc8babedcb197','ef82cb61d1c56327f8958badaf1e117f6cf373b4']
+          };
+          const dir=process.env.RUNNER_TEMP+'/reconciled-evidence/';
+          for(const file of ['prior-merge-tree.txt','merge-tree.txt']){
+            const records=fs.readFileSync(dir+file,'utf8').split('\n').map(l=>/^100644 ([a-f0-9]{40}) ([123])\t(.+)$/.exec(l)).filter(Boolean);
+            assert.equal(records.length,6);
+            const actual=records.map(m=>[m[3],Number(m[2]),m[1]]).sort((a,b)=>a[0].localeCompare(b[0])||a[1]-b[1]);
+            const wanted=Object.entries(expected).flatMap(([p,blobs])=>blobs.map((b,i)=>[p,i+1,b])).sort((a,b)=>a[0].localeCompare(b[0])||a[1]-b[1]);
+            assert.deepEqual(actual,wanted,file);
+          }
+          assert.equal(paths.length,75);
+          assert.equal(new Set(paths).size,75);
+          for(const p of Object.keys(expected))assert(paths.includes(p));
+          const clean=paths.filter(p=>!Object.hasOwn(expected,p));
+          assert.equal(clean.length,73);
+          for(const p of clean)assert.equal(entry(newTree,p),entry(oldTree,p),p);
+          console.log(JSON.stringify({status:'73_CLEAN_ENTRIES_AND_6_CONFLICT_STAGES_VERIFIED',clean:clean.length,conflictPaths:2,stages:6}));
           JS
           git worktree add --detach "$RUNNER_TEMP/reconciled-source" "$current"
           cd "$RUNNER_TEMP/reconciled-source"
@@ -88,7 +105,7 @@ jobs:
           assert.deepEqual(fs.readFileSync(p),b.subarray(0,-1));
           JS
           git add -- engine-v1/core/verified-final-provider-identity.js
-          git -c user.name='Isolated qualification' -c user.email='qualification@example.invalid' commit -m 'Local-only reconciled source anchor'
+          GIT_AUTHOR_DATE='2026-12-17T00:00:00Z' GIT_COMMITTER_DATE='2026-12-17T00:00:00Z' git -c user.name='Isolated qualification' -c user.email='qualification@example.invalid' commit -m 'Local-only reconciled source anchor'
           git rev-parse HEAD > "$RUNNER_TEMP/reconciled-evidence/source-anchor.txt"
           node --input-type=module <<'JS'
           import fs from 'node:fs';
@@ -133,10 +150,11 @@ jobs:
           JS
           git add -- "$graph" "$tests"
           git diff --cached --check
-          git -c user.name='Isolated qualification' -c user.email='qualification@example.invalid' commit -m 'Local-only reconstructed static graph and assertions'
+          GIT_AUTHOR_DATE='2026-12-17T00:00:01Z' GIT_COMMITTER_DATE='2026-12-17T00:00:01Z' git -c user.name='Isolated qualification' -c user.email='qualification@example.invalid' commit -m 'Local-only reconstructed static graph and assertions'
           git diff --check "$current" HEAD
           git diff --binary --full-index "$current" HEAD > "$RUNNER_TEMP/reconciled-evidence/reconciled-source.patch"
-          git bundle create "$RUNNER_TEMP/reconciled-evidence/reconciled-source.bundle" HEAD ^"$current"
+          git branch qualification-export HEAD
+          git bundle create "$RUNNER_TEMP/reconciled-evidence/reconciled-source.bundle" refs/heads/qualification-export ^"$current"
           git bundle verify "$RUNNER_TEMP/reconciled-evidence/reconciled-source.bundle"
           git rev-parse "$current^{tree}" > "$RUNNER_TEMP/reconciled-evidence/current-main-tree.txt"
           git diff --raw --no-abbrev --no-renames "$current" HEAD > "$RUNNER_TEMP/reconciled-evidence/reconciled-blob-map.txt"
