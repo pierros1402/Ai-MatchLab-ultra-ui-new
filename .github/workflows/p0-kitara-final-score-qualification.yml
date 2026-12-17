@@ -1,0 +1,79 @@
+name: P0 Kitara final score qualification
+on:
+  push:
+    branches: [work/p0-kitara-final-score-qualification-20261217]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 6aaa032576a8c261ae18e2517bd8b1883599023f
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify exact event and current terminal score without writes
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/kitara"
+          export OUT="$RUNNER_TEMP/kitara"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import crypto from 'node:crypto';
+          import {execFileSync} from 'node:child_process';
+          const id='cid_cafconfed_alahly_kitara_20261025';
+          const alias='cid_cafconfed_alahlyegy_kitarauga_20261025';
+          const cp='data/canonical-fixtures/2026-10-25/caf.confed.json';
+          const fp='data/final-results/2026-10-25/'+id+'.json';
+          const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+          assert.equal(git('rev-parse','HEAD:'+cp),'01dc4f19583ddd94b9f72f8632bc904f94423a62');
+          assert.equal(git('rev-parse','HEAD:'+fp),'881c64e7e338b9508220ea67d0f592c2d62c11f6');
+          const claims=[];
+          for(const p of git('ls-files','data/canonical-fixtures').split('\n').filter(p=>p.endsWith('.json'))){
+            const d=JSON.parse(fs.readFileSync(p));
+            for(const r of d.fixtures||[])if(r.canonicalId===id||r.canonicalId===alias||r.canonicalAliases?.includes(alias)||String(r.providerIds?.espn)==='401912242'||r.providerIds?.flashscore==='GrQXrdIl'||r.sourceMatchId==='GrQXrdIl')claims.push({p,r});
+          }
+          assert.equal(claims.length,1);
+          const c=claims[0].r;
+          assert.equal(c.canonicalId,id);
+          assert.equal(c.providerIds.espn,'401912242');
+          assert(c.canonicalAliases.includes(alias));
+          assert.deepEqual([c.scoreHome,c.scoreAway],[4,0]);
+          const old=JSON.parse(fs.readFileSync(fp));
+          assert.deepEqual([old.scoreHome,old.scoreAway],[0,0]);
+          const url='https://site.api.espn.com/apis/site/v2/sports/soccer/caf.confed/summary?event=401912242';
+          const response=await fetch(url,{signal:AbortSignal.timeout(60000)});
+          assert(response.ok,'ESPN HTTP '+response.status);
+          const raw=Buffer.from(await response.arrayBuffer());
+          fs.writeFileSync(process.env.OUT+'/espn.raw.json',raw);
+          const sha256=crypto.createHash('sha256').update(raw).digest('hex');
+          const d=JSON.parse(raw);
+          const comp=d.header?.competitions?.[0];
+          assert.equal(String(d.header?.id||comp?.id),'401912242');
+          assert.equal(String(comp.id),'401912242');
+          assert.equal(Date.parse(comp.date),Date.parse(c.kickoffUtc));
+          assert.equal(comp.status?.type?.completed,true);
+          assert.equal(comp.status?.type?.state,'post');
+          const home=comp.competitors.find(x=>x.homeAway==='home'),away=comp.competitors.find(x=>x.homeAway==='away');
+          assert(home&&away);
+          assert.equal(home.team.displayName,c.homeTeam);
+          assert.equal(away.team.displayName,c.awayTeam);
+          assert(/^\d+$/.test(String(home.score))&&/^\d+$/.test(String(away.score)));
+          assert.deepEqual([Number(home.score),Number(away.score)],[4,0]);
+          const receipt={status:'PASS_EXACT_ESPN_SCORE_REVALIDATION',main:git('rev-parse','HEAD'),canonicalId:id,alias,canonicalBlob:git('rev-parse','HEAD:'+cp),oldFinalBlob:git('rev-parse','HEAD:'+fp),globalClaims:claims.length,espnId:comp.id,home:home.team.displayName,away:away.team.displayName,score:[4,0],kickoff:comp.date,sourceUrl:url,sourceSha256:sha256,priorFlashscoreEvidence:{run:49993106528,artifact:17088855464,native:'GrQXrdIl',sourceSha256:'d6fcfbe75a51f0feb06e279c068ebe1edadcd256c671f6b1d1b34ac8b16eb26e'},productionWrites:0,applicationAuthorized:false};
+          fs.writeFileSync(process.env.OUT+'/receipt.json',JSON.stringify(receipt,null,2)+'\n');
+          console.log(JSON.stringify(receipt));
+          assert.equal(git('status','--porcelain'),'');
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kitara-final-qualification
+          path: ${{ runner.temp }}/kitara
+          if-no-files-found: warn
+          retention-days: 14
