@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-17",
-  "generatedAt": "2026-12-17T12:31:48.329Z",
+  "generatedAt": "2026-12-17T13:16:58.230Z",
   "role": "derived_control_plane",
   "ledgerState": "INCOMPLETE",
-  "truthFingerprint": "71df020d2f8c5ab07d4b23a515cb2cd253c0134d19a289c122f570254f2e9d25",
+  "truthFingerprint": "91ab7573a3abbe1275e4ab829f9bbbc9dc787eec8593c752be62707df485c50a",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -17,26 +17,26 @@
   },
   "summary": {
     "canonicalRows": 52,
-    "playedTerminal": 6,
+    "playedTerminal": 7,
     "nonPlayedTerminal": 1,
-    "scheduled": 45,
+    "scheduled": 44,
     "live": 0,
     "interrupted": 0,
     "delayed": 0,
     "operationalConflict": 0,
     "operationalUnresolved": 0,
-    "verifiedFinalArtifacts": 5,
-    "acceptedVerifiedFinalArtifacts": 5,
-    "convergedPlayedFinal": 5,
+    "verifiedFinalArtifacts": 6,
+    "acceptedVerifiedFinalArtifacts": 6,
+    "convergedPlayedFinal": 6,
     "convergedNonPlayedTerminal": 1,
     "pendingVerifiedFinal": 1,
-    "openRows": 45,
+    "openRows": 44,
     "unresolvedRows": 0,
     "conflictRows": 0,
     "orphanVerifiedFinals": 0,
     "duplicateVerifiedFinalFixtureIds": 0,
-    "historyEligible": 5,
-    "scoredSettlementEligible": 5,
+    "historyEligible": 6,
+    "scoredSettlementEligible": 6,
     "voidSettlementEligible": 1
   },
   "fixtures": [
@@ -95,31 +95,31 @@
       "homeTeam": "Sabah FC",
       "awayTeam": "Sumqayit",
       "kickoffUtc": "2026-12-17T11:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 5,
+        "scoreAway": 0
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-17",
+        "scoreHome": 5,
+        "scoreAway": 0,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -2605,7 +2605,7 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-17",
-      "generatedAt": "2026-12-17T12:31:47.793Z",
+      "generatedAt": "2026-12-17T13:16:57.563Z",
       "severity": "warning",
       "issueCounts": {
         "error": 0,
@@ -2634,7 +2634,7 @@
             "fixtures": 52,
             "valuePicks": 0,
             "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-12-17T12:15:10.174Z",
+            "latestCanonicalUpdatedAt": "2026-12-17T13:01:18.097Z",
             "valueArtifactAt": "2026-12-16T22:43:00.166Z",
             "valueFreshAgainstCanonical": false,
             "mode": "frozen_snapshot",
@@ -2808,7 +2808,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 29564,
+            "count": 29614,
             "informational": true
           }
         },
@@ -4570,15 +4570,16 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "71df020d2f8c5ab07d4b23a515cb2cd253c0134d19a289c122f570254f2e9d25",
+      "truthFingerprint": "91ab7573a3abbe1275e4ab829f9bbbc9dc787eec8593c752be62707df485c50a",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
         "sourceExists": true,
         "sourcePath": "data/history/2026-2027.json",
-        "expectedEligibleRows": 5,
+        "expectedEligibleRows": 6,
         "persistedRows": 0,
         "missingEligibleFixtureIds": [
+          "cid_aze1_sabah_sumqayit_20261217",
           "cid_aze2_moikbaku_khankendi_20261217",
           "cid_aze2_zaqatala_karvan_20261217",
           "cid_bol1_minerospotosi_academiadelbalompie_20261217",
@@ -4643,7 +4644,7 @@
     },
     "verifiedFinal": {
       "source": "data/final-results/2026-12-17",
-      "fileCount": 5,
+      "fileCount": 6,
       "authority": "scored_final_evidence"
     },
     "downstream": {
