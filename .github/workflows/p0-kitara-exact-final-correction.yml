@@ -1,0 +1,77 @@
+name: P0 Kitara exact final correction
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - data/final-results/2026-10-25/cid_cafconfed_alahly_kitara_20261025.json
+      - .github/workflows/p0-kitara-exact-final-correction.yml
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.head.ref == 'work/p0-kitara-exact-final-correction-20261217' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify exact correction and inventory downstream references
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export OUT="$RUNNER_TEMP/kitara-correction"
+          mkdir -p "$OUT"
+          export M="$(gh api "/repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          git fetch --no-tags --depth=1 origin "$M" 06262e98a8faec26e0abf4d8144c28a706138a88
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          const id='cid_cafconfed_alahly_kitara_20261025',alias='cid_cafconfed_alahlyegy_kitarauga_20261025';
+          const fp='data/final-results/2026-10-25/'+id+'.json',cp='data/canonical-fixtures/2026-10-25/caf.confed.json';
+          const base='06262e98a8faec26e0abf4d8144c28a706138a88',main=process.env.M;
+          const git=(...args)=>execFileSync('git',args,{encoding:'utf8',maxBuffer:128*1024*1024}).trim();
+          assert.deepEqual(git('diff','--name-only',base,'HEAD').split('\n').sort(),['.github/workflows/p0-kitara-exact-final-correction.yml',fp].sort());
+          assert.equal(git('rev-parse',main+':'+fp),'881c64e7e338b9508220ea67d0f592c2d62c11f6');
+          assert.equal(git('rev-parse',main+':'+cp),'01dc4f19583ddd94b9f72f8632bc904f94423a62');
+          const old=JSON.parse(git('show',main+':'+fp)),now=JSON.parse(fs.readFileSync(fp));
+          const expected=structuredClone(old);
+          const stamp='2026-12-17T07:10:44.984137Z';
+          expected.homeScore=4;expected.scoreHome=4;expected.finalScore.homeScore=4;expected.finalScore.home=4;expected.finalScore.scoreKey='4-0';expected.scoreKey='4-0';
+          expected.sources[0].scoreHome=4;expected.sources[0].scoreKey='4-0';expected.sources[0].terminalObservedAt=stamp;expected.verification.generatedAt=stamp;expected.generatedAt=stamp;expected.verification.checks.flashscoreFinishedMatchAbsent=false;
+          assert.deepEqual(now.scoreCorrection.previousObservation,old.sources[0]);assert.deepEqual(now.scoreCorrection.previousVerification,old.verification);
+          assert.equal(now.scoreCorrection.previousFinalBlob,'881c64e7e338b9508220ea67d0f592c2d62c11f6');
+          assert.equal(now.scoreCorrection.espnEvidence.sourceSha256,'661a2e446974cc1a6f5fe6d09ddde77f8c52730fb502a9c06b00cf0f250dd01b');
+          const {scoreCorrection,...rest}=now;assert.deepEqual(rest,expected);
+          const claims=[];
+          for(const p of git('ls-tree','-r','--name-only',main,'data/canonical-fixtures').split('\n').filter(p=>p.endsWith('.json'))){
+            // Batch parsing below uses a separate checkout instead of invoking Git per file.
+            assert(p.startsWith('data/canonical-fixtures/'));
+          }
+          for(const p of git('ls-files','data/canonical-fixtures').split('\n').filter(p=>p.endsWith('.json'))){
+            for(const r of JSON.parse(fs.readFileSync(p)).fixtures||[])if(r.canonicalId===id||r.canonicalId===alias||r.canonicalAliases?.includes(alias)||String(r.providerIds?.espn)==='401912242'||r.providerIds?.flashscore==='GrQXrdIl'||r.sourceMatchId==='GrQXrdIl')claims.push({p,r});
+          }
+          assert.equal(claims.length,1);assert.deepEqual([claims[0].r.scoreHome,claims[0].r.scoreAway],[4,0]);assert.equal(claims[0].r.canonicalId,id);
+          const refs=execFileSync('git',['grep','-l','-F','-e',id,'-e',alias,'-e','GrQXrdIl','-e','401912242','HEAD','--','data'],{encoding:'utf8',maxBuffer:128*1024*1024}).trim().split('\n');
+          fs.writeFileSync(process.env.OUT+'/reference-inventory.json',JSON.stringify({main,head:git('rev-parse','HEAD'),canonicalClaims:claims.length,references:refs,productionWrites:0},null,2)+'\n');
+          console.log(JSON.stringify({status:'PASS_EXACT_SCORE_CORRECTION_CANDIDATE',main,referenceFiles:refs.length,oldScore:old.scoreKey,newScore:now.scoreKey,productionWrites:0}));
+          JS
+          git diff --exit-code
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Full engine regression
+        run: node --test --test-reporter=tap $(find engine-v1 -name '*.test.js' -o -name '*.test.mjs' | grep -v /node_modules/ | sort)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kitara-correction-reference-inventory
+          path: ${{ runner.temp }}/kitara-correction
+          if-no-files-found: warn
+          retention-days: 14
