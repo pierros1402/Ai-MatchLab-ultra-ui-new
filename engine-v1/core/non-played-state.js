@@ -1,3 +1,5 @@
+import { interruptedOriginalFinalHold } from './ukraine-interrupted-final-hold.js';
+
 export const MATCH_STATE_CLASS = Object.freeze({
   PRE_KICKOFF_SCHEDULED: "PRE_KICKOFF_SCHEDULED",
   PRE_KICKOFF_NON_PLAYED: "PRE_KICKOFF_NON_PLAYED",
@@ -262,6 +264,7 @@ export function hasMatchStateConflict(row) {
 }
 
 export function verifiedFinalVetoReason(row) {
+  if (interruptedOriginalFinalHold(row)) return "interrupted_occurrence_review_hold";
   switch (classifyMatchState(row)) {
     case MATCH_STATE_CLASS.PRE_KICKOFF_NON_PLAYED:
       return "canonical_pre_kickoff_non_played";
