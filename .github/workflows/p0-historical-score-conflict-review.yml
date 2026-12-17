@@ -46,7 +46,12 @@ jobs:
           // Use the committed source-native team profile, not a reconstructed
           // score or a new guessed identity. The old anchor identifies the
           // profile only; this is retrospective truth review, not prematch.
-          const evidence=read('data/value-data-acquisition/2026-12-10/egy.1.results.research.json');
+          const anchorCommit='f17f7e11eb1ee4ed6bf46f641170e4a475058dd2';
+          const anchorPath='data/value-data-acquisition/2026-12-10/egy.1.results.research.json';
+          execFileSync('git',['fetch','--no-tags','--depth=1','origin',anchorCommit]);
+          assert.equal(execFileSync('git',['rev-parse',anchorCommit+':'+anchorPath],{encoding:'utf8'}).trim(),'40490685d0e6fd85b538280a53a95227421c7df9');
+          const evidence=JSON.parse(execFileSync('git',['show',anchorCommit+':'+anchorPath],{encoding:'utf8'}));
+          save('anchor-lineage.json',{anchorCommit,anchorPath,blob:'40490685d0e6fd85b538280a53a95227421c7df9',scope:'historical provider profile identity only'});
           const anchor=evidence.upcomingAnchors.find(r=>r.providerMatchId==='ddzWDq8k');
           assert(anchor&&anchor.awayProviderTeamId==='EPsYDm4A');
           const target={canonicalId:'cid_egy1_ghazlelmahallah_alahly_20261210',leagueSlug:'egy.1',team:anchor.away,providerTeamId:anchor.awayProviderTeamId,providerTeamSlug:anchor.awayProviderTeamSlug,nativeAnchor:anchor};
