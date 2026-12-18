@@ -1300,3 +1300,54 @@ CR findings closed: 0/6.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_DURABLE_COMMIT_BEHAVIORAL_PASS_20261218
+
+Previous verified checkpoint:
+118969b0646dfaa2080801e3c9dd2ba61353a9f6
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+Durable commit behavioral qualification: 15/15 PASS.
+Combined historical executions: 243/243 PASS.
+Failures and skipped tests: 0.
+
+Coordinator V2 SHA256:
+1cee683ca223f254a88cdc0e7b19bcc7ba58a53ede2fe317dc4ef4e804922393
+
+Commit V1 SHA256:
+51587afe7a8d603df34a6c6d9bcd74ebe5e4194bda1249063b7de9f77fad3b7f
+
+Commit behavioral test SHA256:
+056f003f0c4af6a11333cb843d192d195ebce445c07c8756cbbdf3468e53c3e3
+
+Commit behavioral TAP SHA256:
+c8d74e3aef9e21dbf6e03d846cd6b2feef796f15319ceaf28b39175f7deaac76
+
+Durable commit receipt binding: PASS.
+COMMITTED journal binding: PASS.
+Commit input tamper denial: PASS.
+Concurrent and repeated commit denial: PASS.
+Ownership and backups retained.
+Historical integrity: PASS.
+Previous tests rerun: 0.
+
+Next:
+Seven real commit process termination tests.
+Independent parent-side filesystem observations.
+Exact receipt and journal state assertions.
+No automatic recovery or ownership release.
+Preserve incomplete receipt evidence.
+Distinguish receipt presence from COMMITTED state.
+
+Direct lower-level bypass protection: NOT_QUALIFIED.
+External journal-head authority: NOT_QUALIFIED.
+Production reader drain: NOT_QUALIFIED.
+Power loss: NOT_QUALIFIED.
+Recovery and rollback: NOT_IMPLEMENTED.
+Ownership release: NOT_IMPLEMENTED.
+CR findings closed: 0/6.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
