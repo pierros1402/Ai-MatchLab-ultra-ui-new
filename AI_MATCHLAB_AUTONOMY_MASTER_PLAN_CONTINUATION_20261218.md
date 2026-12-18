@@ -575,3 +575,67 @@ CR02 through CR06 remain OPEN.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_PROCESS_TERMINATION_PASS_20261218
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+Previous continuation commit:
+4a21a18256cef646ce25308c30d0344635847c21
+
+Completed isolated CR01 qualification:
+- Windows behavioral: 6/6 PASS.
+- Linux behavioral: 6/6 PASS.
+- Deterministic failure injection: 8/8 PASS.
+- Real SIGKILL boundaries: 6/6 PASS.
+- Combined executions: 26/26 PASS.
+- Failures and skipped tests: 0.
+
+Source and previous tests unchanged.
+Test sandbox cleanup: PASS.
+
+Crash child SHA256:
+0e258a1d0095d9e0799f22f526b7b00f665cc913e7f3d2e69a447e62c156f59f
+
+Crash test SHA256:
+d67b5299a8a5684740c10b1a11c49317564571f764cb6069528cce93c6291666
+
+Crash TAP evidence:
+/home/pierr/aiml-cr01-linux-tXW4bY4X/cr01/crash-evidence-E3D3q6Qh/process-termination.tap
+
+Crash TAP SHA256:
+e32c37ff52cfef9c5ecd12e25c0ffc66bb1269c5715bdd0e5fdd3c4823015d19
+
+Isolated primitive qualification complete
+for the executed test scope.
+
+Do not rerun completed tests without
+a source change or specific evidence requirement.
+
+Remaining limitations:
+- Mid-syscall termination not qualified.
+- Ambiguous syscall completion not qualified.
+- Power-loss durability not qualified.
+- Render filesystem not qualified.
+- Transaction recovery not qualified.
+
+Next:
+Preserve hash-bound CR01 evidence package.
+Proceed to combined CR01/CR02/CR03 transaction
+layer design and isolated implementation.
+
+Transaction requirements:
+Durable guard, persistent journal, verified
+preimage backups, staged writes, publication
+verification, durable commit receipt and
+controlled cleanup.
+
+Preserve existing autonomous repair and
+historical release kernels unchanged.
+
+CR01 remains IN PROGRESS.
+CR02 through CR06 remain OPEN.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
