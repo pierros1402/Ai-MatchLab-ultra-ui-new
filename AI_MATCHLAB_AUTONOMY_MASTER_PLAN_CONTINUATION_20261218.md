@@ -1779,3 +1779,94 @@ CR findings closed: 0/6.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_HARDENED_COMMIT_CRASH_PASS_20261218
+
+Previous checkpoint:
+5b3bff4c20bdf63e98f2e31fe350ec32445af8c9
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+Hardened commit real process termination:
+7/7 PASS.
+
+Combined historical executions:
+303/303 PASS.
+
+Historical manifests: 14/14 PASS.
+Previous version tests rerun: 0.
+Existing source modules modified: 0.
+
+Historical crash oracle preserved exactly,
+except for version-specific module bindings.
+
+Coordinator V3 SHA256:
+2929eb07e129fad7989bad8d96ab490c9dc7fc1d739795cf88f78f27f7cf09d7
+
+Commit V2 SHA256:
+a1216471eef44178984aaedc096f596be8ff35ef97a0f9a4da738be2dd80e285
+
+Commit evidence verifier V1 SHA256:
+4b187fe0b5f606367c8795835ca2ca19de189a981a0e5411ab2b8ce3e5ffd033
+
+Crash child SHA256:
+a0a720633d6e38e02bce707ddae7d9813cd1e374b3cf88a0b8832afb6e8ac347
+
+Crash test SHA256:
+766efaf089131e702ebbe777dd14d796124324922cb63f9356078bb6e5cb09ba
+
+TAP SHA256:
+e3c079ce439dad653fe77d560d44fe8a866536117b1261eb158b6743278aef66
+
+Evidence manifest SHA256:
+b898ab642a52e7bd1edc3e4e9bf9840329dcc473142001b066044df8bed3830b
+
+Qualified crash boundaries:
+T01 AFTER_RECEIPT_OPEN
+T02 AFTER_RECEIPT_WRITE
+T03 AFTER_RECEIPT_FILE_FSYNC
+T04 AFTER_RECEIPT_DIRECTORY_FSYNC
+T05 AFTER_COMMITTED_RENAME
+T06 AFTER_COMMITTED_DIRECTORY_FSYNC
+T07 AFTER_COMMIT_RETURN
+
+Actual child process termination using SIGKILL.
+Historical parent-side evidence oracle retained.
+Ownership and backup evidence retained.
+
+H01/H02 isolated targeted qualification: PASS.
+Final integrated regression remains pending.
+
+This does not prove independent execution provenance,
+external authorization, hostile filesystem race safety,
+mid-system-call termination behavior or power-loss durability.
+
+Synthetic reader drain only.
+Production reader drain remains unqualified.
+External journal-head authority remains unqualified.
+Exclusive recovery custody remains unqualified.
+
+Next mandatory phase:
+Read-only filesystem evidence collector.
+Bind actual journal bytes and semantic evidence.
+Verify exact ownership, manifest and receipt bindings.
+Verify retained backup and staged artifact bytes.
+Classify actual served artifact images.
+Enforce ordered application prefix semantics.
+Distinguish post-release recovery from exclusive custody.
+All collector results remain HOLD without recovery authority.
+
+Subsequent phases:
+Controlled rollback.
+Guard release and controlled cleanup.
+CR04-CR06 reader lifecycle qualification.
+Final integrated regression.
+
+Recovery authorization: false.
+Automatic rollback: false.
+Ownership release: false.
+CR findings closed: 0/6.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
