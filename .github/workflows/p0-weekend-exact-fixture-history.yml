@@ -1,0 +1,158 @@
+name: P0 weekend exact fixture and historical recovery (isolated)
+on:
+  pull_request:
+    types: [opened,synchronize,reopened]
+    paths:
+      - '.github/workflows/p0-weekend-exact-fixture-history.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recovery:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      HISTORY_PRESERVATION_REQUIRED: '0'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: '4f049744898f96323f85e5b086da47f3fdf2828a'
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Fetch and bind exact prior evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "4f049744898f96323f85e5b086da47f3fdf2828a"
+          mkdir -p "$RUNNER_TEMP/triage-input" "$RUNNER_TEMP/recovery-evidence"
+          gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts/17196830414/zip" > "$RUNNER_TEMP/triage.zip"
+          echo "940b51f8d63bdf9c43e22d0c30d9a5e101cde444b825aa57fcd5c70214b4611d  $RUNNER_TEMP/triage.zip" | sha256sum -c -
+          python - <<'PY'
+          import zipfile, os, re, pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'triage-input'
+          with zipfile.ZipFile(pathlib.Path(os.environ['RUNNER_TEMP'])/'triage.zip') as z:
+              infos=z.infolist()
+              assert len(infos)<=100
+              assert sum(i.file_size for i in infos)<=20*1024*1024
+              assert len({i.filename for i in infos})==len(infos)
+              for i in infos:
+                  assert re.fullmatch(r'[A-Za-z0-9_.-]+[.]json',i.filename), i.filename
+                  (dest/i.filename).write_bytes(z.read(i))
+          PY
+      - name: Install pinned dependencies
+        run: |
+          npm ci --no-audit --no-fund --ignore-scripts
+          npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Rebind fixture feeds and independently verify historical candidates
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import crypto from 'node:crypto';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {canonicalFixturesForDay} from './engine-v1/core/day-fixture-universe.js';
+          import {knownLeaguePaths,resolveSlugFromPath} from './engine-v1/odds/flashscore-league-map.js';
+          import {parseRecentResultEvidence} from './engine-v1/source-discovery/recent-results-researcher.js';
+          import {selectTeamHistoryTargets,researchTeamHistory} from './engine-v1/source-discovery/team-history-researcher.js';
+          import {createPrematchVerifiedEvidence} from './engine-v1/core/prematch-verified-form.js';
+          import {prepareVerifiedHistoryRecovery,VERIFIED_HISTORY_POLICY} from './engine-v1/jobs/prepare-verified-history-recovery.js';
+          import {applyVerifiedHistoryRecovery} from './engine-v1/jobs/apply-verified-history-recovery.js';
+          import {canonicalRowsInCheckout} from './engine-v1/jobs/apply-reviewed-archived-match-import.js';
+          import {verifiedHistoryRecoveryWritePaths} from './engine-v1/core/verified-history-recovery-boundary.js';
+          const input=path.join(process.env.RUNNER_TEMP,'triage-input'),out=path.join(process.env.RUNNER_TEMP,'recovery-evidence');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
+          const prior=read(path.join(input,'receipt.json')),baseline=read(path.join(input,'baseline.json'));
+          assert.equal(prior.status,'SOURCE_TRIAGE_COMPLETE_NOT_READINESS_CERTIFIED');
+          assert.equal(baseline.inputSha,'4f049744898f96323f85e5b086da47f3fdf2828a');assert.equal(prior.targetCount,59);assert.equal(baseline.targets.length,59);
+          const fixtures=['2026-12-18','2026-12-19','2026-12-20'].flatMap(canonicalFixturesForDay);
+          const byId=new Map(fixtures.map(f=>[f.canonicalId,f]));
+          for(const t of baseline.targets){const f=byId.get(t.canonicalId);assert(f);assert.equal(f.leagueSlug,t.leagueSlug);assert.equal(f.kickoffUtc,t.kickoffUtc);}
+          const nowMs=Date.now();
+          const linker=createPrematchVerifiedEvidence(nowMs).providerIdentityLinker;
+          const bindings=[];
+          for(const file of fs.readdirSync(input).filter(n=>/\.team-[A-Za-z0-9]+\.json$/.test(n))){
+            const e=read(path.join(input,file));
+            assert.equal(e.authorityPromotionAllowed,false);assert.equal(e.valueInputVerified,false);
+            if(e.target&&e.documents?.length)bindings.push({target:e.target,documents:e.documents});
+          }
+          assert.equal(bindings.length,10,'prior evidence incomplete');
+          const routes=new Map();
+          for(const p of knownLeaguePaths()){const slug=resolveSlugFromPath(p);if(slug)routes.set(slug,p);}
+          const routeReports=[];
+          for(const old of prior.outcomes.filter(o=>o.unresolved.length)){
+            const slug=old.slug, ids=new Set(old.unresolved.map(x=>x.canonicalId));
+            const incidents=baseline.targets.filter(t=>ids.has(t.canonicalId));
+            const route=routes.get(slug);
+            let result={slug,requested:incidents.length,sourceStatus:'ROUTE_UNAVAILABLE',anchors:0,attempts:[],unresolved:old.unresolved};
+            if(route){
+              assert(/^\/football\/[a-z0-9-]+\/[a-z0-9-]+\/$/.test(route));
+              const url='https://www.flashscore.com'+route+'fixtures/';
+              try{
+                const response=await fetch(url,{signal:AbortSignal.timeout(15000),headers:{'user-agent':'Mozilla/5.0',accept:'text/html'}});
+                result.httpStatus=response.status;result.url=url;
+                if(!response.ok){result.sourceStatus='HTTP_ERROR';}
+                else{
+                  const html=await response.text();
+                  assert(Buffer.byteLength(html)<=5*1024*1024,'source response too large');
+                  const evidence=parseRecentResultEvidence(html,slug,nowMs);
+                  result.sourceStatus=evidence.upcomingAnchors.length?'FIXTURE_ANCHORS_OBSERVED':'NO_FIXTURE_ANCHORS';
+                  result.anchors=evidence.upcomingAnchors.length;
+                  save(slug+'.fixture-feed.json',{url,sha256:crypto.createHash('sha256').update(html).digest('hex'),authorityPromotionAllowed:false,...evidence});
+                  const selection=selectTeamHistoryTargets(evidence,incidents,fixtures,{},nowMs,2,linker);
+                  result.unresolved=selection.unresolved;result.deferred=selection.deferred;
+                  for(const target of selection.targets){
+                    const e=await researchTeamHistory(target,{nowMs});
+                    assert.equal(e.canonicalWrites,0);assert.equal(e.authorityPromotionAllowed,false);
+                    save(slug+'.new-team-'+target.providerTeamId+'.json',e);
+                    result.attempts.push({canonicalId:target.canonicalId,team:target.team,status:e.status,documents:e.documents?.length||0});
+                    if(e.documents?.length)bindings.push({target,documents:e.documents});
+                  }
+                }
+              }catch(e){result.sourceStatus='SOURCE_OR_PARSE_FAILURE';result.error=String(e.message);}
+            }
+            routeReports.push(result);
+          }
+          save('fixture-anchor-report.json',routeReports);
+          const canonicalRows=canonicalRowsInCheckout(process.cwd());
+          const prepared=await prepareVerifiedHistoryRecovery(bindings,{fixtures,canonicalRows,resolveProviderIdentity:linker,
+            nowFn:()=>Date.now(),maxCandidates:40,budgetMs:120000,pathExists:p=>fs.existsSync(p)});
+          save('prepared-history.json',prepared);
+          let applied={canonicalAdditions:0,writtenPaths:[]};
+          if(prepared.batch.ok&&prepared.accepted){
+            assert.equal(process.env.HISTORY_PRESERVATION_REQUIRED,'0');
+            applied=applyVerifiedHistoryRecovery(prepared,{root:process.cwd(),sourcePolicy:VERIFIED_HISTORY_POLICY,dayKey:'2026-12-18'});
+          }
+          const allowed=verifiedHistoryRecoveryWritePaths({verifiedHistoryRecovery:{sourcePolicy:VERIFIED_HISTORY_POLICY,appliedMatches:applied.canonicalAdditions,writePaths:applied.writtenPaths}});
+          const changed=execFileSync('git',['diff','--name-only','HEAD'],{encoding:'utf8'}).trim().split('\n').filter(Boolean);
+          const untracked=execFileSync('git',['ls-files','--others','--exclude-standard'],{encoding:'utf8'}).trim().split('\n').filter(Boolean);
+          assert.deepEqual([...new Set([...changed,...untracked])].sort(),[...allowed].sort());
+          let preserved=0,added=0;
+          for(const p of allowed.filter(x=>x.startsWith('data/canonical-fixtures/'))){
+            const after=read(p).fixtures;
+            const old=changed.includes(p)?JSON.parse(execFileSync('git',['show','HEAD:'+p],{encoding:'utf8'})).fixtures:[];
+            for(const row of old){const found=after.filter(f=>f.canonicalId===row.canonicalId);assert.equal(found.length,1);assert.deepEqual(found[0],row);preserved++;}
+            added+=after.length-old.length;
+          }
+          assert.equal(added,applied.canonicalAdditions);
+          const receipt={status:added?'ISOLATED_ADDITIVE_HISTORY_RECOVERY_EXECUTED':'NO_POSITIVE_HISTORY_RECOVERY',inputSha:'4f049744898f96323f85e5b086da47f3fdf2828a',artifactId:17196830414,bindings:bindings.length,routeReports,
+            attempted:prepared.attempted,accepted:prepared.accepted,deferred:prepared.deferred,rejections:prepared.rejected,conflicts:prepared.batch.conflicts,
+            added,preserved,writePaths:allowed,productionWrite:false,publicationAuthorized:false,valueReadinessCertified:false,productionDurabilityExercised:false};
+          save('receipt.json',receipt);console.log(JSON.stringify(receipt));
+          JS
+      - name: Retain verified candidate and private transaction evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: weekend-exact-fixture-history
+          path: ${{ runner.temp }}/recovery-evidence
+          if-no-files-found: warn
+          retention-days: 14
