@@ -286,3 +286,45 @@ CR02 through CR06 remain OPEN.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_LOCAL_WSL_AVAILABLE_20261218
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+Previous continuation commit:
+64e1dd449bc17abcfee9d260fc35f2b084b4450c
+
+Local Linux capability inventory completed.
+
+WSL available.
+Ubuntu-24.04 registered, WSL version 2.
+Distribution state at inspection: Stopped.
+Docker unavailable.
+WslService and vmcompute running.
+Installations performed: 0.
+
+CR01 source and test SHA256 identities reverified.
+Windows behavioral qualification: 6/6 PASS.
+Do not rerun completed Windows tests.
+
+Selected qualification environment:
+Existing local Ubuntu-24.04 WSL2.
+
+Next:
+Start existing Ubuntu distribution.
+Inspect Linux kernel, Node version and native
+Linux filesystem availability.
+
+Do not use /mnt/c for durability qualification.
+No package installation or network download.
+Node 24 compatibility remains to be verified.
+
+WSL qualification does not establish Render
+production filesystem or power-loss durability.
+
+CR01 remains IN PROGRESS.
+CR02 through CR06 remain OPEN.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
