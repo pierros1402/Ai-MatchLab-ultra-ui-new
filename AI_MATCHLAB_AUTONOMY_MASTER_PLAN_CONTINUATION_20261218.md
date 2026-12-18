@@ -34,3 +34,50 @@ Linked from [canonical Master Plan](AI_MATCHLAB_AUTONOMY_MASTER_PLAN.md). Prior 
 - Continued via local PowerShell / GitHub CLI.
 - Next: publication crash recovery and reader continuity.
 - No production merge or deployment.
+
+## CR01_CR06_SOURCE_INSPECTION_20261218
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR: 458, draft
+Previously verified CI: 22/22 PASS
+Engine tree: 70f31f71956e6cf1e5ce8b4186e99bb79c586cc3
+
+Completed read-only inspections:
+- Publication guard and recovery audit.
+- Immutable generation and coherence.
+- Snapshot, settlement and Plan C writer lifecycle.
+- HTTP and child-process reader lifecycle.
+- Filesystem promotion and mirror operations.
+- Engine filesystem infrastructure inventory.
+- Existing autonomous repair transaction modules.
+
+Open findings:
+- CR-01: Missing explicit durability barriers in runtime atomic writes.
+- CR-02: Snapshot backup retention ends before full publication completion.
+- CR-03: Parallel mirror writes lack unified transaction proof.
+- CR-04: Orphan reader leases can block subsequent publication.
+- CR-05: HTTP close event does not prove underlying reader completion.
+- CR-06: Child-process lifetime after parent crash remains unqualified.
+
+CR-05 and CR-06 are unqualified lifecycle risks,
+not proven production failures.
+
+Existing repair infrastructure provides exclusive
+fsync writes, byte verification, journal rollback
+and production root restrictions.
+
+Reuse suitability remains under evaluation.
+Do not modify the autonomous repair kernel without
+a separately validated integration design.
+
+Next:
+Inspect existing crash recovery and process termination
+tests before implementing CR-01.
+
+No automatic marker or lease removal.
+No production authorization.
+No candidate source modifications in this inspection phase.
+No merge, workflow trigger or deployment.
+
+Execution mode: local PowerShell and GitHub CLI.
+Persist verified continuation checkpoints after each stage.
