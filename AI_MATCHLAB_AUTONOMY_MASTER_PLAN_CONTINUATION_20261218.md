@@ -1703,3 +1703,79 @@ CR findings closed: 0/6.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_COMMIT_SEMANTIC_MATRIX_PASS_20261218
+
+Previous checkpoint:
+9590deecdd0ac1c8925c3571462ac495a7202538
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+Semantic matrix: 12/12 PASS.
+Combined historical executions: 296/296 PASS.
+
+Direct coordinator positive control: 1/1 PASS.
+Valid hash-chain semantic negatives: 5/5 PASS.
+Direct artifact and receipt negatives: 6/6 PASS.
+Denied transaction tree unchanged: 11/11 PASS.
+Denied capability halted: 11/11 PASS.
+
+All five journal evidence positions tested
+individually with valid cryptographic chains
+and exactly one incorrect semantic binding.
+
+Negative tests exercised Coordinator V3 directly,
+without application-layer commit rejection.
+
+Historical manifests checked: 13/13.
+Previous tests rerun: 0.
+Existing source modules modified: 0.
+
+Coordinator V3 SHA256:
+2929eb07e129fad7989bad8d96ab490c9dc7fc1d739795cf88f78f27f7cf09d7
+
+Commit V2 SHA256:
+a1216471eef44178984aaedc096f596be8ff35ef97a0f9a4da738be2dd80e285
+
+Commit evidence verifier V1 SHA256:
+4b187fe0b5f606367c8795835ca2ca19de189a981a0e5411ab2b8ce3e5ffd033
+
+Semantic test SHA256:
+6a5ce1bf4d35cb4fd338047f0410a7b584b2df29d835c53cf0a1fabd0701ed1c
+
+TAP SHA256:
+7652b756a9aa11d5be896f8349a08327a95a05f000ee7d60bb0c1029a79a445d
+
+Evidence manifest SHA256:
+766b862f0fb18f3f0e66975018312b3430aaca2c5582d943b7d1e426b7d6a5b4
+
+H01 semantic qualification: PASS within sandbox scope.
+H02 canonical ordering behavioral qualification: PASS.
+Both remain pending final crash and integration gates.
+
+Direct coordinator positive control confirms that
+complete locally consistent evidence can be admitted.
+It does not establish independent execution provenance
+or external authorization.
+
+No hostile filesystem race protection claimed.
+No independent external journal-head authority.
+Synthetic reader drain only.
+No power-loss qualification.
+
+Next:
+Hardened commit real process termination.
+Filesystem evidence collector.
+Controlled rollback.
+Guard release and controlled cleanup.
+CR04-CR06 reader lifecycle qualification.
+Final integrated regression.
+
+Recovery authorization: false.
+Automatic rollback: false.
+Ownership release: false.
+CR findings closed: 0/6.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
