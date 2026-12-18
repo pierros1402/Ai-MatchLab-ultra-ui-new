@@ -186,7 +186,25 @@ if conflicts:
 PY
 }
 
+# A private occurrence proof is not a production authorization. Reject both
+# tracked and stray local activation material before any ordinary release push,
+# including retries after remote updates. Never silently remove or merge it.
+guard_private_occurrence_material() {
+  local p committed indexed
+  for p in data/fixture-occurrence-admission-lease.json \
+           data/fixture-occurrence-supersessions.json \
+           data/fixture-occurrence-supersessions.json.private-activation-tmp; do
+    committed="$(git ls-tree HEAD -- "$p")" || return 1
+    indexed="$(git ls-files -- "$p")" || return 1
+    if [[ -n "$committed" || -n "$indexed" || -e "$p" || -L "$p" ]]; then
+      echo "ERROR: OCCURRENCE_PRIVATE_MATERIAL_PUBLICATION_HOLD path=$p" >&2
+      return 1
+    fi
+  done
+}
+
 for i in $(seq 1 "${ATTEMPTS}"); do
+  guard_private_occurrence_material
   if git push origin "HEAD:${BRANCH}"; then
     exit 0
   fi
@@ -235,6 +253,7 @@ for i in $(seq 1 "${ATTEMPTS}"); do
     node ./engine-v1/jobs/verify-daily-publish-contract.js --date="${DAY_KEY}" --gate
     echo "PLAN_C_AUDIT_ONLY_REBASE_REVALIDATED=true"
     # Even on the last configured attempt, submit the validated commit once.
+    guard_private_occurrence_material
     if git push origin "HEAD:${BRANCH}"; then
       exit 0
     fi
@@ -251,6 +270,7 @@ for i in $(seq 1 "${ATTEMPTS}"); do
     cleanup_backup
     BACKUP_ROOT=""
     UNTRACKED_LIST=""
+    guard_private_occurrence_material
   else
     git rebase --abort || true
     restore_untracked || true
