@@ -1,0 +1,125 @@
+name: P0 weekend Value readiness source triage (isolated)
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/p0-weekend-value-readiness.yml'
+permissions:
+  contents: read
+jobs:
+  triage:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: '4f049744898f96323f85e5b086da47f3fdf2828a'
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Install pinned dependencies
+        run: |
+          npm ci --no-audit --no-fund --ignore-scripts
+          npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Bind known gaps and acquire source evidence without promotion
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "4f049744898f96323f85e5b086da47f3fdf2828a"
+          mkdir -p "$RUNNER_TEMP/weekend-value"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import { canonicalFixturesForDay } from './engine-v1/core/day-fixture-universe.js';
+          import { researchRecentResults } from './engine-v1/source-discovery/recent-results-researcher.js';
+          import { selectTeamHistoryTargets, researchTeamHistory } from './engine-v1/source-discovery/team-history-researcher.js';
+          import { createPrematchVerifiedEvidence } from './engine-v1/core/prematch-verified-form.js';
+          const out=path.join(process.env.RUNNER_TEMP,'weekend-value');
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const day='2026-12-18', dates=[day,'2026-12-19','2026-12-20'];
+          const nowMs=Date.now();
+          const readiness=read('data/value-data-readiness/'+day+'.json');
+          const alarm=read('data/value-data-acquisition/'+day+'.json');
+          const fixtures=dates.flatMap(d=>canonicalFixturesForDay(d));
+          const targets=new Map();
+          const add=(date,row,diagnosis,reasons)=>{
+            const matches=fixtures.filter(f=>f.canonicalId===row.canonicalId);
+            assert.equal(matches.length,1,'nonunique/missing canonical '+row.canonicalId);
+            const f=matches[0];
+            assert.equal(f.leagueSlug,row.leagueSlug);
+            targets.set(row.canonicalId,{canonicalId:row.canonicalId,leagueSlug:row.leagueSlug,dayKey:date,
+              kickoffUtc:f.kickoffUtc,home:f.homeTeam,away:f.awayTeam,modelInputDiagnosis:diagnosis,reasons});
+          };
+          const today=readiness.rows.filter(r=>r.status==='INSUFFICIENT_DATA');
+          assert.equal(today.length,15);
+          const daySummary=[];
+          for(const [i,d] of dates.entries()){
+            const a=alarm.days.find(x=>x.day===d);
+            assert(a);
+            const missing=a.supplement.unavailableEvidence;
+            assert.equal(missing.length,[10,26,18][i]);
+            daySummary.push({day:d,fixtures:a.fixtures,joined:a.joined,missingAssessmentEvidence:missing.length});
+            if(i===0){
+              for(const r of today){
+                const m=missing.find(x=>x.canonicalId===r.canonicalId);
+                const raw=r.recentHistory;
+                add(d,r,m||{homeSample:raw?.homeRawSample,awaySample:raw?.awayRawSample},r.reasons);
+              }
+            }else for(const r of missing)add(d,r,r,['unavailable_model_evidence']);
+          }
+          assert.equal(targets.size,59);
+          const groups=new Map();
+          for(const t of targets.values()){
+            const list=groups.get(t.leagueSlug)||[];list.push(t);groups.set(t.leagueSlug,list);
+          }
+          const repeat=new Map();
+          for(const f of fixtures){
+            const key=[f.leagueSlug,f.homeTeam,f.awayTeam].join('|');
+            const list=repeat.get(key)||[];list.push({canonicalId:f.canonicalId,kickoffUtc:f.kickoffUtc,providerIds:f.providerIds});repeat.set(key,list);
+          }
+          const multiDatePairs=[...repeat].filter(([,v])=>new Set(v.map(x=>String(x.kickoffUtc).slice(0,10))).size>1&&v.some(x=>targets.has(x.canonicalId)));
+          save('baseline.json',{inputSha:'4f049744898f96323f85e5b086da47f3fdf2828a',daySummary,todayIncomplete:today.length,targets:[...targets.values()],multiDatePairs,nowUtc:new Date(nowMs).toISOString()});
+          let linker=null,linkerError=null;
+          try{linker=createPrematchVerifiedEvidence(nowMs).providerIdentityLinker;}catch(e){linkerError=String(e.message);}
+          const outcomes=[];
+          for(const [slug,incidents] of groups){
+            assert(/^[a-zA-Z0-9_.-]+$/.test(slug));
+            const recent=await researchRecentResults(slug,{nowMs});
+            assert.equal(recent.authorityPromotionAllowed,false);
+            assert.equal(recent.valueInputVerified,false);
+            assert.equal(recent.canonicalWrites,0);
+            save(slug+'.league.json',recent);
+            const selection=selectTeamHistoryTargets(recent,incidents,fixtures,{},nowMs,2,linker);
+            const attempts=[];
+            for(const target of selection.targets){
+              const evidence=await researchTeamHistory(target,{nowMs});
+              assert.equal(evidence.canonicalWrites,0);
+              assert.equal(evidence.authorityPromotionAllowed,false);
+              assert.equal(evidence.valueInputVerified,false);
+              save(slug+'.team-'+target.providerTeamId+'.json',evidence);
+              attempts.push({team:target.team,canonicalId:target.canonicalId,status:evidence.status,observedRecentResults:evidence.observedRecentResults||0,documents:evidence.documents?.length||0});
+            }
+            outcomes.push({slug,targets:incidents.length,alreadyStarted:incidents.filter(t=>Date.parse(t.kickoffUtc)<=nowMs).length,
+              leagueStatus:recent.status,leagueRows:recent.rows?.length||0,upcomingAnchors:recent.upcomingAnchors?.length||0,
+              attempts,deferred:selection.deferred,unresolved:selection.unresolved});
+          }
+          assert.equal(outcomes.length,groups.size);
+          const receipt={status:'SOURCE_TRIAGE_COMPLETE_NOT_READINESS_CERTIFIED',daySummary,targetCount:targets.size,linkerError,outcomes,
+            productionWrite:false,publicationAuthorized:false,assessmentRecoveryCertified:false,thresholdsChanged:false};
+          save('receipt.json',receipt);
+          console.log(JSON.stringify(receipt));
+          JS
+          git diff --exit-code HEAD
+          test -z "$(git ls-files --others --exclude-standard)"
+      - name: Retain isolated evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: weekend-value-source-triage
+          path: ${{ runner.temp }}/weekend-value
+          if-no-files-found: warn
+          retention-days: 14
