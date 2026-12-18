@@ -38,8 +38,9 @@ jobs:
           const change=execFileSync('git',['diff','--name-only','774f6aa3c6050fc71207d3627b0c64b623c379ff','HEAD'],{encoding:'utf8'}).trim().split('\n').sort();
           assert.deepEqual(change,['.github/workflows/p0-gabon-source-bound-authority.yml','docs/history-coverage/20261218-gabon-source-bound-occurrence-review.json']);
           const natives=[...new Set(m.decisions.map(x=>x.native))];
+          const needles=[...new Set([...natives,...m.decisions.flatMap(d=>[d.id,d.playedId])])];
           const relevant=dir=>{
-            const r=spawnSync('git',['grep','-I','-l','-z','-F',...natives.flatMap(x=>['-e',x]),'--',dir],{encoding:'utf8'});
+            const r=spawnSync('git',['grep','-I','-l','-z','-F',...needles.flatMap(x=>['-e',x]),'--',dir],{encoding:'utf8'});
             assert([0,1].includes(r.status),r.stderr);
             return r.stdout.split('\0').filter(Boolean).filter(x=>x.endsWith('.json')).sort();
           };
