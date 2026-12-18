@@ -240,3 +240,49 @@ No candidate source writes.
 No automatic guard or lease removal.
 Production authorization remains HOLD.
 No merge or deployment.
+
+## CR01_WINDOWS_BEHAVIORAL_PASS_20261218
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+Previous continuation commit:
+6d285100dff0186ac44ace8d911ec98d427d01c3
+
+Local workspace:
+C:\Users\pierr\AppData\Local\Temp\AI_MATCHLAB_CR01_ffdc1af72c284fd2b765fe510be34bc5
+
+Source SHA256:
+968D776CD5DE55C9A6165BFAEB321F9260E6EBD26F0E4D246A90510C08CE1D72
+
+Test SHA256:
+02A233B1F6530266E1555DE4682C668463E30D3724C8434210E3804759B8299B
+
+Windows Node v26.13.0 behavioral tests:
+6/6 PASS.
+Failures: 0.
+Skipped: 0.
+Source unchanged.
+
+Strict directory fsync rejection preserves
+existing target bytes and absent targets.
+No staging files created on preflight denial.
+
+Windows negative-path qualification complete.
+Linux positive-path qualification pending.
+Failure injection pending.
+Power-loss qualification not established.
+
+Next:
+Read-only inventory of existing local WSL
+and Docker capabilities.
+No installation, VM boot or container execution.
+
+Do not rerun completed Windows tests.
+Preserve both hash-bound local artifacts.
+
+CR01 remains IN PROGRESS.
+CR02 through CR06 remain OPEN.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
