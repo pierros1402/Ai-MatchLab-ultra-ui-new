@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-18",
-  "generatedAt": "2026-12-18T09:44:57.373Z",
+  "generatedAt": "2026-12-18T10:57:26.141Z",
   "role": "derived_control_plane",
-  "ledgerState": "OPEN",
-  "truthFingerprint": "6db73751ddb29eba1f1e772682a0815efbce21f7d9a326bcd4d71293d18b3274",
+  "ledgerState": "CONFLICT",
+  "truthFingerprint": "f93adfc9257fdf37dbd7759522ead490eac284d790bfdae6ae797e2a5175ccbb",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -25,14 +25,14 @@
     "delayed": 0,
     "operationalConflict": 0,
     "operationalUnresolved": 0,
-    "verifiedFinalArtifacts": 0,
-    "acceptedVerifiedFinalArtifacts": 0,
+    "verifiedFinalArtifacts": 3,
+    "acceptedVerifiedFinalArtifacts": 3,
     "convergedPlayedFinal": 0,
     "convergedNonPlayedTerminal": 5,
     "pendingVerifiedFinal": 0,
-    "openRows": 103,
+    "openRows": 100,
     "unresolvedRows": 0,
-    "conflictRows": 0,
+    "conflictRows": 3,
     "orphanVerifiedFinals": 0,
     "duplicateVerifiedFinalFixtureIds": 0,
     "historyEligible": 0,
@@ -49,11 +49,11 @@
       "baseState": "UNKNOWN",
       "operationalState": "LIVE",
       "canonical": {
-        "status": "FIRST_HALF",
+        "status": "SECOND_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_FIRST_HALF",
+        "rawStatus": "STATUS_SECOND_HALF",
         "scoreHome": 0,
-        "scoreAway": 0
+        "scoreAway": 1
       },
       "verifiedFinal": {
         "present": false,
@@ -1575,18 +1575,18 @@
         "scoreAway": null
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-18",
+        "scoreHome": 2,
+        "scoreAway": 1,
         "scoreParity": null
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "status": "CONFLICT",
+        "reason": "verified_final_conflicts_with_open_canonical_state",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -1673,18 +1673,18 @@
         "scoreAway": null
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-18",
+        "scoreHome": 2,
+        "scoreAway": 1,
         "scoreParity": null
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "status": "CONFLICT",
+        "reason": "verified_final_conflicts_with_open_canonical_state",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -1722,18 +1722,18 @@
         "scoreAway": null
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-18",
+        "scoreHome": 3,
+        "scoreAway": 1,
         "scoreParity": null
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "status": "CONFLICT",
+        "reason": "verified_final_conflicts_with_open_canonical_state",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -5336,7 +5336,11 @@
   "anomalies": {
     "orphanVerifiedFinals": [],
     "duplicateVerifiedFinalFixtureIds": [],
-    "conflictFixtureIds": [],
+    "conflictFixtureIds": [
+      "cid_idn1_persikkediri_javaunited_20261218",
+      "cid_idn1_psssleman_persijapjepara_20261218",
+      "cid_idn2_ransnusantara_persissolo_20261218"
+    ],
     "pendingVerifiedFinalFixtureIds": []
   },
   "downstream": {
@@ -5347,7 +5351,7 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-18",
-      "generatedAt": "2026-12-18T09:44:56.566Z",
+      "generatedAt": "2026-12-18T10:57:25.448Z",
       "severity": "warning",
       "issueCounts": {
         "error": 0,
@@ -5527,7 +5531,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 29898,
+            "count": 29910,
             "informational": true
           }
         },
@@ -8371,7 +8375,7 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "6db73751ddb29eba1f1e772682a0815efbce21f7d9a326bcd4d71293d18b3274",
+      "truthFingerprint": "f93adfc9257fdf37dbd7759522ead490eac284d790bfdae6ae797e2a5175ccbb",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
@@ -8438,7 +8442,7 @@
     },
     "verifiedFinal": {
       "source": "data/final-results/2026-12-18",
-      "fileCount": 0,
+      "fileCount": 3,
       "authority": "scored_final_evidence"
     },
     "downstream": {
