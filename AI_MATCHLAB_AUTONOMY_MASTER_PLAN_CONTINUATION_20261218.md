@@ -639,3 +639,60 @@ CR02 through CR06 remain OPEN.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_EVIDENCE_PRESERVED_TRANSACTION_FOUNDATION_20261218
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+Previous continuation commit:
+f423273245cffbba78b09fa3dd84db9497ee7168
+
+CR01 isolated primitive evidence preserved.
+
+Combined test executions: 26/26 PASS.
+Archive bytes: 6221.
+Manifest verification: 9/9 PASS.
+Archive replay verification: PASS.
+Windows evidence copy: PASS.
+Tests rerun: 0.
+
+Windows evidence archive:
+C:\Users\pierr\Documents\AI_MATCHLAB_EVIDENCE\CR01\AI_MATCHLAB_CR01_ISOLATED_QUALIFICATION_20261218.tar.gz
+
+Archive SHA256:
+FB9BAA787F74FBBF1BD135976D3D54B92B12442A5A01BAC1B5E00382EF767FF0
+
+Linux evidence archive:
+/home/pierr/aiml-cr01-linux-tXW4bY4X/AI_MATCHLAB_CR01_ISOLATED_QUALIFICATION_20261218.tar.gz
+
+Windows raw TAP is not included.
+Linux TAP evidence is preserved.
+
+Next phase:
+Combined CR01/CR02/CR03 transaction foundation.
+
+Required ordering:
+1. Durable exclusive publication guard.
+2. Authoritative reader drain.
+3. Persistent journal and verified preimage backups.
+4. Durable publication mutations.
+5. Complete postimage verification.
+6. Durable commit receipt.
+7. Guard release and controlled cleanup.
+
+Ambiguous state must remain HOLD.
+No automatic guard or lease removal.
+Preserve existing repair and historical kernels.
+
+Next implementation:
+Isolated transaction state contract and
+deterministic transition tests.
+
+No production writer integration yet.
+No candidate source modifications.
+
+CR01 through CR06 remain open.
+Power-loss and Render qualification pending.
+Production authorization: HOLD.
+No merge or deployment.
