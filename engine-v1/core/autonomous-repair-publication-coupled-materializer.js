@@ -33,10 +33,14 @@ export const AUTONOMOUS_REPAIR_PUBLICATION_PRODUCER_POLICY =
     sourceDigestMode: "lf_normalized_sha256",
     producers: Object.freeze({
       fixtureUniverse: Object.freeze({
-        contractId: "canonical-publication-fixture-universe-v1",
+        contractId: "canonical-publication-fixture-universe-v2",
         sourcePath: "engine-v1/core/day-fixture-universe.js",
         normalizedSourceSha256:
-          "9bbc6f265d6d6cf6c1c29454339a818185dcdaf1d5775a64a63218f549eb61a3",
+          "8a214b97d8b7307832b43dcba5ec2b3a74d873ebc157ab4b2fddeff9409c38ef",
+        occurrenceDependencies: Object.freeze({
+          disposition: Object.freeze({sourcePath:"engine-v1/core/fixture-occurrence-disposition.js",normalizedSourceSha256:"bcf79517a1e2ccc5451ebe6695d78101b2e8687e2ebe29e81c578d5c8a60b83d"}),
+          nativeReview: Object.freeze({sourcePath:"engine-v1/core/espn-native-occurrence-review.js",normalizedSourceSha256:"fb353c301e5173742638097456353437d998fa039816c4eb4249b0ddd5fd8a37"}),
+        }),
       }),
       fixtures: Object.freeze({
         contractId: "p0c-p4-deploy-snapshot-fixtures-v1",
