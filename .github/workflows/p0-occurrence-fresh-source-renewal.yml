@@ -10,6 +10,8 @@ on:
       - 'engine-v1/core/reviewed-occurrence-admission.test.js'
       - 'engine-v1/core/reviewed-occurrence-lease.js'
       - 'engine-v1/core/reviewed-occurrence-lease.test.js'
+      - 'tools/git-push-rebase-retry.sh'
+      - 'tools/test-occurrence-publication-fence.py'
 permissions:
   contents: read
   actions: read
@@ -77,6 +79,7 @@ jobs:
           npm ci --no-audit --no-fund --ignore-scripts
           npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
           node --test engine-v1/core/reviewed-occurrence-admission.test.js engine-v1/core/reviewed-occurrence-lease.test.js
+          python3 tools/test-occurrence-publication-fence.py
       - name: Fresh source capture, strict renewal, and guarded private activation
         working-directory: candidate
         shell: bash
