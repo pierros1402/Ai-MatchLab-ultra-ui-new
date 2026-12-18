@@ -2887,3 +2887,5 @@ This subsection is the append-only continuation point for the parallel Work7 han
 
 ### 2026-12-18 — preservation urgency
 User reports GitHub Support ticket #5149209 warned of repository disablement for size/structure; no extension confirmed here (ticket not independently inspected). Preserve urgently: parallel inventories latest main + draft #458 code/refs and Master Plan outside old GitHub in addition to Work7 (only approved private copies, downloaded SHA-256 verification; no deletes). Work7 source/replay ZIPs, JSON and verified Recovery.md first batch remain distinct from full repository backup, five-year history and active Engine data. Keep GitHub for code/workflows; move heavy-data storage only by separately qualified migration. Main continues certification without waiting for ZIPs unless a test requires them. No new delivery claimed.
+
+- Coordination: parallel sends per-batch handoff (source/ref, destination, bytes, source/download SHA-256, approval, validation status, pending work); main reads confirmed handoffs, records only evidence, and coordinates dependencies. No direct monitoring of separate chat assumed.
