@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import {execFileSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
 import {requireValuePublicationIntegrity} from '../engine-v1/core/value-publication-integrity.js';
 import { setTimeout as sleep } from "node:timers/promises";
 import {
@@ -61,6 +63,13 @@ if (process.argv.length > 4 && (!readbackOnly || process.argv.length !== 5)) {
 
 if (!readbackOnly && !secret) {
   throw new Error("CRON_SECRET_required");
+}
+
+// A read-back does not mutate production. All write requests must pass the
+// same exact-commit check as the full-snapshot publisher.
+if (!readbackOnly) {
+  execFileSync("bash", [fileURLToPath(new URL("./git-push-rebase-retry.sh", import.meta.url)), "--guard-ref", ref],
+    {stdio: "inherit"});
 }
 
 async function fetchWithTimeout(
