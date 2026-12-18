@@ -409,3 +409,62 @@ CR01 through CR06 remain open.
 
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_PORTABLE_NODE24_READY_20261218
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+Previous continuation commit:
+722db8c32bfa683b123e17b1fd6dfd624240b384
+
+Portable Node.js preparation completed.
+
+Environment:
+Ubuntu 24.04.4 LTS, WSL2, native ext4.
+Node.js v24.24.0, Linux x64.
+
+Archive:
+node-v24.24.0-linux-x64.tar.xz
+
+Archive SHA256:
+e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17
+
+Linux workspace:
+/home/pierr/aiml-cr01-linux-tXW4bY4X
+
+Node binary:
+/home/pierr/aiml-cr01-linux-tXW4bY4X/node-v24.24.0-linux-x64/bin/node
+
+CR01 workspace:
+/home/pierr/aiml-cr01-linux-tXW4bY4X/cr01
+
+Source SHA256:
+968D776CD5DE55C9A6165BFAEB321F9260E6EBD26F0E4D246A90510C08CE1D72
+
+Test SHA256:
+02A233B1F6530266E1555DE4682C668463E30D3724C8434210E3804759B8299B
+
+Linux source and test identities verified.
+Linux syntax validation PASS.
+System installation: NONE.
+
+Windows behavioral qualification: 6/6 PASS.
+Do not rerun completed Windows tests.
+
+Next:
+Execute the same six behavioral tests on native
+Linux ext4 using the pinned Node.js v24.24.0 binary.
+
+Preserve TAP output and evidence hashes.
+No additional network downloads required.
+
+Failure injection remains pending.
+Render filesystem qualification remains pending.
+Power-loss qualification not established.
+
+CR01 remains IN PROGRESS.
+CR02 through CR06 remain OPEN.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
