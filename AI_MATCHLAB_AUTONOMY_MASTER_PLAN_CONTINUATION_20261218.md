@@ -1188,3 +1188,48 @@ All six CR findings remain open.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_DURABLE_COMMIT_CONTRACT_REVIEW_20261218
+
+Previous verified continuation:
+b46222ae8abbebd7f0d43d04127b6c401046f602
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+Application V2 evidence verified.
+Historical manifests: 9/9 PASS.
+Historical executions: 228/228 PASS.
+Previous tests rerun: 0.
+
+Coordinator source reviewed.
+State transition contract reviewed.
+Preparation source reviewed.
+
+Design decisions:
+Preserve the existing state transition contract.
+Preserve all historical source and evidence.
+Do not admit COMMITTED through generic advanceTransaction.
+Implement a dedicated ownership-bound commit operation.
+Do not expose the underlying capability.
+Bind actual postimage receipt and exact journal head.
+Revalidate retained backups and served postimages.
+Persist durable commit evidence before COMMITTED.
+Retain ownership and backups after commit.
+
+Remaining source inspection:
+Exact Application V2 implementation.
+Exact artifact verification implementation.
+Application V2 fixture and receipt assertions.
+
+Synthetic reader drain is not production reader drain.
+Process termination is not power-loss qualification.
+No external journal-head authority qualification.
+
+Commit implementation: NOT_STARTED.
+Ownership release: NOT_IMPLEMENTED.
+Automatic rollback: NOT_IMPLEMENTED.
+CR findings closed: 0/6.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
