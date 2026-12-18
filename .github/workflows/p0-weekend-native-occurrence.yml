@@ -1,0 +1,137 @@
+name: P0 weekend ESPN native occurrence reconciliation (isolated)
+on:
+  pull_request:
+    types: [opened,synchronize,reopened]
+    paths:
+      - '.github/workflows/p0-weekend-native-occurrence.yml'
+      - 'engine-v1/core/espn-native-occurrence-review.js'
+permissions:
+  contents: read
+jobs:
+  reconcile:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: '4f049744898f96323f85e5b086da47f3fdf2828a'
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Bind exact candidate function and production input
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "4f049744898f96323f85e5b086da47f3fdf2828a"
+          mkdir -p "$RUNNER_TEMP/occurrence-evidence"
+          gh api "/repos/$GITHUB_REPOSITORY/contents/engine-v1/core/espn-native-occurrence-review.js?ref=$CANDIDATE_SHA" > "$RUNNER_TEMP/review-source.json"
+          jq -r .content "$RUNNER_TEMP/review-source.json" | base64 -d > "$RUNNER_TEMP/review.mjs"
+          test "$(git hash-object "$RUNNER_TEMP/review.mjs")" = "$(jq -r .sha "$RUNNER_TEMP/review-source.json")"
+      - name: Compare exact ESPN native fixtures and qualify proposal
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import crypto from 'node:crypto';
+          import assert from 'node:assert/strict';
+          import {pathToFileURL} from 'node:url';
+          import {canonicalEspnLeagueSlug} from './engine-v1/core/espn-league-identity.js';
+          const {reviewEspnNativeOccurrence:review}=await import(pathToFileURL(path.join(process.env.RUNNER_TEMP,'review.mjs')));
+          const out=path.join(process.env.RUNNER_TEMP,'occurrence-evidence');
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const dates=['2026-12-18','2026-12-19','2026-12-20'],nowMs=Date.now();
+          const readiness=read('data/value-data-readiness/2026-12-18.json');
+          const alarm=read('data/value-data-acquisition/2026-12-18.json');
+          const targetIds=new Set([...readiness.rows.filter(r=>r.status==='INSUFFICIENT_DATA').map(r=>r.canonicalId),
+            ...alarm.days.filter(d=>dates.slice(1).includes(d.day)).flatMap(d=>d.supplement.unavailableEvidence.map(r=>r.canonicalId))]);
+          assert.equal(targetIds.size,59);
+          const raw=dates.flatMap(d=>fs.readdirSync('data/canonical-fixtures/'+d).filter(n=>n.endsWith('.json')).flatMap(n=>read('data/canonical-fixtures/'+d+'/'+n).fixtures||[]));
+          const groups=new Map();
+          for(const row of raw){const id=row.providerIds?.espn;if(!/^\d+$/.test(id||''))continue;
+            const key=row.leagueSlug+'|'+id,list=groups.get(key)||[];list.push(row);groups.set(key,list);}
+          const scope=[...groups].filter(([,rs])=>rs.some(r=>targetIds.has(r.canonicalId)));
+          const duplicate=scope.filter(([,rs])=>new Set(rs.map(r=>r.dayKey)).size>1);
+          assert(duplicate.some(([,rs])=>rs.some(r=>r.providerIds.espn==='401937562')));
+          assert(duplicate.some(([,rs])=>rs.some(r=>r.providerIds.espn==='401937597')));
+          const leagueRoutes=new Map();
+          for(const [,rows] of scope)for(const r of rows){
+            const route=r.providerLeagueSlug||r.leagueSlug;
+            if(!/^[a-z0-9_.-]+$/.test(route)||canonicalEspnLeagueSlug(route)!==r.leagueSlug)continue;
+            const set=leagueRoutes.get(r.leagueSlug)||new Set();set.add(route);leagueRoutes.set(r.leagueSlug,set);
+          }
+          const results=[],observations=[];
+          const base='https://site.api.espn.com/apis/site/v2/sports/soccer';
+          for(const [league,routes] of leagueRoutes)for(const route of routes)for(const day of dates){
+            const url=base+'/'+route+'/scoreboard?dates='+day.replaceAll('-','')+'&limit=1000';
+            let report={league,route,day,url,ok:false};
+            try{
+              const response=await fetch(url,{headers:{accept:'application/json','user-agent':'Mozilla/5.0 Ai-MatchLab fixture acquisition'},signal:AbortSignal.timeout(15000)});
+              report.httpStatus=response.status;
+              if(response.ok){
+                const bytes=await response.text();
+                assert(Buffer.byteLength(bytes)<=20*1024*1024);
+                const json=JSON.parse(bytes);
+                const leagueMatch=Array.isArray(json.leagues)&&json.leagues.some(l=>l.slug===route||l.abbreviation===route);
+                assert(leagueMatch,'requested league not independently identified in response');
+                assert(Array.isArray(json.events),'events missing');
+                const items=[];
+                for(const e of json.events){
+                  if(!/^\d+$/.test(String(e.id||''))||!Array.isArray(e.competitions)||e.competitions.length!==1)continue;
+                  const c=e.competitions[0],home=c.competitors?.filter(x=>x.homeAway==='home'),away=c.competitors?.filter(x=>x.homeAway==='away');
+                  if(home?.length!==1||away?.length!==1)continue;
+                  const type=e.status?.type||c.status?.type;
+                  if(!type||!Number.isFinite(Date.parse(e.date)))continue;
+                  if(c.date&&Date.parse(c.date)!==Date.parse(e.date))continue;
+                  items.push({providerId:String(e.id),leagueSlug:league,homeId:String(home[0].team?.id||home[0].id||''),awayId:String(away[0].team?.id||away[0].id||''),kickoffUtc:e.date,state:type.state,completed:type.completed});
+                }
+                report={...report,ok:json.events.length<1000&&items.length===json.events.length,events:json.events.length,parsed:items.length,sha256:crypto.createHash('sha256').update(bytes).digest('hex')};
+                save(route+'.'+day+'.observations.json',{...report,items});
+                observations.push(...items);
+              }
+            }catch(e){report.error=String(e.message);}
+            results.push(report);
+          }
+          const complete=league=>results.filter(r=>r.league===league).length===3*(leagueRoutes.get(league)?.size||0)&&!!leagueRoutes.get(league)?.size&&results.filter(r=>r.league===league).every(r=>r.ok);
+          const proposals=duplicate.map(([key,rows])=>({key,rows:rows.map(r=>({canonicalId:r.canonicalId,dayKey:r.dayKey,kickoffUtc:r.kickoffUtc,homeTeam:r.homeTeam,awayTeam:r.awayTeam,providerIds:r.providerIds})),
+            decision:review(rows,observations.filter(o=>o.leagueSlug===rows[0].leagueSlug),{nowMs,completeSourceWindow:complete(rows[0].leagueSlug)})}));
+          const matchedTargets=scope.flatMap(([key,rows])=>rows.filter(r=>targetIds.has(r.canonicalId)).map(r=>{
+            const obs=observations.filter(o=>o.providerId===r.providerIds.espn&&o.leagueSlug===r.leagueSlug);
+            const exact=obs.filter(o=>o.homeId===r.providerTeamIds?.espn?.home&&o.awayId===r.providerTeamIds?.espn?.away&&Date.parse(o.kickoffUtc)===Date.parse(r.kickoffUtc));
+            return {canonicalId:r.canonicalId,providerEvent:r.providerIds.espn,leagueSlug:r.leagueSlug,sourceWindowComplete:complete(r.leagueSlug),exactNativeOccurrence:exact.length>0,observedKickoffs:[...new Set(obs.map(x=>x.kickoffUtc))]};
+          }));
+          // Explicitly synthetic controls using the actual duplicate shape, not proof of recovery.
+          const pair=duplicate.find(([,rs])=>rs.some(r=>r.providerIds.espn==='401937562'))[1];
+          const testRows=pair.map(r=>({...r,status:'PRE'}));
+          const testNow=Math.min(...testRows.map(r=>Date.parse(r.kickoffUtc)))-60000;
+          const keep=testRows[0],obs={providerId:keep.providerIds.espn,leagueSlug:keep.leagueSlug,homeId:keep.providerTeamIds.espn.home,awayId:keep.providerTeamIds.espn.away,kickoffUtc:keep.kickoffUtc,state:'pre',completed:false};
+          const options={nowMs:testNow,completeSourceWindow:true};
+          assert.equal(review(testRows,[obs],options).retained,keep.canonicalId);
+          assert.equal(review(testRows,[],options).status,'HOLD');
+          assert.equal(review(testRows,[obs],{...options,completeSourceWindow:false}).status,'HOLD');
+          assert.equal(review(testRows,[{...obs,awayId:'999999999'}],options).status,'HOLD');
+          assert.equal(review(testRows,[obs,{...obs,kickoffUtc:testRows[1].kickoffUtc}],options).status,'HOLD');
+          assert.equal(review(testRows.map((r,i)=>i?{...r,status:'FT'}:r),[obs],options).status,'HOLD');
+          assert.equal(review(testRows.map((r,i)=>i?{...r,providerIds:{...r.providerIds,flashscore:'abcdef12'}}:r),[obs],options).status,'HOLD');
+          const receipt={status:'SOURCE_OCCURRENCE_REVIEW_COMPLETE_NOT_PUBLICATION_AUTHORITY',targetCount:targetIds.size,espnTargetCount:matchedTargets.length,
+            exactNativeTargets:matchedTargets.filter(t=>t.exactNativeOccurrence).length,sourceRequests:results,duplicateGroups:proposals,
+            proposedSuperseded:proposals.reduce((n,p)=>n+p.decision.superseded.length,0),controlsPassed:7,productionWrite:false,publicationAuthorized:false};
+          save('target-observations.json',matchedTargets);save('receipt.json',receipt);console.log(JSON.stringify(receipt));
+          JS
+          git diff --exit-code HEAD
+          test -z "$(git ls-files --others --exclude-standard)"
+      - name: Retain private source evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: weekend-espn-native-occurrence-review
+          path: ${{ runner.temp }}/occurrence-evidence
+          if-no-files-found: warn
+          retention-days: 14
