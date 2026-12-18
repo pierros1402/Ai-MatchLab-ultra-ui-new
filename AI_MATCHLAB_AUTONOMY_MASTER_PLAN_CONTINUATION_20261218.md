@@ -1641,3 +1641,65 @@ CR findings closed: 0/6.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_COMMIT_HARDENING_BEHAVIORAL_PASS_20261218
+
+Previous checkpoint:
+70ce79fcfa0e069af06ac0902fe892bba89b0ecf
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+Commit hardening behavioral qualification:
+14/14 PASS.
+
+Combined historical executions:
+284/284 PASS.
+
+Canonical field ordering positive test: PASS.
+Direct arbitrary receipt bypass rejection: PASS.
+Fabricated capability rejection: PASS.
+Artifact and receipt mutation rejection: PASS.
+Exact precommit evidence verification: PASS.
+
+Historical manifests: 12/12 PASS.
+Previous tests rerun: 0.
+
+Coordinator V3 SHA256:
+2929eb07e129fad7989bad8d96ab490c9dc7fc1d739795cf88f78f27f7cf09d7
+
+Commit V2 SHA256:
+a1216471eef44178984aaedc096f596be8ff35ef97a0f9a4da738be2dd80e285
+
+Commit evidence verifier V1 SHA256:
+4b187fe0b5f606367c8795835ca2ca19de189a981a0e5411ab2b8ce3e5ffd033
+
+Behavioral test SHA256:
+436c37493ec8b85ebcf389eb73eb7ab235762a43ff445d4915f483dc18fba11f
+
+TAP SHA256:
+cd1ac46ff8baed3cf369f5d081b2585ff12ee31a9e097fca79037efb033c244d
+
+Evidence manifest SHA256:
+d2223b9b2a93803d7e0b79991cadbe94e39366fc9c8b42504e7d33eaa7634254
+
+Remaining qualification:
+Valid hash-chain with incorrect semantic bindings.
+Direct coordinator complete-evidence negative cases.
+Hardened commit real process termination.
+Final integrated regression.
+
+H01 and H02 remain open pending complete qualification.
+Synthetic reader drain only.
+No hostile filesystem race protection claimed.
+No external journal-head authority.
+No independent recovery custody.
+
+Filesystem evidence collector remains pending.
+Recovery authorization: false.
+Automatic rollback: false.
+Ownership release: false.
+CR findings closed: 0/6.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
