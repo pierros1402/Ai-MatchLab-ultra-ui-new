@@ -696,3 +696,55 @@ CR01 through CR06 remain open.
 Power-loss and Render qualification pending.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_TRANSACTION_CONTRACT_PASS_20261218
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+Previous continuation commit:
+4993f58591f8196b491e6869ea55633289bc8bfa
+
+CR01 primitive qualification: 26/26 PASS.
+Transaction state contract: 83/83 PASS.
+Combined executions: 109/109 PASS.
+Failures and skipped tests: 0.
+
+State transition pairs: 81.
+Allowed: 14.
+Denied: 67.
+
+Transaction workspace:
+/home/pierr/aiml-cr01-linux-tXW4bY4X/transaction-foundation-v1
+
+Contract SHA256:
+76c2fa610930a7ea885c4fbb914cad4c080986f94d210c25d2a026832cafc9c4
+
+Contract test SHA256:
+909c5a9114baba295343bc695b32c99f98ecde4ee5d92de76c80a5b05abe66a8
+
+Contract TAP SHA256:
+bd1994e597398eaa2cff6f6d2af0096f4f433b4ea8ddbd085179eee1e4b4322c
+
+Next:
+Implement isolated journal identity binding
+and hash-chain verification.
+
+Journal identity must bind transaction ID,
+guard token, mode, day, source commit and
+artifact-plan digest.
+
+Hash-chain integrity is not authorization.
+A valid prefix is not proof of completeness.
+External head binding remains mandatory.
+
+Post-release cleanup failure must be separated
+from recovery under an active publication guard.
+
+No automatic guard or lease removal.
+No production writer integration.
+No previous tests rerun.
+
+CR01 through CR06 remain open.
+Production authorization: HOLD.
+No merge or deployment.
