@@ -125,40 +125,59 @@ jobs:
           git ls-tree "$C" | LC_ALL=C sort > "$RUNNER_TEMP/release-candidate-tree"
           git ls-tree "$M" | LC_ALL=C sort > "$RUNNER_TEMP/release-main-tree"
           PLAN=AI_MATCHLAB_AUTONOMY_MASTER_PLAN.md
+          CONTINUATION=AI_MATCHLAB_AUTONOMY_MASTER_PLAN_CONTINUATION_20261218.md
           for label in base candidate main; do
             awk -F '\t' '$2 == "data"' "$RUNNER_TEMP/release-$label-tree" > "$RUNNER_TEMP/release-$label-data"
             awk -F '\t' -v plan="$PLAN" '$2 == plan' "$RUNNER_TEMP/release-$label-tree" > "$RUNNER_TEMP/release-$label-plan"
-            awk -F '\t' -v plan="$PLAN" '$2 != "data" && $2 != plan' "$RUNNER_TEMP/release-$label-tree" > "$RUNNER_TEMP/release-$label-nondata"
+            awk -F '\t' -v note="$CONTINUATION" '$2 == note' "$RUNNER_TEMP/release-$label-tree" > "$RUNNER_TEMP/release-$label-continuation"
+            awk -F '\t' -v plan="$PLAN" -v note="$CONTINUATION" '$2 != "data" && $2 != plan && $2 != note' "$RUNNER_TEMP/release-$label-tree" > "$RUNNER_TEMP/release-$label-nondata"
             test "$(wc -l < "$RUNNER_TEMP/release-$label-data")" -eq 1
             test "$(wc -l < "$RUNNER_TEMP/release-$label-plan")" -eq 1
             grep -Eq '^100644 blob [0-9a-f]{40}[[:space:]]' "$RUNNER_TEMP/release-$label-plan"
+            test "$(wc -l < "$RUNNER_TEMP/release-$label-continuation")" -le 1
+            if test -s "$RUNNER_TEMP/release-$label-continuation"; then
+              grep -Eq '^100644 blob [0-9a-f]{40}[[:space:]]' "$RUNNER_TEMP/release-$label-continuation"
+            fi
           done
           cmp "$RUNNER_TEMP/release-base-data" "$RUNNER_TEMP/release-candidate-data"
           cmp "$RUNNER_TEMP/release-base-nondata" "$RUNNER_TEMP/release-main-nondata"
-          # The sole non-data exception is the exact root Master Plan, and only
-          # when unchanged in the candidate and append-only in pinned main.
+          # Only these two exact documentation files are exceptions, never a
+          # filename glob or other non-data path. Candidate must not change either.
           cmp "$RUNNER_TEMP/release-base-plan" "$RUNNER_TEMP/release-candidate-plan"
+          cmp "$RUNNER_TEMP/release-base-continuation" "$RUNNER_TEMP/release-candidate-continuation"
           git show "$C:$PLAN" > "$RUNNER_TEMP/release-plan-base"
           git show "$M:$PLAN" > "$RUNNER_TEMP/release-plan-main"
           python3 -c 'import pathlib,sys; old,new=map(lambda p:pathlib.Path(p).read_bytes(),sys.argv[1:]); sys.exit(0 if new.startswith(old) else "Master Plan is not append-only")' "$RUNNER_TEMP/release-plan-base" "$RUNNER_TEMP/release-plan-main"
-          git restore --source="$PRODUCTION_INPUT_SHA" --staged --worktree -- data "$PLAN"
+          # The continuation was created on main after the candidate fork.
+          # Authenticate its exact initial 3,267 bytes against the SHA-256
+          # of the published creation commit 6ee137aad42614bf68a223cc89e040739ab1d157.
+          # If present in the baseline, require that entire version to survive too.
+          test -s "$RUNNER_TEMP/release-main-continuation"
+          git show "$M:$CONTINUATION" > "$RUNNER_TEMP/release-continuation-main"
+          if test -s "$RUNNER_TEMP/release-base-continuation"; then
+            git show "$C:$CONTINUATION" > "$RUNNER_TEMP/release-continuation-base"
+          else
+            : > "$RUNNER_TEMP/release-continuation-base"
+          fi
+          python3 -c 'import hashlib,pathlib,sys; old,new=map(lambda p:pathlib.Path(p).read_bytes(),sys.argv[1:]); sys.exit(0 if len(new)>=3267 and hashlib.sha256(new[:3267]).hexdigest()=="cc9237c29b4fe378d653ac50d60eccc20af7abed7633a3d24900a51694280c40" and new.startswith(old) else "Master Plan continuation creation or append-only proof failed")' "$RUNNER_TEMP/release-continuation-base" "$RUNNER_TEMP/release-continuation-main"
+          git restore --source="$PRODUCTION_INPUT_SHA" --staged --worktree -- data "$PLAN" "$CONTINUATION"
           TREE="$(git write-tree)"
           test "$(git rev-parse "$TREE:data")" = "$PROD_DATA"
-          git diff --cached --exit-code "$CANDIDATE_SHA" -- . ':(exclude)data' ":(exclude,top,literal)$PLAN"
-          git diff --exit-code "$M" "$TREE" -- data "$PLAN"
+          git diff --cached --exit-code "$CANDIDATE_SHA" -- . ':(exclude)data' ":(exclude,top,literal)$PLAN" ":(exclude,top,literal)$CONTINUATION"
+          git diff --exit-code "$M" "$TREE" -- data "$PLAN" "$CONTINUATION"
           git diff --name-only "$M" "$TREE" > "$RUNNER_TEMP/release-merged-paths"
           CANDIDATE_PATHS="$(wc -l < "$RUNNER_TEMP/release-merged-paths")"
           test "$CANDIDATE_PATHS" -gt 0
           test -z "$(grep '^data/' "$RUNNER_TEMP/release-merged-paths" || true)"
-          printf '%s\n' "CANDIDATE=$C" "MAIN=$M" "MERGE_BASE=$B" "MERGED_TREE=$TREE" "MAIN_DATA_TREE=$PROD_DATA" "MERGED_DATA_TREE=$(git rev-parse "$TREE:data")" "CANDIDATE_PATHS=$CANDIDATE_PATHS" "NONDATA_EXACT=PASS" "NONDATA_SCOPE=all_except_data_and_exact_master_plan" "MASTER_PLAN_APPEND_ONLY=PASS" "MASTER_PLAN_BASE_BLOB=$(git rev-parse "$C:$PLAN")" "MASTER_PLAN_MAIN_BLOB=$(git rev-parse "$M:$PLAN")" "MASTER_PLAN_MERGED_BLOB=$(git rev-parse "$TREE:$PLAN")" "DATA_TREE_IDENTICAL=PASS" "EXACT_RELEASE_TREE_PASS" | tee "$OUT/exact-release-tree.txt"
-          # Data and the append-only Master Plan are exactly from pinned main;
+          printf '%s\n' "CANDIDATE=$C" "MAIN=$M" "MERGE_BASE=$B" "MERGED_TREE=$TREE" "MAIN_DATA_TREE=$PROD_DATA" "MERGED_DATA_TREE=$(git rev-parse "$TREE:data")" "CANDIDATE_PATHS=$CANDIDATE_PATHS" "NONDATA_EXACT=PASS" "NONDATA_SCOPE=all_except_data_and_two_exact_master_plan_files" "MASTER_PLAN_APPEND_ONLY=PASS" "MASTER_PLAN_BASE_BLOB=$(git rev-parse "$C:$PLAN")" "MASTER_PLAN_MAIN_BLOB=$(git rev-parse "$M:$PLAN")" "MASTER_PLAN_MERGED_BLOB=$(git rev-parse "$TREE:$PLAN")" "MASTER_PLAN_CONTINUATION_APPEND_ONLY=PASS" "MASTER_PLAN_CONTINUATION_MAIN_BLOB=$(git rev-parse "$M:$CONTINUATION")" "MASTER_PLAN_CONTINUATION_MERGED_BLOB=$(git rev-parse "$TREE:$CONTINUATION")" "DATA_TREE_IDENTICAL=PASS" "EXACT_RELEASE_TREE_PASS" | tee "$OUT/exact-release-tree.txt"
+          # Data and the two exact append-only Master Plan files are from pinned main;
           # every other tracked path is exactly from the candidate.
           git -c user.name="AI MatchLab Validation" -c user.email=validation@invalid -c core.hooksPath=/dev/null commit --allow-empty --no-gpg-sign -m "Private operational validation input"
           VALIDATION_SHA="$(git rev-parse HEAD)"
           test "$(git rev-parse HEAD^)" = "$CANDIDATE_SHA"
           test "$(git rev-parse HEAD:data)" = "$PROD_DATA"
-          git diff --exit-code "$CANDIDATE_SHA" HEAD -- . ':(exclude)data' ":(exclude,top,literal)$PLAN"
-          git diff --exit-code "$M" HEAD -- data "$PLAN"
+          git diff --exit-code "$CANDIDATE_SHA" HEAD -- . ':(exclude)data' ":(exclude,top,literal)$PLAN" ":(exclude,top,literal)$CONTINUATION"
+          git diff --exit-code "$M" HEAD -- data "$PLAN" "$CONTINUATION"
           test -z "$(git status --porcelain --untracked-files=all)"
           printf '%s\n' "validation_source=$VALIDATION_SHA" "validation_tree=$(git rev-parse HEAD^{tree})" "production_data_tree=$PROD_DATA" "CODE_AND_DATA_TREE_PARITY=PASS" >> "$OUT/binding.txt"
           echo "VALIDATION_SHA=$VALIDATION_SHA" >> "$GITHUB_ENV"
