@@ -568,6 +568,12 @@ test("producer policy remains pinned to the captured LF-normalized authoritative
     policy.producers.fixtureUniverse.normalizedSourceSha256,
     lfNormalizedSourceSha256("./day-fixture-universe.js"),
   );
+  assert.equal(policy.producers.fixtureUniverse.contractId,"canonical-publication-fixture-universe-v2");
+  const deps=policy.producers.fixtureUniverse.occurrenceDependencies;
+  assert.equal(deps.disposition.sourcePath,"engine-v1/core/fixture-occurrence-disposition.js");
+  assert.equal(deps.disposition.normalizedSourceSha256,lfNormalizedSourceSha256("./fixture-occurrence-disposition.js"));
+  assert.equal(deps.nativeReview.sourcePath,"engine-v1/core/espn-native-occurrence-review.js");
+  assert.equal(deps.nativeReview.normalizedSourceSha256,lfNormalizedSourceSha256("./espn-native-occurrence-review.js"));
   assert.equal(
     policy.producers.fixtures.normalizedSourceSha256,
     lfNormalizedSourceSha256(
@@ -611,6 +617,20 @@ test("producer policy remains pinned to the captured LF-normalized authoritative
     artifact.producerProof.producerPolicyFingerprint,
     /^[0-9a-f]{64}$/u,
   );
+});
+
+test("older or altered occurrence producer policy does not validate under the new contract", () => {
+  const artifact=buildAutonomousRepairPublicationCoupledMaterialBundle(buildInput());
+  for(const mutate of [
+    p=>{p.contractId="canonical-publication-fixture-universe-v1";p.normalizedSourceSha256="9bbc6f265d6d6cf6c1c29454339a818185dcdaf1d5775a64a63218f549eb61a3";delete p.occurrenceDependencies;},
+    p=>{p.occurrenceDependencies.nativeReview.normalizedSourceSha256="0".repeat(64);}
+  ]){
+    const changed=structuredClone(artifact);
+    mutate(changed.producerProof.producers.fixtureUniverse);
+    const validation=validateAutonomousRepairPublicationCoupledMaterialBundle(changed);
+    assert.equal(validation.ok,false);
+    assert.ok(validation.errors.includes("producer_proof_invalid"));
+  }
 });
 
 test("validator rejects content tampering and latest remains outside the bundle", () => {
