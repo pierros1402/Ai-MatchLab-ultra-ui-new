@@ -328,3 +328,49 @@ CR02 through CR06 remain OPEN.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_WSL_NATIVE_FILESYSTEM_VERIFIED_20261218
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+Previous continuation commit:
+6d01e5dc2ffdcecf8ea201cbef4fe1b0a016cfcf
+
+Local Ubuntu environment inspection completed.
+
+Distribution: Ubuntu 24.04.4 LTS.
+Kernel: 6.18.33.2-microsoft-standard-WSL2.
+Architecture: x86_64.
+Native filesystem: ext4.
+Mount: /dev/sdd, read-write, data=ordered.
+Home and /tmp are on native Linux filesystem.
+Node.js: NOT AVAILABLE in inspected PATH.
+Installations performed: 0.
+
+Windows behavioral qualification: 6/6 PASS.
+Do not rerun completed Windows tests.
+
+Preserved local source SHA256:
+968D776CD5DE55C9A6165BFAEB321F9260E6EBD26F0E4D246A90510C08CE1D72
+
+Preserved local test SHA256:
+02A233B1F6530266E1555DE4682C668463E30D3724C8434210E3804759B8299B
+
+Proposed next action:
+Acquire official portable Linux x64 Node.js 24
+distribution into isolated WSL workspace.
+Verify distribution integrity before execution.
+No sudo, apt or system PATH modification.
+Requires explicit approval for network download.
+
+Linux positive-path qualification pending.
+Failure injection pending.
+Power-loss qualification not established.
+Render filesystem qualification not established.
+
+CR01 remains IN PROGRESS.
+CR02 through CR06 remain OPEN.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
