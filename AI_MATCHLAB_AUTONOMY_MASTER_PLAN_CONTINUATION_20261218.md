@@ -468,3 +468,57 @@ CR02 through CR06 remain OPEN.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_LINUX_BEHAVIORAL_PASS_20261218
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+Previous continuation commit:
+317f858555879f1657d5d65e741615705cefe018
+
+Linux qualification:
+Ubuntu WSL2, native ext4.
+Node.js v24.24.0.
+Behavioral tests: 6/6 PASS.
+Failures, cancelled, skipped and todo: 0.
+Source and test identities unchanged.
+Test sandbox cleanup: PASS.
+
+Windows qualification: 6/6 PASS.
+Combined executions: 12/12 PASS.
+Do not rerun completed behavioral tests.
+
+Linux TAP evidence:
+/home/pierr/aiml-cr01-linux-tXW4bY4X/cr01/linux-evidence-jdDridJ9/linux-behavioral.tap
+
+TAP SHA256:
+83fa44109cd6267dfddd3025d961ca07012914c42759f509725d9282a8a645d6
+
+Node binary SHA256:
+33a44002e9325102d5c6b62ded489d780fa5de598991538bc3c83187718ce48f
+
+Source SHA256:
+968D776CD5DE55C9A6165BFAEB321F9260E6EBD26F0E4D246A90510C08CE1D72
+
+Behavioral test SHA256:
+02A233B1F6530266E1555DE4682C668463E30D3724C8434210E3804759B8299B
+
+Next:
+Eight deterministic filesystem failure injection
+tests F01-F08 against unchanged source.
+
+Use isolated ext4 test directories and controlled
+filesystem method interception.
+Restore intercepted methods after each test.
+Preserve TAP evidence and test identity.
+
+Failure injection is not process-crash or
+power-loss qualification.
+
+CR01 remains IN PROGRESS.
+CR02 through CR06 remain OPEN.
+Render filesystem qualification pending.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
