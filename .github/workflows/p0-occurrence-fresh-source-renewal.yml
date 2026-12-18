@@ -6,6 +6,8 @@ on:
       - '.github/workflows/p0-occurrence-fresh-source-renewal.yml'
       - 'engine-v1/core/fixture-occurrence-disposition.js'
       - 'engine-v1/core/espn-native-occurrence-review.js'
+      - 'engine-v1/core/reviewed-occurrence-admission.js'
+      - 'engine-v1/core/reviewed-occurrence-admission.test.js'
 permissions:
   contents: read
   actions: read
@@ -72,6 +74,7 @@ jobs:
         run: |
           npm ci --no-audit --no-fund --ignore-scripts
           npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+          node --test engine-v1/core/reviewed-occurrence-admission.test.js
       - name: Fresh source capture, strict renewal, and guarded private activation
         working-directory: candidate
         shell: bash
@@ -85,6 +88,7 @@ jobs:
           import {execFileSync} from 'node:child_process';
           import {reviewEspnNativeOccurrence as review} from './engine-v1/core/espn-native-occurrence-review.js';
           import {readVerifiedOccurrenceDispositions} from './engine-v1/core/fixture-occurrence-disposition.js';
+          import {qualifyOccurrenceAdmission} from './engine-v1/core/reviewed-occurrence-admission.js';
           const temp=process.env.RUNNER_TEMP,out=path.join(temp,'occurrence-renewal');
           const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
           const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
@@ -256,7 +260,19 @@ jobs:
           }
           save('activation-reference-inventory.json',{inputSha:base.inputSha,inputDataTree:base.inputDataTree,refs,blocked});
           if(blocked.length){activation('HOLD_UNCLASSIFIED_OR_PUBLICATION_REFERENCE',{blocked,referenceControls:refControls.length});process.exit(0);}
+          const admissionInput={
+            evidenceBytes:fs.readFileSync(path.join(out,'evidence.json')),
+            manifestBytes:fs.readFileSync(path.join(out,'renewal-proposal.json')),
+            rawSources:new Map(days.map(d=>[d,fs.readFileSync(path.join(out,d+'.raw.json'))])),
+            priorEntries:old.entries,currentRows:all,referencePaths:refs,
+            pin:{candidateSha:process.env.CANDIDATE_SHA,inputSha:process.env.PRODUCTION_INPUT_SHA,inputDataTree:base.inputDataTree}
+          };
+          const admission=qualifyOccurrenceAdmission({...admissionInput,nowMs:Date.now()});
+          save('admission-receipt.json',admission);
+          if(admission.status!=='PRIVATE_ADMISSION_CANDIDATE_VERIFIED'){activation('HOLD_REUSABLE_ADMISSION_GATE',{admission});process.exit(0);}
+          assert.equal(admission.evidenceId,evidenceId);
           const expiresAtMs=Math.min(...archived.sourceRequests.map(r=>Date.parse(r.observedAt)+300000),...entries.flatMap(e=>e.rows.map(r=>Date.parse(r.kickoffUtc))));
+          assert.equal(admission.expiresAtMs,expiresAtMs);
           const canActivate=at=>Number.isFinite(at)&&at>=Date.parse(verifiedAt)&&at<expiresAtMs;
           assert.equal(canActivate(expiresAtMs),false);
           assert.equal(canActivate(Date.parse(verifiedAt)-1),false);
@@ -284,6 +300,9 @@ jobs:
           const metrics=[];
           let next;
           if(!canActivate(Date.now())){activation('HOLD_ACTIVATION_WINDOW_EXPIRED');process.exit(0);}
+          const preLinkAdmission=qualifyOccurrenceAdmission({...admissionInput,nowMs:Date.now()});
+          if(preLinkAdmission.status!=='PRIVATE_ADMISSION_CANDIDATE_VERIFIED'){activation('HOLD_PRELINK_ADMISSION_GATE',{admission:preLinkAdmission});process.exit(0);}
+          assert.deepEqual(preLinkAdmission,admission);
           // No overwrite, even in the private checkout. Link is atomic on the
           // same filesystem. Only our own file is ever removed in finally.
           const tmpManifest=manifestPath+'.private-activation-tmp';
@@ -321,7 +340,7 @@ jobs:
           assert.deepEqual(readVerifiedOccurrenceDispositions(),[]);
           assert.deepEqual(updateValueDataAlarm(next,args),baseline);
           if(!canActivate(Date.now())){activation('HOLD_ACTIVATION_WINDOW_EXPIRED_AFTER_REHEARSAL',{metrics,rollbackVerified:true});process.exit(0);}
-          activation('PRIVATE_FRESH_ACTIVATION_AND_ROLLBACK_QUALIFIED',{evidenceId,expiresAt:new Date(expiresAtMs).toISOString(),referenceControls:refControls.length,
+          activation('PRIVATE_FRESH_ACTIVATION_AND_ROLLBACK_QUALIFIED',{evidenceId,expiresAt:new Date(expiresAtMs).toISOString(),referenceControls:refControls.length,admissionStatus:admission.status,
             referenceCounts:Object.fromEntries(Object.entries(refs).map(([id,paths])=>[id,paths.length])),metrics,
             incidentInventory:Object.keys(baseline.incidents).length,openBefore:Object.values(baseline.incidents).filter(isOpenValueDataIncident).length,
             openAfter:Object.values(next.incidents).filter(isOpenValueDataIncident).length,rawCanonicalPreserved:true,rollbackVerified:true,
