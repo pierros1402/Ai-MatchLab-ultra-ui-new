@@ -1,0 +1,116 @@
+name: P0 Gabon source-bound authority and raw evidence receipt
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/p0-gabon-source-bound-authority.yml','docs/history-coverage/20261218-gabon-source-bound-occurrence-review.json']
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.pull_request.head.ref == 'work/p0-gabon-source-bound-authority-20261218' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate exact seven links across actual native claims and provider sides
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/gabon-authority"
+          git fetch --no-tags --depth=1 origin 774f6aa3c6050fc71207d3627b0c64b623c379ff
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {execFileSync,spawnSync} from 'node:child_process';
+          import {hasGabonScheduledOccurrenceAuthority} from './engine-v1/core/gabon-scheduled-occurrence-authority.js';
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const m=read('docs/history-coverage/20261218-gabon-source-bound-occurrence-review.json');
+          const old=read('docs/history-coverage/20261217-gabon-scheduled-occurrences.json');
+          const pin=(file,sha)=>assert.equal(execFileSync('git',['rev-parse','HEAD:'+file],{encoding:'utf8'}).trim(),sha,file);
+          assert.equal(m.pinnedMain,'774f6aa3c6050fc71207d3627b0c64b623c379ff');assert.equal(m.applicationAuthorized,false);
+          assert.equal(m.decisions.length,7);pin('docs/history-coverage/20261217-gabon-scheduled-occurrences.json',m.previousEvidenceBlob);
+          const change=execFileSync('git',['diff','--name-only','774f6aa3c6050fc71207d3627b0c64b623c379ff','HEAD'],{encoding:'utf8'}).trim().split('\n').sort();
+          assert.deepEqual(change,['.github/workflows/p0-gabon-source-bound-authority.yml','docs/history-coverage/20261218-gabon-source-bound-occurrence-review.json']);
+          const natives=[...new Set(m.decisions.map(x=>x.native))];
+          const relevant=dir=>{
+            const r=spawnSync('git',['grep','-I','-l','-z','-F',...natives.flatMap(x=>['-e',x]),'--',dir],{encoding:'utf8'});
+            assert([0,1].includes(r.status),r.stderr);
+            return r.stdout.split('\0').filter(Boolean).filter(x=>x.endsWith('.json')).sort();
+          };
+          const cp=relevant('data/canonical-fixtures'),fp=relevant('data/final-results');
+          const canon=cp.flatMap(p=>{const x=read(p);assert(Array.isArray(x.fixtures),p);return x.fixtures});
+          const finals=fp.map(read);
+          const reports=[];
+          for(const d of m.decisions){
+            const source=old.links.find(x=>x.id===d.id);assert(source);
+            for(const k of Object.keys(source))assert.deepEqual(d[k],source[k],k);
+            pin(d.cp,d.canonicalBlob);pin(d.pp,d.playedBlob);pin(d.fp,d.finalBlob);
+            const prior=canon.filter(x=>x.canonicalId===d.id),played=canon.filter(x=>x.canonicalId===d.playedId);
+            assert.equal(prior.length,1);assert.equal(played.length,1);
+            assert.deepEqual(played[0].providerTeamIds.flashscore,d.providerSides);
+            if(prior[0].providerTeamIds?.flashscore)assert.deepEqual(prior[0].providerTeamIds.flashscore,d.providerSides);
+            assert.equal(hasGabonScheduledOccurrenceAuthority({native:d.native,prior:prior[0],played:played[0],finalRows:finals}),true,d.id);
+            assert.equal(hasGabonScheduledOccurrenceAuthority({native:d.native,prior:{...prior[0],scoreHome:0},played:played[0],finalRows:finals}),false);
+            assert.equal(hasGabonScheduledOccurrenceAuthority({native:d.native,prior:prior[0],played:played[0],finalRows:[...finals,{matchId:d.id}]}),false);
+            if(d.native==='I1ZKR355'){assert.equal(d.providerSides.away,m.providerIdentity.nativeTeamId);assert.equal(played[0].awayTeam,m.providerIdentity.canonicalLabel);}
+            reports.push({native:d.native,prior:d.id,played:d.playedId,score:d.playedScore,sourceReviewIds:d.sourceReviewIds,exactBinding:true});
+          }
+          const summary={status:'SEVEN_EXACT_REVIEW_BINDINGS_VERIFIED',nativeCount:natives.length,canonicalFiles:cp.length,finalFiles:fp.length,decisions:reports,applicationAuthorized:false,productionWrites:0};
+          fs.writeFileSync(process.env.RUNNER_TEMP+'/gabon-authority/bindings.json',JSON.stringify(summary,null,2)+'\n');
+          console.log(JSON.stringify(summary));
+          JS
+          git diff --exit-code
+      - name: Capture public source bytes and check reviewed text markers
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import datetime,hashlib,html.parser,json,os,pathlib,re,unicodedata,urllib.request,urllib.error,concurrent.futures
+          m=json.loads(pathlib.Path('docs/history-coverage/20261218-gabon-source-bound-occurrence-review.json').read_text())
+          out=pathlib.Path(os.environ['RUNNER_TEMP'])/'gabon-authority'
+          class Text(html.parser.HTMLParser):
+              def __init__(self): super().__init__(convert_charrefs=True); self.parts=[]; self.skip=0
+              def handle_starttag(self,tag,attrs):
+                  if tag in ('script','style'): self.skip+=1
+              def handle_endtag(self,tag):
+                  if tag in ('script','style') and self.skip:self.skip-=1
+              def handle_data(self,data):
+                  if not self.skip:self.parts.append(data)
+          def norm(s):return re.sub(r'\s+',' ',unicodedata.normalize('NFKC',s)).casefold()
+          def collect(src):
+              result={'id':src['id'],'url':src['url'],'retrievedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'status':'HOLD'}
+              try:
+                  req=urllib.request.Request(src['url'],headers={'User-Agent':'MatchLab evidence verification/1.0','Accept':'text/html,application/xhtml+xml'})
+                  with urllib.request.urlopen(req,timeout=25) as r:
+                      raw=r.read(8*1024*1024+1)
+                      assert len(raw)<=8*1024*1024,'response exceeds bounded receipt size'
+                      assert r.status==200
+                      result.update({'httpStatus':r.status,'finalUrl':r.geturl(),'contentType':r.headers.get('Content-Type'),'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()})
+                      enc=r.headers.get_content_charset() or 'utf-8'
+                  (out/(src['id']+'.html')).write_bytes(raw)
+                  p=Text();p.feed(raw.decode(enc,errors='replace'));t=norm(' '.join(p.parts))
+                  result['markers']=[{'marker':x,'present':norm(x) in t} for x in src['markers']]
+                  result['status']='RAW_RECEIPT_MARKERS_MATCH' if all(x['present'] for x in result['markers']) else 'RAW_RECEIPT_MARKERS_INCOMPLETE'
+              except Exception as ex:result['error']=str(ex)[:500]
+              return result
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:receipts=list(pool.map(collect,m['sources']))
+          matched=sum(r['status']=='RAW_RECEIPT_MARKERS_MATCH' for r in receipts)
+          summary={'status':'RAW_RECEIPTS_COMPLETE_REVIEW_REQUIRED' if matched==len(receipts) else 'RAW_RECEIPTS_INCOMPLETE_HOLD','matched':matched,'total':len(receipts),'receipts':receipts,'authorityApproved':False,'applicationAuthorized':False,'productionWrites':0,'note':'Marker checks are not independent semantic verification; raw receipts are evidence for review only.'}
+          (out/'receipts.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2)+'\n')
+          print(json.dumps(summary,ensure_ascii=False))
+          PY
+          git diff --exit-code
+      - name: Preserve source receipts and exact binding evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gabon-source-bound-authority-receipts
+          path: ${{ runner.temp }}/gabon-authority
+          if-no-files-found: error
+          retention-days: 30
