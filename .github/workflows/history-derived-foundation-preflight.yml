@@ -64,7 +64,11 @@ jobs:
           assert.ok(step.includes('ensure-derived-publication-foundations.js'));
           assert.ok(step.includes('guard-staged-data-boundary.js'));
           assert.ok(step.includes('git push origin HEAD:main'));
-          assert.ok(!step.includes('git-push-rebase-retry'));
+          // Direct checkpoint must stay no-rebase. Allow exactly the read-only
+          // admission command immediately before the single direct push.
+          const helperLines=step.split('\n').filter(line=>line.includes('git-push-rebase-retry'));
+          assert.deepEqual(helperLines.map(line=>line.trim()),['bash tools/git-push-rebase-retry.sh --guard-only']);
+          assert.match(step,/bash tools\/git-push-rebase-retry\.sh --guard-only\s*\n\s*git push origin HEAD:main/);
           JS
           git add -A -- data/history-index data/h2h data/h2h-foundation data/model-priors
           node engine-v1/jobs/guard-staged-data-boundary.js --label=intraday-derived-foundation-checkpoint --dayKey="$TARGET_DAY" --allow='^data/(history-index|h2h|h2h-foundation|model-priors)/[^\s]+\.json$' --allow-data-deletions

@@ -211,12 +211,12 @@ guard_private_occurrence_ref() {
     echo "ERROR: OCCURRENCE_PUBLICATION_IMMUTABLE_REF_REQUIRED" >&2
     return 1
   fi
-  resolved="$(GIT_NO_REPLACE_OBJECTS=1 git rev-parse --verify "${ref}^{commit}")" || return 1
+  resolved="$(GIT_NO_REPLACE_OBJECTS=1 GIT_NO_LAZY_FETCH=1 git rev-parse --verify "${ref}^{commit}")" || return 1
   [[ "$resolved" == "$ref" ]] || return 1
   for p in data/fixture-occurrence-admission-lease.json \
            data/fixture-occurrence-supersessions.json \
            data/fixture-occurrence-supersessions.json.private-activation-tmp; do
-    committed="$(GIT_NO_REPLACE_OBJECTS=1 git ls-tree "$ref" -- "$p")" || return 1
+    committed="$(GIT_NO_REPLACE_OBJECTS=1 GIT_NO_LAZY_FETCH=1 git ls-tree "$ref" -- "$p")" || return 1
     if [[ -n "$committed" ]]; then
       echo "ERROR: OCCURRENCE_PRIVATE_MATERIAL_PUBLICATION_HOLD path=$p ref=$ref" >&2
       return 1
