@@ -30,6 +30,7 @@ import { prepareSettlementRevision, activateSettlementRevision } from "./runtime
 import { athensDayKey, shiftDay } from "../core/daykey.js";
 import { validatePlanCShadowExportPayload } from "../value/plan-c-shadow-export.js";
 import { assertArchivedValueRelease } from "../core/archived-value-release.js";
+import { assertOccurrenceRuntimePublicationAdmission } from "../core/occurrence-runtime-publication-admission.js";
 
 const DEFAULT_REPO = process.env.SNAPSHOT_SYNC_REPO || "pierros1402/Ai-MatchLab-ultra-ui-new";
 const DEFAULT_REF = process.env.SNAPSHOT_SYNC_BRANCH || "main";
@@ -409,6 +410,12 @@ async function fetchWithTimeout(url, init = {}) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+// Shared by snapshot, comparison and Plan C child-process writers. The
+// evidence is checked inside the Engine, before staging or artifact reads.
+export async function assertRuntimeOccurrencePublicationAdmission(repo, ref) {
+  return assertOccurrenceRuntimePublicationAdmission({ repo, ref, fetchImpl: fetchWithTimeout });
 }
 
 async function fetchBuffer(url, { optional = false } = {}) {
@@ -1133,6 +1140,7 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
 
   const repo = String(options.repo || DEFAULT_REPO);
   const ref = await resolveImmutableGithubRef(options.ref || DEFAULT_REF, repo);
+  await assertRuntimeOccurrencePublicationAdmission(repo, ref);
   const rawBase = `data/deploy-snapshots/${day}`;
   const stageRoot = resolveDataPath(".snapshot-sync", `${day}-${ref}-${process.pid}-${Date.now()}`);
   const stageDayDir = path.join(stageRoot, "deploy-snapshots", day);
@@ -1358,6 +1366,8 @@ export async function syncValueComparisonFromGithub(
       options.ref || DEFAULT_REF,
       repo
     );
+
+  await assertRuntimeOccurrencePublicationAdmission(repo, ref);
 
   const stats = {
     extraFilesWritten: 0
