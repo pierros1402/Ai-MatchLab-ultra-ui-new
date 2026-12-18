@@ -1528,3 +1528,54 @@ CR findings closed: 0/6.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_COMMIT_ADMISSION_HARDENING_GATE_20261218
+
+Previous verified checkpoint:
+34ded658811395821b725f150ced440b8620c002
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+Historical executions: 270/270 PASS.
+Recovery classification V1: 20/20 PASS.
+Evidence finalization: PASS.
+Historical tests rerun: 0.
+
+Mandatory hardening before filesystem collector integration:
+
+H01:
+Coordinator V2 commit admission currently checks
+receipt digest but does not independently establish
+all semantic publication evidence.
+
+Direct coordinator admission bypass remains unqualified.
+A caller-supplied digest is not sufficient commit authority.
+
+H02:
+Application artifact rows must use the same canonical
+field ordering as artifact plan normalization.
+
+Required next implementation:
+Preserve existing qualified versions.
+Create isolated corrected coordinator and commit modules.
+Bind commit admission to actual journal, manifest,
+retained backups, staged bytes, served postimages
+and exact receipt semantics.
+
+Add direct coordinator bypass negative tests.
+Add reordered artifact field positive tests.
+Reject synthetic journal labels without actual evidence.
+
+Do not claim protection against arbitrary privileged
+local filesystem mutation.
+External journal-head authority remains unqualified.
+
+Filesystem evidence collector remains pending.
+Recovery authorization: false.
+Automatic rollback: false.
+Ownership release: false.
+CR findings closed: 0/6.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
