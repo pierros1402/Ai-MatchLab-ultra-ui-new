@@ -1,7 +1,7 @@
 {
   "ok": true,
   "dayKey": "2026-12-18",
-  "generatedAt": "2026-12-18T13:34:05.421Z",
+  "generatedAt": "2026-12-18T14:48:19.492Z",
   "summary": {
     "declaredLeagues": 225,
     "admittedLeagues": 5,
@@ -32,10 +32,10 @@
       "totalRows": 103,
       "detailsFound": 103,
       "intelligenceOk": 103,
-      "valueReturned": 80,
-      "valueNull": 23,
+      "valueReturned": 66,
+      "valueNull": 37,
       "valueFailed": 0,
-      "minimumRecentSampleNull": 23
+      "minimumRecentSampleNull": 37
     },
     "leagueOnly": {
       "declaredLeagues": 172,
@@ -1805,7 +1805,7 @@
     "present": true,
     "dayKey": "2026-12-18",
     "sourcePath": "data/value/_coverage-reports/2026-12-18.json",
-    "generatedAt": "2026-12-18T12:24:00.202Z",
+    "generatedAt": "2026-12-18T14:06:13.049Z",
     "source": {
       "inputSource": "canonical_fixtures",
       "canonicalMatches": 108,
@@ -1823,40 +1823,42 @@
       "totalRows": 103,
       "detailsFound": 103,
       "intelligenceOk": 103,
-      "valueReturned": 80,
-      "valueNull": 23,
+      "valueReturned": 66,
+      "valueNull": 37,
       "valueFailed": 0,
-      "minimumRecentSampleNull": 23
+      "minimumRecentSampleNull": 37
     },
     "breakdown": {
       "nullByReason": {
-        "minimum_recent_sample": 23
+        "minimum_recent_sample": 37
       },
       "nullByClass": {
-        "low_recent_sample_prior_backed": 21,
-        "low_recent_sample": 1,
-        "missing_team_history_and_prior": 1
+        "low_recent_sample_prior_backed": 30,
+        "low_recent_sample": 4,
+        "missing_team_history_and_prior": 3
       },
       "nullByLeague": {
+        "egy.2": 5,
         "fra.coupe_de_france": 5,
+        "isr.2": 5,
         "idn.1": 4,
         "syr.1": 4,
         "idn.2": 2,
+        "mys.1": 2,
+        "uae.2": 2,
         "aus.1": 1,
         "caf.confed": 1,
         "eng.2": 1,
         "eng.3": 1,
         "isr.1": 1,
         "kos.1": 1,
-        "mar.1": 1,
-        "mys.1": 1
+        "ksa.1": 1,
+        "mar.1": 1
       },
       "returnedByLeague": {
         "wal.2": 11,
         "ned.2": 8,
         "wal.1": 7,
-        "egy.2": 5,
-        "isr.2": 5,
         "fra.coupe_de_france": 4,
         "sui.2": 4,
         "uga.1": 4,
@@ -1865,10 +1867,8 @@
         "caf.champions": 2,
         "ger.2": 2,
         "ita.1": 2,
-        "ksa.1": 2,
         "rou.1": 2,
         "tur.1": 2,
-        "uae.2": 2,
         "bel.1": 1,
         "cro.1": 1,
         "eng.5": 1,
@@ -1876,7 +1876,7 @@
         "ger.3": 1,
         "gib.1": 1,
         "ita.2": 1,
-        "mys.1": 1,
+        "ksa.1": 1,
         "ned.1": 1,
         "por.2": 1,
         "sco.2": 1,
@@ -2457,77 +2457,37 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.695,
-          "homeWinScore": 0.454,
-          "drawScore": 0.13,
-          "awayWinScore": 0.416,
-          "over15Score": 0.493,
-          "over25Score": 0.41,
-          "bttsScore": 0.341,
-          "signals": [
-            "away_edge",
-            "btts_no_lean",
-            "priors_applied",
-            "close_strength_gap"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "HOME",
-              "score": 0.454,
-              "gap": 0.038000000000000034,
-              "drawScore": 0.13,
-              "reasons": [
-                "best_below_0.68",
-                "gap_below_0.10"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": false,
-              "pick": "Over 1.5",
-              "score": 0.493,
-              "reasons": [
-                "score_below_0.70"
-              ]
-            },
-            "Over / Under 2.5": {
-              "eligible": false,
-              "pick": "Over 2.5",
-              "score": 0.41,
-              "expectedTotalGoals": 1.75,
-              "reasons": [
-                "score_below_0.65",
-                "expected_goals_below_2.75",
-                "missing_goal_support"
-              ]
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.36,
-              "reasons": [
-                "score_below_0.74",
-                "missing_strong_goal_support"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.341,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support",
-                "btts_blocker"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "missing_team_history_and_prior",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "Baladiyat El Mahalla",
+          "awayTeam": "Al Sekka",
+          "leagueSlug": "egy.2",
+          "fixtureDate": "2026-12-18T12:30:00.000Z",
+          "homeResolvedKey": "Baladiyat El Mahalla",
+          "awayResolvedKey": "Al-Sekka",
+          "homeRawSample": 2,
+          "awayRawSample": 0,
+          "homeBlendedSample": 2,
+          "awayBlendedSample": 0,
+          "homeSideRawSample": 1,
+          "awaySideRawSample": 0,
+          "homeSideBlendedSample": 1,
+          "awaySideBlendedSample": 0,
+          "homePriorSample": null,
+          "awayPriorSample": null,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_egy2_elmansoura_proxy_20261218",
@@ -2539,74 +2499,37 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.92,
-          "homeWinScore": 0.347,
-          "drawScore": 0.166,
-          "awayWinScore": 0.487,
-          "over15Score": 0.574,
-          "over25Score": 0.575,
-          "bttsScore": 0.458,
-          "signals": [
-            "away_edge",
-            "priors_applied",
-            "close_strength_gap"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "AWAY",
-              "score": 0.487,
-              "gap": 0.14,
-              "drawScore": 0.166,
-              "reasons": [
-                "best_below_0.68"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": false,
-              "pick": "Over 1.5",
-              "score": 0.574,
-              "reasons": [
-                "score_below_0.70"
-              ]
-            },
-            "Over / Under 2.5": {
-              "eligible": false,
-              "pick": "Over 2.5",
-              "score": 0.575,
-              "expectedTotalGoals": 1.966,
-              "reasons": [
-                "score_below_0.65",
-                "expected_goals_below_2.75",
-                "missing_goal_support"
-              ]
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.424,
-              "reasons": [
-                "score_below_0.74",
-                "missing_strong_goal_support"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.458,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample_prior_backed",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "El Mansoura",
+          "awayTeam": "Proxy",
+          "leagueSlug": "egy.2",
+          "fixtureDate": "2026-12-18T12:30:00.000Z",
+          "homeResolvedKey": "El Mansoura",
+          "awayResolvedKey": "Proxy",
+          "homeRawSample": 2,
+          "awayRawSample": 2,
+          "homeBlendedSample": 5,
+          "awayBlendedSample": 5,
+          "homeSideRawSample": 1,
+          "awaySideRawSample": 1,
+          "homeSideBlendedSample": 4,
+          "awaySideBlendedSample": 4,
+          "homePriorSample": 72,
+          "awayPriorSample": 100,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_egy2_masar_alnasr_20261218",
@@ -2618,73 +2541,37 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.84,
-          "homeWinScore": 0.537,
-          "drawScore": 0.154,
-          "awayWinScore": 0.309,
-          "over15Score": 0.715,
-          "over25Score": 0.574,
-          "bttsScore": 0.459,
-          "signals": [
-            "home_edge_strong",
-            "priors_applied",
-            "close_strength_gap",
-            "away_rest_4"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "HOME",
-              "score": 0.537,
-              "gap": 0.22800000000000004,
-              "drawScore": 0.154,
-              "reasons": [
-                "best_below_0.68"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": true,
-              "pick": "Over 1.5",
-              "score": 0.715,
-              "reasons": []
-            },
-            "Over / Under 2.5": {
-              "eligible": false,
-              "pick": "Over 2.5",
-              "score": 0.574,
-              "expectedTotalGoals": 2.426,
-              "reasons": [
-                "score_below_0.65",
-                "expected_goals_below_2.75",
-                "missing_goal_support"
-              ]
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.529,
-              "reasons": [
-                "score_below_0.74",
-                "missing_strong_goal_support"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.459,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample_prior_backed",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "Masar",
+          "awayTeam": "Al Nasr",
+          "leagueSlug": "egy.2",
+          "fixtureDate": "2026-12-18T12:30:00.000Z",
+          "homeResolvedKey": "Masar",
+          "awayResolvedKey": "Al Nasr",
+          "homeRawSample": 2,
+          "awayRawSample": 1,
+          "homeBlendedSample": 5,
+          "awayBlendedSample": 4,
+          "homeSideRawSample": 1,
+          "awaySideRawSample": 0,
+          "homeSideBlendedSample": 4,
+          "awaySideBlendedSample": 3,
+          "homePriorSample": 34,
+          "awayPriorSample": 28,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_egy2_tersana_elismaily_20261218",
@@ -2696,76 +2583,37 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.87,
-          "homeWinScore": 0.585,
-          "drawScore": 0.141,
-          "awayWinScore": 0.273,
-          "over15Score": 0.534,
-          "over25Score": 0.41300000000000003,
-          "bttsScore": 0.37,
-          "signals": [
-            "home_edge_strong",
-            "btts_no_lean",
-            "priors_applied",
-            "close_strength_gap"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "HOME",
-              "score": 0.585,
-              "gap": 0.31199999999999994,
-              "drawScore": 0.141,
-              "reasons": [
-                "best_below_0.68"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": false,
-              "pick": "Over 1.5",
-              "score": 0.534,
-              "reasons": [
-                "score_below_0.70"
-              ]
-            },
-            "Over / Under 2.5": {
-              "eligible": false,
-              "pick": "Over 2.5",
-              "score": 0.41300000000000003,
-              "expectedTotalGoals": 1.865,
-              "reasons": [
-                "score_below_0.65",
-                "expected_goals_below_2.75",
-                "missing_goal_support"
-              ]
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.392,
-              "reasons": [
-                "score_below_0.74",
-                "missing_strong_goal_support"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.37,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support",
-                "btts_blocker"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample_prior_backed",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "Tersana",
+          "awayTeam": "El Ismaily",
+          "leagueSlug": "egy.2",
+          "fixtureDate": "2026-12-18T12:30:00.000Z",
+          "homeResolvedKey": "Tersana",
+          "awayResolvedKey": "El Ismaily",
+          "homeRawSample": 2,
+          "awayRawSample": 2,
+          "homeBlendedSample": 5,
+          "awayBlendedSample": 2,
+          "homeSideRawSample": 1,
+          "awaySideRawSample": 1,
+          "homeSideBlendedSample": 4,
+          "awaySideBlendedSample": 1,
+          "homePriorSample": 79,
+          "awayPriorSample": null,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_egy2_we_deltaunited_20261218",
@@ -2777,72 +2625,37 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.828,
-          "homeWinScore": 0.509,
-          "drawScore": 0.147,
-          "awayWinScore": 0.344,
-          "over15Score": 0.767,
-          "over25Score": 0.624,
-          "bttsScore": 0.555,
-          "signals": [
-            "home_edge_strong",
-            "over25_support",
-            "priors_applied",
-            "close_strength_gap"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "HOME",
-              "score": 0.509,
-              "gap": 0.16500000000000004,
-              "drawScore": 0.147,
-              "reasons": [
-                "best_below_0.68"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": true,
-              "pick": "Over 1.5",
-              "score": 0.767,
-              "reasons": []
-            },
-            "Over / Under 2.5": {
-              "eligible": false,
-              "pick": "Over 2.5",
-              "score": 0.624,
-              "expectedTotalGoals": 2.661,
-              "reasons": [
-                "score_below_0.65",
-                "expected_goals_below_2.75"
-              ]
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.578,
-              "reasons": [
-                "score_below_0.74",
-                "missing_strong_goal_support"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.555,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample_prior_backed",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "WE SC",
+          "awayTeam": "Delta United",
+          "leagueSlug": "egy.2",
+          "fixtureDate": "2026-12-18T12:30:00.000Z",
+          "homeResolvedKey": "WE SC",
+          "awayResolvedKey": "Delta United",
+          "homeRawSample": 2,
+          "awayRawSample": 2,
+          "homeBlendedSample": 5,
+          "awayBlendedSample": 2,
+          "homeSideRawSample": 1,
+          "awaySideRawSample": 1,
+          "homeSideBlendedSample": 4,
+          "awaySideBlendedSample": 1,
+          "homePriorSample": 99,
+          "awayPriorSample": null,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_eng2_westbromwichalbion_sheffieldunited_20261218",
@@ -4216,71 +4029,37 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.6,
-          "homeWinScore": 0.289,
-          "drawScore": 0.142,
-          "awayWinScore": 0.569,
-          "over15Score": 0.729,
-          "over25Score": 0.585,
-          "bttsScore": 0.649,
-          "signals": [
-            "away_edge",
-            "btts_support",
-            "priors_applied",
-            "close_strength_gap"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "AWAY",
-              "score": 0.569,
-              "gap": 0.27999999999999997,
-              "drawScore": 0.142,
-              "reasons": [
-                "best_below_0.68"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": true,
-              "pick": "Over 1.5",
-              "score": 0.729,
-              "reasons": []
-            },
-            "Over / Under 2.5": {
-              "eligible": false,
-              "pick": "Over 2.5",
-              "score": 0.585,
-              "expectedTotalGoals": 3,
-              "reasons": [
-                "score_below_0.65",
-                "missing_goal_support"
-              ]
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.546,
-              "reasons": [
-                "score_below_0.74",
-                "missing_strong_goal_support"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.649,
-              "reasons": [
-                "score_below_0.68"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "H. Akko",
+          "awayTeam": "F.C. Kafr Qasim",
+          "leagueSlug": "isr.2",
+          "fixtureDate": "2026-12-18T13:00:00.000Z",
+          "homeResolvedKey": "H. Akko",
+          "awayResolvedKey": "F.C. Kafr Qasim",
+          "homeRawSample": 1,
+          "awayRawSample": 2,
+          "homeBlendedSample": 1,
+          "awayBlendedSample": 2,
+          "homeSideRawSample": 1,
+          "awaySideRawSample": 1,
+          "homeSideBlendedSample": 1,
+          "awaySideBlendedSample": 1,
+          "homePriorSample": null,
+          "awayPriorSample": null,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_isr2_hapoelafula_mnazareth_20261218",
@@ -4292,78 +4071,37 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.733,
-          "homeWinScore": 0.525,
-          "drawScore": 0.134,
-          "awayWinScore": 0.341,
-          "over15Score": 0.49,
-          "over25Score": 0.413,
-          "bttsScore": 0.371,
-          "signals": [
-            "away_edge",
-            "btts_no_lean",
-            "priors_applied",
-            "ai_context_medium_importance",
-            "close_strength_gap",
-            "away_rest_3"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "HOME",
-              "score": 0.525,
-              "gap": 0.184,
-              "drawScore": 0.134,
-              "reasons": [
-                "best_below_0.68"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": false,
-              "pick": "Over 1.5",
-              "score": 0.49,
-              "reasons": [
-                "score_below_0.70"
-              ]
-            },
-            "Over / Under 2.5": {
-              "eligible": false,
-              "pick": "Over 2.5",
-              "score": 0.413,
-              "expectedTotalGoals": 2.017,
-              "reasons": [
-                "score_below_0.65",
-                "expected_goals_below_2.75",
-                "missing_goal_support"
-              ]
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.367,
-              "reasons": [
-                "score_below_0.74",
-                "missing_strong_goal_support"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.371,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support",
-                "btts_blocker"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample_prior_backed",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "Hapoel Afula",
+          "awayTeam": "M. Nazareth",
+          "leagueSlug": "isr.2",
+          "fixtureDate": "2026-12-18T13:00:00.000Z",
+          "homeResolvedKey": "Hapoel Afula",
+          "awayResolvedKey": "M. Nazareth",
+          "homeRawSample": 0,
+          "awayRawSample": 2,
+          "homeBlendedSample": 3,
+          "awayBlendedSample": 2,
+          "homeSideRawSample": 0,
+          "awaySideRawSample": 0,
+          "homeSideBlendedSample": 3,
+          "awaySideBlendedSample": 0,
+          "homePriorSample": 185,
+          "awayPriorSample": null,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_isr2_hironirishon_kiryatgat_20261218",
@@ -4375,75 +4113,37 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.588,
-          "homeWinScore": 0.547,
-          "drawScore": 0.124,
-          "awayWinScore": 0.329,
-          "over15Score": 0.695,
-          "over25Score": 0.589,
-          "bttsScore": 0.457,
-          "signals": [
-            "home_edge",
-            "priors_applied",
-            "ai_context_medium_importance",
-            "close_strength_gap"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "HOME",
-              "score": 0.547,
-              "gap": 0.21800000000000003,
-              "drawScore": 0.124,
-              "reasons": [
-                "best_below_0.68"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": false,
-              "pick": "Over 1.5",
-              "score": 0.695,
-              "reasons": [
-                "score_below_0.70"
-              ]
-            },
-            "Over / Under 2.5": {
-              "eligible": false,
-              "pick": "Over 2.5",
-              "score": 0.589,
-              "expectedTotalGoals": 2.667,
-              "reasons": [
-                "score_below_0.65",
-                "expected_goals_below_2.75",
-                "missing_goal_support"
-              ]
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.532,
-              "reasons": [
-                "score_below_0.74",
-                "missing_strong_goal_support"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.457,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "H. Ironi Rishon",
+          "awayTeam": "Kiryat Gat",
+          "leagueSlug": "isr.2",
+          "fixtureDate": "2026-12-18T13:00:00.000Z",
+          "homeResolvedKey": "H. Ironi Rishon",
+          "awayResolvedKey": "Kiryat Gat",
+          "homeRawSample": 1,
+          "awayRawSample": 2,
+          "homeBlendedSample": 1,
+          "awayBlendedSample": 2,
+          "homeSideRawSample": 0,
+          "awaySideRawSample": 1,
+          "homeSideBlendedSample": 0,
+          "awaySideBlendedSample": 1,
+          "homePriorSample": null,
+          "awayPriorSample": null,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_isr2_hraanana_mherzliya_20261218",
@@ -4455,75 +4155,37 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.545,
-          "homeWinScore": 0.431,
-          "drawScore": 0.148,
-          "awayWinScore": 0.421,
-          "over15Score": 0.84,
-          "over25Score": 0.679,
-          "bttsScore": 0.472,
-          "signals": [
-            "away_edge",
-            "over25_support",
-            "priors_applied",
-            "ai_context_medium_importance",
-            "close_strength_gap",
-            "home_rest_3",
-            "away_rest_3"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "HOME",
-              "score": 0.431,
-              "gap": 0.010000000000000009,
-              "drawScore": 0.148,
-              "reasons": [
-                "best_below_0.68",
-                "gap_below_0.10"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": false,
-              "pick": "Over 1.5",
-              "score": 0.84,
-              "reasons": [
-                "suppressed_by_over25"
-              ]
-            },
-            "Over / Under 2.5": {
-              "eligible": true,
-              "pick": "Over 2.5",
-              "score": 0.679,
-              "expectedTotalGoals": 3.167,
-              "reasons": []
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.648,
-              "reasons": [
-                "score_below_0.74",
-                "missing_strong_goal_support"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.472,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "H. Raanana",
+          "awayTeam": "M. Herzliya",
+          "leagueSlug": "isr.2",
+          "fixtureDate": "2026-12-18T13:00:00.000Z",
+          "homeResolvedKey": "H. Raanana",
+          "awayResolvedKey": "M. Herzliya",
+          "homeRawSample": 1,
+          "awayRawSample": 3,
+          "homeBlendedSample": 1,
+          "awayBlendedSample": 3,
+          "homeSideRawSample": 0,
+          "awaySideRawSample": 1,
+          "homeSideBlendedSample": 0,
+          "awaySideBlendedSample": 1,
+          "homePriorSample": null,
+          "awayPriorSample": null,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_isr2_maccabibneiraina_kiryatyam_20261218",
@@ -4535,73 +4197,37 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.735,
-          "homeWinScore": 0.383,
-          "drawScore": 0.134,
-          "awayWinScore": 0.484,
-          "over15Score": 0.772,
-          "over25Score": 0.631,
-          "bttsScore": 0.532,
-          "signals": [
-            "away_edge",
-            "over25_support",
-            "priors_applied",
-            "ai_context_medium_importance",
-            "close_strength_gap",
-            "home_rest_3"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "AWAY",
-              "score": 0.484,
-              "gap": 0.10099999999999998,
-              "drawScore": 0.134,
-              "reasons": [
-                "best_below_0.68"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": true,
-              "pick": "Over 1.5",
-              "score": 0.772,
-              "reasons": []
-            },
-            "Over / Under 2.5": {
-              "eligible": false,
-              "pick": "Over 2.5",
-              "score": 0.631,
-              "expectedTotalGoals": 2.975,
-              "reasons": [
-                "score_below_0.65"
-              ]
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.59,
-              "reasons": [
-                "score_below_0.74",
-                "missing_strong_goal_support"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.532,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample_prior_backed",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "Maccabi Bnei Raina",
+          "awayTeam": "Kiryat Yam",
+          "leagueSlug": "isr.2",
+          "fixtureDate": "2026-12-18T13:00:00.000Z",
+          "homeResolvedKey": "Maccabi Bnei Raina",
+          "awayResolvedKey": "Kiryat Yam",
+          "homeRawSample": 3,
+          "awayRawSample": 1,
+          "homeBlendedSample": 3,
+          "awayBlendedSample": 4,
+          "homeSideRawSample": 1,
+          "awaySideRawSample": 1,
+          "homeSideBlendedSample": 1,
+          "awaySideBlendedSample": 4,
+          "homePriorSample": null,
+          "awayPriorSample": 37,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_ita1_frosinone_lazio_20261218",
@@ -4879,78 +4505,42 @@
         "leagueSlug": "ksa.1",
         "homeTeam": "Al Khaleej",
         "awayTeam": "Al Diriyah",
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "kickoffUtc": "2026-12-18T13:00Z",
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.84,
-          "homeWinScore": 0.405,
-          "drawScore": 0.18,
-          "awayWinScore": 0.415,
-          "over15Score": 0.771,
-          "over25Score": 0.66,
-          "bttsScore": 0.588,
-          "signals": [
-            "home_edge",
-            "away_edge",
-            "over25_support",
-            "priors_applied",
-            "close_strength_gap"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "AWAY",
-              "score": 0.415,
-              "gap": 0.009999999999999953,
-              "drawScore": 0.18,
-              "reasons": [
-                "best_below_0.68",
-                "gap_below_0.10"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": false,
-              "pick": "Over 1.5",
-              "score": 0.771,
-              "reasons": [
-                "suppressed_by_over25"
-              ]
-            },
-            "Over / Under 2.5": {
-              "eligible": true,
-              "pick": "Over 2.5",
-              "score": 0.66,
-              "expectedTotalGoals": 2.958,
-              "reasons": []
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.599,
-              "reasons": [
-                "score_below_0.74",
-                "missing_strong_goal_support"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.588,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample_prior_backed",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "Al Khaleej",
+          "awayTeam": "Al Diriyah",
+          "leagueSlug": "ksa.1",
+          "fixtureDate": "2026-12-18T13:00:00.000Z",
+          "homeResolvedKey": "Al Khaleej",
+          "awayResolvedKey": "Al Diriyah",
+          "homeRawSample": 2,
+          "awayRawSample": 1,
+          "homeBlendedSample": 5,
+          "awayBlendedSample": 1,
+          "homeSideRawSample": 0,
+          "awaySideRawSample": 0,
+          "homeSideBlendedSample": 3,
+          "awaySideBlendedSample": 0,
+          "homePriorSample": 132,
+          "awayPriorSample": null,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_ksa1_altaawoun_alfaisaly_20261218",
@@ -5079,7 +4669,7 @@
         "leagueSlug": "mys.1",
         "homeTeam": "Johor DT",
         "awayTeam": "Sabah",
-        "status": "STATUS_SCHEDULED",
+        "status": "FT",
         "kickoffUtc": "2026-12-18T09:30:00.000Z",
         "detailsFound": true,
         "intelligenceOk": true,
@@ -5126,72 +4716,37 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.81,
-          "homeWinScore": 0.247,
-          "drawScore": 0.13,
-          "awayWinScore": 0.623,
-          "over15Score": 0.738,
-          "over25Score": 0.63,
-          "bttsScore": 0.545,
-          "signals": [
-            "away_edge",
-            "over25_support",
-            "form_influence_reduced",
-            "priors_applied",
-            "close_strength_gap"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "AWAY",
-              "score": 0.623,
-              "gap": 0.376,
-              "drawScore": 0.13,
-              "reasons": [
-                "best_below_0.68"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": true,
-              "pick": "Over 1.5",
-              "score": 0.738,
-              "reasons": []
-            },
-            "Over / Under 2.5": {
-              "eligible": false,
-              "pick": "Over 2.5",
-              "score": 0.63,
-              "expectedTotalGoals": 3.281,
-              "reasons": [
-                "score_below_0.65"
-              ]
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.58,
-              "reasons": [
-                "score_below_0.74",
-                "missing_strong_goal_support"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.545,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "missing_team_history_and_prior",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "Star City",
+          "awayTeam": "DPMM",
+          "leagueSlug": "mys.1",
+          "fixtureDate": "2026-12-18T13:00:00.000Z",
+          "homeResolvedKey": "Star City",
+          "awayResolvedKey": "DPMM",
+          "homeRawSample": 0,
+          "awayRawSample": 3,
+          "homeBlendedSample": 0,
+          "awayBlendedSample": 6,
+          "homeSideRawSample": 0,
+          "awaySideRawSample": 1,
+          "homeSideBlendedSample": 0,
+          "awaySideBlendedSample": 4,
+          "homePriorSample": null,
+          "awayPriorSample": 24,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_ned1_telstar_willemii_20261218",
@@ -7220,71 +6775,37 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.894,
-          "homeWinScore": 0.566,
-          "drawScore": 0.132,
-          "awayWinScore": 0.302,
-          "over15Score": 0.716,
-          "over25Score": 0.588,
-          "bttsScore": 0.563,
-          "signals": [
-            "home_edge",
-            "form_influence_reduced",
-            "matchup_goals_history",
-            "priors_applied",
-            "close_strength_gap"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "HOME",
-              "score": 0.566,
-              "gap": 0.26399999999999996,
-              "drawScore": 0.132,
-              "reasons": [
-                "best_below_0.68"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": true,
-              "pick": "Over 1.5",
-              "score": 0.716,
-              "reasons": []
-            },
-            "Over / Under 2.5": {
-              "eligible": false,
-              "pick": "Over 2.5",
-              "score": 0.588,
-              "expectedTotalGoals": 2.939,
-              "reasons": [
-                "score_below_0.65"
-              ]
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.558,
-              "reasons": [
-                "score_below_0.74"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.563,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample_prior_backed",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "Al Hamriyah",
+          "awayTeam": "Emirates Club",
+          "leagueSlug": "uae.2",
+          "fixtureDate": "2026-12-18T12:45:00.000Z",
+          "homeResolvedKey": "Al Hamriyah",
+          "awayResolvedKey": "Emirates Club",
+          "homeRawSample": 1,
+          "awayRawSample": 1,
+          "homeBlendedSample": 4,
+          "awayBlendedSample": 4,
+          "homeSideRawSample": 1,
+          "awaySideRawSample": 0,
+          "homeSideBlendedSample": 4,
+          "awaySideBlendedSample": 3,
+          "homePriorSample": 145,
+          "awayPriorSample": 86,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_uae2_dibbaalhisn_alarabi_20261218",
@@ -7296,70 +6817,37 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.92,
-          "homeWinScore": 0.583,
-          "drawScore": 0.096,
-          "awayWinScore": 0.321,
-          "over15Score": 0.738,
-          "over25Score": 0.742,
-          "bttsScore": 0.5810000000000001,
-          "signals": [
-            "home_edge",
-            "over25_support",
-            "mutual_attack_profile",
-            "priors_applied",
-            "close_strength_gap"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "HOME",
-              "score": 0.583,
-              "gap": 0.26199999999999996,
-              "drawScore": 0.096,
-              "reasons": [
-                "best_below_0.68"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": false,
-              "pick": "Over 1.5",
-              "score": 0.738,
-              "reasons": [
-                "suppressed_by_over25"
-              ]
-            },
-            "Over / Under 2.5": {
-              "eligible": true,
-              "pick": "Over 2.5",
-              "score": 0.742,
-              "expectedTotalGoals": 2.898,
-              "reasons": []
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.576,
-              "reasons": [
-                "score_below_0.74"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.5810000000000001,
-              "reasons": [
-                "score_below_0.68"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample_prior_backed",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "Dibba Al Hisn",
+          "awayTeam": "Al Arabi",
+          "leagueSlug": "uae.2",
+          "fixtureDate": "2026-12-18T12:45:00.000Z",
+          "homeResolvedKey": "Dibba Al Hisn",
+          "awayResolvedKey": "Al Arabi",
+          "homeRawSample": 0,
+          "awayRawSample": 1,
+          "homeBlendedSample": 3,
+          "awayBlendedSample": 4,
+          "homeSideRawSample": 0,
+          "awaySideRawSample": 0,
+          "homeSideBlendedSample": 3,
+          "awaySideBlendedSample": 3,
+          "homePriorSample": 119,
+          "awayPriorSample": 145,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_uga1_express_police_20261218",
@@ -7458,16 +6946,19 @@
         "nullClass": null,
         "minimumSample": null,
         "valuePreview": {
-          "confidence": 0.761,
-          "homeWinScore": 0.504,
+          "confidence": 0.529,
+          "homeWinScore": 0.416,
           "drawScore": 0.171,
-          "awayWinScore": 0.325,
-          "over15Score": 0.796,
-          "over25Score": 0.63,
-          "bttsScore": 0.565,
+          "awayWinScore": 0.414,
+          "over15Score": 0.843,
+          "over25Score": 0.688,
+          "bttsScore": 0.673,
           "signals": [
             "home_edge",
+            "away_edge",
             "over25_support",
+            "btts_support",
+            "form_influence_reduced",
             "priors_applied",
             "close_strength_gap",
             "home_rest_4",
@@ -7477,32 +6968,33 @@
             "1X2": {
               "eligible": false,
               "pick": "HOME",
-              "score": 0.504,
-              "gap": 0.179,
+              "score": 0.416,
+              "gap": 0.0020000000000000018,
               "drawScore": 0.171,
               "reasons": [
-                "best_below_0.68"
+                "best_below_0.68",
+                "gap_below_0.10"
               ]
             },
             "Over / Under 1.5": {
-              "eligible": true,
+              "eligible": false,
               "pick": "Over 1.5",
-              "score": 0.796,
-              "reasons": []
+              "score": 0.843,
+              "reasons": [
+                "suppressed_by_over25"
+              ]
             },
             "Over / Under 2.5": {
-              "eligible": false,
+              "eligible": true,
               "pick": "Over 2.5",
-              "score": 0.63,
-              "expectedTotalGoals": 2.9,
-              "reasons": [
-                "score_below_0.65"
-              ]
+              "score": 0.688,
+              "expectedTotalGoals": 3.333,
+              "reasons": []
             },
             "Over / Under 3.5": {
               "eligible": false,
               "pick": "Over 3.5",
-              "score": 0.606,
+              "score": 0.671,
               "reasons": [
                 "score_below_0.74",
                 "missing_strong_goal_support"
@@ -7511,10 +7003,9 @@
             "BTTS": {
               "eligible": false,
               "pick": "BTTS YES",
-              "score": 0.565,
+              "score": 0.673,
               "reasons": [
-                "score_below_0.68",
-                "missing_btts_support"
+                "score_below_0.68"
               ]
             }
           }
@@ -7536,13 +7027,13 @@
         "nullClass": null,
         "minimumSample": null,
         "valuePreview": {
-          "confidence": 0.893,
-          "homeWinScore": 0.384,
+          "confidence": 0.848,
+          "homeWinScore": 0.395,
           "drawScore": 0.169,
-          "awayWinScore": 0.447,
-          "over15Score": 0.594,
-          "over25Score": 0.44799999999999995,
-          "bttsScore": 0.413,
+          "awayWinScore": 0.436,
+          "over15Score": 0.586,
+          "over25Score": 0.43899999999999995,
+          "bttsScore": 0.412,
           "signals": [
             "home_edge",
             "priors_applied",
@@ -7554,8 +7045,8 @@
             "1X2": {
               "eligible": false,
               "pick": "AWAY",
-              "score": 0.447,
-              "gap": 0.063,
+              "score": 0.436,
+              "gap": 0.04099999999999998,
               "drawScore": 0.169,
               "reasons": [
                 "best_below_0.68",
@@ -7565,7 +7056,7 @@
             "Over / Under 1.5": {
               "eligible": false,
               "pick": "Over 1.5",
-              "score": 0.594,
+              "score": 0.586,
               "reasons": [
                 "score_below_0.70"
               ]
@@ -7573,8 +7064,8 @@
             "Over / Under 2.5": {
               "eligible": false,
               "pick": "Over 2.5",
-              "score": 0.44799999999999995,
-              "expectedTotalGoals": 2.124,
+              "score": 0.43899999999999995,
+              "expectedTotalGoals": 2.154,
               "reasons": [
                 "score_below_0.65",
                 "expected_goals_below_2.75",
@@ -7584,7 +7075,7 @@
             "Over / Under 3.5": {
               "eligible": false,
               "pick": "Over 3.5",
-              "score": 0.442,
+              "score": 0.436,
               "reasons": [
                 "score_below_0.74",
                 "missing_strong_goal_support"
@@ -7593,7 +7084,7 @@
             "BTTS": {
               "eligible": false,
               "pick": "BTTS YES",
-              "score": 0.413,
+              "score": 0.412,
               "reasons": [
                 "score_below_0.68",
                 "missing_btts_support"
@@ -7618,15 +7109,15 @@
         "nullClass": null,
         "minimumSample": null,
         "valuePreview": {
-          "confidence": 0.897,
-          "homeWinScore": 0.543,
+          "confidence": 0.867,
+          "homeWinScore": 0.506,
           "drawScore": 0.152,
-          "awayWinScore": 0.305,
-          "over15Score": 0.557,
-          "over25Score": 0.41100000000000003,
-          "bttsScore": 0.392,
+          "awayWinScore": 0.342,
+          "over15Score": 0.537,
+          "over25Score": 0.397,
+          "bttsScore": 0.377,
           "signals": [
-            "home_edge_strong",
+            "home_edge",
             "priors_applied",
             "close_strength_gap",
             "home_rest_2"
@@ -7635,8 +7126,8 @@
             "1X2": {
               "eligible": false,
               "pick": "HOME",
-              "score": 0.543,
-              "gap": 0.23800000000000004,
+              "score": 0.506,
+              "gap": 0.16399999999999998,
               "drawScore": 0.152,
               "reasons": [
                 "best_below_0.68"
@@ -7645,7 +7136,7 @@
             "Over / Under 1.5": {
               "eligible": false,
               "pick": "Over 1.5",
-              "score": 0.557,
+              "score": 0.537,
               "reasons": [
                 "score_below_0.70"
               ]
@@ -7653,8 +7144,8 @@
             "Over / Under 2.5": {
               "eligible": false,
               "pick": "Over 2.5",
-              "score": 0.41100000000000003,
-              "expectedTotalGoals": 2.03,
+              "score": 0.397,
+              "expectedTotalGoals": 2.018,
               "reasons": [
                 "score_below_0.65",
                 "expected_goals_below_2.75",
@@ -7664,7 +7155,7 @@
             "Over / Under 3.5": {
               "eligible": false,
               "pick": "Over 3.5",
-              "score": 0.41,
+              "score": 0.397,
               "reasons": [
                 "score_below_0.74",
                 "missing_strong_goal_support"
@@ -7673,7 +7164,7 @@
             "BTTS": {
               "eligible": false,
               "pick": "BTTS YES",
-              "score": 0.392,
+              "score": 0.377,
               "reasons": [
                 "score_below_0.68",
                 "missing_btts_support"
