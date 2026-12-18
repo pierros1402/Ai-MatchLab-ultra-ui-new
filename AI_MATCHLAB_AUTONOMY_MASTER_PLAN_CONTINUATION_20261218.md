@@ -1466,3 +1466,65 @@ CR findings closed: 0/6.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_RECOVERY_CLASSIFICATION_V1_PASS_20261218
+
+Previous checkpoint:
+eb399f7904077e28e0e0d869780658c7b303e2ef
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+Recovery classification contract V1: 20/20 PASS.
+Combined historical executions: 270/270 PASS.
+Failures: 0.
+Skipped: 0.
+
+Original qualification wrapper stopped because
+Node emitted SPEC reporter output instead of TAP.
+This was a report-format validation defect,
+not a classifier test failure.
+
+Existing report independently parsed.
+Exact ordered test identities: 20/20 PASS.
+Report summary: PASS.
+Evidence manifest finalized.
+Historical manifests: 11/11 PASS.
+Source files modified during finalization: 0.
+Tests rerun: 0.
+
+Classification source SHA256:
+7069fc1ffc044f0b2f25f13f1b49af151d7f053408440c44066dbb2e824fe83e
+
+Classification test SHA256:
+f9741b333e02baf8981779b75d1866da55308d91bf67af5e5aaef37e02fb47ef
+
+Original SPEC report SHA256:
+cc61245582ac404013199f1c181e17debac6acbabc10ff5e3fb97a516de44171
+
+Classification evidence manifest SHA256:
+94e305e7906918102d3be3c8ea9aeee7b3f6943836282bd3966c0a461cc6c21e
+
+Original report filename retains .tap extension,
+but its actual format is NODE_SPEC.
+
+All seven classifications retain HOLD.
+Synthetic input qualification only.
+Filesystem evidence collection: NOT_STARTED.
+Full negative classification matrix: PENDING.
+
+Next phase:
+Read-only filesystem evidence collector.
+Verify actual ownership, journal, manifest,
+retained backups, staged bytes, served artifacts
+and receipt bindings.
+
+No automatic rollback, release or cleanup.
+External journal-head authority: NOT_QUALIFIED.
+Exclusive recovery custody: NOT_QUALIFIED.
+Production reader drain: NOT_QUALIFIED.
+Power loss: NOT_QUALIFIED.
+CR findings closed: 0/6.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
