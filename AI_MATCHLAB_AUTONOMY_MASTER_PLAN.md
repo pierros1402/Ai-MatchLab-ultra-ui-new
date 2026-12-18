@@ -2728,3 +2728,37 @@ This append-only checkpoint supersedes the operational status of the 2026-12-16 
 - Parallel work exclusively owns local content/security review, separately approved private Hugging Face transfer to Pierros1402/MatchLab, and remote SHA-256 readback verification. User reports the two local SHA-256 already match MatchLab-Work7.json. Content review still pending, upload not performed, no remote SHA-256 verification; no completed delivery is claimed. Files: MatchLab-Offline-Replay.zip and MatchLab-Source-Evidence.zip; intended private destination only, not a confirmed remote object path.
 - Main work continues code, history coverage and production qualification from current plan without duplicating transfer checks or blocking on ZIPs unless a specific test requires them. Record actual handoff only once parallel work supplies confirmed file, exact remote path, SHA-256 equality, and remaining gaps. Main task does not upload, inspect local Work7 files or alter HF settings.
 - Independent main-task readback: #454 triage run 50226962360/job 154907674721 SUCCESS, receipt SOURCE_TRIAGE_COMPLETE_NOT_READINESS_CERTIFIED, all 59 target IDs accounted for, 10 competition groups; nine leagues returned result observations, ENG3 source route unavailable. Ten team route observations awaiting canonical final validation; 47 unresolved fixture-anchor entries (France cup 30, CAF Champions 8, CAF Confederation 7, AUS1 1, ENG3 1), Gabon 10 deferred team targets. No recovery certified, no production write, no publication authorized. Intraday regression 50226962215 SUCCESS; full engine regression 50226962188 in progress at readback. Main work stays focused on these exact identity/evidence gaps and bounded recovery; independent of Work7 handoff.
+
+
+#### 2026-12-18 — Work7 parallel progress ledger (local security gate; delivery HOLD)
+
+This subsection is the append-only continuation point for the parallel Work7 handoff. Its scope is evidence preservation for the verified 2026-11-24/25 offline replay and Engine evidence; it does not change the main roadmap, constitute a repository-wide backup or certify production autonomy. The main work continues independently.
+
+**Current Checkpoint / Gate Status Matrix — source: user-provided local PowerShell output and prior Work/Codex Cloud reports**
+
+| Metric | Source-Evidence | Offline-Replay |
+|---|---:|---:|
+| Previous local SHA-256 matched Work7 manifest (user-reported) | YES | YES |
+| Real ZIP file entries | 580 | 3478 |
+| Duplicate entry paths | 0 | 0 |
+| Files inspected by local streaming scan | 580 | 3478 |
+| Files skipped | 0 | 0 |
+| JSON files inspected | 198 | 2847 |
+| Credential-pattern indicators (occurrences, not unique secrets) | 211 | 458 |
+| Variable references classified by scan | 3 | 4 |
+| Explicit placeholders | 0 | 0 |
+| Pending credential-pattern indicators | 208 | 454 |
+| Pending email indicators | 1 | 4 |
+| Pending findings | 209 | 458 |
+| ZIP entries needing targeted local examination | 56 | 99 |
+| Security / transfer decision | HOLD | HOLD |
+
+**Evidence Ledger.** The new PowerShell run reported LOCAL_CHECK_FINISHED with zero omitted entries, including streaming coverage of the previously omitted 14 large JSON files. This is coverage evidence, not proof of valid JSON, absence of secrets or approval for transfer. The prior 13/14 credential and 1/4 email indicators were not available with exact original locations; the wider scan is not a one-to-one reconciliation and may count overlapping or false-positive indicators. The older 381/3477 count discrepancy is not causally reconciled; the actual current ZIP counts are verified as above. Exact 1-based pending-entry inventories (56 and 99 respectively) and the continuation procedure are preserved in the separate private Work7 continuity checkpoint; no actual secret values or personal data belong in this Master Plan.
+
+**Decision Log / next safe steps.**
+1. Examine only the flagged entries locally, first Source-Evidence, then Offline-Replay; retain any uncertain credential or personal-data indicator as HOLD. Do not rerun completed local hash checks or start Work/Codex Cloud runs.
+2. Independently decide eligibility for each ZIP; do not delay the smaller ZIP solely because the larger remains pending. If real secret or unnecessary personal data is found, preserve the original and qualify a separate sanitized copy, assess replay impact and bind the approved copy to its own SHA-256.
+3. Before any transfer, obtain explicit user approval per ZIP, verify the destination is private and the object path is unoccupied. Intended paths: `Work7/MatchLab-Source-Evidence.zip` and `Work7/MatchLab-Offline-Replay.zip` in the user-designated private Hugging Face bucket. No privacy/non-overwrite check or upload is yet claimed.
+4. Download the remote copy into a separate local folder and verify exact SHA-256 equality to the approved upload file. Only then mark the corresponding delivery complete and supply the main task with exact destination, verification result and remaining gaps.
+
+**Append-only Change Log / authority boundary.** 2026-12-18: local streaming review completed; both security gates remain HOLD pending targeted classification (209 and 458 indicators). No ZIP upload, production mutation, GitHub code/data mutation, or original ZIP modification occurred. This Master Plan update is documentation only, explicitly requested by the user. Future parallel checkpoints append dated evidence, independent per-ZIP decisions, approval status, remote verification and the next safe step here without overwriting prior checkpoints.
