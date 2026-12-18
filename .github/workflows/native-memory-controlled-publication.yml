@@ -82,6 +82,7 @@ jobs:
           branch="recovery/native-memory-${GITHUB_RUN_ID}"
           git switch -c "$branch"
           git commit -m "Recover verified native league result memory"
+          bash tools/git-push-rebase-retry.sh --guard-only
           git push origin "$branch"
           gh pr create --base main --head "$branch" --title "Recover San Marino and Australia result memory" --body "Controlled recovery through production writer; exact two new memory files. Review CI and retention evidence before merge."
       - uses: actions/upload-artifact@v4
