@@ -8,6 +8,8 @@ on:
       - 'engine-v1/core/espn-native-occurrence-review.js'
       - 'engine-v1/core/reviewed-occurrence-admission.js'
       - 'engine-v1/core/reviewed-occurrence-admission.test.js'
+      - 'engine-v1/core/reviewed-occurrence-lease.js'
+      - 'engine-v1/core/reviewed-occurrence-lease.test.js'
 permissions:
   contents: read
   actions: read
@@ -74,7 +76,7 @@ jobs:
         run: |
           npm ci --no-audit --no-fund --ignore-scripts
           npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
-          node --test engine-v1/core/reviewed-occurrence-admission.test.js
+          node --test engine-v1/core/reviewed-occurrence-admission.test.js engine-v1/core/reviewed-occurrence-lease.test.js
       - name: Fresh source capture, strict renewal, and guarded private activation
         working-directory: candidate
         shell: bash
@@ -89,6 +91,7 @@ jobs:
           import {reviewEspnNativeOccurrence as review} from './engine-v1/core/espn-native-occurrence-review.js';
           import {readVerifiedOccurrenceDispositions} from './engine-v1/core/fixture-occurrence-disposition.js';
           import {qualifyOccurrenceAdmission} from './engine-v1/core/reviewed-occurrence-admission.js';
+          import {buildPrivateOccurrenceLease,verifyPrivateOccurrenceLease,preparePrivateOccurrenceLeaseCommit,advancePrivateOccurrenceLeaseRef,rollbackPrivateOccurrenceLeaseRef,LEASE_PATH} from './engine-v1/core/reviewed-occurrence-lease.js';
           const temp=process.env.RUNNER_TEMP,out=path.join(temp,'occurrence-renewal');
           const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
           const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
@@ -345,6 +348,53 @@ jobs:
             incidentInventory:Object.keys(baseline.incidents).length,openBefore:Object.values(baseline.incidents).filter(isOpenValueDataIncident).length,
             openAfter:Object.values(next.incidents).filter(isOpenValueDataIncident).length,rawCanonicalPreserved:true,rollbackVerified:true,
             allUnrelatedIncidentsPreserved:true,assessmentRecoveryCertified:false});
+          // Exercise the durable lease candidate in a private local Git ref.
+          // It is NOT the active disposition manifest or a remote ref.
+          const leaseReceipt=(status,extra={})=>{
+            const receipt={...base,status,productionWrite:false,publicationAuthorized:false,activationAuthorized:false,...extra};
+            save('lease-receipt.json',receipt);console.log(JSON.stringify(receipt));
+          };
+          const leaseContext=()=>({...admissionInput,nowMs:Date.now()});
+          const built=buildPrivateOccurrenceLease(leaseContext());
+          if(built.status!=='PRIVATE_LEASE_BUILT'){leaseReceipt('HOLD_LEASE_BUILD',{reason:built.reason});process.exit(0);}
+          const leaseFile=path.join(out,'lease-candidate.json');fs.writeFileSync(leaseFile,built.bytes);
+          const leaseBytes=fs.readFileSync(leaseFile);
+          assert.equal(hash(leaseBytes),hash(built.bytes));
+          const ref='refs/ai-matchlab/occurrence-admission/run-'+process.env.GITHUB_RUN_ID+'-'+process.env.GITHUB_RUN_ATTEMPT;
+          assert(/^refs\/ai-matchlab\/occurrence-admission\/[0-9]+-[0-9]+$/.test(ref));
+          const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+          const baseCommit=base.inputSha,repo=process.cwd();
+          const prepared=preparePrivateOccurrenceLeaseCommit({repo,context:leaseContext(),bytes:leaseBytes});
+          if(prepared.status!=='PRIVATE_LEASE_COMMIT_PREPARED'){leaseReceipt('HOLD_LEASE_PREPARE',{reason:prepared.reason});process.exit(0);}
+          assert.equal(git('diff','--name-only',baseCommit,prepared.commit),LEASE_PATH);
+          const rawLease=execFileSync('git',['show',prepared.commit+':'+LEASE_PATH],{maxBuffer:81*1024*1024});
+          assert(rawLease.equals(leaseBytes));
+          git('update-ref','--no-deref',ref,baseCommit,'0'.repeat(40));
+          let advanced=false;
+          try{
+            const committed=advancePrivateOccurrenceLeaseRef({repo,ref,commit:prepared.commit,context:leaseContext()});
+            if(committed.status!=='PRIVATE_LEASE_REF_ADVANCED'){leaseReceipt('HOLD_LEASE_ADVANCE',{reason:committed.reason});process.exitCode=0;}
+            else{
+              advanced=true;
+              assert.equal(git('rev-parse',ref),prepared.commit);
+              assert.equal(verifyPrivateOccurrenceLease(rawLease,leaseContext()).status,'PRIVATE_ADMISSION_CANDIDATE_VERIFIED');
+              const competing=advancePrivateOccurrenceLeaseRef({repo,ref,commit:prepared.commit,context:leaseContext()});
+              assert.equal(competing.status,'HOLD');assert.equal(competing.reason,'REF_LEASE_CONFLICT');
+              assert.equal(git('rev-parse',ref),prepared.commit);
+              const expired=verifyPrivateOccurrenceLease(rawLease,{...leaseContext(),nowMs:built.admission.expiresAtMs});
+              assert.equal(expired.status,'HOLD');
+              const reverted=rollbackPrivateOccurrenceLeaseRef({repo,ref,commit:prepared.commit,pin:admissionInput.pin});
+              assert.equal(reverted.status,'PRIVATE_LEASE_REF_ROLLED_BACK');advanced=false;
+              assert.equal(git('rev-parse',ref),baseCommit);
+              assert.equal(git('rev-parse','HEAD'),base.candidateSha);
+              assert(!fs.existsSync(LEASE_PATH)&&!fs.existsSync(manifestPath));
+              leaseReceipt('PRIVATE_LEASE_CAS_AND_ROLLBACK_QUALIFIED',{leaseSha256:hash(leaseBytes),leaseCommit:prepared.commit,leaseBase:baseCommit,
+                expiresAtMs:built.admission.expiresAtMs,competingWriterRejected:true,expiredLeaseRejected:true,rollbackVerified:true,activeManifestCreated:false});
+            }
+          }finally{
+            if(advanced){const r=rollbackPrivateOccurrenceLeaseRef({repo,ref,commit:prepared.commit,pin:admissionInput.pin});assert.equal(r.status,'PRIVATE_LEASE_REF_ROLLED_BACK');}
+            git('update-ref','--no-deref','-d',ref,baseCommit);
+          }
           JS
           test -z "$(git status --porcelain --untracked-files=all | grep '^??' || true)"
           git diff --exit-code
