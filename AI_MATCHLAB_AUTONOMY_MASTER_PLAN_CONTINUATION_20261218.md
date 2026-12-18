@@ -1125,3 +1125,66 @@ All six CR findings remain open.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_APPLICATION_V2_TERMINATION_PASS_20261218
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+Previous continuation commit:
+78feb1985f939efca06a2e256410866170fbb75d
+
+Combined previous executions: 217/217 PASS.
+Application V2 behavioral tests: 3/3 PASS.
+Application V2 real process termination: 8/8 PASS.
+Combined executions: 228/228 PASS.
+Failures and skipped tests: 0.
+
+Application V2 source SHA256:
+7c60cb8938bdaebfbbeec5575748533a5474aa8264caab1ee4af1b7a8e4914eb
+
+Application V2 test SHA256:
+91c709a4e4bb61c22534a0f849fcaea7a60176330e45a6e281abf05e1f4a1b1e
+
+Crash child SHA256:
+a2718f2e1a96a27c26b2fdc639bf4141add96003512fd1f646bbb341fbbf5c47
+
+Crash test SHA256:
+94396ab903b626ab3a1d18e499f2c5be0637d8e250ac99c896a659d5a2839940
+
+Behavioral TAP SHA256:
+4e81dd2e7e20ca6e0a8c2bdd079077c437cc2aa5e0d87498d61e2b9dabc13be3
+
+Crash TAP SHA256:
+2cede66dcbf4a1c93a1f265b2e292bb5da4c8dae46f1d38db66938c86c80f484
+
+Receipt preflight hardened.
+Preexisting receipt served mutations: 0.
+Real SIGKILL child processes: 8.
+Parent-side journal inspection: PASS.
+Parent-side artifact inspection: PASS.
+Ownership and backups retained at all eight boundaries.
+Previous tests rerun: 0.
+Test sandbox cleanup: PASS.
+
+Next:
+Durable commit protocol.
+Inspect exact coordinator admission and capability contract.
+Extend coordinator without bypassing existing ownership gates.
+Bind commit receipt to exact verified journal head,
+identity, artifact plan and actual postimage receipt.
+Revalidate served postimages and retained evidence.
+Persist durable commit evidence before COMMITTED.
+Retain ownership and backups after COMMITTED.
+No guard release or cleanup authorization.
+No automatic rollback.
+
+Process termination is not power-loss qualification.
+External journal-head authority remains unqualified.
+Production reader drain remains unqualified.
+Full final-version regression remains mandatory.
+
+All six CR findings remain open.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
