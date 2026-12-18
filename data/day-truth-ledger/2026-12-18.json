@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-18",
-  "generatedAt": "2026-12-18T16:04:39.154Z",
+  "generatedAt": "2026-12-18T16:52:57.866Z",
   "role": "derived_control_plane",
   "ledgerState": "OPEN",
-  "truthFingerprint": "405962c1a63b176ddaad630089f2732cc90edae9e355186ee4a668f2bf961ee4",
+  "truthFingerprint": "82c4dd5fda4d26ed3469fad632e65b183f3ad4d31492d3a5f83a12e6e0b4be60",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -19,8 +19,8 @@
     "canonicalRows": 108,
     "playedTerminal": 31,
     "nonPlayedTerminal": 5,
-    "scheduled": 71,
-    "live": 1,
+    "scheduled": 70,
+    "live": 2,
     "interrupted": 0,
     "delayed": 0,
     "operationalConflict": 0,
@@ -291,14 +291,14 @@
       "homeTeam": "Pyramids FC",
       "awayTeam": "Al Hilal Omdurman",
       "kickoffUtc": "2026-12-18T16:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 1,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -312,7 +312,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -2352,10 +2352,10 @@
       "baseState": "UNKNOWN",
       "operationalState": "LIVE",
       "canonical": {
-        "status": "HALF_TIME",
+        "status": "SECOND_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_HALFTIME",
-        "scoreHome": 1,
+        "rawStatus": "STATUS_SECOND_HALF",
+        "scoreHome": 2,
         "scoreAway": 0
       },
       "verifiedFinal": {
@@ -5347,12 +5347,12 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-18",
-      "generatedAt": "2026-12-18T16:04:38.207Z",
+      "generatedAt": "2026-12-18T16:52:57.353Z",
       "severity": "warning",
       "issueCounts": {
         "error": 0,
         "warning": 8,
-        "info": 10
+        "info": 9
       },
       "alert": false,
       "alertCounts": {
@@ -5360,44 +5360,13 @@
         "warning": 0,
         "info": 0
       },
-      "activeIssueCount": 18,
+      "activeIssueCount": 17,
       "actionableIssueCount": 8,
-      "newIssueCount": 1,
+      "newIssueCount": 0,
       "newActionableIssueCount": 0,
-      "resolvedIssueCount": 0,
+      "resolvedIssueCount": 1,
       "persistentIssueCount": 17,
       "activeIssues": [
-        {
-          "severity": "info",
-          "source": "manifest",
-          "type": "frozen_value_age_preserved",
-          "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
-          "details": {
-            "fixtures": 108,
-            "valuePicks": 0,
-            "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-12-18T15:45:39.786Z",
-            "valueArtifactAt": "2026-12-18T09:23:16.475Z",
-            "valueFreshAgainstCanonical": false,
-            "mode": "frozen_snapshot",
-            "frozenIdentityBound": true,
-            "frozenReleaseSafe": true,
-            "frozenPickCount": 0,
-            "orphanPickCount": 0,
-            "orphanPickIds": [],
-            "missingMatchIdPickCount": 0,
-            "missingMatchIdPickIndexes": [],
-            "dayBound": true,
-            "canonicalSourceBound": true,
-            "recoveryContractBound": false,
-            "recoveryPublishedUniverseBound": false,
-            "recoveryUniverseEvidenceSource": null,
-            "recoveryUniverseEvidenceCount": null,
-            "recoveryUniverseEvidenceHash": null,
-            "recoveryUniverseEvidencePlans": [],
-            "ok": true
-          }
-        },
         {
           "severity": "info",
           "source": "freshness-report",
@@ -5558,7 +5527,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 30118,
+            "count": 30130,
             "informational": true
           }
         },
@@ -7067,7 +7036,9 @@
           }
         }
       ],
-      "newIssues": [
+      "newIssues": [],
+      "newActionableIssues": [],
+      "resolvedIssues": [
         {
           "severity": "info",
           "source": "manifest",
@@ -7077,7 +7048,7 @@
             "fixtures": 108,
             "valuePicks": 0,
             "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-12-18T14:48:15.237Z",
+            "latestCanonicalUpdatedAt": "2026-12-18T15:45:39.786Z",
             "valueArtifactAt": "2026-12-18T09:23:16.475Z",
             "valueFreshAgainstCanonical": false,
             "mode": "frozen_snapshot",
@@ -7100,8 +7071,6 @@
           }
         }
       ],
-      "newActionableIssues": [],
-      "resolvedIssues": [],
       "persistentIssues": [
         {
           "severity": "info",
@@ -7263,7 +7232,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 30108,
+            "count": 30130,
             "informational": true
           }
         },
@@ -8076,7 +8045,7 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "405962c1a63b176ddaad630089f2732cc90edae9e355186ee4a668f2bf961ee4",
+      "truthFingerprint": "82c4dd5fda4d26ed3469fad632e65b183f3ad4d31492d3a5f83a12e6e0b4be60",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
@@ -8155,7 +8124,7 @@
         "sourcePath": "data/system-health/2026-12-18.json",
         "severity": "warning",
         "alert": false,
-        "activeIssueCount": 18,
+        "activeIssueCount": 17,
         "actionableIssueCount": 8
       },
       "authority": {
