@@ -842,3 +842,67 @@ CR01 through CR06 remain open.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_EXCLUSIVE_OWNERSHIP_PASS_20261218
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+Previous continuation commit:
+7d3d6b5c5274b2623f0d6b9b675b5a831b1c73e7
+
+CR01 primitive qualification: 26/26 PASS.
+Transaction state contract: 83/83 PASS.
+Journal identity binding: 20/20 PASS.
+Persistent journal storage: 16/16 PASS.
+Exclusive ownership: 11/11 PASS.
+Combined executions: 156/156 PASS.
+Failures and skipped tests: 0.
+
+Real competition scenarios: 3/3 PASS.
+Competing child processes: 26.
+Expected winners: 3.
+Expected losers: 23.
+Orphan marker blocks admission.
+
+Ownership source SHA256:
+e25c7a4373bed5a7d1b5dd38a227a816e95c57c81a565bcbead91cf139c3d220
+
+Ownership child SHA256:
+5f30c2cabcc4776a1fd5dddd45b1f099e7379719ae8aa9a3b719062f7fa4b1f1
+
+Ownership test SHA256:
+c35af84fba4a6823e1ce355e4d7faa7ca1957441a27ee5c417a12fbabadaec91
+
+Ownership TAP SHA256:
+7baecade4e7cf6a0d81b2a1e08c8dac207d30565c6250148d21c6903286d78bd
+
+Previous tests rerun: 0.
+Sandbox cleanup: PASS.
+
+Next:
+Isolated ownership-bound journal coordinator.
+Preserve existing qualified modules unchanged.
+Use separate ownership and journal directories
+under a common transaction sandbox root.
+
+Process-local capability required for coordinator
+journal mutations.
+Serialize concurrent calls within the owner.
+Verify persisted ownership before journal mutations.
+Retain ownership after ambiguous failure.
+
+No token-only ownership adoption.
+No automatic recovery.
+No ownership release API.
+No production publication authority.
+
+Direct low-level journal API bypass remains
+outside the coordinator qualification scope.
+Hostile filesystem mutation and cross-process
+journal CAS remain unqualified.
+
+CR01 through CR06 remain open.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
