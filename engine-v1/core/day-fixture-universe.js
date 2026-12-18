@@ -14,6 +14,7 @@
  */
 
 import fs from "fs";
+import {readVerifiedOccurrenceDispositions} from "./fixture-occurrence-disposition.js";
 import { buildExactProviderIsolationBoundary } from "./exact-provider-isolation-boundary.js";
 import { retainPublishedCanonicalIds } from "./published-canonical-continuity.js";
 import path from "path";
@@ -929,6 +930,7 @@ export function backfillCanonicalFixtureIds(
 }
 
 export function canonicalFixturesForDay(dayKey) {
+  const superseded=new Set(readVerifiedOccurrenceDispositions().filter(r=>r.dayKey===dayKey).map(r=>r.canonicalId));
   const dir = resolveDataPath("canonical-fixtures", dayKey);
   const rows = [];
   const seen = new Set();
@@ -947,7 +949,7 @@ export function canonicalFixturesForDay(dayKey) {
     }
 
     const payload = readJsonSafe(path.join(dir, file), null);
-    const rawFixtures = Array.isArray(payload?.fixtures) ? payload.fixtures : [];
+    const rawFixtures = Array.isArray(payload?.fixtures) ? payload.fixtures.filter(r=>!superseded.has(r.canonicalId)) : [];
 
     const identityGate =
       applyProductionIdentityMembershipGate(
