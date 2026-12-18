@@ -31,6 +31,7 @@ import { athensDayKey, shiftDay } from "../core/daykey.js";
 import { validatePlanCShadowExportPayload } from "../value/plan-c-shadow-export.js";
 import { assertArchivedValueRelease } from "../core/archived-value-release.js";
 import { assertOccurrenceRuntimePublicationAdmission } from "../core/occurrence-runtime-publication-admission.js";
+import { fetchRuntimeGithubRead } from "../core/github-runtime-read.js";
 
 const DEFAULT_REPO = process.env.SNAPSHOT_SYNC_REPO || "pierros1402/Ai-MatchLab-ultra-ui-new";
 const DEFAULT_REF = process.env.SNAPSHOT_SYNC_BRANCH || "main";
@@ -393,7 +394,7 @@ async function fetchWithTimeout(url, init = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    return await fetch(url, {
+    return await fetchRuntimeGithubRead(url, {
       ...init,
       signal: controller.signal,
       headers: {
@@ -401,6 +402,10 @@ async function fetchWithTimeout(url, init = {}) {
         accept: "application/vnd.github+json,application/json,text/plain,*/*",
         ...(init.headers || {})
       }
+    }, {
+      repo: DEFAULT_REPO,
+      token: process.env.SNAPSHOT_SYNC_GITHUB_READ_TOKEN || "",
+      onBudget: budget => log("GITHUB_REST_READ_BUDGET=" + JSON.stringify(budget))
     });
   } catch (error) {
     if (error?.name === "AbortError") {
