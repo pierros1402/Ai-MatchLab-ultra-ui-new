@@ -1,0 +1,148 @@
+name: P0 reviewed occurrence read view and alarm qualification
+on:
+  pull_request:
+    types: [opened,synchronize,reopened]
+    paths:
+      - '.github/workflows/p0-occurrence-disposition-qualification.yml'
+      - 'engine-v1/core/fixture-occurrence-disposition.js'
+      - 'engine-v1/core/espn-native-occurrence-review.js'
+      - 'engine-v1/core/day-fixture-universe.js'
+      - 'engine-v1/core/value-data-alarm.js'
+      - 'engine-v1/jobs/run-value-data-alarm-day.js'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  qualify:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Bind exact consumer evidence and unchanged data tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TREE="$(gh api "/repos/$GITHUB_REPOSITORY/git/commits/39d4d1494825dd917d5c5acf501d8c38c59f223e" --jq .tree.sha)"
+          DATA="$(gh api "/repos/$GITHUB_REPOSITORY/git/trees/$TREE" --jq '.tree[]|select(.path=="data")|.sha')"
+          test "$(git rev-parse HEAD:data)" = "$DATA"
+          mkdir -p "$RUNNER_TEMP/occurrence-disposition"
+          gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts/17207863537/zip" > "$RUNNER_TEMP/consumer.zip"
+          echo "73c84e2a9de70a077c039ab3ca866511136e98197e9a5698ec4c9571ee0f6176  $RUNNER_TEMP/consumer.zip" | sha256sum -c -
+          python - <<'PY'
+          import zipfile,pathlib,os
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])
+          with zipfile.ZipFile(p/'consumer.zip') as z:
+              for n in ('receipt.json','2026-12-18.source.json','2026-12-19.source.json','2026-12-20.source.json'):
+                  assert z.namelist().count(n)==1
+                  assert z.getinfo(n).file_size<1024*1024
+                  (p/n).write_bytes(z.read(n))
+          PY
+      - name: Install dependencies
+        run: |
+          npm ci --no-audit --no-fund --ignore-scripts
+          npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Execute actual canonical read view and durable alarm disposition privately
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {canonicalFixturesForDay,fixturesForSnapshotDay} from './engine-v1/core/day-fixture-universe.js';
+          import {readVerifiedOccurrenceDispositions} from './engine-v1/core/fixture-occurrence-disposition.js';
+          import {updateValueDataAlarm,isOpenValueDataIncident,dueValueDataResearch} from './engine-v1/core/value-data-alarm.js';
+          import {getDeployedOddsDay} from './engine-v1/storage/odds-memory-db.js';
+          import {joinCanonicalFixturesWithModelAssessments} from './engine-v1/core/plan-b-canonical-membership.js';
+          const temp=process.env.RUNNER_TEMP,out=path.join(temp,'occurrence-disposition');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
+          const receipt=read(path.join(temp,'receipt.json'));
+          assert.equal(receipt.status,'PRIVATE_CANONICAL_CONSUMER_IMPACT_VERIFIED');
+          const dates=['2026-12-18','2026-12-19','2026-12-20'],league='fra.coupe_de_france';
+          const getRows=d=>read('data/canonical-fixtures/'+d+'/'+league+'.json').fixtures;
+          const all=dates.flatMap(getRows),sourceReceipts=receipt.sourceRequests;
+          const observations=dates.flatMap(d=>{
+            const s=read(path.join(temp,d+'.source.json')),ref=sourceReceipts.find(r=>r.day===d);
+            assert.equal(s.sha256,ref.sha256);assert.equal(s.url,ref.url);assert.equal(s.ok,true);return s.observations;
+          });
+          const entries=receipt.decisions.map(d=>({
+            rows:all.filter(r=>r.providerIds?.espn===d.id),observations:observations.filter(o=>o.providerId===d.id),
+            sourceReceipts,verifiedAt:'2026-12-18T08:25:09Z',
+            evidenceId:'sha256:73c84e2a9de70a077c039ab3ca866511136e98197e9a5698ec4c9571ee0f6176',
+            retainedId:d.decision.retained,staleId:d.decision.superseded[0]
+          }));
+          assert.equal(entries.length,2);
+          const manifest={schema:'ai-matchlab.reviewed-espn-occurrence-v1',entries};
+          const file='data/fixture-occurrence-supersessions.json';
+          assert(!fs.existsSync(file),'unexpected production manifest');
+          assert.deepEqual(readVerifiedOccurrenceDispositions(),[]);
+          const snapshot=()=>Object.fromEntries(dates.map(d=>{
+            const rows=canonicalFixturesForDay(d),downstream=fixturesForSnapshotDay(d).fixtures;
+            const odds=getDeployedOddsDay(d);assert.equal(odds.source,'deploy_snapshot');
+            const join=joinCanonicalFixturesWithModelAssessments(rows,odds.matches);
+            return [d,{rows,downstream,joined:join.joinedMatches.map(r=>r.canonicalId||r.matchId).sort(),
+              missing:join.canonicalRowsWithoutAssessment.map(r=>r.canonicalId||r.matchId).sort()}];
+          }));
+          const before=snapshot(),nowMs=Date.now(),queue=read('data/value-data-acquisition/queue.json');
+          const args={dayKey:'2026-12-19',fixtures:[],joinedIds:[],nowMs};
+          const baselineQueue=updateValueDataAlarm(queue,args);
+          try{
+            fs.writeFileSync(file,JSON.stringify(manifest,null,2)+'\n');
+            const dispositions=readVerifiedOccurrenceDispositions(),stale=new Set(dispositions.map(d=>d.canonicalId));
+            assert.equal(stale.size,2);
+            const after=snapshot(),metrics=[];
+            for(const d of dates){
+              const b=before[d],a=after[d],remove=d==='2026-12-19'?stale:new Set();
+              assert.deepEqual(a.rows,b.rows.filter(r=>!remove.has(r.canonicalId)));
+              assert.deepEqual(a.downstream,b.downstream.filter(r=>!remove.has(r.canonicalId)));
+              assert.deepEqual(a.joined,b.joined);
+              assert.deepEqual(a.missing,b.missing.filter(id=>!remove.has(id)));
+              metrics.push({day:d,before:{fixtures:b.rows.length,joined:b.joined.length,missing:b.missing.length},after:{fixtures:a.rows.length,joined:a.joined.length,missing:a.missing.length}});
+            }
+            const newQueue=updateValueDataAlarm(queue,{...args,supersededOccurrences:dispositions});
+            for(const id of stale){
+              assert(isOpenValueDataIncident(baselineQueue.incidents[id]));
+              assert.equal(newQueue.incidents[id].status,'SUPERSEDED_OCCURRENCE');
+              assert.equal(newQueue.incidents[id].resolvedAt,undefined);
+              assert.equal(newQueue.incidents[id].resolution,undefined);
+              assert.equal(isOpenValueDataIncident(newQueue.incidents[id]),false);
+            }
+            for(const [id,row] of Object.entries(baselineQueue.incidents))if(!stale.has(id))assert.deepEqual(newQueue.incidents[id],row);
+            assert.equal(Object.keys(newQueue.incidents).length,Object.keys(baselineQueue.incidents).length);
+            assert.deepEqual(newQueue.research,baselineQueue.research);
+            assert(!dueValueDataResearch(newQueue,nowMs,Number.MAX_SAFE_INTEGER).flatMap(t=>t.incidents).some(x=>stale.has(x.canonicalId)));
+            assert.deepEqual(updateValueDataAlarm(newQueue,args),baselineQueue);
+            // Invalid proof must block, never silently suppress.
+            const bad=structuredClone(manifest);bad.entries[0].observations[0].awayId='999999999';
+            fs.writeFileSync(file,JSON.stringify(bad));assert.throws(readVerifiedOccurrenceDispositions,/OCCURRENCE_DISPOSITION_HOLD/);
+            fs.writeFileSync(file,JSON.stringify(manifest));
+            assert.throws(()=>updateValueDataAlarm(queue,{...args,fixtures:before['2026-12-19'].rows,supersededOccurrences:dispositions}),/superseded_occurrence_still_in_fixture_universe/);
+            assert.deepEqual(execFileSync('git',['diff','--name-only','HEAD'],{encoding:'utf8'}).trim(),'');
+            const result={status:'EXACT_OCCURRENCE_READ_VIEW_AND_ALARM_QUALIFIED',metrics,incidentsBefore:Object.keys(baselineQueue.incidents).length,
+              superseded:[...stale],openBefore:Object.values(baselineQueue.incidents).filter(isOpenValueDataIncident).length,
+              openAfter:Object.values(newQueue.incidents).filter(isOpenValueDataIncident).length,
+              otherIncidentsPreserved:true,rawCanonicalPreserved:true,assessmentRecoveryCertified:false,productionWrite:false,publicationAuthorized:false,activationManifestCommitted:false};
+            save('candidate-manifest.json',manifest);save('receipt.json',result);console.log(JSON.stringify(result));
+          }finally{if(fs.existsSync(file))fs.unlinkSync(file);}
+          assert.deepEqual(snapshot(),before);
+          assert.equal(execFileSync('git',['status','--porcelain','--untracked-files=all'],{encoding:'utf8'}).trim(),'');
+          JS
+      - name: Retain isolated evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: occurrence-disposition-qualification
+          path: ${{ runner.temp }}/occurrence-disposition
+          if-no-files-found: warn
+          retention-days: 14
