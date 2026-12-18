@@ -431,6 +431,19 @@ export async function assertRuntimeOwnerPublicationAuthorization(repo, ref) {
   });
 }
 
+// Only call after readers drain and all ordering/staging checks succeed,
+// immediately before the first served-data mutation. An unavailable or revoked
+// owner proof can release this exact ticket because no live data was touched.
+// Never call after mutation: a failed transaction must retain the HOLD.
+export async function revalidateRuntimeOwnerBeforeMutation(dataRoot, publication, repo, ref) {
+  try {
+    return await assertRuntimeOwnerPublicationAuthorization(repo, ref);
+  } catch (error) {
+    await finishPublication(dataRoot, publication);
+    throw error;
+  }
+}
+
 async function fetchBuffer(url, { optional = false } = {}) {
   const response = await fetchWithTimeout(url);
   if (optional && response.status === 404) return null;
@@ -1093,6 +1106,7 @@ async function syncValueComparison({
   // readValueComparisonArtifact() prefers the embedded runtime release.
   // A settlement-only sync must update that copy before the generic
   // mirror or a stale embedded comparison would continue to win.
+  await revalidateRuntimeOwnerBeforeMutation(resolveDataPath(), publication, repo, ref);
   if (fs.existsSync(runtimeDayRoot)) {
     await writeFileAtomic(
       runtimeTarget,
@@ -1304,6 +1318,7 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
     });
     if (settlementOrder)
       await rejectSettlementOrder(resolveDataPath(), publication, settlementOrder);
+    await revalidateRuntimeOwnerBeforeMutation(resolveDataPath(), publication, repo, ref);
     await promoteDirectory(stageDayDir, targetDayDir, backupDir);
 
     await mirrorRuntimeReleaseArtifacts({
@@ -1481,3 +1496,4 @@ if (entryUrl === import.meta.url) {
       process.exitCode = 1;
     });
 }
+

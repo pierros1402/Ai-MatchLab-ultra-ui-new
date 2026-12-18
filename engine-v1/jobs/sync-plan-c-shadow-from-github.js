@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { promoteDirectory, resolveImmutableGithubRef, assertRuntimeOccurrencePublicationAdmission, assertRuntimeOwnerPublicationAuthorization } from "./sync-deploy-snapshot-from-github.js";
+import { promoteDirectory, resolveImmutableGithubRef, assertRuntimeOccurrencePublicationAdmission, assertRuntimeOwnerPublicationAuthorization, revalidateRuntimeOwnerBeforeMutation } from "./sync-deploy-snapshot-from-github.js";
 import { resolveDataPath } from "../storage/data-root.js";
 import { beginPublication, finishPublication, waitForPublicationReadersToDrain } from "../system-health/runtime-publication-guard.js";
 import { validatePlanCShadowDay } from "../value/plan-c-shadow-export.js";
@@ -122,6 +122,7 @@ export async function syncPlanCShadowFromGithub(dayKey, options = {}) {
       day, ref, mode: "plan-c-shadow"
     });
     await waitForPublicationReadersToDrain(resolveDataPath());
+    await revalidateRuntimeOwnerBeforeMutation(resolveDataPath(), publication, repo, ref);
     await promoteDirectory(stageDir, targetDir, backupDir, { retainBackup: true });
     await finishPublication(resolveDataPath(), publication);
     publicationComplete = true;
@@ -168,3 +169,4 @@ if (entryUrl === import.meta.url) {
       process.exitCode = 1;
     });
 }
+

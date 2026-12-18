@@ -66,9 +66,9 @@ jobs:
             Number.isInteger(s.limit)&&s.limit>0&&Number.isInteger(s.remaining)&&s.remaining>=0&&
             Number.isInteger(s.resetEpochSeconds)&&s.resetEpochSeconds>0),'usable rate-limit headers not observed');
           const minimumRemaining=Math.min(...samples.map(s=>s.remaining));
-          // 12 scheduled intraday starts/h x up to 3 syncs x up to 5 new reads.
-          // 360 is a provisional 2x incremental headroom, not measured load.
-          const incrementalHourlyPathEstimate=180,provisionalHeadroom=360;
+          // 12 scheduled intraday starts/h x up to 3 syncs x up to 7 new reads (including guarded owner recheck).
+          // 504 is a provisional 2x incremental headroom, not measured load.
+          const incrementalHourlyPathEstimate=252,provisionalHeadroom=504;
           console.log(JSON.stringify({
             status:minimumRemaining>=provisionalHeadroom?'ACTIONS_READ_SAMPLE_ABOVE_PROVISIONAL_FLOOR':'ACTIONS_READ_SAMPLE_BELOW_PROVISIONAL_FLOOR',
             repo,ref,rootTree:evidence.rootTree,dataTree:evidence.dataTree,
@@ -78,3 +78,4 @@ jobs:
             workloadMeasured:false,productionWrite:false,publicationAuthorized:false
           }));
           JS
+
