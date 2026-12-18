@@ -32,6 +32,7 @@ import { validatePlanCShadowExportPayload } from "../value/plan-c-shadow-export.
 import { assertArchivedValueRelease } from "../core/archived-value-release.js";
 import { assertOccurrenceRuntimePublicationAdmission } from "../core/occurrence-runtime-publication-admission.js";
 import { fetchRuntimeGithubRead } from "../core/github-runtime-read.js";
+import { assertOwnerRuntimePublicationAuthorization } from "../core/runtime-owner-publication-authorization.js";
 
 const DEFAULT_REPO = process.env.SNAPSHOT_SYNC_REPO || "pierros1402/Ai-MatchLab-ultra-ui-new";
 const DEFAULT_REF = process.env.SNAPSHOT_SYNC_BRANCH || "main";
@@ -421,6 +422,13 @@ async function fetchWithTimeout(url, init = {}) {
 // evidence is checked inside the Engine, before staging or artifact reads.
 export async function assertRuntimeOccurrencePublicationAdmission(repo, ref) {
   return assertOccurrenceRuntimePublicationAdmission({ repo, ref, fetchImpl: fetchWithTimeout });
+}
+
+export async function assertRuntimeOwnerPublicationAuthorization(repo, ref) {
+  return assertOwnerRuntimePublicationAuthorization({
+    repo, ref, ownerRepo: DEFAULT_REPO,
+    fetchImpl: url => fetchWithTimeout(url, {cache:"no-store",headers:{"cache-control":"no-cache"}})
+  });
 }
 
 async function fetchBuffer(url, { optional = false } = {}) {
@@ -1146,6 +1154,7 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
   const repo = String(options.repo || DEFAULT_REPO);
   const ref = await resolveImmutableGithubRef(options.ref || DEFAULT_REF, repo);
   await assertRuntimeOccurrencePublicationAdmission(repo, ref);
+  await assertRuntimeOwnerPublicationAuthorization(repo, ref);
   const rawBase = `data/deploy-snapshots/${day}`;
   const stageRoot = resolveDataPath(".snapshot-sync", `${day}-${ref}-${process.pid}-${Date.now()}`);
   const stageDayDir = path.join(stageRoot, "deploy-snapshots", day);
@@ -1373,6 +1382,7 @@ export async function syncValueComparisonFromGithub(
     );
 
   await assertRuntimeOccurrencePublicationAdmission(repo, ref);
+  await assertRuntimeOwnerPublicationAuthorization(repo, ref);
 
   const stats = {
     extraFilesWritten: 0

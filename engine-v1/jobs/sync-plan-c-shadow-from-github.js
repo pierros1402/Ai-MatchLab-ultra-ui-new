@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { promoteDirectory, resolveImmutableGithubRef, assertRuntimeOccurrencePublicationAdmission } from "./sync-deploy-snapshot-from-github.js";
+import { promoteDirectory, resolveImmutableGithubRef, assertRuntimeOccurrencePublicationAdmission, assertRuntimeOwnerPublicationAuthorization } from "./sync-deploy-snapshot-from-github.js";
 import { resolveDataPath } from "../storage/data-root.js";
 import { beginPublication, finishPublication, waitForPublicationReadersToDrain } from "../system-health/runtime-publication-guard.js";
 import { validatePlanCShadowDay } from "../value/plan-c-shadow-export.js";
@@ -85,6 +85,7 @@ export async function syncPlanCShadowFromGithub(dayKey, options = {}) {
   const repo = clean(options.repo || DEFAULT_REPO);
   const ref = await resolveImmutableGithubRef(options.ref || DEFAULT_REF, repo);
   await assertRuntimeOccurrencePublicationAdmission(repo, ref);
+  await assertRuntimeOwnerPublicationAuthorization(repo, ref);
   const basePath = "data/plan-c-shadow";
   const payloadBuffer = await fetchRequired(rawUrl(repo, ref, `${basePath}/${day}.json`));
   const auditBuffer = await fetchRequired(rawUrl(repo, ref, `${basePath}/_audit/${day}.json`));

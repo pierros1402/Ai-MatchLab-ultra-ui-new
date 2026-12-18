@@ -292,6 +292,8 @@ test('actual comparison writer uses isolated root and rejects stale ref without 
     const denial=${JSON.stringify(denial)};
     const api='https://api.github.com/repos/test/repo';
     const proofUrls=[api+'/git/commits/'+target,api+'/git/trees/'+rootTree,api+'/git/trees/'+dataTree];
+    const mainRef='8'.repeat(40);
+    const authorityUrls=[api+'/commits/main',api+'/compare/'+target+'...'+mainRef+'?per_page=1'];
     const calls=[];
     globalThis.fetch=async input=>{
       const url=String(input);calls.push(url);
@@ -305,6 +307,9 @@ test('actual comparison writer uses isolated root and rejects stale ref without 
       if(url===proofUrls[2])return Response.json({sha:dataTree,truncated:false,tree:[
         ...(denial==='private'?[{path:'fixture-occurrence-admission-lease.json',type:'blob',mode:'100644',sha:blob}]:[])
       ]});
+      if(url===authorityUrls[0])return Response.json({sha:mainRef});
+      if(url===authorityUrls[1])return Response.json({status:denial==='off-main'?'diverged':'ahead',
+        ahead_by:1,behind_by:denial==='off-main'?1:0,base_commit:{sha:target},merge_base_commit:{sha:target}});
       if(url===${JSON.stringify('https://raw.githubusercontent.com/test/repo/'+targetRef+'/data/value-comparison/'+day+'.json')})
         return new Response(Buffer.from(${JSON.stringify(body.toString('base64'))},'base64'));
       if(url==='https://api.github.com/repos/test/repo/commits/'+target)
@@ -314,18 +319,19 @@ test('actual comparison writer uses isolated root and rejects stale ref without 
       throw Error('unexpected network URL '+url);
     };
     ${denial?
-      "await assert.rejects(syncValueComparisonFromGithub("+JSON.stringify(day)+",{repo:'test/repo',ref:target}),/"+(denial==='private'?'OCCURRENCE_RUNTIME_PUBLICATION_HOLD:private_material':'OCCURRENCE_RUNTIME_PUBLICATION_HOLD:commit_http_429')+"/);":
+      "await assert.rejects(syncValueComparisonFromGithub("+JSON.stringify(day)+",{repo:'test/repo',ref:target}),/"+(denial==='private'?'OCCURRENCE_RUNTIME_PUBLICATION_HOLD:private_material':denial==='off-main'?'RUNTIME_OWNER_PUBLICATION_HOLD:not_proven_main_ancestor':'OCCURRENCE_RUNTIME_PUBLICATION_HOLD:commit_http_429')+"/);":
       stale?
       "await assert.rejects(syncValueComparisonFromGithub("+JSON.stringify(day)+",{repo:'test/repo',ref:target}),/settlement_order_ancestry_unproven/);":
       "const result=await syncValueComparisonFromGithub("+JSON.stringify(day)+",{repo:'test/repo',ref:target});assert.equal(result.ok,true);assert.equal(result.runtimeReleaseWritten,true);"}
     if(denial==='rate-limit')assert.deepEqual(calls,proofUrls.slice(0,1));
     else if(denial==='private')assert.deepEqual(calls,proofUrls);
+    else if(denial==='off-main')assert.deepEqual(calls,[...proofUrls,...authorityUrls]);
     else {
-      assert.deepEqual(calls.slice(0,3),proofUrls);
-      assert.equal(calls.length,6);
+      assert.deepEqual(calls.slice(0,5),[...proofUrls,...authorityUrls]);
+      assert.equal(calls.length,8);
     }
   `);
-  const result=spawnSync(process.execPath,[driver],{cwd:project,encoding:'utf8',timeout:45000,maxBuffer:1024*1024});
+  const result=spawnSync(process.execPath,[driver],{cwd:project,env:{...process.env,SNAPSHOT_SYNC_REPO:'test/repo',SNAPSHOT_SYNC_GITHUB_READ_TOKEN:''},encoding:'utf8',timeout:45000,maxBuffer:1024*1024});
   assert.equal(result.status,0,result.error?.message||result.stderr||result.stdout);
  };
  await run(settlementRef,next,ref);
@@ -340,7 +346,7 @@ test('actual comparison writer uses isolated root and rejects stale ref without 
  assert.equal(readPublicationGuard(dataRoot).pending,false);
  // A rejected admission must preserve both public mirrors and the active
  // immutable generation even when the candidate would otherwise be newer.
- for(const denial of ['private','rate-limit']){
+ for(const denial of ['private','rate-limit','off-main']){
   await run('9'.repeat(40),payload,settlementRef,false,denial);
   assert.equal((await readPinnedImmutableGeneration(dataRoot,day)).generation,active.generation);
   for(const file of mirrors)assert.deepEqual(await fs.readFile(file),next);

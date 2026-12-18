@@ -5,11 +5,12 @@ on:
       - '.github/workflows/p0-runtime-github-read-capacity.yml'
       - 'engine-v1/core/github-runtime-read.js'
       - 'engine-v1/core/occurrence-runtime-publication-admission.js'
+      - 'engine-v1/core/runtime-owner-publication-authorization.js'
 permissions:
   contents: read
 jobs:
   sample:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -18,12 +19,19 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 1
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /package.json
+            /engine-v1/core/github-runtime-read.js
+            /engine-v1/core/occurrence-runtime-publication-admission.js
+            /engine-v1/core/runtime-owner-publication-authorization.js
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
-      - name: Sample three immutable REST reads without production authority
+      - name: Sample immutable REST reads and owner branch authorization without production authority
         env:
           CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           SNAPSHOT_SYNC_GITHUB_READ_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
@@ -31,32 +39,41 @@ jobs:
           import assert from 'node:assert/strict';
           import {fetchRuntimeGithubRead} from './engine-v1/core/github-runtime-read.js';
           import {assertOccurrenceRuntimePublicationAdmission} from './engine-v1/core/occurrence-runtime-publication-admission.js';
-          const repo=process.env.GITHUB_REPOSITORY,ref=process.env.CANDIDATE_SHA;
+          import {assertOwnerRuntimePublicationAuthorization} from './engine-v1/core/runtime-owner-publication-authorization.js';
+          const repo=process.env.GITHUB_REPOSITORY,ref=process.env.CANDIDATE_SHA,baseRef=process.env.BASE_SHA;
+          assert.notEqual(ref,baseRef);
           const token=process.env.SNAPSHOT_SYNC_GITHUB_READ_TOKEN;
           assert.ok(token,'temporary Actions read credential missing');
           const samples=[];
           let attempts=0;
           const startedAt=Date.now();
-          const evidence=await assertOccurrenceRuntimePublicationAdmission({repo,ref,fetchImpl:url=>
-            fetchRuntimeGithubRead(url,{signal:AbortSignal.timeout(15000)},{
+          const fetchImpl=url=>fetchRuntimeGithubRead(url,{signal:AbortSignal.timeout(15000),cache:'no-store',headers:{'cache-control':'no-cache'}},{
               repo,token,
               fetchImpl:(url,init)=>{attempts++;return fetch(url,init);},
               onBudget:b=>samples.push(b)
-            })});
+            });
+          const evidence=await assertOccurrenceRuntimePublicationAdmission({repo,ref,fetchImpl});
           assert.equal(evidence.ref,ref);
           assert.equal(attempts,3);
-          assert.equal(samples.length,3);
+          const baseAuthority=await assertOwnerRuntimePublicationAuthorization({repo,ref:baseRef,ownerRepo:repo,fetchImpl});
+          assert.equal(baseAuthority.ref,baseRef);
+          assert.ok(['EXACT_MAIN_HEAD','MAIN_ANCESTOR'].includes(baseAuthority.relation));
+          await assert.rejects(assertOwnerRuntimePublicationAuthorization({repo,ref,ownerRepo:repo,fetchImpl}),
+            /RUNTIME_OWNER_PUBLICATION_HOLD:not_proven_main_ancestor/);
+          assert.ok(attempts===6||attempts===7);
+          assert.equal(samples.length,attempts);
           assert.ok(samples.every(s=>s.authenticated===true&&s.status===200&&
             Number.isInteger(s.limit)&&s.limit>0&&Number.isInteger(s.remaining)&&s.remaining>=0&&
             Number.isInteger(s.resetEpochSeconds)&&s.resetEpochSeconds>0),'usable rate-limit headers not observed');
           const minimumRemaining=Math.min(...samples.map(s=>s.remaining));
-          // 12 scheduled intraday starts/h x up to 3 syncs x 3 new reads.
-          // 216 is a provisional 2x incremental headroom, not measured load.
-          const incrementalHourlyPathEstimate=108,provisionalHeadroom=216;
+          // 12 scheduled intraday starts/h x up to 3 syncs x up to 5 new reads.
+          // 360 is a provisional 2x incremental headroom, not measured load.
+          const incrementalHourlyPathEstimate=180,provisionalHeadroom=360;
           console.log(JSON.stringify({
             status:minimumRemaining>=provisionalHeadroom?'ACTIONS_READ_SAMPLE_ABOVE_PROVISIONAL_FLOOR':'ACTIONS_READ_SAMPLE_BELOW_PROVISIONAL_FLOOR',
             repo,ref,rootTree:evidence.rootTree,dataTree:evidence.dataTree,
             attempts,samples,elapsedMs:Date.now()-startedAt,incrementalHourlyPathEstimate,provisionalHeadroom,minimumRemaining,
+            baseAuthority,draftOwnerAuthorization:'HOLD_NOT_MAIN_ANCESTOR',
             credentialScope:'GITHUB_ACTIONS_TEMPORARY_CONTENTS_READ',actualRenderCredentialMeasured:false,
             workloadMeasured:false,productionWrite:false,publicationAuthorized:false
           }));
