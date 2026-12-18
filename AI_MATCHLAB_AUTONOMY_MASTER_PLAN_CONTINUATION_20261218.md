@@ -127,3 +127,42 @@ CR-01 through CR-06 remain open.
 No candidate source changes.
 No production authorization.
 No merge or deployment.
+
+## CR01_WINDOWS_CAPABILITY_RESULT_20261218
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+Previous continuation commit:
+4e065eb50e38d31e75b5cb400dff92debda426bb
+
+Local capability probe completed:
+- Node v26.13.0
+- Windows x64
+- File fsync: PASS
+- Atomic replacement functional probe: PASS
+- Persisted bytes verification: PASS
+- Directory open: PASS
+- Directory fsync: FAILED, EPERM
+- Temporary workspace cleanup: PASS
+- Power-loss qualification: NOT QUALIFIED
+
+Windows directory fsync limitation must not be
+silently ignored or treated as production durability.
+
+Design requirements:
+- Strict file and directory durability barriers.
+- Explicit unsupported-capability failure.
+- Preserve existing publication HOLD.
+- Separate process-crash and power-loss qualification.
+- Linux Node 24 qualification remains mandatory.
+- Existing repair and historical kernels unchanged.
+
+Next:
+Prepare isolated CR-01 implementation workspace.
+Implement and test runtime durability primitives
+before integrating any production writer.
+
+CR-01 through CR-06 remain open.
+No production authorization.
+No candidate source modifications yet.
+No merge or deployment.
