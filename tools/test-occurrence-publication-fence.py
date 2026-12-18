@@ -62,3 +62,74 @@ for case in CASES:
             assert git(bare,"rev-parse","main")==expected_remote
         print(case+": PASS",flush=True)
 print("OCCURRENCE_PUBLICATION_FENCE_TESTS=9/9 PASS")
+
+
+# These checks never contact a remote. The exact immutable release may differ
+# from HEAD, while the direct push check must include the working tree/index.
+with tempfile.TemporaryDirectory(prefix="matchlab-publication-ref-") as root:
+    work = pathlib.Path(root)
+    git(work, "init", "-q", "--initial-branch=main")
+    git(work, "config", "user.name", "Fence Test")
+    git(work, "config", "user.email", "test@invalid")
+    put(work, "data/base.json", "{}")
+    git(work, "add", "."); git(work, "commit", "-qm", "clean")
+    clean = git(work, "rev-parse", "HEAD")
+
+    def guard(label, args, expected, marker=None):
+        r = subprocess.run(["bash", str(HELPER), *args], cwd=work,
+                           capture_output=True, text=True)
+        assert (r.returncode == 0) == expected, (label, r.stdout, r.stderr)
+        if marker:
+            assert marker in r.stdout + r.stderr, (label, r.stdout, r.stderr)
+        print(label + ": PASS", flush=True)
+
+    hold = "OCCURRENCE_PRIVATE_MATERIAL_PUBLICATION_HOLD"
+    guard("clean-direct-no-remote", ["--guard-only"], True)
+    guard("clean-immutable-ref", ["--guard-ref", clean], True)
+    guard("symbolic-ref-rejected", ["--guard-ref", "HEAD"], False)
+    guard("unknown-ref-rejected", ["--guard-ref", "0" * 40], False)
+    guard("missing-ref-rejected", ["--guard-ref"], False)
+    guard("unknown-mode-rejected", ["--invalid"], False)
+    put(work, LEASE, "{}")
+    guard("dirty-direct-rejected", ["--guard-only"], False, hold)
+    guard("clean-immutable-ref-with-dirty-worktree", ["--guard-ref", clean], True)
+    git(work, "add", LEASE); git(work, "commit", "-qm", "private lease")
+    private = git(work, "rev-parse", "HEAD")
+    git(work, "rm", LEASE); git(work, "commit", "-qm", "remove private lease")
+    guard("private-old-ref-rejected-from-clean-head", ["--guard-ref", private], False, hold)
+    guard("clean-current-ref", ["--guard-ref", git(work, "rev-parse", "HEAD")], True)
+    for path in (MANIFEST, TEMP_MANIFEST):
+        put(work, path, "{}"); git(work, "add", path); git(work, "commit", "-qm", "private")
+        guard("private-ref:" + path, ["--guard-ref", git(work, "rev-parse", "HEAD")], False, hold)
+        git(work, "rm", path); git(work, "commit", "-qm", "remove private")
+print("OCCURRENCE_PUBLICATION_REF_TESTS=12/12 PASS")
+
+# The shared runtime sync wrapper must stop before any network call. A fake
+# curl exits immediately; no real Engine URL or credential is contacted.
+with tempfile.TemporaryDirectory(prefix="matchlab-runtime-fence-") as root:
+    work = pathlib.Path(root)
+    git(work, "init", "-q", "--initial-branch=main")
+    git(work, "config", "user.name", "Fence Test")
+    git(work, "config", "user.email", "test@invalid")
+    put(work, "data/base.json", "{}")
+    git(work, "add", "."); git(work, "commit", "-qm", "clean")
+    clean = git(work, "rev-parse", "HEAD")
+    put(work, LEASE, "{}")
+    git(work, "add", LEASE); git(work, "commit", "-qm", "private")
+    private = git(work, "rev-parse", "HEAD")
+    fake = work / "bin" / "curl"
+    fake.parent.mkdir()
+    fake.write_text("#!/bin/sh\necho MOCK_NETWORK_REQUEST >&2\nexit 79\n")
+    fake.chmod(0o755)
+    sync = HELPER.with_name("sync-public-snapshot.sh")
+    env = os.environ | {"PATH": str(fake.parent) + os.pathsep + os.environ["PATH"],
+                        "CRON_SECRET": "isolated-test-no-real-secret"}
+    for label, ref, expected in (("runtime-clean", clean, True),
+                                 ("runtime-private", private, False),
+                                 ("runtime-unknown", "0" * 40, False)):
+        r = subprocess.run(["bash", str(sync), "2026-12-18", ref], cwd=work,
+                           env=env, capture_output=True, text=True)
+        assert r.returncode != 0
+        assert ("MOCK_NETWORK_REQUEST" in r.stderr) == expected, (label, r.stdout, r.stderr)
+        print(label + ": PASS", flush=True)
+print("OCCURRENCE_RUNTIME_FENCE_TESTS=3/3 PASS")
