@@ -792,3 +792,53 @@ CR01 through CR06 remain open.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_PERSISTENT_JOURNAL_PASS_20261218
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+Previous continuation commit:
+7eb1b48781a5230749ebe2b70c3e7974629ace65
+
+CR01 primitive qualification: 26/26 PASS.
+Transaction state contract: 83/83 PASS.
+Journal identity binding: 20/20 PASS.
+Persistent journal storage: 16/16 PASS.
+Combined executions: 145/145 PASS.
+Failures and skipped tests: 0.
+
+Journal storage source SHA256:
+22c5d890befe5836dd6df47b8c01690c97fd78f3abe458e220cf9f433081f0d1
+
+Journal storage test SHA256:
+e870cac616d4980e4c1247ae0e967434a50dafe1ee2623d02fd5de4866a397fc
+
+Journal storage TAP SHA256:
+2110c5c939ae0db6396379ec1c5efbf97f04bdf1ca321f71017b91c8d40fcf77
+
+Storage evidence:
+/home/pierr/aiml-cr01-linux-tXW4bY4X/transaction-foundation-v1/storage-evidence-fOhp7r37/journal-storage.tap
+
+Persistent journal implemented.
+Single-writer sandbox only.
+Cross-process journal CAS not qualified.
+External head authority not qualified.
+Previous tests rerun: 0.
+
+Next:
+Isolated exclusive ownership acquisition.
+Real competing child-process tests.
+Durable exclusive marker creation.
+Malformed and orphan markers must block admission.
+No PID-based or age-based automatic removal.
+No ownership release API in this foundation.
+
+Ownership acquisition is not publication authority.
+Journal integration and release protocol remain pending.
+Post-release cleanup must not imply exclusive custody.
+
+CR01 through CR06 remain open.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
