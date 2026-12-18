@@ -63,11 +63,12 @@ test('actual settlement writer prepares revision after drain and activates after
  const guard=body.indexOf('const publication = await beginPublication(');
  const drain=body.indexOf('await waitForPublicationReadersToDrain(');
  const prepare=body.indexOf('const settlementRevision = await prepareSettlementRevision(');
+ const revalidate=body.indexOf('await revalidateRuntimeOwnerBeforeMutation(');
  const mirror=body.indexOf('await writeFileAtomic(\n      runtimeTarget,');
  const root=body.indexOf('await writeFileAtomic(\n    target,');
  const activate=body.indexOf('await activateSettlementRevision(');
  const unlock=body.indexOf('await finishPublication(');
- assert.ok(guard>=0&&drain>guard&&prepare>drain&&mirror>prepare&&root>mirror&&activate>root&&unlock>activate);
+ assert.ok(guard>=0&&drain>guard&&prepare>drain&&revalidate>prepare&&mirror>revalidate&&root>mirror&&activate>root&&unlock>activate);
 });
 
 
@@ -246,7 +247,7 @@ for(const boundary of ['before_mirrors','after_embedded','after_both_mirrors','b
 // so neither the live repository data nor the real GitHub API is touched.
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-test('actual comparison writer uses isolated root and rejects stale ref without changing active release', {timeout:120000},()=>env(async({root,stage})=>{
+test('actual three writers revalidate owner after staging and guard, preserving served releases on denial', {timeout:120000},()=>env(async({root,stage})=>{
  const project=path.join(root,'project');
  // Materialize the tracked source closure across repository directories,
  // rather than assuming all imports remain inside engine-v1. No data,
@@ -282,15 +283,43 @@ test('actual comparison writer uses isolated root and rejects stale ref without 
  const original=await initial(dataRoot,stage);
  const mirrors=await writeMirrors(dataRoot,payload);
  const next=Buffer.from(JSON.stringify({ok:true,date:day,plans:{A:{},A2:{},B:{},B2:{}},generatedAt:'2026-11-12T11:00:00Z'}));
- const run=async(targetRef,body,expectedBase,stale=false)=>{
+ const run=async(targetRef,body,expectedBase,stale=false,denial=null)=>{
   const driver=path.join(project,'driver.mjs');
   await fs.writeFile(driver,`
     import assert from 'node:assert/strict';
     import {syncValueComparisonFromGithub} from './engine-v1/jobs/sync-deploy-snapshot-from-github.js';
+    import {readPublicationGuard} from './engine-v1/system-health/runtime-publication-guard.js';
+    import {resolveDataPath} from './engine-v1/storage/data-root.js';
     const target=${JSON.stringify(targetRef)}, base=${JSON.stringify(expectedBase)};
-    let calls=0;
+    const rootTree='d'.repeat(40), dataTree='e'.repeat(40), blob='f'.repeat(40);
+    const denial=${JSON.stringify(denial)};
+    const api='https://api.github.com/repos/test/repo';
+    const proofUrls=[api+'/git/commits/'+target,api+'/git/trees/'+rootTree,api+'/git/trees/'+dataTree];
+    const mainRef='8'.repeat(40),revokedMain='7'.repeat(40);
+    const authorityUrls=[api+'/commits/main',api+'/compare/'+target+'...'+mainRef+'?per_page=1'];
+    const calls=[];
+    let authorityChecks=0;
     globalThis.fetch=async input=>{
-      const url=String(input);calls++;
+      const url=String(input);calls.push(url);
+      if(url===proofUrls[0]){
+        if(denial==='rate-limit')return new Response(null,{status:429});
+        return Response.json({sha:target,tree:{sha:rootTree}});
+      }
+      if(url===proofUrls[1])return Response.json({sha:rootTree,truncated:false,tree:[
+        {path:'data',type:'tree',mode:'040000',sha:dataTree}
+      ]});
+      if(url===proofUrls[2])return Response.json({sha:dataTree,truncated:false,tree:[
+        ...(denial==='private'?[{path:'fixture-occurrence-admission-lease.json',type:'blob',mode:'100644',sha:blob}]:[])
+      ]});
+      if(url===authorityUrls[0]){
+        authorityChecks++;
+        assert.equal(readPublicationGuard(resolveDataPath()).pending,authorityChecks===2);
+        if(authorityChecks===2&&denial==='late-rate-limit')return new Response(null,{status:429});
+        return Response.json({sha:authorityChecks===2&&denial==='late-off-main'?revokedMain:mainRef});
+      }
+      if(url===authorityUrls[1]||url===api+'/compare/'+target+'...'+revokedMain+'?per_page=1')
+        return Response.json({status:(denial==='off-main'||url===api+'/compare/'+target+'...'+revokedMain+'?per_page=1')?'diverged':'ahead',
+        ahead_by:1,behind_by:(denial==='off-main'||url===api+'/compare/'+target+'...'+revokedMain+'?per_page=1')?1:0,base_commit:{sha:target},merge_base_commit:{sha:target}});
       if(url===${JSON.stringify('https://raw.githubusercontent.com/test/repo/'+targetRef+'/data/value-comparison/'+day+'.json')})
         return new Response(Buffer.from(${JSON.stringify(body.toString('base64'))},'base64'));
       if(url==='https://api.github.com/repos/test/repo/commits/'+target)
@@ -299,12 +328,21 @@ test('actual comparison writer uses isolated root and rejects stale ref without 
         return Response.json({status:${JSON.stringify(stale?'behind':'ahead')},ahead_by:1,behind_by:${stale?1:0},base_commit:{sha:base},merge_base_commit:{sha:base}});
       throw Error('unexpected network URL '+url);
     };
-    ${stale?
+    ${denial?
+      "await assert.rejects(syncValueComparisonFromGithub("+JSON.stringify(day)+",{repo:'test/repo',ref:target}),/"+(denial==='private'?'OCCURRENCE_RUNTIME_PUBLICATION_HOLD:private_material':['off-main','late-off-main'].includes(denial)?'RUNTIME_OWNER_PUBLICATION_HOLD:not_proven_main_ancestor':denial==='late-rate-limit'?'RUNTIME_OWNER_PUBLICATION_HOLD:main_head_http_429':'OCCURRENCE_RUNTIME_PUBLICATION_HOLD:commit_http_429')+"/);":
+      stale?
       "await assert.rejects(syncValueComparisonFromGithub("+JSON.stringify(day)+",{repo:'test/repo',ref:target}),/settlement_order_ancestry_unproven/);":
       "const result=await syncValueComparisonFromGithub("+JSON.stringify(day)+",{repo:'test/repo',ref:target});assert.equal(result.ok,true);assert.equal(result.runtimeReleaseWritten,true);"}
-    assert.equal(calls,3);
+    if(denial==='rate-limit')assert.deepEqual(calls,proofUrls.slice(0,1));
+    else if(denial==='private')assert.deepEqual(calls,proofUrls);
+    else if(denial==='off-main')assert.deepEqual(calls,[...proofUrls,...authorityUrls]);
+    else {
+      assert.deepEqual(calls.slice(0,5),[...proofUrls,...authorityUrls]);
+      assert.equal(calls.length,${stale?8:denial==="late-rate-limit"?9:10});
+      if(!${stale})assert.deepEqual(calls.slice(8),denial==="late-off-main"?[authorityUrls[0],api+"/compare/"+target+"..."+revokedMain+"?per_page=1"]:authorityUrls.slice(0,denial==="late-rate-limit"?1:2));
+    }
   `);
-  const result=spawnSync(process.execPath,[driver],{cwd:project,encoding:'utf8',timeout:45000,maxBuffer:1024*1024});
+  const result=spawnSync(process.execPath,[driver],{cwd:project,env:{...process.env,SNAPSHOT_SYNC_REPO:'test/repo',SNAPSHOT_SYNC_GITHUB_READ_TOKEN:''},encoding:'utf8',timeout:45000,maxBuffer:1024*1024});
   assert.equal(result.status,0,result.error?.message||result.stderr||result.stdout);
  };
  await run(settlementRef,next,ref);
@@ -317,4 +355,97 @@ test('actual comparison writer uses isolated root and rejects stale ref without 
  assert.equal((await readPinnedImmutableGeneration(dataRoot,day)).generation,active.generation);
  for(const file of mirrors)assert.deepEqual(await fs.readFile(file),next);
  assert.equal(readPublicationGuard(dataRoot).pending,false);
+ // A rejected admission must preserve both public mirrors and the active
+ // immutable generation even when the candidate would otherwise be newer.
+ for(const denial of ['private','rate-limit','off-main','late-off-main','late-rate-limit']){
+  await run('9'.repeat(40),payload,settlementRef,false,denial);
+  assert.equal((await readPinnedImmutableGeneration(dataRoot,day)).generation,active.generation);
+  for(const file of mirrors)assert.deepEqual(await fs.readFile(file),next);
+  assert.equal(readPublicationGuard(dataRoot).pending,false);
+ }
+ // Exercise actual snapshot and shadow writers using valid, immutable response
+ // fixtures. The new owner proof is denied only once a real reader has drained.
+ const otherDriver=path.join(project,'other-writers.mjs');
+ await fs.writeFile(otherDriver,`
+ import assert from 'node:assert/strict';
+ import fs from 'node:fs/promises';
+ import {syncDeploySnapshotFromGithub} from './engine-v1/jobs/sync-deploy-snapshot-from-github.js';
+ import {syncPlanCShadowFromGithub} from './engine-v1/jobs/sync-plan-c-shadow-from-github.js';
+ import {canonicalBufferSha256 as sha,computeDeploySnapshotManifestHash} from './engine-v1/core/deploy-snapshot-release-contract.js';
+ import {readPublicationGuard,acquirePublicationReadLease,publicationReadLeaseDir} from './engine-v1/system-health/runtime-publication-guard.js';
+ import {resolveDataPath} from './engine-v1/storage/data-root.js';
+ const day='2026-08-01',repo='test/repo',ref='1'.repeat(40),mainRef='2'.repeat(40),revokedMain='5'.repeat(40),tree='3'.repeat(40),dataTree='4'.repeat(40);
+ const root=resolveDataPath(),api='https://api.github.com/repos/'+repo;
+ const raw='https://raw.githubusercontent.com/'+repo+'/'+ref+'/data/';
+ const buf=value=>Buffer.from(JSON.stringify(value));
+ const fixtures=buf({ok:true,fixtures:[{matchId:'m1'}]}),value=buf({ok:true,picks:[]}),detail=buf({ok:true,basic:{matchId:'m1'}});
+ const manifest={ok:true,version:'deploy-snapshot-v2',date:day,generatedAt:day+'T09:00:00Z',
+  counts:{fixtures:1,valuePicks:0,details:1},files:{fixtures:'fixtures.json',value:'value.json',detailsDir:'details'},
+  fileHashes:{'fixtures.json':sha(fixtures),'value.json':sha(value)},
+  details:[{file:'m1.json',bytes:detail.length,sha256:sha(detail),hasTravel:false,hasPlayerUsage:false,hasTeamNews:false,hasValue:false}]};
+ manifest.hash=computeDeploySnapshotManifestHash(manifest);
+ const comparison=buf({ok:true,date:day,plans:{A:{},A2:{},B:{},B2:{}}});
+ const shadow=buf({schema:'ai-matchlab.plan-c-shadow-day.v1',ok:true,available:true,mode:'SHADOW',productionEligible:false,
+  date:day,generatedAt:day+'T09:00:00Z',sourcePredictionSetHash:'a'.repeat(64),count:0,pickCount:0,entries:[]});
+ const audit=buf({schema:'ai-matchlab.plan-c-shadow-build-audit.v1',ok:true,date:day,outputSha256:sha(shadow),count:0,pickCount:0,productionEligible:false});
+ const assets=new Map([
+  ['deploy-snapshots/'+day+'/manifest.json',buf(manifest)],
+  ['deploy-snapshots/'+day+'/fixtures.json',fixtures],['deploy-snapshots/'+day+'/value.json',value],
+  ['deploy-snapshots/'+day+'/details/m1.json',detail],['value-comparison/'+day+'.json',comparison],
+  ['plan-c-shadow/'+day+'.json',shadow],['plan-c-shadow/_audit/'+day+'.json',audit]
+ ]);
+ const target=resolveDataPath('deploy-snapshots',day),shadowTarget=resolveDataPath('runtime-releases','plan-c-shadow',day);
+ const absent=async(file)=>assert.rejects(fs.stat(file),{code:'ENOENT'});
+ for(const [writer,mode,targetDir] of [[syncDeploySnapshotFromGithub,'snapshot',target],[syncPlanCShadowFromGithub,'plan-c-shadow',shadowTarget]]){
+  for(const deny of [true,false,true]){
+   let checks=0,artifactReads=0;
+   const contentFiles=mode==='snapshot'?[
+     targetDir+'/manifest.json',targetDir+'/runtime/value-comparison.json',
+     resolveDataPath('value-comparison',day+'.json'),resolveDataPath('.snapshot-sync','immutable-generations',day,'current.json')
+   ]:[targetDir+'/plan-c-shadow.json',targetDir+'/plan-c-shadow-audit.json',targetDir+'/release.json'];
+   const previous=await Promise.all(contentFiles.map(file=>fs.readFile(file).catch(error=>{if(error.code==='ENOENT')return null;throw error;})));
+   const release=acquirePublicationReadLease(root);
+   let released=false;
+   const timer=setInterval(()=>{
+    if(readPublicationGuard(root).pending){release();released=true;clearInterval(timer);}
+   },5);
+   globalThis.fetch=async (input,init)=>{
+    const url=String(input);
+    if(url===api+'/git/commits/'+ref)return Response.json({sha:ref,tree:{sha:tree}});
+    if(url===api+'/git/trees/'+tree)return Response.json({sha:tree,truncated:false,tree:[{path:'data',type:'tree',mode:'040000',sha:dataTree}]});
+    if(url===api+'/git/trees/'+dataTree)return Response.json({sha:dataTree,truncated:false,tree:[]});
+    if(url===api+'/commits/main'){
+     checks++;assert.equal(init.cache,'no-store');
+     if(checks===2){
+      assert.ok(released);assert.equal(readPublicationGuard(root).mode,mode);
+      assert.deepEqual(await fs.readdir(publicationReadLeaseDir(root)),[]);
+      assert.ok(artifactReads>0);
+     }
+     return Response.json({sha:checks===2&&deny?revokedMain:mainRef});
+    }
+    if(url===api+'/compare/'+ref+'...'+mainRef+'?per_page=1')
+     return Response.json({status:'ahead',behind_by:0,ahead_by:1,base_commit:{sha:ref},merge_base_commit:{sha:ref}});
+    if(url===api+'/compare/'+ref+'...'+revokedMain+'?per_page=1')
+     return Response.json({status:'diverged',behind_by:1,ahead_by:1,base_commit:{sha:ref},merge_base_commit:{sha:ref}});
+    if(url.startsWith(raw)){artifactReads++;const bytes=assets.get(url.slice(raw.length));return bytes?new Response(bytes):new Response(null,{status:404});}
+    throw Error('unexpected network URL '+url);
+   };
+   try{
+    if(deny){
+     await assert.rejects(writer(day,{repo,ref}),/RUNTIME_OWNER_PUBLICATION_HOLD:not_proven_main_ancestor/);
+     if(previous.every(v=>v===null))await absent(targetDir);
+     for(const [i,file] of contentFiles.entries()){
+      if(previous[i]===null)await absent(file);
+      else assert.deepEqual(await fs.readFile(file),previous[i]);
+     }
+    } else assert.equal((await writer(day,{repo,ref})).ok,true);
+    assert.equal(checks,2);assert.equal(readPublicationGuard(root).pending,false);
+   }finally{clearInterval(timer);if(!released)release();}
+  }
+ }
+ `);
+ const otherResult=spawnSync(process.execPath,[otherDriver],{cwd:project,env:{...process.env,SNAPSHOT_SYNC_REPO:'test/repo',SNAPSHOT_SYNC_GITHUB_READ_TOKEN:''},encoding:'utf8',timeout:45000,maxBuffer:1024*1024});
+ assert.equal(otherResult.status,0,otherResult.error?.message||otherResult.stderr||otherResult.stdout);
+
 }));
+

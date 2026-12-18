@@ -30,6 +30,9 @@ import { prepareSettlementRevision, activateSettlementRevision } from "./runtime
 import { athensDayKey, shiftDay } from "../core/daykey.js";
 import { validatePlanCShadowExportPayload } from "../value/plan-c-shadow-export.js";
 import { assertArchivedValueRelease } from "../core/archived-value-release.js";
+import { assertOccurrenceRuntimePublicationAdmission } from "../core/occurrence-runtime-publication-admission.js";
+import { fetchRuntimeGithubRead } from "../core/github-runtime-read.js";
+import { assertOwnerRuntimePublicationAuthorization } from "../core/runtime-owner-publication-authorization.js";
 
 const DEFAULT_REPO = process.env.SNAPSHOT_SYNC_REPO || "pierros1402/Ai-MatchLab-ultra-ui-new";
 const DEFAULT_REF = process.env.SNAPSHOT_SYNC_BRANCH || "main";
@@ -392,7 +395,7 @@ async function fetchWithTimeout(url, init = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    return await fetch(url, {
+    return await fetchRuntimeGithubRead(url, {
       ...init,
       signal: controller.signal,
       headers: {
@@ -400,6 +403,10 @@ async function fetchWithTimeout(url, init = {}) {
         accept: "application/vnd.github+json,application/json,text/plain,*/*",
         ...(init.headers || {})
       }
+    }, {
+      repo: DEFAULT_REPO,
+      token: process.env.SNAPSHOT_SYNC_GITHUB_READ_TOKEN || "",
+      onBudget: budget => log("GITHUB_REST_READ_BUDGET=" + JSON.stringify(budget))
     });
   } catch (error) {
     if (error?.name === "AbortError") {
@@ -408,6 +415,32 @@ async function fetchWithTimeout(url, init = {}) {
     throw error;
   } finally {
     clearTimeout(timer);
+  }
+}
+
+// Shared by snapshot, comparison and Plan C child-process writers. The
+// evidence is checked inside the Engine, before staging or artifact reads.
+export async function assertRuntimeOccurrencePublicationAdmission(repo, ref) {
+  return assertOccurrenceRuntimePublicationAdmission({ repo, ref, fetchImpl: fetchWithTimeout });
+}
+
+export async function assertRuntimeOwnerPublicationAuthorization(repo, ref) {
+  return assertOwnerRuntimePublicationAuthorization({
+    repo, ref, ownerRepo: DEFAULT_REPO,
+    fetchImpl: url => fetchWithTimeout(url, {cache:"no-store",headers:{"cache-control":"no-cache"}})
+  });
+}
+
+// Only call after readers drain and all ordering/staging checks succeed,
+// immediately before the first served-data mutation. An unavailable or revoked
+// owner proof can release this exact ticket because no live data was touched.
+// Never call after mutation: a failed transaction must retain the HOLD.
+export async function revalidateRuntimeOwnerBeforeMutation(dataRoot, publication, repo, ref) {
+  try {
+    return await assertRuntimeOwnerPublicationAuthorization(repo, ref);
+  } catch (error) {
+    await finishPublication(dataRoot, publication);
+    throw error;
   }
 }
 
@@ -1073,6 +1106,7 @@ async function syncValueComparison({
   // readValueComparisonArtifact() prefers the embedded runtime release.
   // A settlement-only sync must update that copy before the generic
   // mirror or a stale embedded comparison would continue to win.
+  await revalidateRuntimeOwnerBeforeMutation(resolveDataPath(), publication, repo, ref);
   if (fs.existsSync(runtimeDayRoot)) {
     await writeFileAtomic(
       runtimeTarget,
@@ -1133,6 +1167,8 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
 
   const repo = String(options.repo || DEFAULT_REPO);
   const ref = await resolveImmutableGithubRef(options.ref || DEFAULT_REF, repo);
+  await assertRuntimeOccurrencePublicationAdmission(repo, ref);
+  await assertRuntimeOwnerPublicationAuthorization(repo, ref);
   const rawBase = `data/deploy-snapshots/${day}`;
   const stageRoot = resolveDataPath(".snapshot-sync", `${day}-${ref}-${process.pid}-${Date.now()}`);
   const stageDayDir = path.join(stageRoot, "deploy-snapshots", day);
@@ -1282,6 +1318,7 @@ export async function syncDeploySnapshotFromGithub(dayKey = athensDayKey(), opti
     });
     if (settlementOrder)
       await rejectSettlementOrder(resolveDataPath(), publication, settlementOrder);
+    await revalidateRuntimeOwnerBeforeMutation(resolveDataPath(), publication, repo, ref);
     await promoteDirectory(stageDayDir, targetDayDir, backupDir);
 
     await mirrorRuntimeReleaseArtifacts({
@@ -1358,6 +1395,9 @@ export async function syncValueComparisonFromGithub(
       options.ref || DEFAULT_REF,
       repo
     );
+
+  await assertRuntimeOccurrencePublicationAdmission(repo, ref);
+  await assertRuntimeOwnerPublicationAuthorization(repo, ref);
 
   const stats = {
     extraFilesWritten: 0
@@ -1456,3 +1496,4 @@ if (entryUrl === import.meta.url) {
       process.exitCode = 1;
     });
 }
+

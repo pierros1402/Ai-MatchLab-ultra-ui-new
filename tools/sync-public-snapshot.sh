@@ -26,6 +26,9 @@ if [[ -z "$CRON_SECRET" ]]; then
   exit 2
 fi
 
+# Never submit a production write for an uninspected or private candidate.
+bash "$(dirname "${BASH_SOURCE[0]}")/git-push-rebase-retry.sh" --guard-ref "${REF,,}"
+
 ENGINE_BASE="${ENGINE_BASE%/}"
 START_RESPONSE="$(
   curl -fsS --connect-timeout 20 --max-time "$START_TIMEOUT_SECONDS" \

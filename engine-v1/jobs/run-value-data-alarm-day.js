@@ -3,12 +3,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveDataPath } from "../storage/data-root.js";
 import { canonicalFixturesForDay } from "../core/day-fixture-universe.js";
+import {readVerifiedOccurrenceDispositions} from "../core/fixture-occurrence-disposition.js";
 import { getDeployedOddsDay } from "../storage/odds-memory-db.js";
 import { joinCanonicalFixturesWithModelAssessments } from "../core/plan-b-canonical-membership.js";
 import { readTrustedStandingsState } from "../storage/trusted-standings-db.js";
 import { getLeagueMeta } from "../source-discovery/league-awareness-service.js";
 import { currentSeasonLabel } from "../source-discovery/season-calendar.js";
-import { updateValueDataAlarm, planValueDataResearch, recordValueDataResearch } from "../core/value-data-alarm.js";
+import { updateValueDataAlarm, planValueDataResearch, recordValueDataResearch, isOpenValueDataIncident } from "../core/value-data-alarm.js";
 import { createPrematchVerifiedEvidence } from "../core/prematch-verified-form.js";
 import { VERIFIED_HISTORY_POLICY } from './prepare-verified-history-recovery.js';
 
@@ -31,7 +32,8 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
   const root = dependencies.queueRoot || resolveDataPath("value-data-acquisition");
   const queueFile = path.join(root, "queue.json");
   let queue = fs.existsSync(queueFile) ? load(queueFile) : null;
-  queue = updateValueDataAlarm(queue, { dayKey, fixtures: [], joinedIds: [], nowMs });
+  const supersededOccurrences=dependencies.fixtures?[]:readVerifiedOccurrenceDispositions();
+  queue = updateValueDataAlarm(queue, { dayKey, fixtures: [], joinedIds: [], nowMs, supersededOccurrences });
   const days = [], oddsWrittenDays = [], diagnoses = {}, acquisitionErrors = [], researchFixtures = [], teamHistoryResearch = [];
   let researchDocumentsWritten = 0;
   const historyRecoveryBindings=[];
@@ -82,7 +84,7 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
     const valueCoverage=dependencies.valueCoverage ? dependencies.valueCoverage(day) : fs.existsSync(coverageFile) ? load(coverageFile) : null;
     const insufficientHistory=new Map((valueCoverage?.rows||[]).filter(row=>row.nullReason==='minimum_recent_sample').map(row=>[row.matchId,row]));
     const usableJoinedIds=join.joinedMatches.filter(row=>!insufficientHistory.has(row.canonicalId)).map(row=>row.canonicalId);
-    queue = updateValueDataAlarm(queue, { dayKey: day, fixtures, joinedIds: usableJoinedIds, nowMs, diagnoses });
+    queue = updateValueDataAlarm(queue, { dayKey: day, fixtures, joinedIds: usableJoinedIds, nowMs, diagnoses, supersededOccurrences });
     for(const fixture of fixtures){
       const incident=queue.incidents[fixture.canonicalId];
       if(incident&&insufficientHistory.has(fixture.canonicalId)){
@@ -113,7 +115,7 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
         const persisted = dependencies.persistedOdds ? dependencies.persistedOdds(day) : load(resolveDataPath("deploy-snapshots", day, "odds.json"));
         const verified = joinCanonicalFixturesWithModelAssessments(fixtures, persisted.matches || []);
         persistedJoined = verified.summary.joinedMatches;
-        queue = updateValueDataAlarm(queue, { dayKey: day, fixtures, joinedIds: verified.joinedMatches.filter(row=>!insufficientHistory.has(row.canonicalId)).map(row => row.canonicalId), nowMs, diagnoses });
+        queue = updateValueDataAlarm(queue, { dayKey: day, fixtures, joinedIds: verified.joinedMatches.filter(row=>!insufficientHistory.has(row.canonicalId)).map(row => row.canonicalId), nowMs, diagnoses, supersededOccurrences });
         save(queueFile, queue);
       }
       } catch (error) {
@@ -224,9 +226,9 @@ export async function runValueDataAlarmDay(dayKey, { write = false, research = f
     }
     save(path.join(root,dayKey,'verified-history-recovery.report.research.json'),verifiedHistoryRecovery);
   }
-  const open = Object.values(queue.incidents).filter(row => row.status !== "RESOLVED");
+  const open = Object.values(queue.incidents).filter(isOpenValueDataIncident);
   const report = { schema: "ai-matchlab.value-data-alarm-day.v1", generatedAt: new Date(nowMs).toISOString(), dayKey, lookAheadDays, write, research,
-    openIncidents: open.length, historicalOpen: open.filter(row => row.status === "HISTORICAL_GAP_OPEN").length,
+    openIncidents: open.length, supersededOccurrences: Object.values(queue.incidents).filter(row=>row.status==="SUPERSEDED_OCCURRENCE").length, historicalOpen: open.filter(row => row.status === "HISTORICAL_GAP_OPEN").length,
     futureOpen: open.filter(row => Date.parse(row.kickoffUtc) > nowMs).length,
     urgentWithin24Hours: open.filter(row => Date.parse(row.kickoffUtc) > nowMs && Date.parse(row.kickoffUtc) - nowMs <= 86400000).length,
     researchTasks: researchTasks.map(task => ({ key: task.key, fixtures: task.incidents.length })),
