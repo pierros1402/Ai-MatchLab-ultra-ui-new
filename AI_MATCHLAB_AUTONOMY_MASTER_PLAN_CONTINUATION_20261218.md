@@ -374,3 +374,38 @@ CR02 through CR06 remain OPEN.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_PORTABLE_NODE24_APPROVED_20261218
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+Previous continuation commit:
+3239507b5fa744ddf4f4f316f3a35234d3ab6af6
+
+Operator approved official portable Node.js 24
+download into isolated Ubuntu WSL2 workspace.
+
+Authorization scope:
+- Official nodejs.org distribution.
+- Linux x64 portable archive.
+- SHA256 integrity verification.
+- Isolated native ext4 workspace.
+- No sudo, apt or system PATH modification.
+- No Work, Cloud or Render execution.
+- No repository source modifications.
+
+Windows behavioral tests remain 6/6 PASS.
+Existing source and test hashes reverified.
+
+Next:
+Prepare portable Linux runtime and copy
+hash-bound CR01 source and test artifacts.
+
+Linux behavioral tests not yet executed.
+Failure injection remains pending.
+Power-loss qualification not established.
+CR01 through CR06 remain open.
+
+Production authorization: HOLD.
+No merge or deployment.
