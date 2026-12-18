@@ -1067,3 +1067,61 @@ All six CR findings remain open.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_APPLICATION_V1_PASS_20261218
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+Previous continuation commit:
+5e08ed171115321024db51b1e11c6ec8a126f9e9
+
+CR01 primitive qualification: 26/26 PASS.
+Transaction state contract: 83/83 PASS.
+Journal identity binding: 20/20 PASS.
+Persistent journal storage: 16/16 PASS.
+Exclusive ownership: 11/11 PASS.
+Ownership-bound coordinator: 12/12 PASS.
+Verified artifact preparation: 22/22 PASS.
+Ownership-bound preparation: 13/13 PASS.
+Multi-artifact application V1: 14/14 PASS.
+Combined executions: 217/217 PASS.
+Failures and skipped tests: 0.
+
+Application V1 source SHA256:
+abe9675e8426bfc7e50f618e344658519a7b73c0eef57151e71eece3d45d2c02
+
+Application V1 test SHA256:
+bb3e56bce4d459f95b8535f0c4e86690aaf0c2cfced9fdac2123a9ffffb2c73a
+
+Application V1 TAP SHA256:
+7f2a859de60827d65cccdee070036e64712736cbd6849c74e2830ad4fc7d23b4
+
+Exact PREPARED evidence binding: PASS.
+Mixed create replace delete: PASS.
+Postimage receipt binding: PASS.
+Partial application failure HOLD: PASS.
+Backups retained.
+Previous tests rerun: 0.
+
+Known V1 limitation:
+Existing receipt detected after served mutations.
+Move receipt existence check to preflight.
+Preserve V1 source and evidence.
+
+Next:
+Application V2 receipt preflight hardening.
+Targeted V2 behavioral tests.
+Real child process SIGKILL qualification.
+Parent-side filesystem and journal inspection.
+Verify retained ownership and backups.
+Verify exact preimage/postimage state at each boundary.
+No automatic recovery or ownership release.
+
+Process termination is not power-loss qualification.
+Synthetic reader drain remains unqualified for production.
+All six CR findings remain open.
+
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
