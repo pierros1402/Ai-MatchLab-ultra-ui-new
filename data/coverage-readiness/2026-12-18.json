@@ -1,7 +1,7 @@
 {
   "ok": true,
   "dayKey": "2026-12-18",
-  "generatedAt": "2026-12-18T12:04:41.482Z",
+  "generatedAt": "2026-12-18T13:34:05.421Z",
   "summary": {
     "declaredLeagues": 225,
     "admittedLeagues": 5,
@@ -32,10 +32,10 @@
       "totalRows": 103,
       "detailsFound": 103,
       "intelligenceOk": 103,
-      "valueReturned": 89,
-      "valueNull": 14,
+      "valueReturned": 80,
+      "valueNull": 23,
       "valueFailed": 0,
-      "minimumRecentSampleNull": 14
+      "minimumRecentSampleNull": 23
     },
     "leagueOnly": {
       "declaredLeagues": 172,
@@ -1805,7 +1805,7 @@
     "present": true,
     "dayKey": "2026-12-18",
     "sourcePath": "data/value/_coverage-reports/2026-12-18.json",
-    "generatedAt": "2026-12-18T11:33:18.662Z",
+    "generatedAt": "2026-12-18T12:24:00.202Z",
     "source": {
       "inputSource": "canonical_fixtures",
       "canonicalMatches": 108,
@@ -1823,27 +1823,31 @@
       "totalRows": 103,
       "detailsFound": 103,
       "intelligenceOk": 103,
-      "valueReturned": 89,
-      "valueNull": 14,
+      "valueReturned": 80,
+      "valueNull": 23,
       "valueFailed": 0,
-      "minimumRecentSampleNull": 14
+      "minimumRecentSampleNull": 23
     },
     "breakdown": {
       "nullByReason": {
-        "minimum_recent_sample": 14
+        "minimum_recent_sample": 23
       },
       "nullByClass": {
-        "low_recent_sample_prior_backed": 13,
-        "low_recent_sample": 1
+        "low_recent_sample_prior_backed": 21,
+        "low_recent_sample": 1,
+        "missing_team_history_and_prior": 1
       },
       "nullByLeague": {
         "fra.coupe_de_france": 5,
-        "idn.1": 2,
+        "idn.1": 4,
+        "syr.1": 4,
+        "idn.2": 2,
         "aus.1": 1,
         "caf.confed": 1,
         "eng.2": 1,
         "eng.3": 1,
-        "idn.2": 1,
+        "isr.1": 1,
+        "kos.1": 1,
         "mar.1": 1,
         "mys.1": 1
       },
@@ -1853,7 +1857,6 @@
         "wal.1": 7,
         "egy.2": 5,
         "isr.2": 5,
-        "syr.1": 5,
         "fra.coupe_de_france": 4,
         "sui.2": 4,
         "uga.1": 4,
@@ -1861,7 +1864,6 @@
         "bel.2": 2,
         "caf.champions": 2,
         "ger.2": 2,
-        "idn.1": 2,
         "ita.1": 2,
         "ksa.1": 2,
         "rou.1": 2,
@@ -1873,14 +1875,12 @@
         "ger.1": 1,
         "ger.3": 1,
         "gib.1": 1,
-        "idn.2": 1,
-        "isr.1": 1,
         "ita.2": 1,
-        "kos.1": 1,
         "mys.1": 1,
         "ned.1": 1,
         "por.2": 1,
         "sco.2": 1,
+        "syr.1": 1,
         "tur.2": 1
       }
     },
@@ -1890,7 +1890,7 @@
         "leagueSlug": "aus.1",
         "homeTeam": "Sydney FC",
         "awayTeam": "Perth Glory FC",
-        "status": "SECOND_HALF",
+        "status": "FT",
         "kickoffUtc": "2026-12-18T08:40Z",
         "detailsFound": true,
         "intelligenceOk": true,
@@ -3922,81 +3922,44 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.918,
-          "homeWinScore": 0.458,
-          "drawScore": 0.13,
-          "awayWinScore": 0.412,
-          "over15Score": 0.719,
-          "over25Score": 0.608,
-          "bttsScore": 0.539,
-          "signals": [
-            "away_edge",
-            "priors_applied",
-            "close_strength_gap",
-            "away_rest_4"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "HOME",
-              "score": 0.458,
-              "gap": 0.04600000000000004,
-              "drawScore": 0.13,
-              "reasons": [
-                "best_below_0.68",
-                "gap_below_0.10"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": true,
-              "pick": "Over 1.5",
-              "score": 0.719,
-              "reasons": []
-            },
-            "Over / Under 2.5": {
-              "eligible": false,
-              "pick": "Over 2.5",
-              "score": 0.608,
-              "expectedTotalGoals": 2.729,
-              "reasons": [
-                "score_below_0.65",
-                "expected_goals_below_2.75",
-                "missing_goal_support"
-              ]
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.552,
-              "reasons": [
-                "score_below_0.74",
-                "missing_strong_goal_support"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.539,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample_prior_backed",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "Bali United",
+          "awayTeam": "PSIM Yogyakarta",
+          "leagueSlug": "idn.1",
+          "fixtureDate": "2026-12-18T12:00:00.000Z",
+          "homeResolvedKey": "Bali United",
+          "awayResolvedKey": "PSIM Yogyakarta",
+          "homeRawSample": 3,
+          "awayRawSample": 2,
+          "homeBlendedSample": 6,
+          "awayBlendedSample": 5,
+          "homeSideRawSample": 0,
+          "awaySideRawSample": 0,
+          "homeSideBlendedSample": 3,
+          "awaySideBlendedSample": 3,
+          "homePriorSample": 176,
+          "awayPriorSample": 34,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_idn1_persikkediri_javaunited_20261218",
         "leagueSlug": "idn.1",
         "homeTeam": "Persik Kediri",
         "awayTeam": "Java United",
-        "status": "STATUS_SCHEDULED",
+        "status": "FT",
         "kickoffUtc": "2026-12-18T08:30:00.000Z",
         "detailsFound": true,
         "intelligenceOk": true,
@@ -4043,83 +4006,44 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.92,
-          "homeWinScore": 0.41,
-          "drawScore": 0.138,
-          "awayWinScore": 0.452,
-          "over15Score": 0.687,
-          "over25Score": 0.5519999999999999,
-          "bttsScore": 0.525,
-          "signals": [
-            "away_edge",
-            "priors_applied",
-            "close_strength_gap",
-            "home_rest_4"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "AWAY",
-              "score": 0.452,
-              "gap": 0.04200000000000004,
-              "drawScore": 0.138,
-              "reasons": [
-                "best_below_0.68",
-                "gap_below_0.10"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": false,
-              "pick": "Over 1.5",
-              "score": 0.687,
-              "reasons": [
-                "score_below_0.70"
-              ]
-            },
-            "Over / Under 2.5": {
-              "eligible": false,
-              "pick": "Over 2.5",
-              "score": 0.5519999999999999,
-              "expectedTotalGoals": 2.634,
-              "reasons": [
-                "score_below_0.65",
-                "expected_goals_below_2.75",
-                "missing_goal_support"
-              ]
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.526,
-              "reasons": [
-                "score_below_0.74",
-                "missing_strong_goal_support"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.525,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample_prior_backed",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "Persita",
+          "awayTeam": "Persebaya",
+          "leagueSlug": "idn.1",
+          "fixtureDate": "2026-12-18T12:00:00.000Z",
+          "homeResolvedKey": "Persita",
+          "awayResolvedKey": "Persebaya",
+          "homeRawSample": 3,
+          "awayRawSample": 2,
+          "homeBlendedSample": 6,
+          "awayBlendedSample": 5,
+          "homeSideRawSample": 1,
+          "awaySideRawSample": 1,
+          "homeSideBlendedSample": 4,
+          "awaySideBlendedSample": 4,
+          "homePriorSample": 170,
+          "awayPriorSample": 170,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_idn1_psssleman_persijapjepara_20261218",
         "leagueSlug": "idn.1",
         "homeTeam": "PSS Sleman",
         "awayTeam": "Persijap Jepara",
-        "status": "STATUS_SCHEDULED",
+        "status": "FT",
         "kickoffUtc": "2026-12-18T08:30:00.000Z",
         "detailsFound": true,
         "intelligenceOk": true,
@@ -4161,7 +4085,7 @@
         "leagueSlug": "idn.2",
         "homeTeam": "RANS Nusantara",
         "awayTeam": "Persis Solo",
-        "status": "STATUS_SCHEDULED",
+        "status": "FT",
         "kickoffUtc": "2026-12-18T08:30:00.000Z",
         "detailsFound": true,
         "intelligenceOk": true,
@@ -4208,74 +4132,37 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.786,
-          "homeWinScore": 0.599,
-          "drawScore": 0.124,
-          "awayWinScore": 0.277,
-          "over15Score": 0.652,
-          "over25Score": 0.55,
-          "bttsScore": 0.461,
-          "signals": [
-            "home_edge_strong",
-            "priors_applied",
-            "close_strength_gap"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "HOME",
-              "score": 0.599,
-              "gap": 0.32199999999999995,
-              "drawScore": 0.124,
-              "reasons": [
-                "best_below_0.68"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": false,
-              "pick": "Over 1.5",
-              "score": 0.652,
-              "reasons": [
-                "score_below_0.70"
-              ]
-            },
-            "Over / Under 2.5": {
-              "eligible": false,
-              "pick": "Over 2.5",
-              "score": 0.55,
-              "expectedTotalGoals": 2.5,
-              "reasons": [
-                "score_below_0.65",
-                "expected_goals_below_2.75",
-                "missing_goal_support"
-              ]
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.496,
-              "reasons": [
-                "score_below_0.74",
-                "missing_strong_goal_support"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.461,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "missing_team_history_and_prior",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "Semen Padang",
+          "awayTeam": "PSGC Ciamis",
+          "leagueSlug": "idn.2",
+          "fixtureDate": "2026-12-18T12:00:00.000Z",
+          "homeResolvedKey": "Semen Padang",
+          "awayResolvedKey": "PSGC Ciamis",
+          "homeRawSample": 1,
+          "awayRawSample": 0,
+          "homeBlendedSample": 4,
+          "awayBlendedSample": 0,
+          "homeSideRawSample": 0,
+          "awaySideRawSample": 0,
+          "homeSideBlendedSample": 3,
+          "awaySideBlendedSample": 0,
+          "homePriorSample": 20,
+          "awayPriorSample": null,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_isr1_hapoeljerusalem_hapoelpetahtikva_20261218",
@@ -4287,76 +4174,37 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.92,
-          "homeWinScore": 0.471,
-          "drawScore": 0.147,
-          "awayWinScore": 0.382,
-          "over15Score": 0.633,
-          "over25Score": 0.511,
-          "bttsScore": 0.507,
-          "signals": [
-            "home_edge",
-            "away_edge",
-            "priors_applied",
-            "close_strength_gap"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "HOME",
-              "score": 0.471,
-              "gap": 0.08899999999999997,
-              "drawScore": 0.147,
-              "reasons": [
-                "best_below_0.68",
-                "gap_below_0.10"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": false,
-              "pick": "Over 1.5",
-              "score": 0.633,
-              "reasons": [
-                "score_below_0.70"
-              ]
-            },
-            "Over / Under 2.5": {
-              "eligible": false,
-              "pick": "Over 2.5",
-              "score": 0.511,
-              "expectedTotalGoals": 2.436,
-              "reasons": [
-                "score_below_0.65",
-                "expected_goals_below_2.75",
-                "missing_goal_support"
-              ]
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.483,
-              "reasons": [
-                "score_below_0.74",
-                "missing_strong_goal_support"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.507,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample_prior_backed",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "Hapoel Jerusalem",
+          "awayTeam": "Hapoel Petah Tikva",
+          "leagueSlug": "isr.1",
+          "fixtureDate": "2026-12-18T12:00:00.000Z",
+          "homeResolvedKey": "Hapoel Jerusalem",
+          "awayResolvedKey": "Hapoel Petah Tikva",
+          "homeRawSample": 1,
+          "awayRawSample": 0,
+          "homeBlendedSample": 4,
+          "awayBlendedSample": 3,
+          "homeSideRawSample": 0,
+          "awaySideRawSample": 0,
+          "homeSideBlendedSample": 3,
+          "awaySideBlendedSample": 3,
+          "homePriorSample": 157,
+          "awayPriorSample": 69,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_isr2_hakko_mskafrqasim_20261218",
@@ -4994,71 +4842,37 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.92,
-          "homeWinScore": 0.631,
-          "drawScore": 0.114,
-          "awayWinScore": 0.255,
-          "over15Score": 0.773,
-          "over25Score": 0.736,
-          "bttsScore": 0.532,
-          "signals": [
-            "home_edge_strong",
-            "over25_support",
-            "priors_applied",
-            "close_strength_gap"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "HOME",
-              "score": 0.631,
-              "gap": 0.376,
-              "drawScore": 0.114,
-              "reasons": [
-                "best_below_0.68"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": false,
-              "pick": "Over 1.5",
-              "score": 0.773,
-              "reasons": [
-                "suppressed_by_over25"
-              ]
-            },
-            "Over / Under 2.5": {
-              "eligible": true,
-              "pick": "Over 2.5",
-              "score": 0.736,
-              "expectedTotalGoals": 2.94,
-              "reasons": []
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.587,
-              "reasons": [
-                "score_below_0.74",
-                "missing_strong_goal_support"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.532,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample_prior_backed",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "KF Llapi",
+          "awayTeam": "Feronikeli",
+          "leagueSlug": "kos.1",
+          "fixtureDate": "2026-12-18T12:00:00.000Z",
+          "homeResolvedKey": "KF Llapi",
+          "awayResolvedKey": "Feronikeli",
+          "homeRawSample": 2,
+          "awayRawSample": 1,
+          "homeBlendedSample": 5,
+          "awayBlendedSample": 4,
+          "homeSideRawSample": 0,
+          "awaySideRawSample": 1,
+          "homeSideBlendedSample": 3,
+          "awaySideBlendedSample": 4,
+          "homePriorSample": 182,
+          "awayPriorSample": 109,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_ksa1_alkhaleej_aldiriyah_20261218",
@@ -7005,74 +6819,37 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.92,
-          "homeWinScore": 0.282,
-          "drawScore": 0.113,
-          "awayWinScore": 0.605,
-          "over15Score": 0.583,
-          "over25Score": 0.5840000000000001,
-          "bttsScore": 0.42100000000000004,
-          "signals": [
-            "away_edge",
-            "priors_applied",
-            "close_strength_gap"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "AWAY",
-              "score": 0.605,
-              "gap": 0.323,
-              "drawScore": 0.113,
-              "reasons": [
-                "best_below_0.68"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": false,
-              "pick": "Over 1.5",
-              "score": 0.583,
-              "reasons": [
-                "score_below_0.70"
-              ]
-            },
-            "Over / Under 2.5": {
-              "eligible": false,
-              "pick": "Over 2.5",
-              "score": 0.5840000000000001,
-              "expectedTotalGoals": 2.065,
-              "reasons": [
-                "score_below_0.65",
-                "expected_goals_below_2.75",
-                "missing_goal_support"
-              ]
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.433,
-              "reasons": [
-                "score_below_0.74",
-                "missing_strong_goal_support"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.42100000000000004,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample_prior_backed",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "Al Taliya",
+          "awayTeam": "Al Ittihad Aleppo",
+          "leagueSlug": "syr.1",
+          "fixtureDate": "2026-12-18T12:00:00.000Z",
+          "homeResolvedKey": "Al Taliya",
+          "awayResolvedKey": "Al Ittihad Aleppo",
+          "homeRawSample": 1,
+          "awayRawSample": 3,
+          "homeBlendedSample": 4,
+          "awayBlendedSample": 6,
+          "homeSideRawSample": 1,
+          "awaySideRawSample": 1,
+          "homeSideBlendedSample": 4,
+          "awaySideBlendedSample": 4,
+          "homePriorSample": 63,
+          "awayPriorSample": 59,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_syr1_foutoua_hottin_20261218",
@@ -7084,74 +6861,37 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.92,
-          "homeWinScore": 0.54,
-          "drawScore": 0.128,
-          "awayWinScore": 0.332,
-          "over15Score": 0.635,
-          "over25Score": 0.6220000000000001,
-          "bttsScore": 0.438,
-          "signals": [
-            "home_edge_strong",
-            "priors_applied",
-            "close_strength_gap"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "HOME",
-              "score": 0.54,
-              "gap": 0.20800000000000002,
-              "drawScore": 0.128,
-              "reasons": [
-                "best_below_0.68"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": false,
-              "pick": "Over 1.5",
-              "score": 0.635,
-              "reasons": [
-                "score_below_0.70"
-              ]
-            },
-            "Over / Under 2.5": {
-              "eligible": false,
-              "pick": "Over 2.5",
-              "score": 0.6220000000000001,
-              "expectedTotalGoals": 2.232,
-              "reasons": [
-                "score_below_0.65",
-                "expected_goals_below_2.75",
-                "missing_goal_support"
-              ]
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.472,
-              "reasons": [
-                "score_below_0.74",
-                "missing_strong_goal_support"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.438,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample_prior_backed",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "Foutoua",
+          "awayTeam": "Hottin",
+          "leagueSlug": "syr.1",
+          "fixtureDate": "2026-12-18T12:00:00.000Z",
+          "homeResolvedKey": "Foutoua",
+          "awayResolvedKey": "Hottin",
+          "homeRawSample": 2,
+          "awayRawSample": 3,
+          "homeBlendedSample": 5,
+          "awayBlendedSample": 6,
+          "homeSideRawSample": 1,
+          "awaySideRawSample": 2,
+          "homeSideBlendedSample": 4,
+          "awaySideBlendedSample": 5,
+          "homePriorSample": 67,
+          "awayPriorSample": 63,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_syr1_homsalfidaa_alwahda_20261218",
@@ -7163,76 +6903,37 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.92,
-          "homeWinScore": 0.523,
-          "drawScore": 0.138,
-          "awayWinScore": 0.339,
-          "over15Score": 0.561,
-          "over25Score": 0.42800000000000005,
-          "bttsScore": 0.397,
-          "signals": [
-            "home_edge",
-            "away_edge",
-            "priors_applied",
-            "close_strength_gap",
-            "away_rest_4"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "HOME",
-              "score": 0.523,
-              "gap": 0.184,
-              "drawScore": 0.138,
-              "reasons": [
-                "best_below_0.68"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": false,
-              "pick": "Over 1.5",
-              "score": 0.561,
-              "reasons": [
-                "score_below_0.70"
-              ]
-            },
-            "Over / Under 2.5": {
-              "eligible": false,
-              "pick": "Over 2.5",
-              "score": 0.42800000000000005,
-              "expectedTotalGoals": 2.01,
-              "reasons": [
-                "score_below_0.65",
-                "expected_goals_below_2.75",
-                "missing_goal_support"
-              ]
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.414,
-              "reasons": [
-                "score_below_0.74",
-                "missing_strong_goal_support"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.397,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample_prior_backed",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "Homs Al Fidaa",
+          "awayTeam": "Al Wahda",
+          "leagueSlug": "syr.1",
+          "fixtureDate": "2026-12-18T12:00:00.000Z",
+          "homeResolvedKey": "Homs Al Fidaa",
+          "awayResolvedKey": "Al Wahda",
+          "homeRawSample": 2,
+          "awayRawSample": 1,
+          "homeBlendedSample": 5,
+          "awayBlendedSample": 4,
+          "homeSideRawSample": 1,
+          "awaySideRawSample": 1,
+          "homeSideBlendedSample": 4,
+          "awaySideBlendedSample": 4,
+          "homePriorSample": 63,
+          "awayPriorSample": 62,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_syr1_tishreen_alnawaeir_20261218",
@@ -7244,74 +6945,37 @@
         "detailsFound": true,
         "intelligenceOk": true,
         "intelligenceError": null,
-        "valueReturned": true,
+        "valueReturned": false,
         "valueError": null,
-        "nullReason": null,
-        "nullClass": null,
-        "minimumSample": null,
-        "valuePreview": {
-          "confidence": 0.87,
-          "homeWinScore": 0.58,
-          "drawScore": 0.121,
-          "awayWinScore": 0.299,
-          "over15Score": 0.523,
-          "over25Score": 0.433,
-          "bttsScore": 0.407,
-          "signals": [
-            "home_edge_strong",
-            "priors_applied",
-            "close_strength_gap"
-          ],
-          "marketDiagnostics": {
-            "1X2": {
-              "eligible": false,
-              "pick": "HOME",
-              "score": 0.58,
-              "gap": 0.28099999999999997,
-              "drawScore": 0.121,
-              "reasons": [
-                "best_below_0.68"
-              ]
-            },
-            "Over / Under 1.5": {
-              "eligible": false,
-              "pick": "Over 1.5",
-              "score": 0.523,
-              "reasons": [
-                "score_below_0.70"
-              ]
-            },
-            "Over / Under 2.5": {
-              "eligible": false,
-              "pick": "Over 2.5",
-              "score": 0.433,
-              "expectedTotalGoals": 1.92,
-              "reasons": [
-                "score_below_0.65",
-                "expected_goals_below_2.75",
-                "missing_goal_support"
-              ]
-            },
-            "Over / Under 3.5": {
-              "eligible": false,
-              "pick": "Over 3.5",
-              "score": 0.384,
-              "reasons": [
-                "score_below_0.74",
-                "missing_strong_goal_support"
-              ]
-            },
-            "BTTS": {
-              "eligible": false,
-              "pick": "BTTS YES",
-              "score": 0.407,
-              "reasons": [
-                "score_below_0.68",
-                "missing_btts_support"
-              ]
-            }
-          }
-        }
+        "nullReason": "minimum_recent_sample",
+        "nullClass": "low_recent_sample_prior_backed",
+        "minimumSample": {
+          "minRequiredRecentMatches": 3,
+          "sampleBasis": "current_season_raw",
+          "formMaxAgeDays": 35,
+          "formWindow": 5,
+          "homeTeam": "Tishreen",
+          "awayTeam": "Al Nawaeir",
+          "leagueSlug": "syr.1",
+          "fixtureDate": "2026-12-18T12:00:00.000Z",
+          "homeResolvedKey": "Tishreen",
+          "awayResolvedKey": "Al Nawaeir",
+          "homeRawSample": 1,
+          "awayRawSample": 3,
+          "homeBlendedSample": 4,
+          "awayBlendedSample": 6,
+          "homeSideRawSample": 0,
+          "awaySideRawSample": 1,
+          "homeSideBlendedSample": 3,
+          "awaySideBlendedSample": 4,
+          "homePriorSample": 66,
+          "awayPriorSample": 14,
+          "homeRecentSelected": null,
+          "awayRecentSelected": null,
+          "homeSideSelected": null,
+          "awaySideSelected": null
+        },
+        "valuePreview": null
       },
       {
         "matchId": "cid_tur1_amedsfk_goztepe_20261218",
