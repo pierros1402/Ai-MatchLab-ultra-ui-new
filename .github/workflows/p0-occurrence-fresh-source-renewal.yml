@@ -360,8 +360,10 @@ jobs:
           const leaseFile=path.join(out,'lease-candidate.json');fs.writeFileSync(leaseFile,built.bytes);
           const leaseBytes=fs.readFileSync(leaseFile);
           assert.equal(hash(leaseBytes),hash(built.bytes));
-          const ref='refs/ai-matchlab/occurrence-admission/run-'+process.env.GITHUB_RUN_ID+'-'+process.env.GITHUB_RUN_ATTEMPT;
-          assert(/^refs\/ai-matchlab\/occurrence-admission\/[0-9]+-[0-9]+$/.test(ref));
+          const runId=process.env.GITHUB_RUN_ID,runAttempt=process.env.GITHUB_RUN_ATTEMPT;
+          assert(/^[0-9]+$/.test(runId||'')&&/^[0-9]+$/.test(runAttempt||''),'invalid run identity');
+          const ref='refs/ai-matchlab/occurrence-admission/run-'+runId+'-'+runAttempt;
+          assert(/^refs\/ai-matchlab\/occurrence-admission\/run-[0-9]+-[0-9]+$/.test(ref));
           const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
           const baseCommit=base.inputSha,repo=process.cwd();
           const prepared=preparePrivateOccurrenceLeaseCommit({repo,context:leaseContext(),bytes:leaseBytes});
