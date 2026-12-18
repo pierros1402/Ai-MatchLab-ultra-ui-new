@@ -81,3 +81,49 @@ No merge, workflow trigger or deployment.
 
 Execution mode: local PowerShell and GitHub CLI.
 Persist verified continuation checkpoints after each stage.
+
+## CR01_DURABILITY_DESIGN_CHECKPOINT_20261218
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+Previous CI: 22/22 PASS.
+Previous continuation commit:
+d3b07348b4679c3becd3de03375097f49bc251a3
+
+Crash infrastructure inspection complete.
+
+Existing external-state recovery provides journal
+identity, verified backups, preimage/postimage
+classification and guarded rollback.
+
+Existing historical release termination tests define
+five real child-process termination scenarios:
+after_backup, after_promote, after_commit,
+after_cleanup and after_unlock.
+
+These tests were inspected, not rerun.
+
+Existing atomic durable write implementation
+fsyncs the temporary file before rename and verifies
+persisted bytes, but does not explicitly fsync
+the parent directory after rename.
+
+Process termination is not power-loss qualification.
+
+Design decision:
+Preserve existing autonomous repair and historical
+release kernels unchanged.
+
+Prepare isolated runtime filesystem primitives.
+Qualify file and directory durability separately.
+Do not silently ignore unsupported directory fsync.
+Do not weaken existing publication HOLD.
+
+Next action:
+Local Windows filesystem capability probe.
+Linux/Node 24 qualification remains mandatory.
+CR-01 through CR-06 remain open.
+
+No candidate source changes.
+No production authorization.
+No merge or deployment.
