@@ -166,3 +166,37 @@ CR-01 through CR-06 remain open.
 No production authorization.
 No candidate source modifications yet.
 No merge or deployment.
+
+## CR01_ISOLATED_IMPLEMENTATION_START_20261218
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+Previous continuation commit:
+1ccf2a59dbae7182b4317a228c91091a062ab853
+
+Isolated workspace created and checkpoint verified.
+
+Workspace:
+C:\Users\pierr\AppData\Local\Temp\AI_MATCHLAB_CR01_ffdc1af72c284fd2b765fe510be34bc5
+
+Checkpoint SHA256:
+EAA5118339249AFD9E050748FE680FE18AE881EDF2E5EDC3B2753343B291FFF8
+
+Next implementation:
+runtime-durable-filesystem.mjs
+
+Strict directory capability preflight.
+Exclusive temporary file creation.
+File fsync before rename.
+Byte verification before and after rename.
+Parent directory fsync after rename.
+Fail closed on unsupported durability.
+
+Windows EPERM rejection is expected.
+Linux Node 24 positive qualification remains pending.
+No production writer integration.
+No automatic guard or lease removal.
+CR01 through CR06 remain open.
+Production authorization remains HOLD.
+
+Local implementation is not yet verified.
