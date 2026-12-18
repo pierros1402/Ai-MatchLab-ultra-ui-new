@@ -748,3 +748,47 @@ No previous tests rerun.
 CR01 through CR06 remain open.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_JOURNAL_IDENTITY_PASS_20261218
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+Previous continuation commit:
+5900d92e4d889030b82d8c84e92b2e562700ad17
+
+CR01 primitive qualification: 26/26 PASS.
+Transaction state contract: 83/83 PASS.
+Journal identity foundation: 20/20 PASS.
+Combined executions: 129/129 PASS.
+Failures and skipped tests: 0.
+
+Journal identity source SHA256:
+37b09fe790a275d4e032d8f31dbf3fa8a17558ec5b5b6480b5fef02bc4d11f39
+
+Journal identity test SHA256:
+bd4b3df27a1ae710169da75199414411f10f18860a6b46addf22729ecd8a57dc
+
+Journal identity TAP SHA256:
+aa2851d2b58d11b131bbb9c513cc651fd8ccf5ab814171155e7d268fbf3e6ec8
+
+Previous contract unchanged.
+Previous tests rerun: 0.
+
+Next:
+Isolated persistent journal storage using
+the existing qualified CR01 durable write primitive.
+
+Single-writer sandbox only.
+Expected-head verification is not atomic CAS.
+External head authority remains unqualified.
+Evidence digest verification against actual
+artifact bytes remains pending.
+
+No automatic recovery or guard removal.
+No production writer integration.
+
+CR01 through CR06 remain open.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
