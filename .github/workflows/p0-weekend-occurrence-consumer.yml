@@ -1,0 +1,166 @@
+name: P0 weekend occurrence consumer qualification (isolated)
+on:
+  pull_request:
+    types: [opened,synchronize,reopened]
+    paths:
+      - '.github/workflows/p0-weekend-occurrence-consumer.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  qualify:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: '17f0fb0e42c6f1d4ad736ad514884759a060d912'
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Bind exact prior decision and reviewed code
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "17f0fb0e42c6f1d4ad736ad514884759a060d912"
+          mkdir -p "$RUNNER_TEMP/occurrence-consumer"
+          gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts/17197386479/zip" > "$RUNNER_TEMP/occurrence.zip"
+          echo "78774e7ab879c5909a2b6c2588ff8d298a8f6cde306f62dd6ad030cfb126a42b  $RUNNER_TEMP/occurrence.zip" | sha256sum -c -
+          python - <<'PY'
+          import zipfile,pathlib,os
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])
+          with zipfile.ZipFile(p/'occurrence.zip') as z:
+              assert z.namelist().count('receipt.json')==1
+              assert z.getinfo('receipt.json').file_size<=1024*1024
+              (p/'prior-receipt.json').write_bytes(z.read('receipt.json'))
+          PY
+          gh api "/repos/$GITHUB_REPOSITORY/contents/engine-v1/core/espn-native-occurrence-review.js?ref=0ee75b4ba174cdd01a627ebd41bb07e35510c38f" > "$RUNNER_TEMP/review-source.json"
+          jq -r .content "$RUNNER_TEMP/review-source.json" | base64 -d > "$RUNNER_TEMP/review.mjs"
+          test "$(git hash-object "$RUNNER_TEMP/review.mjs")" = "$(jq -r .sha "$RUNNER_TEMP/review-source.json")"
+      - name: Install pinned dependencies
+        run: |
+          npm ci --no-audit --no-fund --ignore-scripts
+          npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Fresh exact source proof and private consumer impact
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import crypto from 'node:crypto';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {pathToFileURL} from 'node:url';
+          import {canonicalFixturesForDay} from './engine-v1/core/day-fixture-universe.js';
+          import {joinCanonicalFixturesWithModelAssessments} from './engine-v1/core/plan-b-canonical-membership.js';
+          import {getDeployedOddsDay} from './engine-v1/storage/odds-memory-db.js';
+          const temp=process.env.RUNNER_TEMP,out=path.join(temp,'occurrence-consumer');
+          const {reviewEspnNativeOccurrence:review}=await import(pathToFileURL(path.join(temp,'review.mjs')));
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
+          const prior=read(path.join(temp,'prior-receipt.json'));
+          assert.equal(prior.status,'SOURCE_OCCURRENCE_REVIEW_COMPLETE_NOT_PUBLICATION_AUTHORITY');
+          assert.equal(prior.proposedSuperseded,2);
+          const dates=['2026-12-18','2026-12-19','2026-12-20'],league='fra.coupe_de_france';
+          const ids=['401937562','401937597'];
+          const file=d=>'data/canonical-fixtures/'+d+'/'+league+'.json';
+          const all=dates.flatMap(d=>read(file(d)).fixtures);
+          const pending=prior.duplicateGroups.filter(g=>g.decision.status==='EXACT_SUPERSESSION_PROPOSED');
+          assert.equal(pending.length,2);
+          const references=[],observations=[];
+          const nowMs=Date.now();
+          for(const d of dates){
+            const url='https://site.api.espn.com/apis/site/v2/sports/soccer/'+league+'/scoreboard?dates='+d.replaceAll('-','')+'&limit=1000';
+            let receipt={day:d,url,ok:false};
+            try{
+              const response=await fetch(url,{headers:{accept:'application/json','user-agent':'Mozilla/5.0 Ai-MatchLab fixture acquisition'},signal:AbortSignal.timeout(15000)});
+              receipt.httpStatus=response.status;
+              if(response.ok){
+                const raw=await response.text();assert(Buffer.byteLength(raw)<=20*1024*1024);
+                const json=JSON.parse(raw);
+                assert(json.leagues?.some(l=>l.slug===league||l.abbreviation===league));
+                assert(Array.isArray(json.events)&&json.events.length<1000);
+                const parsed=[];
+                for(const e of json.events){
+                  assert(/^\d+$/.test(String(e.id||''))&&e.competitions?.length===1);
+                  const c=e.competitions[0],h=c.competitors?.filter(x=>x.homeAway==='home'),a=c.competitors?.filter(x=>x.homeAway==='away');
+                  assert(h?.length===1&&a?.length===1);
+                  const t=e.status?.type||c.status?.type;
+                  assert(t&&Number.isFinite(Date.parse(e.date))&&(!c.date||Date.parse(c.date)===Date.parse(e.date)));
+                  parsed.push({providerId:String(e.id),leagueSlug:league,homeId:String(h[0].team?.id||h[0].id||''),awayId:String(a[0].team?.id||a[0].id||''),kickoffUtc:e.date,state:t.state,completed:t.completed});
+                }
+                observations.push(...parsed);
+                receipt={...receipt,ok:true,events:parsed.length,sha256:crypto.createHash('sha256').update(raw).digest('hex')};
+                save(d+'.source.json',{...receipt,observations:parsed});
+              }
+            }catch(e){receipt.error=String(e.message);}
+            references.push(receipt);
+          }
+          const decisions=ids.map(id=>{
+            const rows=all.filter(r=>r.providerIds?.espn===id);
+            const decision=review(rows,observations,{nowMs:Date.now(),completeSourceWindow:references.every(r=>r.ok)});
+            const old=pending.find(g=>g.key===league+'|'+id)?.decision;
+            return {id,decision,sameAsPrior:!!old&&JSON.stringify(decision)===JSON.stringify(old)};
+          });
+          const base={inputSha:'17f0fb0e42c6f1d4ad736ad514884759a060d912',priorArtifact:17197386479,sourceRequests:references,decisions,productionWrite:false,publicationAuthorized:false};
+          if(!decisions.every(r=>r.sameAsPrior&&r.decision.status==='EXACT_SUPERSESSION_PROPOSED')){
+            const receipt={...base,status:'HOLD_FRESH_SOURCE_OR_NATIVE_MEMBERSHIP_CHANGED',positiveConsumerQualification:false};save('receipt.json',receipt);console.log(JSON.stringify(receipt));process.exit(0);
+          }
+          const stale=new Set(decisions.flatMap(d=>d.decision.superseded));
+          const retained=new Set(decisions.map(d=>d.decision.retained));
+          assert.equal(stale.size,2);assert.equal(retained.size,2);
+          const snapshot=()=>{
+            const byDay={};
+            for(const d of dates){
+              const rows=canonicalFixturesForDay(d),odds=getDeployedOddsDay(d);
+              assert.equal(odds.source,'deploy_snapshot');
+              const join=joinCanonicalFixturesWithModelAssessments(rows,odds.matches);
+              byDay[d]={rows,summary:join.summary,joined:join.joinedMatches.map(r=>r.canonicalId||r.matchId).sort(),
+                missing:join.canonicalRowsWithoutAssessment.map(r=>r.canonicalId||r.matchId).sort()};
+            }return byDay;
+          };
+          const before=snapshot();
+          for(const id of stale){assert(before['2026-12-19'].missing.includes(id));assert(!before['2026-12-19'].joined.includes(id));}
+          for(const id of retained)assert(before['2026-12-18'].rows.some(r=>r.canonicalId===id));
+          const referencePaths={};
+          for(const id of stale){
+            try{referencePaths[id]=execFileSync('git',['grep','-l','-F','-e',id,'--','data'],{encoding:'utf8',maxBuffer:10*1024*1024}).trim().split('\n').filter(Boolean);}
+            catch(e){if(e.status===1)referencePaths[id]=[];else throw e;}
+          }
+          const target=file('2026-12-19'),doc=read(target),original=fs.readFileSync(target);
+          save('original-saturday-canonical.json',doc);
+          const removed=doc.fixtures.filter(r=>stale.has(r.canonicalId));assert.equal(removed.length,2);
+          assert(removed.every(r=>Date.parse(r.kickoffUtc)>Date.now()&&r.status==='PRE'));
+          assert(all.filter(r=>retained.has(r.canonicalId)).every(r=>Date.parse(r.kickoffUtc)>Date.now()));
+          // Private checkout experiment only: do not persist a real removal policy or alter any other file.
+          fs.writeFileSync(target,JSON.stringify({...doc,fixtures:doc.fixtures.filter(r=>!stale.has(r.canonicalId))},null,2)+'\n');
+          const after=snapshot(),metrics=[];
+          for(const d of dates){
+            const b=before[d],a=after[d],remove=d==='2026-12-19'?stale:new Set();
+            assert.deepEqual(a.rows,b.rows.filter(r=>!remove.has(r.canonicalId)));
+            assert.deepEqual(a.joined,b.joined);
+            assert.deepEqual(a.missing,b.missing.filter(id=>!remove.has(id)));
+            metrics.push({day:d,before:{fixtures:b.rows.length,joined:b.joined.length,missing:b.missing.length,summary:b.summary},
+              after:{fixtures:a.rows.length,joined:a.joined.length,missing:a.missing.length,summary:a.summary}});
+          }
+          assert.deepEqual(execFileSync('git',['diff','--name-only','HEAD'],{encoding:'utf8'}).trim().split('\n'),[target]);
+          assert.equal(execFileSync('git',['ls-files','--others','--exclude-standard'],{encoding:'utf8'}).trim(),'');
+          fs.writeFileSync(target,original);
+          assert.equal(execFileSync('git',['status','--porcelain','--untracked-files=all'],{encoding:'utf8'}).trim(),'');
+          const receipt={...base,status:'PRIVATE_CANONICAL_CONSUMER_IMPACT_VERIFIED',positiveConsumerQualification:true,metrics,stale:[...stale],retained:[...retained],
+            referencePaths,originalRestored:true,assessmentRecoveryCertified:false,queueChanged:false,fullValueReadinessCertified:false};
+          save('receipt.json',receipt);console.log(JSON.stringify(receipt));
+          JS
+      - name: Retain private qualification evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: weekend-occurrence-consumer-qualification
+          path: ${{ runner.temp }}/occurrence-consumer
+          if-no-files-found: warn
+          retention-days: 14
