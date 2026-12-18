@@ -522,3 +522,56 @@ Render filesystem qualification pending.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_FAILURE_INJECTION_PASS_20261218
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+Previous continuation commit:
+685475178fff54ff51d94bd2c7b2d85bfdb3fef8
+
+Windows behavioral tests: 6/6 PASS.
+Linux behavioral tests: 6/6 PASS.
+Deterministic failure injection: 8/8 PASS.
+Combined executions: 20/20 PASS.
+Failures and skipped tests: 0.
+
+F01-F06 pre-rename failure behavior verified.
+F07-F08 post-rename recovery-required behavior verified.
+
+Source and baseline test identities unchanged.
+Test sandbox cleanup: PASS.
+
+Failure test SHA256:
+66973ff30d7b90aa5d194f4b60abf9ed6dc7be5e236802a4640d995f90f0e6da
+
+Failure TAP evidence:
+/home/pierr/aiml-cr01-linux-tXW4bY4X/cr01/failure-evidence-Z7U4RsUh/failure-injection.tap
+
+Failure TAP SHA256:
+4cd40a800901b22a50952f475368205748af2ff7d54dbff8fb283400a7a78e2a
+
+Next:
+Six isolated child-process SIGKILL tests
+at deterministic filesystem operation boundaries.
+
+Parent process must independently inspect
+target bytes and staging artifacts after child exit.
+
+No arbitrary process termination.
+No WSL shutdown.
+No production filesystem access.
+No modification of verified primitive source.
+
+Process termination is not power-loss proof.
+Mid-syscall termination remains unqualified.
+Ambiguous syscall completion remains unqualified.
+
+Do not rerun completed behavioral or injection tests.
+
+CR01 remains IN PROGRESS.
+CR02 through CR06 remain OPEN.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
