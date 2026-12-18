@@ -1233,3 +1233,34 @@ CR findings closed: 0/6.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_DURABLE_COMMIT_IMPLEMENTATION_START_20261218
+
+Previous verified checkpoint:
+9eec0489d433870f27f4b9278371fa68cff25dc2
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+Application V2, artifact verification and test source reviewed.
+Exact source hashes: 3/3 PASS.
+Historical executions: 228/228 PASS.
+
+verifyPreparedArtifacts checks served preimages.
+It must not be reused as a postapplication verifier.
+Reuse verifyRetainedEvidence and actual postimage verification.
+
+Implement versioned coordinator and application modules.
+Preserve all historical source files and manifests.
+Dedicated ownership-bound commit operation.
+Durable exclusive commit receipt before COMMITTED.
+Retain ownership, backups and staged evidence.
+No generic COMMITTED admission.
+No release, rollback or cleanup authority.
+
+Commit implementation: IN_PROGRESS.
+Production reader drain: NOT_QUALIFIED.
+Power loss: NOT_QUALIFIED.
+CR findings closed: 0/6.
+Candidate source writes: 0.
+Production authorization: HOLD.
