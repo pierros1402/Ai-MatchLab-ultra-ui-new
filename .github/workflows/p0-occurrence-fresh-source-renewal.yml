@@ -1,0 +1,206 @@
+name: P0 reviewed occurrence fresh source renewal (read only)
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/p0-occurrence-fresh-source-renewal.yml'
+      - 'engine-v1/core/fixture-occurrence-disposition.js'
+      - 'engine-v1/core/espn-native-occurrence-review.js'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  qualify:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Pin current main exactly once
+        id: input
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          SHA="$(gh api "/repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "PRODUCTION_INPUT_SHA=$SHA" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.input.outputs.sha }}
+          path: production-input
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Bind exact previous evidence and current production data privately
+        working-directory: candidate
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          test "$(git -C ../production-input rev-parse HEAD)" = "$PRODUCTION_INPUT_SHA"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          git fetch --no-tags --no-write-fetch-head --update-shallow --depth=1 ../production-input "$PRODUCTION_INPUT_SHA"
+          git restore --source="$PRODUCTION_INPUT_SHA" --staged --worktree -- data
+          git diff --cached --exit-code "$PRODUCTION_INPUT_SHA" -- data
+          git diff --cached --exit-code "$CANDIDATE_SHA" -- . ':(exclude)data'
+          mkdir "$RUNNER_TEMP/occurrence-renewal"
+          gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts/17213721598/zip" > "$RUNNER_TEMP/prior.zip"
+          echo "6b04873f29d8f510ac58a6c23c515b4543da9290c56980c5dc624802b15cccf8  $RUNNER_TEMP/prior.zip" | sha256sum -c -
+          python3 - <<'PY'
+          import zipfile,pathlib,os
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])
+          with zipfile.ZipFile(p/'prior.zip') as z:
+              for n in ('receipt.json','candidate-manifest.json'):
+                  assert z.namelist().count(n)==1
+                  assert z.getinfo(n).file_size<1024*1024
+                  (p/('prior-'+n)).write_bytes(z.read(n))
+          PY
+      - name: Fresh source capture, strict renewal and negative controls
+        working-directory: candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import crypto from 'node:crypto';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {reviewEspnNativeOccurrence as review} from './engine-v1/core/espn-native-occurrence-review.js';
+          import {readVerifiedOccurrenceDispositions} from './engine-v1/core/fixture-occurrence-disposition.js';
+          const temp=process.env.RUNNER_TEMP,out=path.join(temp,'occurrence-renewal');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
+          const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+'\n');
+          const prior=read(path.join(temp,'prior-receipt.json'));
+          const old=read(path.join(temp,'prior-candidate-manifest.json'));
+          const manifestPath='data/fixture-occurrence-supersessions.json';
+          assert.equal(prior.status,'EXACT_OCCURRENCE_READ_VIEW_AND_ALARM_QUALIFIED');
+          assert.equal(prior.productionWrite,false);assert.equal(prior.activationManifestCommitted,false);
+          assert.equal(old.schema,'ai-matchlab.reviewed-espn-occurrence-v1');
+          assert.equal(old.entries.length,2);
+          assert.deepEqual(old.entries.map(e=>e.staleId).sort(),[...prior.superseded].sort());
+          const league='fra.coupe_de_france';
+          const days=[...new Set(old.entries.flatMap(e=>e.sourceReceipts.map(r=>r.day)))].sort();
+          assert.deepEqual(days,['2026-12-18','2026-12-19','2026-12-20']);
+          assert(old.entries.every(e=>e.rows.length===2&&e.rows.every(r=>r.leagueSlug===league&&days.includes(r.dayKey))));
+          const sourceUrl=d=>'https://site.api.espn.com/apis/site/v2/sports/soccer/'+league+'/scoreboard?dates='+d.replaceAll('-','')+'&limit=1000';
+          const dateOk=d=>typeof d==='string'&&Number.isFinite(Date.parse(d));
+          function parse(raw){
+            assert(raw.length<=20*1024*1024);
+            const j=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw));
+            assert(j.leagues?.some(l=>l.slug===league||l.abbreviation===league));
+            assert(Array.isArray(j.events)&&j.events.length<1000);
+            const ids=new Set();
+            return j.events.map(e=>{
+              const id=String(e.id||'');assert(/^\d+$/.test(id)&&!ids.has(id));ids.add(id);
+              assert(e.competitions?.length===1);
+              const c=e.competitions[0],h=c.competitors?.filter(x=>x.homeAway==='home'),a=c.competitors?.filter(x=>x.homeAway==='away');
+              assert(h?.length===1&&a?.length===1&&c.competitors.length===2);
+              const homeId=String(h[0].team?.id||h[0].id||''),awayId=String(a[0].team?.id||a[0].id||'');
+              assert(/^\d+$/.test(homeId)&&/^\d+$/.test(awayId)&&homeId!==awayId);
+              const t=e.status?.type||c.status?.type;
+              assert(t&&['pre','in','post'].includes(t.state)&&typeof t.completed==='boolean'&&dateOk(e.date)&&(!c.date||Date.parse(c.date)===Date.parse(e.date)));
+              return {providerId:id,leagueSlug:league,homeId,awayId,kickoffUtc:e.date,state:t.state,completed:t.completed};
+            });
+          }
+          function decide(entry,rows,observations,receipts,nowMs){
+            if(receipts.length!==days.length||new Set(receipts.map(r=>r.day)).size!==days.length||
+              !days.every(d=>receipts.some(r=>r.day===d&&r.url===sourceUrl(d)&&r.ok===true&&r.httpStatus===200&&/^[a-f0-9]{64}$/.test(r.sha256))))return {status:'HOLD',reason:'SOURCE_WINDOW_INCOMPLETE'};
+            // All sources must have been captured during this bounded renewal.
+            if(receipts.some(r=>!dateOk(r.observedAt)||Date.parse(r.observedAt)>nowMs||nowMs-Date.parse(r.observedAt)>5*60*1000))return {status:'HOLD',reason:'SOURCE_EVIDENCE_EXPIRED'};
+            if(rows.length!==2||!rows.every(r=>entry.rows.some(o=>o.canonicalId===r.canonicalId&&o.dayKey===r.dayKey&&o.leagueSlug===r.leagueSlug&&Date.parse(o.kickoffUtc)===Date.parse(r.kickoffUtc)&&o.homeTeam===r.homeTeam&&o.awayTeam===r.awayTeam&&o.providerIds?.espn===r.providerIds?.espn&&o.providerTeamIds?.espn?.home===r.providerTeamIds?.espn?.home&&o.providerTeamIds?.espn?.away===r.providerTeamIds?.espn?.away)))return {status:'HOLD',reason:'CANONICAL_MEMBERSHIP_DRIFT'};
+            const d=review(rows,observations,{nowMs,completeSourceWindow:true});
+            if(d.status!=='EXACT_SUPERSESSION_PROPOSED')return d;
+            if(d.retained!==entry.retainedId||d.superseded.length!==1||d.superseded[0]!==entry.staleId)return {status:'HOLD',reason:'REVIEWED_DECISION_CHANGED'};
+            return d;
+          }
+          // Previously observed data is used exclusively for negative controls,
+          // never as a substitute for a fresh observation in the live result.
+          const e=old.entries[0],t=Date.parse(e.verifiedAt),r=e.sourceReceipts.map(x=>({...x,observedAt:e.verifiedAt}));
+          assert.equal(decide(e,e.rows,e.observations,r,t).status,'EXACT_SUPERSESSION_PROPOSED');
+          const controls=[
+            ['missing_day',e.rows,e.observations,r.slice(1),t],
+            ['expired_capture',e.rows,e.observations,r,t+300001],
+            ['provider_absent',e.rows,[],r,t],
+            ['wrong_side',e.rows,e.observations.map(o=>({...o,awayId:'999999999'})),r,t],
+            ['changed_canonical',e.rows.map((v,i)=>i? v:{...v,homeTeam:'changed'}),e.observations,r,t],
+            ['started',e.rows,e.observations,r.map(v=>({...v,observedAt:e.rows[0].kickoffUtc})),Date.parse(e.rows[0].kickoffUtc)]
+          ];
+          for(const [name,rows,obs,rec,now] of controls)assert.equal(decide(e,rows,obs,rec,now).status,'HOLD',name);
+          assert.throws(()=>parse(Buffer.from('{"events":[]}')));
+          const sourceRequests=[],observations=[];
+          const base={candidateSha:process.env.CANDIDATE_SHA,inputSha:process.env.PRODUCTION_INPUT_SHA,
+            inputDataTree:execFileSync('git',['rev-parse',process.env.PRODUCTION_INPUT_SHA+':data'],{encoding:'utf8'}).trim(),
+            priorArtifact:17213721598,priorArtifactSha256:'6b04873f29d8f510ac58a6c23c515b4543da9290c56980c5dc624802b15cccf8',
+            productionWrite:false,publicationAuthorized:false,activationManifestCommitted:false,negativeControls:controls.map(x=>x[0]).concat('malformed_source')};
+          const finish=(status,extra={})=>{const receipt={...base,status,sourceRequests,...extra};save('receipt.json',receipt);console.log(JSON.stringify(receipt));};
+          if(fs.existsSync(manifestPath)){finish('HOLD_EXISTING_MANIFEST_NEEDS_SEPARATE_REVIEW');process.exit(0);}
+          for(const day of days){
+            const url=sourceUrl(day),receipt={day,url,ok:false};
+            try{
+              const response=await fetch(url,{headers:{accept:'application/json','user-agent':'Mozilla/5.0 Ai-MatchLab fixture acquisition'},redirect:'error',signal:AbortSignal.timeout(15000)});
+              receipt.httpStatus=response.status;
+              if(response.status!==200)throw Error('HTTP_NOT_200');
+              const raw=Buffer.from(await response.arrayBuffer());
+              const parsed=parse(raw);
+              Object.assign(receipt,{ok:true,observedAt:new Date().toISOString(),events:parsed.length,sha256:hash(raw)});
+              fs.writeFileSync(path.join(out,day+'.raw.json'),raw);
+              assert.equal(hash(fs.readFileSync(path.join(out,day+'.raw.json'))),receipt.sha256);
+              observations.push(...parsed);
+            }catch(err){receipt.ok=false;receipt.error=String(err.message);}
+            sourceRequests.push(receipt);
+          }
+          const nowMs=Date.now(),verifiedAt=new Date(nowMs).toISOString();
+          let all;
+          try{all=days.flatMap(day=>{const f=read('data/canonical-fixtures/'+day+'/'+league+'.json').fixtures;assert(Array.isArray(f));return f;});}
+          catch(err){finish('HOLD_CURRENT_CANONICAL_UNAVAILABLE',{reason:String(err.message)});process.exit(0);}
+          const entries=[],decisions=[];
+          for(const entry of old.entries){
+            const id=entry.rows[0].providerIds.espn,rows=all.filter(r=>r.providerIds?.espn===id),obs=observations.filter(o=>o.providerId===id);
+            const d=decide(entry,rows,obs,sourceRequests,nowMs);
+            decisions.push({id,decision:d});
+            entries.push({rows,observations:obs,sourceReceipts:sourceRequests,verifiedAt,retainedId:entry.retainedId,staleId:entry.staleId});
+          }
+          if(!decisions.every(r=>r.decision.status==='EXACT_SUPERSESSION_PROPOSED')){finish('HOLD_FRESH_EVIDENCE_OR_MEMBERSHIP_CHANGED',{decisions});process.exit(0);}
+          const evidence={schema:'ai-matchlab.occurrence-renewal-evidence-v1',...base,verifiedAt,sourceRequests,entries};
+          save('evidence.json',evidence);
+          const evidenceId='sha256:'+hash(fs.readFileSync(path.join(out,'evidence.json')));
+          const manifest={schema:old.schema,entries:entries.map(v=>({...v,evidenceId}))};
+          let accepted;
+          try{
+            fs.writeFileSync(manifestPath,JSON.stringify(manifest,null,2)+'\n',{flag:'wx'});
+            accepted=readVerifiedOccurrenceDispositions();
+          }catch(err){finish('HOLD_DISPOSITION_GUARD',{decisions,reason:String(err.message)});process.exitCode=0;}
+          finally{if(fs.existsSync(manifestPath))fs.unlinkSync(manifestPath);}
+          if(!accepted)process.exit(0);
+          assert.deepEqual(accepted.map(v=>v.canonicalId).sort(),[...prior.superseded].sort());
+          assert.deepEqual(readVerifiedOccurrenceDispositions(),[]);
+          // Artifact only, never repository data or production manifest.
+          save('renewal-proposal.json',manifest);
+          finish('FRESH_REVIEWED_OCCURRENCE_RENEWAL_PROPOSAL_VERIFIED',{decisions,evidenceId,verifiedAt,accepted,activationAuthorized:false});
+          JS
+          test -z "$(git status --porcelain --untracked-files=all | grep '^??' || true)"
+          git diff --exit-code
+          git diff --cached --exit-code "$PRODUCTION_INPUT_SHA" -- data
+          git diff --cached --exit-code "$CANDIDATE_SHA" -- . ':(exclude)data'
+      - name: Retain evidence (including HOLD receipts)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: occurrence-fresh-source-renewal
+          path: ${{ runner.temp }}/occurrence-renewal
+          if-no-files-found: warn
+          retention-days: 14
