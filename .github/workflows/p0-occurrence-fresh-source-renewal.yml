@@ -67,7 +67,12 @@ jobs:
                   assert z.getinfo(n).file_size<1024*1024
                   (p/('prior-'+n)).write_bytes(z.read(n))
           PY
-      - name: Fresh source capture, strict renewal and negative controls
+      - name: Install candidate dependencies before fresh capture
+        working-directory: candidate
+        run: |
+          npm ci --no-audit --no-fund --ignore-scripts
+          npm ci --prefix engine-v1 --no-audit --no-fund --ignore-scripts
+      - name: Fresh source capture, strict renewal, and guarded private activation
         working-directory: candidate
         shell: bash
         run: |
@@ -146,7 +151,14 @@ jobs:
             inputDataTree:execFileSync('git',['rev-parse',process.env.PRODUCTION_INPUT_SHA+':data'],{encoding:'utf8'}).trim(),
             priorArtifact:17213721598,priorArtifactSha256:'6b04873f29d8f510ac58a6c23c515b4543da9290c56980c5dc624802b15cccf8',
             productionWrite:false,publicationAuthorized:false,activationManifestCommitted:false,negativeControls:controls.map(x=>x[0]).concat('malformed_source')};
-          const finish=(status,extra={})=>{const receipt={...base,status,sourceRequests,...extra};save('receipt.json',receipt);console.log(JSON.stringify(receipt));};
+          const activation=(status,extra={})=>{
+            const receipt={...base,status,activationAuthorized:false,productionWrite:false,publicationAuthorized:false,...extra};
+            save('activation-receipt.json',receipt);console.log(JSON.stringify(receipt));
+          };
+          const finish=(status,extra={})=>{
+            const receipt={...base,status,sourceRequests,...extra};save('receipt.json',receipt);console.log(JSON.stringify(receipt));
+            if(status!=='FRESH_REVIEWED_OCCURRENCE_RENEWAL_PROPOSAL_VERIFIED')activation('HOLD_RENEWAL_NOT_VERIFIED',{renewalStatus:status});
+          };
           if(fs.existsSync(manifestPath)){finish('HOLD_EXISTING_MANIFEST_NEEDS_SEPARATE_REVIEW');process.exit(0);}
           for(const day of days){
             const url=sourceUrl(day),receipt={day,url,ok:false};
@@ -191,6 +203,129 @@ jobs:
           // Artifact only, never repository data or production manifest.
           save('renewal-proposal.json',manifest);
           finish('FRESH_REVIEWED_OCCURRENCE_RENEWAL_PROPOSAL_VERIFIED',{decisions,evidenceId,verifiedAt,accepted,activationAuthorized:false});
+          // Activation is an isolated transaction rehearsal, not a writer.
+          // Re-bind the exact persisted evidence to the raw provider bytes.
+          const archived=read(path.join(out,'evidence.json'));
+          const proposed=read(path.join(out,'renewal-proposal.json'));
+          assert.equal('sha256:'+hash(fs.readFileSync(path.join(out,'evidence.json'))),evidenceId);
+          assert.deepEqual(archived,evidence);
+          assert.deepEqual(proposed,manifest);
+          const replay=archived.sourceRequests.flatMap(r=>{
+            const raw=fs.readFileSync(path.join(out,r.day+'.raw.json'));
+            assert.equal(hash(raw),r.sha256,'source bytes drift');
+            const parsed=parse(raw);assert.equal(parsed.length,r.events);return parsed;
+          });
+          for(const entry of archived.entries){
+            assert.deepEqual(entry.sourceReceipts,archived.sourceRequests);
+            assert.deepEqual(entry.observations,replay.filter(o=>o.providerId===entry.rows[0].providerIds.espn));
+          }
+          function allowedReference(p,row){
+            // Exact known non-authoritative audit surfaces only. All other
+            // tracked content or filename references cause HOLD.
+            return p==='data/canonical-fixtures/'+row.dayKey+'/'+row.leagueSlug+'.json'||
+              p==='data/value-data-acquisition/queue.json'||
+              /^data\/history-coverage\/\d{4}-\d{2}-\d{2}\/(?:before|after)\.json$/.test(p)||
+              /^data\/value-data-acquisition\/\d{4}-\d{2}-\d{2}\.json$/.test(p)||
+              p.match(/^data\/value-data-acquisition\/\d{4}-\d{2}-\d{2}\/([a-z0-9_.-]+)\.results\.research\.json$/)?.[1]===row.leagueSlug;
+          }
+          const staleRow=entries[0].rows.find(r=>r.canonicalId===entries[0].staleId);
+          const refControls=[
+            ['data/canonical-fixtures/'+staleRow.dayKey+'/'+staleRow.leagueSlug+'.json',true],
+            ['data/value-data-acquisition/queue.json',true],
+            ['data/history-coverage/2026-12-18/after.json',true],
+            ['data/value-data-acquisition/2026-12-18.json',true],
+            ['data/value-data-acquisition/2026-12-18/'+staleRow.leagueSlug+'.results.research.json',true],
+            ['data/deploy-snapshots/2026-12-19/details/x.json',false],
+            ['data/final-results/2026-12-19/'+staleRow.canonicalId+'.json',false],
+            ['data/odds.json',false],['data/fixtures.json',false],
+            ['data/value-data-acquisition/2026-12-18/foo.results.research.json',false],
+            ['data/canonical-fixtures/2026-12-20/'+staleRow.leagueSlug+'.json',false],
+            ['data/runtime/unknown.json',false]
+          ];
+          for(const [p,ok] of refControls)assert.equal(!!allowedReference(p,staleRow),ok,p);
+          const tracked=execFileSync('git',['ls-files','-z','--','data'],{encoding:'utf8',maxBuffer:128*1024*1024}).split('\0').filter(Boolean);
+          const refs={},blocked=[];
+          for(const entry of entries){
+            const row=entry.rows.find(v=>v.canonicalId===entry.staleId),id=row.canonicalId;
+            let content=[];
+            try{content=execFileSync('git',['grep','--cached','-z','-l','-F','-e',id,'--','data'],{encoding:'utf8',maxBuffer:128*1024*1024}).split('\0').filter(Boolean);}
+            catch(err){if(err.status!==1)throw err;}
+            refs[id]=[...new Set([...content,...tracked.filter(p=>p.includes(id))])].sort();
+            assert(refs[id].includes('data/canonical-fixtures/'+row.dayKey+'/'+row.leagueSlug+'.json'));
+            for(const p of refs[id])if(!allowedReference(p,row))blocked.push({id,path:p});
+          }
+          save('activation-reference-inventory.json',{inputSha:base.inputSha,inputDataTree:base.inputDataTree,refs,blocked});
+          if(blocked.length){activation('HOLD_UNCLASSIFIED_OR_PUBLICATION_REFERENCE',{blocked,referenceControls:refControls.length});process.exit(0);}
+          const expiresAtMs=Math.min(...archived.sourceRequests.map(r=>Date.parse(r.observedAt)+300000),...entries.flatMap(e=>e.rows.map(r=>Date.parse(r.kickoffUtc))));
+          const canActivate=at=>Number.isFinite(at)&&at>=Date.parse(verifiedAt)&&at<expiresAtMs;
+          assert.equal(canActivate(expiresAtMs),false);
+          assert.equal(canActivate(Date.parse(verifiedAt)-1),false);
+          const timeNow=Date.now();
+          if(!canActivate(timeNow)||!entries.every((entry,i)=>decide(old.entries[i],entry.rows,entry.observations,entry.sourceReceipts,timeNow).status==='EXACT_SUPERSESSION_PROPOSED')){
+            activation('HOLD_ACTIVATION_WINDOW_EXPIRED_OR_DECISION_DRIFT',{expiresAt:new Date(expiresAtMs).toISOString()});process.exit(0);
+          }
+          const {canonicalFixturesForDay,fixturesForSnapshotDay}=await import('./engine-v1/core/day-fixture-universe.js');
+          const {joinCanonicalFixturesWithModelAssessments}=await import('./engine-v1/core/plan-b-canonical-membership.js');
+          const {getDeployedOddsDay}=await import('./engine-v1/storage/odds-memory-db.js');
+          const {updateValueDataAlarm,isOpenValueDataIncident,dueValueDataResearch}=await import('./engine-v1/core/value-data-alarm.js');
+          const capture=()=>Object.fromEntries(days.map(day=>{
+            const rows=canonicalFixturesForDay(day),downstream=fixturesForSnapshotDay(day).fixtures;
+            const odds=getDeployedOddsDay(day);
+            if(odds.source!=='deploy_snapshot')throw Error('MISSING_DEPLOY_SNAPSHOT:'+day);
+            const joined=joinCanonicalFixturesWithModelAssessments(rows,odds.matches);
+            return [day,{rows,downstream,joined:joined.joinedMatches.map(r=>r.canonicalId||r.matchId).sort(),missing:joined.canonicalRowsWithoutAssessment.map(r=>r.canonicalId||r.matchId).sort()}];
+          }));
+          let before,queue;
+          try{before=capture();queue=read('data/value-data-acquisition/queue.json');}
+          catch(err){activation('HOLD_CURRENT_CONSUMER_INPUT_UNAVAILABLE',{reason:String(err.message)});process.exit(0);}
+          const args={dayKey:staleRow.dayKey,fixtures:[],joinedIds:[],nowMs:Date.now()};
+          const baseline=updateValueDataAlarm(queue,args);
+          const staleIds=new Set(entries.map(e=>e.staleId));
+          const metrics=[];
+          let next;
+          if(!canActivate(Date.now())){activation('HOLD_ACTIVATION_WINDOW_EXPIRED');process.exit(0);}
+          // No overwrite, even in the private checkout. Link is atomic on the
+          // same filesystem. Only our own file is ever removed in finally.
+          const tmpManifest=manifestPath+'.private-activation-tmp';
+          let created=false,tmpCreated=false;
+          try{
+            fs.writeFileSync(tmpManifest,JSON.stringify(proposed,null,2)+'\n',{flag:'wx'});tmpCreated=true;
+            fs.linkSync(tmpManifest,manifestPath);created=true;
+            const active=readVerifiedOccurrenceDispositions();
+            assert.deepEqual(active,accepted);
+            const after=capture();
+            for(const day of days){
+              const b=before[day],a=after[day];
+              assert.deepEqual(a.rows,b.rows.filter(r=>!staleIds.has(r.canonicalId)));
+              assert.deepEqual(a.downstream,b.downstream.filter(r=>!staleIds.has(r.canonicalId)));
+              assert.deepEqual(a.joined,b.joined);
+              assert.deepEqual(a.missing,b.missing.filter(id=>!staleIds.has(id)));
+              metrics.push({day,before:{fixtures:b.rows.length,joined:b.joined.length,missing:b.missing.length},after:{fixtures:a.rows.length,joined:a.joined.length,missing:a.missing.length}});
+            }
+            next=updateValueDataAlarm(queue,{...args,supersededOccurrences:active});
+            assert.equal(Object.keys(next.incidents).length,Object.keys(baseline.incidents).length);
+            for(const [id,row] of Object.entries(baseline.incidents)){
+              if(staleIds.has(id)){
+                assert(isOpenValueDataIncident(row));assert.equal(next.incidents[id].status,'SUPERSEDED_OCCURRENCE');
+                assert(!isOpenValueDataIncident(next.incidents[id]));assert.equal(next.incidents[id].resolution,undefined);
+              }else assert.deepEqual(next.incidents[id],row);
+            }
+            for(const id of staleIds)assert.equal(next.incidents[id].status,'SUPERSEDED_OCCURRENCE');
+            assert.deepEqual(next.research,baseline.research);
+            assert(!dueValueDataResearch(next,args.nowMs,Number.MAX_SAFE_INTEGER).flatMap(t=>t.incidents).some(x=>staleIds.has(x.canonicalId)));
+          }finally{
+            if(created)fs.unlinkSync(manifestPath);
+            if(tmpCreated)fs.unlinkSync(tmpManifest);
+          }
+          assert.deepEqual(capture(),before);
+          assert.deepEqual(readVerifiedOccurrenceDispositions(),[]);
+          assert.deepEqual(updateValueDataAlarm(next,args),baseline);
+          if(!canActivate(Date.now())){activation('HOLD_ACTIVATION_WINDOW_EXPIRED_AFTER_REHEARSAL',{metrics,rollbackVerified:true});process.exit(0);}
+          activation('PRIVATE_FRESH_ACTIVATION_AND_ROLLBACK_QUALIFIED',{evidenceId,expiresAt:new Date(expiresAtMs).toISOString(),referenceControls:refControls.length,
+            referenceCounts:Object.fromEntries(Object.entries(refs).map(([id,paths])=>[id,paths.length])),metrics,
+            incidentInventory:Object.keys(baseline.incidents).length,openBefore:Object.values(baseline.incidents).filter(isOpenValueDataIncident).length,
+            openAfter:Object.values(next.incidents).filter(isOpenValueDataIncident).length,rawCanonicalPreserved:true,rollbackVerified:true,
+            allUnrelatedIncidentsPreserved:true,assessmentRecoveryCertified:false});
           JS
           test -z "$(git status --porcelain --untracked-files=all | grep '^??' || true)"
           git diff --exit-code
