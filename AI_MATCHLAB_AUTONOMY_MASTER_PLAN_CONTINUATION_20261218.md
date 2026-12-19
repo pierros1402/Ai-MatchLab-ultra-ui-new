@@ -7958,3 +7958,176 @@ No merge or deployment.
 - Next proposed parallel gate: bounded public binary provenance investigation only.
 - V12.3B, V12.3C, V12.4, V13, V14, P0 Delta, P1-01-04, historical PR base and synthetic merge coverage remain pending.
 - SecurityReview=PENDING; ExternalBackupVerified=False.
+
+## CR01_CR03_TRUST_DEPLOYMENT_BOUNDARY_V1_20261219
+
+Previous Master Plan checkpoint:
+895361e6ceb4628c9c350d4c7694c7416e4e98fb
+
+Candidate PR458:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+Status:
+DESIGN_CANDIDATE_PROVIDER_SELECTION_HOLD
+
+Prior semantic adjudication:
+120fe85a582c9d321cd5c073aaaf3983c973943ef0bcb0857c5af4a3004d411a
+
+Deployment boundary report:
+bd5b8cb32e2e364ab589208f758b63a4d0f2729f03324a5080ad8d970ef88f6c
+
+Deployment boundary manifest:
+eef3c35f222d40a43b9c55cc076a3902f7cd165a61167eea5ecd1d78976f9c8b
+
+Manifest verification: 3/3.
+
+Proposed deployment architecture:
+GitHub: source, workflows and evidence.
+Render: runtime and recovery executor.
+Hugging Face: private storage and backups.
+Independent control plane: trust authority,
+authoritative journal head and replay ledger.
+
+Existing contracts and primitives retained.
+No duplicate generic authorization infrastructure.
+
+Twelve provider qualification requirements retained.
+Six proposed executor separation rules.
+Journal head and replay ledger may share
+a transactional provider if all requirements pass.
+
+Independent signing authority required.
+Trusted time and revocation required.
+Executor must not control its own authorization,
+trust registry, replay reset or authoritative head.
+
+Provider selected: false.
+Actual providers qualified: 0.
+Actual trust owners established: 0.
+Provider requirements qualified: 0/12.
+Operational separation rules verified: 0/6.
+
+No provisioning, credentials or key generation.
+No real authority issued.
+
+Historical WSL manifests: 43.
+Separate Windows capture manifest: 7/7.
+Separate Windows adjudication manifest: 2/2.
+Separate Windows deployment boundary manifest: 3/3.
+
+Accepted baseline: 712/712.
+Fencing fixtures: 24/24 PASS_BOUNDED.
+Historical executions: 737.
+Historical passes: 725.
+Historical failures: 12.
+Historical tests rerun: 0.
+
+NEXT:
+TRUST_PROVIDER_CONCRETE_FEASIBILITY_AND_OWNERSHIP
+
+Remaining main obligations:
+Independent oracle approval.
+Concrete provider selection and actual ownership.
+Independent trust qualification.
+External journal-head authority.
+Durable single-use replay ledger.
+Authority expiry and revocation.
+Exclusive recovery custody.
+Controlled rollback and interruption restart.
+Durable guard release and cleanup.
+CR04 orphan reader leases.
+CR05 HTTP reader lifecycle.
+CR06 child-process lifetime.
+Final integrated regression.
+Evidence consolidation and independent closure.
+Separately authorized production integration.
+
+CR findings closed: 0/6.
+Candidate source writes: 0.
+Recovery authorized: false.
+Production authorization: HOLD.
+No merge or deployment.
+
+## RESCUE_T1_BINARY_PROVENANCE_ADJUDICATION_20261219
+
+Parallel Rescue checkpoint: 20261218-181925.
+
+Operator-supplied documentary handoff.
+
+Status:
+DOCUMENTARY_PROVENANCE_INVESTIGATION_COMPLETE
+__BINARY_TRUST_HOLD_STOP_01_ACTIVE
+
+Betterleaks v2.0.3 remains conditionally recommended.
+
+Repository: betterleaks/betterleaks.
+Reported publication date: 2026-12-16.
+Reported publisher: github-actions.
+Reported immutable release: true.
+
+Full release commit:
+bc75d2b1c15aa90276023ec7fd4c61ef5853af76
+
+GitHub displayed signature status: Verified.
+Displayed GPG key ID: B5690EEEBB952194.
+Independent cryptographic verification: NOT PERFORMED.
+
+Displayed asset count: 11.
+
+Exact Windows asset filename, asset ID,
+published digest, size, checksum manifest,
+release-specific build workflow, build run,
+Authenticode, artifact attestation and
+source-to-binary binding: NOT VERIFIED.
+
+Public metadata retrieval was unavailable.
+Unavailable evidence does not establish absence.
+
+TR01-TR03: DOCUMENTARY PASS.
+TR04-TR08: HOLD.
+TR09-TR10: NOT RUN.
+STOP-01: ACTIVE.
+STOP-02 through STOP-10 retained.
+
+No trust downgrade.
+No automatic fallback to Gitleaks.
+No local build authorization.
+No executable selected or approved.
+
+Proposed next parallel gate:
+Anonymous public GitHub JSON metadata retrieval
+through PowerShell, without authentication,
+credentials or executable download.
+
+Separate authorization handled by parallel session.
+
+This handoff is supplied text.
+No new continuity file SHA256 asserted.
+
+Mandatory retained backlog:
+Experimental qualification T01-T24: 0/24.
+Unknown formats: 14 files, 8 SHA256 groups.
+Image review: 16 files, 14 PNG and 2 ICO.
+Work7: 206 + 458 unresolved indications.
+Archive coverage: 298 ZIP files.
+Code blob coverage: 2252 unique objects.
+PR diff coverage: 52 blobs.
+Allowlisted payload: 5808 files.
+
+V12.3B credential review.
+V12.3C finding disposition.
+V12.4 semantic evidence review.
+V13 composition and independent offline restoration.
+V14 approved private external transfer
+and downloaded SHA256 verification.
+P0 Delta.
+P1-01 through P1-04.
+Historical PR base independent verification.
+Synthetic merge coverage.
+
+No procurement, executable download,
+installation, build, scanner execution,
+credential use or external transfer reported.
+
+SecurityReview: PENDING.
+ExternalBackupVerified: false.
