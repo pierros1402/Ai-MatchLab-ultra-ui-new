@@ -2740,3 +2740,157 @@ CR findings formally closed: 0/6.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_RECOVERY_AUTHORITY_TARGETED_SOURCE_CAPTURE_20261219
+
+Previous verified checkpoint:
+7348992d6802e087d65aea4cfb3401df66f488a2
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+### Completed
+
+Targeted repository primitive source capture.
+
+Previous engine inventory:
+1527 blobs.
+74 relevant files.
+Complete, non-truncated engine subtree.
+
+Eight exact repository sources captured.
+Candidate-bound source checks: 8/8 PASS.
+Independent Git blob recomputation: 8/8 PASS.
+Source byte length checks: 8/8 PASS.
+
+Source capture manifest SHA256:
+07da7bd3601de7646fe32e180f01a04682fee175b676f4280749ceec64ebee28
+
+Manifest encoding:
+UTF8, LF-separated, fixed capture order.
+Each row binds SHA256, Git blob SHA,
+byte length and repository path.
+
+d9d4fd1d4f2bb1cb7ba20c93b5b23bce1fe5cf8a8f01acfdcd8a7f3efd97bd8b  f2f7c366dd2fc85cf60e81023ce5fe0a70cf3b8b  2025  engine-v1/core/publication-recovery-admission.mjs
+be60ef8c5eec07441b4418f22c4db29ec271c6b7501e9e2389a30d7a99cfc2cc  7d577e3a39bec3e4418bb8f223a75163ee3ada86  4600  engine-v1/core/publication-recovery-admission.test.mjs
+d4387aa6d5111eb6baefc358c9e53313b5d7d533e04267946f311f485be1f6ab  7bddd636fa88a2a7e0558f7895dc773d49381647  11850  engine-v1/core/autonomous-repair-authorization-gate.js
+636a6ba03192cecee140aadb338bd42b1cf5d1f78b1714be9cd15a2d476e0cbd  9ae3b05ede25b71d91ae29c57f2ff6f1a4921a85  1572  engine-v1/core/autonomous-repair-authorization-replay-contract.js
+907d6e27213c40c5bbf73467a2b7046d54df1d9715e7e92a5b9f0c8234a47edd  4a07173699b941b89880a76b1907238f06bea2fe  2555  engine-v1/core/autonomous-repair-authorization-trusted-public-keys.js
+1b1a708408fba737cbc9ce404b124826f7d1fc05905b821a0baac6b18e4952ae  74e56d7701cb2b84bfef345b53bd7b73991975db  16673  engine-v1/core/autonomous-repair-execution-authorization-v2.js
+c7d5daa7d1044649da707954f6ac82386f0cae4dd95943d718682ca59a17412e  36266c960bf795087877b6e8c10cf38c7109c56d  11473  engine-v1/core/autonomous-repair-execution-authorization-v2-binding.js
+f080569190ae4aa6eee11c6801621217b8f59f4b801d6b68ed430e394d636c90  10dcea025ef2aab54cf797cc8bdfaf7c12061e20  1866  engine-v1/core/runtime-owner-publication-authorization.js
+
+### Architectural significance
+
+An existing publication-recovery-admission
+module and its tests have been identified.
+
+Existing authorization gate, replay contract,
+trusted public keys, authorization V2,
+authorization V2 binding and runtime owner
+authorization modules have also been captured.
+
+Do not create a duplicate recovery admission
+or authorization subsystem before adjudication.
+
+Existing source suitability remains pending.
+Source capture is not implementation approval.
+
+Previously inspected external state crash
+recovery and filesystem transaction mechanisms
+remain preserved for subsequent reuse assessment.
+
+### Current cumulative position
+
+Accepted historical qualification baseline:
+348/348 PASS.
+
+Historical behavioral execution accounting:
+372 total recorded executions.
+361 PASS.
+11 preserved historical fixture-binding failures.
+
+Historical manifests: 19 retained.
+New behavioral tests: 0.
+Previous qualified suites rerun: 0.
+Previous source modules modified: 0.
+
+Durable filesystem foundation: isolated PASS.
+Transaction and journal foundation: isolated PASS.
+Ownership and preparation: isolated PASS.
+Application and commit: isolated PASS.
+H01/H02 hardening: isolated PASS.
+Recovery classification and collector: isolated PASS.
+Actual crash collector integration: 15/15 PASS.
+Interrupted staging residue: 6/6 PASS.
+Recovery authority design: STRUCTURAL PASS.
+Local primitive adjudication: COMPLETE.
+Repository inventory: COMPLETE.
+Targeted repository source capture: COMPLETE.
+Repository primitive adjudication: PENDING.
+
+### Exact next phase
+
+RECOVERY_AUTHORITY_REUSE_AND_GAP_ADJUDICATION
+
+Review the eight captured source modules.
+Determine existing recovery admission semantics.
+Determine trust source and signature verification.
+Determine replay contract versus durable ledger.
+Determine authority scope and binding.
+Determine writer fencing and custody limitations.
+Identify transitive dependencies requiring inspection.
+
+Produce explicit REUSE / ADAPT / NOT_APPLICABLE
+decisions with source-bound justification.
+
+Then freeze deterministic synthetic fixtures
+and exact expected diagnostics for A01-A28
+and P01-P03.
+
+No duplicate authority implementation.
+No behavioral test execution in this checkpoint.
+
+### Remaining ordered work
+
+1. Repository reuse and gap adjudication.
+2. Deterministic authority fixture matrix.
+3. Isolated synthetic admission qualification.
+4. Independent authority and fencing.
+5. Durable replay protection.
+6. Exclusive recovery custody qualification.
+7. Controlled rollback implementation.
+8. Rollback interruption and restart.
+9. Durable guard release and cleanup.
+10. Release and cleanup interruption tests.
+11. CR04 orphan reader lease lifecycle.
+12. CR05 HTTP reader completion lifecycle.
+13. CR06 child-process lifetime qualification.
+14. Final isolated integrated regression.
+15. Source-bound evidence consolidation.
+16. Independent CR01-CR06 closure review.
+17. Separately authorized production integration.
+
+### Authorization and limitations
+
+Independent trust source: unresolved.
+External journal-head authority: unresolved.
+Original writer fencing: unresolved.
+Recovery worker fencing: unresolved.
+Durable single-use replay ledger: unresolved.
+Authority expiry and revocation: unresolved.
+Reader lifecycle integration: unresolved.
+Recovery restart protocol: unresolved.
+
+Real authority issued: false.
+Exclusive recovery custody established: false.
+Recovery authorization: false.
+Rollback authorization: false.
+Guard release authorization: false.
+Cleanup authorization: false.
+
+Final integrated regression: NOT PERFORMED.
+CR findings formally closed: 0/6.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
