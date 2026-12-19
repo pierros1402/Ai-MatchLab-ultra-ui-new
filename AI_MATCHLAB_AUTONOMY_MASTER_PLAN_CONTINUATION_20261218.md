@@ -9303,3 +9303,170 @@ NEXT_PARALLEL=D1_1_TECHNICAL_ADJUDICATION
 EXTERNAL_BACKUP_VERIFIED=False
 PRODUCTION_AUTHORIZED=False
 
+
+
+
+## DOWNLOADS_PRESERVATION_AND_M1_ADJUDICATION_20261219
+
+Consolidated continuation checkpoint.
+Previous confirmed commit:
+8801bc79db63c3e65572dca88f94a3e27d586519
+
+Prior readback showed both proposed intermediate
+inventory and worktree checkpoints absent.
+This section consolidates their required content.
+
+LOCAL CLEANUP:
+Previous scoped cleanup of 1109 files remains PASS.
+498 ZIPs and 527 loose files archived.
+11 supplemental files archived.
+73 loose duplicates mapped to verified ZIP members.
+Previous four archive manifests retained.
+Recycle Bin purge unauthorized.
+
+Extended Downloads cleanup OPEN.
+Recursive V1 stopped on access denied.
+V2 PARTIAL_COVERAGE.
+906 root files, 581 root folders.
+2494768 nested files observed.
+2495674 total files observed.
+99434782770 observed bytes / 92.606 GiB.
+C free at inventory: 120.184 GiB.
+8 inaccessible paths, 1 skipped reparse point.
+Protected G2 fault-injection paths HOLD.
+No ACL changes or ownership takeover.
+
+Root Git metadata inventory: 21 environments.
+15 pointers and 6 standalone repositories.
+All 15 pointer targets present.
+14 linked to main local repository.
+1 linked to nested V35 repository.
+Registry readback PASS for two repositories.
+Two additional nested worktrees discovered.
+
+Worktree preservation audit: 17/17 completed.
+Tracked changes 0/17.
+Untracked entries 14/17.
+Ignored entries 9/17.
+Without containing refs 5/17.
+Locked 0/17, prunable 0/17.
+
+Three clean worktrees with unreferenced HEAD:
+bcb124054e9cdabc75174b566b459f2ea18493d1
+914a6e2c990e74c4d27a2f1c931298d53ac576d5
+ef9d14daddd1a8377678b210a31496ded46f984e
+
+Potential logical recovery approximately 7.03 GiB.
+Removal unauthorized pending durable preservation.
+Other 14 worktrees HOLD.
+V35 repository and dependent worktree protected.
+
+Standalone audit: 6/6 completed.
+Tracked changes 0/6.
+Three clean repositories.
+Three with untracked and ignored data.
+
+G1 Isolated Source alternates:
+C:\Ai-MatchLab-ULTRA-UI\.git\objects
+Target exists.
+No dependency on G1 Baseline established by this pointer.
+
+G1 Baseline HEAD:
+35a1be9d26162c9ffa1071f96b0027fda0f23c98
+Present in main, 11 containing refs.
+
+G1 Ledger Init HEAD:
+1bd4021ff3899e357abc45fdd6ff79000abd8a67
+Absent from main. Mandatory preservation.
+
+V10 Isolated Audit HEAD:
+0ab34ef8fa913aa6cbcd3333f214589be984bf6d
+Present in main, 13 containing refs.
+
+HEAD availability is not full object preservation.
+No worktree prune, git clean, gc or forced removal.
+No new files or folders deleted.
+No bulk duplication of the Downloads inventory.
+
+PARALLEL RESCUE:
+D1.1 REQUIRES_REVISION_BEFORE_D2.
+Original blockers: 0 closed, 5 partial, 1 open.
+Nine additional findings remain open.
+
+D1.2 STRATEGIC_DECISION_REQUIRED.
+WP03 feasibility not established.
+Independent observer not established.
+Bounded TCB acceptance HOLD.
+Full specification closure FALSE.
+
+D1.2 strategic stop dossier SHA256:
+760a8149fedcc85089ba0df82f8deee69e06e68494105aaaea389a80d880cd9b
+
+Automated alternative route FROZEN.
+Betterleaks binary trust HOLD.
+No D1.3, D2 or further scanner investigation.
+
+M1 protocol submitted and independently reviewed.
+ZIP AI_MATCHLAB_V12_3B_M1_PROTOCOL.zip
+Bytes 6329.
+SHA256:
+5001d3f9822351d3a5e7977e5a3beb7523fb5bfb4bf5294ef770bc7ecfa8fdf3
+
+CRC PASS.
+3 unique members.
+2/2 manifest bindings PASS.
+3/3 loose artifact byte matches PASS.
+
+M1_PROTOCOL.md SHA256:
+daa49053f216ce768644ba014809ace495129a7f2c6d8c1200cb24aa1be89439
+
+MASTER_PLAN_CONTINUITY.md SHA256:
+d7aa539fb972e15eda9f9f22a0eb379aac70d039665e8067246082a72830641c
+
+M1_DESIGN_ACCEPTED_BOUNDED.
+M1_EXECUTION_HOLD.
+Safe local viewer not qualified.
+Independent second reviewer not established.
+Proposed workload and pilot limits remain planning only.
+No actual credential review authorized.
+No M1.1 or new scanner research.
+Parallel workstream standby.
+
+Retain V12.2 allowlist SHA256:
+18B476A6719933A817E7B771E75219CE4F55D0985B61AFA5B58F01C2DFEFDB3E
+
+5808 files / 239996914 bytes.
+47 local-only exclusions.
+298 ZIP archives.
+2252 Git blobs / 4615 associations.
+52 PR diff blobs.
+664 unresolved indications:
+4 Bearer, 655 generic, 5 email.
+221 prior generic groups, not SHA256 file groups.
+14 unknown files / 8 groups.
+16 images.
+0/24 synthetic tests executed.
+Actual indications reviewed 0.
+
+All D1/D1.1 blockers and prior trust gates retained.
+All Rescue P0/P1 obligations retained.
+V12.3C, V12.4, V13, V14 remain pending.
+Historical PR base and synthetic merge coverage retained.
+Security and semantic review pending.
+
+MAIN:
+Neon A05.2 readback pending.
+Do not repeat role creation.
+Provider qualification 0/12.
+Actual trust owners 0/8.
+Historical baseline 712/712.
+Historical tests rerun 0.
+
+NEXT_MAIN=EXACT_COMMIT_PRESERVATION_PREFLIGHT
+RESUME_MAIN=NEON_A05_2_READBACK
+NEXT_PARALLEL=STANDBY
+
+STOP_01=ACTIVE
+EXTERNAL_BACKUP_VERIFIED=False
+PRODUCTION_AUTHORIZED=False
+
