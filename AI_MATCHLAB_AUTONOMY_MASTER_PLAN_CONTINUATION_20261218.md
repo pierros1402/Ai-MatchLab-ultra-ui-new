@@ -3130,3 +3130,106 @@ CR findings formally closed: 0/6.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_RECOVERY_AUTHORITY_FIXTURE_MATRIX_V1_20261219
+
+Previous verified checkpoint:
+27a2cc5b58904fa549d638ac17dce503b7daff59
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### New isolated artifact
+
+runtime-recovery-authority-fixtures-v1.json
+
+SHA256:
+03f1e7263e6d7502aaac4acaec5dc2fd022dd9af5753709ddc60411b9066aa69
+
+RECOVERY_AUTHORITY_FIXTURES_V1_MANIFEST.sha256
+
+SHA256:
+571ee94885a940563c0f861e928d7cbaaba80055d19fe7eb5ecd3516653aac93
+
+Frozen contract SHA256:
+27ef27ceee9d7b5ac6664d11dc4024e4652e54b2c2fd5975f480174ede0007a3
+
+### Structural qualification
+
+Original fixture IDs preserved: 31/31.
+Negative fixtures: 28.
+Synthetic positive fixtures: 3.
+Single-field negative mutations: 28.
+Diagnostic precedence coverage: 28/28.
+Zero-authority expectations: 31/31.
+Historical manifests verified: 19/19.
+Total manifests: 20.
+
+Status: DRAFT_DETERMINISTIC_SPECIFICATION.
+Structural validation: PASS.
+Behavioral qualification: NOT RUN.
+Independent oracle qualification: NOT PERFORMED.
+
+Synthetic signature and custody indicators
+are fixture inputs, not verified real evidence.
+
+Premutation flags are synthetic inputs,
+not actual filesystem reobservation.
+
+Proposed diagnostic precedence requires
+separate adversarial qualification.
+
+No actual authority verifier, replay ledger,
+writer fencing or recovery execution created.
+
+### Mandatory fixture hardening before execution
+
+1. Exact input schema negative matrix.
+2. All eleven binding mutation coverage.
+3. Simultaneous failure precedence.
+4. Authority time boundary matrix.
+5. Full classification policy coverage.
+6. Custody retention on interruption.
+7. Actual evidence reobservation design.
+8. Independent oracle and fixture pinning.
+
+Independent trust, durable replay and
+real fencing remain separate qualification gates.
+
+### Current position
+
+Accepted historical qualification baseline:
+348/348 PASS.
+
+Historical behavioral executions:
+372 total.
+361 PASS.
+11 preserved historical fixture-binding failures.
+
+New behavioral executions: 0.
+Previous qualified suites rerun: 0.
+Previous source modules modified: 0.
+
+Real authority issued: false.
+Exclusive recovery custody established: false.
+Recovery authorization: false.
+Rollback authorization: false.
+Guard release authorization: false.
+Cleanup authorization: false.
+
+CR findings formally closed: 0/6.
+Candidate source writes: 0.
+Production authorization: HOLD.
+
+### Exact next phase
+
+RECOVERY_AUTHORITY_FIXTURE_HARDENING_V1
+
+Preserve the 31 original fixture IDs.
+Review the complete deterministic matrix.
+Add explicit supplemental adversarial fixtures.
+Do not count structural checks as behavioral tests.
+
+No production integration, merge or deployment.
