@@ -2024,3 +2024,63 @@ CR findings closed: 0/6.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_ACTUAL_CRASH_COLLECTOR_PREFLIGHT_20261219
+
+Previous checkpoint:
+65dfb82163ac51eb508b591b970af8bad1dfa295
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+Corrected collector behavioral qualification:
+24/24 PASS.
+
+Accepted qualified baseline: 327/327.
+
+Historical execution accounting:
+351 executed, 340 PASS, 11 FAIL.
+Original failed evidence preserved.
+
+Collector manifest SHA256:
+3e73a0ef075d3fea7204f6be28f45d21eed9d9f503756168c32e7bf845bc7e0d
+
+Historical manifests verified: 16/16.
+
+Actual crash collector integration preflight:
+Pinned application and hardened commit crash
+harness source capture completed.
+
+Source capture requires review before integration.
+
+Planned new integration matrix:
+8 actual application crash cases.
+7 actual hardened commit crash cases.
+15 total collector integration cases.
+
+Preserve existing process termination oracles.
+Collector observation must occur after confirmed
+child termination and before fixture cleanup.
+
+Verify classification, semantic evidence,
+retained ownership and backups, and unchanged
+fixture tree across collector observation.
+
+Unexpected staging residue remains fail-closed.
+No automatic removal or recovery.
+
+New test executions: 0.
+Previous tests rerun: 0.
+Source modules modified: 0.
+
+Actual crash collector integration: PENDING.
+Controlled rollback: PENDING.
+Guard release and cleanup: PENDING.
+CR04-CR06: PENDING.
+Final integrated regression: PENDING.
+
+Recovery authorization: false.
+CR findings closed: 0/6.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
