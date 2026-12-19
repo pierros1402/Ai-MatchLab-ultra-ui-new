@@ -9024,3 +9024,128 @@ NEXT:
 A05 - Restricted role boundary contract and isolated
 laboratory provisioning plan, before any role creation.
 
+
+
+
+## CR01_CR03_NEON_A05_BOUNDARY_DESIGN_AND_D1_20261219
+
+Previous verified checkpoint:
+6eb4eb85787ce8b4c4e0b2d3c420c321b3b4f11c
+
+A04 closed: PASS_BOUNDED_READ_ONLY_INVENTORY.
+
+A05 status: RESTRICTED_ROLE_DESIGN_CANDIDATE.
+
+Proposed functional roles:
+- State custodian: NOLOGIN, narrowly scoped grants.
+- Runtime executor: LOGIN, approved function execution only.
+- Authority publisher: LOGIN, restricted publication functions.
+- Audit reader: LOGIN, approved read-only views.
+
+All four roles must prohibit:
+- SUPERUSER, CREATEROLE, CREATEDB.
+- REPLICATION and BYPASSRLS.
+- Membership in privileged administrative roles.
+- SET ROLE into administrative or custody identities.
+- Unauthorized DDL and direct protected-table mutations.
+- Replay reset, journal history deletion and registry override.
+- Unrestricted function execution and unsafe search paths.
+
+State custodian must not own protected tables.
+Administrative owner remains outside runtime custody.
+Signing private keys must remain outside database and executor.
+Role names and exact SQL grants require final binding.
+No roles, credentials, schemas or functions created.
+
+Mandatory qualification:
+- Exact role attributes and effective membership inspection.
+- Actual independent LOGIN session tests.
+- Positive authorized function tests.
+- Negative DDL, DML and privilege escalation tests.
+- PUBLIC privilege and default ACL inspection.
+- Fixed SECURITY DEFINER search_path and qualified references.
+- Function EXECUTE grants restricted to intended roles.
+- Concurrent journal CAS and single-use replay tests.
+- Durable commit and ambiguous-response reconciliation.
+- Restore/failover anti-rollback and independent checkpoint custody.
+- External TLS verification.
+- Administrative and signing custody verification.
+
+A04 observations retained:
+fsync=off; full_page_writes=off; ssl=off.
+synchronous_commit=on; password_encryption=scram-sha-256.
+Provider-specific durability and TLS remain HOLD.
+No assumption that ordinary PostgreSQL local storage
+semantics establish Neon managed-storage durability.
+
+## RESCUE_V12_3B_D1_INDEPENDENT_ADJUDICATION_20261219
+
+Actual uploaded ZIP independently inspected:
+AI_MATCHLAB_V12_3B_D1_SPECIFICATION.zip
+
+ZIP SHA256:
+44b189ee13a7359a90d11a1440e3f7c165192a4dcb36f58271909e04e4aee6cf
+
+Bytes: 10236.
+CRC PASS; 5 unique members.
+Manifest payload hashes and sizes: 4/4 exact.
+
+D1_SPECIFICATION.md SHA256:
+98d783b340ad21993cb3598ec54d2d67aff053011ade1a5eead5d82ccefee45b
+
+FIXTURE_ORACLES.md SHA256:
+5456409f9b05ea3c108c8f3f802118a929462e65f0cb7186b54b3f28eeae5ae7
+
+RULES.csv SHA256:
+313f0f2a52da6a987d170c1e86fa1a36b6e6d6da87b75ea644cfcec51dc0bbd5
+
+MASTER_PLAN_CONTINUITY.md SHA256:
+321919ea26643836ae61a76998f0d44c4a9d599e0bf381afe3e58401f6793a57
+
+SHA256.csv SHA256:
+a35f2fdf96a127b5803aae92a8d92e96d163676b38b5b088bc1ca8b4e425bb4b
+
+Verdict: REQUIRES_REVISION_BEFORE_D2.
+
+D1-R01 CRITICAL: exact fixture and independent ledger oracle pins.
+D1-R02 HIGH: incomplete detection grammar and suppression semantics.
+D1-R03 CRITICAL: concrete OS enforcement and independent observer.
+D1-R04 HIGH: incomplete resource ceiling mutation registry.
+D1-R05 CRITICAL: bounded runtime trust acceptance pending.
+D1-R06 HIGH: oracle consistency and association accounting.
+
+T10b shorthand count must be replaced by exact full-commit oracle.
+R08 oversized-value prefix matching must be addressed.
+D1.1 specification and synthetic artifact revision proposed.
+D2 implementation remains forbidden.
+
+Preserved parallel scope:
+- Betterleaks frozen; binary trust HOLD.
+- STOP-01 ACTIVE.
+- Experimental qualification 0/24.
+- 5808 allowlisted files; 47 exclusions.
+- 298 ZIP archives; 2252 unique code blobs.
+- 4615 associations; 52 PR diff blobs.
+- 14 unknown-format files / 8 SHA groups.
+- 16 images; 664 unresolved indications.
+- Asset count discrepancy 11/8 unresolved.
+- V12.3B, V12.3C, V12.4, V13, V14 pending.
+- P0 Delta and P1-01 through P1-04 retained.
+- Historical PR base and synthetic merge coverage pending.
+- Full history and external backup remain pending.
+- No scanner executed or real MatchLab payload inspected.
+
+Main qualification counters:
+- Restricted roles created: 0/4.
+- Provider requirements qualified: 0/12.
+- Actual trust owners verified: 0/8.
+- Accepted historical baseline: 712/712.
+- Historical tests rerun: 0.
+- Production authorization: FALSE.
+
+NEXT MAIN:
+A05 exact role-name binding and permission-test contract.
+
+NEXT PARALLEL:
+D1.1 specification revision and independent adjudication.
+
