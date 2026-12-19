@@ -4288,3 +4288,112 @@ CR findings formally closed: 0/6.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_AUTHORITY_HARDENING_SOURCE_PREFLIGHT_20261219
+
+Previous verified checkpoint:
+3e7cc0013a22d203789efc894c3a470cbee6237a
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### Completed behavioral qualification
+
+Frozen authority evaluator V1: 150/150 PASS.
+Accepted historical baseline: 498/498 PASS.
+Historical executions: 522.
+Historical passes: 511.
+Historical failures: 11.
+
+Behavioral manifest SHA256:
+6cfcc446ea3d98bd628c659a15a54114e12afcdadf4cdde8421e2939472ec714
+
+### Hardening source preflight
+
+Status: PASS.
+
+Historical manifests verified before and after
+source inspection: 25/25.
+
+Parser V1 SHA256:
+0d7160d10df0f107c73a034c40fc27aedd9685eb56f1a6bd29dfcaf0de480d89
+
+Evaluator V1 SHA256:
+497cf7a14b4d42fcfea0065267ae1cc5f74719008ca5bda86503add86921a894
+
+Frozen oracle SHA256:
+192c67ba7c6619bc5c23fa714cada33dd16d0b912aa15a935e82850af9d4dfb8
+
+Complete parser, evaluator, typed schema,
+oracle policy and behavioral harness captured.
+
+Targeted oracle fixtures captured: 12/12.
+V2 target files confirmed absent.
+
+Previous tests rerun: 0.
+New behavioral executions: 0.
+Local source writes: 0.
+Frozen expectations modified: 0.
+
+### Required V2 hardening
+
+RA-P01:
+Enforce exact admission precedence.
+UNSUPPORTED_OPERATION must follow WRONG_OPERATION
+and precede WRONG_REQUEST_ID, WRONG_AUTHORITY_ID,
+WRONG_CUSTODY_ID and WRONG_NONCE.
+
+Require deterministic combined-failure tests.
+
+RA-P02:
+Enforce bounded parser container depth before
+unbounded structural processing.
+Qualify exact depth and input-size boundaries.
+
+RA-P03:
+Preserve malformed JSON versus duplicate decoded
+key diagnostic precedence.
+Qualify escaped strings, structural delimiters
+inside strings and nested duplicate keys.
+
+Preserve all V1 sources, fixtures and TAP evidence.
+Do not modify frozen expectations.
+
+### Next ordered phases
+
+1. Source-bound parser and evaluator V2 implementation.
+2. Targeted adversarial precedence and parser tests.
+3. Frozen 150-case regression against changed V2.
+4. Evaluator mutation testing.
+5. Independent oracle semantic approval.
+6. Independent trust and writer fencing.
+7. Durable single-use replay protection.
+8. Exclusive recovery custody qualification.
+9. Controlled rollback implementation.
+10. Rollback interruption and restart.
+11. Durable guard release and cleanup.
+12. Release and cleanup interruption qualification.
+13. CR04 orphan reader lease lifecycle.
+14. CR05 HTTP reader completion lifecycle.
+15. CR06 child-process lifetime qualification.
+16. Final isolated integrated regression.
+17. Source-bound evidence consolidation.
+18. Independent CR01-CR06 closure review.
+19. Separately authorized production integration.
+
+### Authorization
+
+Independent oracle qualified: false.
+Real authority issued: false.
+Exclusive recovery custody established: false.
+Recovery authorization: false.
+Rollback authorization: false.
+Guard release authorization: false.
+Cleanup authorization: false.
+
+CR findings formally closed: 0/6.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
