@@ -2258,3 +2258,84 @@ Production authorized: FALSE.
 Recovery authorized: FALSE.
 Deployment authorized: FALSE.
 
+
+
+## CR01_CR03_ACTUAL_CRASH_COLLECTOR_PASS_20261219
+
+Previous consolidated checkpoint:
+04f97eba3ae2b9e1471e80a71bd67bfa5ee01b16
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+Actual application crash collector: 8/8 PASS.
+Actual hardened commit crash collector: 7/7 PASS.
+Combined new integration cases: 15/15 PASS.
+
+All original process termination assertions preserved.
+All collector classifications matched expected outcomes.
+All 15 collector observations returned HOLD.
+All 15 fixture trees remained unchanged by observation.
+Ownership and retained backup evidence preserved.
+
+Application integration test SHA256:
+68c1ff4ce7ef9456309ee8b4ec1c78cf1338ce631a40813f7f5e6df67b189c70
+
+Commit integration test SHA256:
+f875e68b24a6d972bc6fa62bff181f025120e4bf91f603ed2f44db5e44084776
+
+Application TAP SHA256:
+bd62f29e3e92860c54127929c1d307dd0f89c3d1b5a25f43ff6773ff819ef005
+
+Commit TAP SHA256:
+52e65b927cd60bbf11fd8b206ad5584c451daa946169096d8f030810cd8ff383
+
+ACTUAL_CRASH_COLLECTOR_V1_MANIFEST.sha256:
+dafc388ed3ea138b1ae224fa0d33a4746212dc34fcbc39927e43d30ab58bf411
+
+Historical manifests verified: 16/16.
+New evidence manifest: 10/10.
+Total retained manifests: 17.
+
+Accepted historical qualification baseline:
+342/342 PASS.
+
+Historical execution accounting:
+366 total executions.
+355 PASS.
+11 historical fixture-binding failures.
+Original failed evidence remains preserved.
+
+This is cumulative qualification evidence,
+not final integrated regression.
+
+No previous source modules modified.
+No production source integration.
+No power-loss qualification.
+No external journal-head authority.
+No exclusive recovery custody.
+No production reader drain qualification.
+
+### Next ordered work
+
+1. Actual interrupted staging residue qualification.
+2. Recovery authority and exclusive custody contract.
+3. Controlled rollback design and implementation.
+4. Rollback interruption and restart qualification.
+5. Durable guard release and cleanup.
+6. Release and cleanup interruption qualification.
+7. CR04 orphan reader lease lifecycle.
+8. CR05 HTTP reader completion lifecycle.
+9. CR06 child-process lifetime qualification.
+10. Final isolated integrated regression.
+11. Source-bound evidence consolidation.
+12. Independent CR01-CR06 closure review.
+13. Separately authorized production integration.
+
+CR findings formally closed: 0/6.
+Recovery authorization: false.
+Automatic rollback authorization: false.
+Guard release authorization: false.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
