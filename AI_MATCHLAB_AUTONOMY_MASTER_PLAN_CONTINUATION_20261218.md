@@ -6802,3 +6802,177 @@ Recovery authorized: false.
 CR findings formally closed: 0/6.
 
 No merge or deployment.
+
+## CR01_CR03_FENCING_COMPOSITION_V2_CONSOLIDATED_20261219
+
+Previous checkpoint:
+618bab327a89a261ae734ac8ebb9d41d1f43ac55
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### Main workstream
+
+F19-F22: four preserved V1 passes.
+F23-F24: two new V2 passes.
+Composition: 6/6 PASS.
+Fencing fixtures: 24/24 PASS.
+
+F23 V1 harness failure retained.
+V2 uses an isolated ancestor permission restriction,
+independent OS error observation, admission denial,
+permission restoration and content verification.
+
+The OS error occurs during ancestor traversal
+in admission, not necessarily during flock itself.
+
+F24 behavior unchanged from V1.
+Successful fixtures rerun: 0.
+
+### Evidence
+
+V2 source SHA256:
+2735f1c102cdbcc071372b32b4a874f1065409b77d9a5c55904f9fe21e20ee1d
+
+Consolidated report SHA256:
+f45f3faa535c4a8b96ee156c3e1f92a7648618c739c783aaaee8f85f84f0512f
+
+Manifest SHA256:
+f864f706dcca9eaf12dfc57893c944f34e1045fddd3443415cb3eac2369f63ef
+
+Evidence directory:
+/home/pierr/aiml-cr01-linux-tXW4bY4X/transaction-foundation-v1/fencing-composition-v2-evidence-tvMtkIjt
+
+Historical manifests: 39/39.
+New manifest: 19/19.
+Total manifests: 40.
+
+Accepted baseline executions: 712/712.
+Historical executions: 737.
+Historical passes: 725.
+Historical failures: 12.
+
+Successful temporary sandboxes removed.
+Failed V1 sandbox and historical evidence retained.
+
+### Parallel P0/P1 Rescue continuity
+
+User-supplied parallel report, not independently
+re-executed by the main workstream.
+
+Rescue checkpoint: 20261218-181925.
+
+Frozen rescue Main:
+0af542f11af8c8bf3eebb93490573c0f0b0df141
+
+Frozen rescue PR 458:
+6ea46b96e969033fa8faeb23484f6b78650456de
+
+These are historical rescue checkpoints,
+not the current main-workstream candidate.
+
+V7-V10.2: reported PASS.
+V11.1-V11.6: reported PASS.
+V12.1-V12.2: reported PASS.
+V12.3A: reported PASS.
+
+V12.3A report SHA256:
+11461F29C588DAC2FD3286855A6EF768F70957171D63F4065C222C077B8C3451
+
+Tool inventory SHA256:
+3E1AD159B3FF7A88808F199CE179C8D5371D17136210A93224EC7B3BE59544AD
+
+Format inventory SHA256:
+3088B9FD4FFE6B2AD35F0172AD77F93EAABF0241DE34C17C72CCA156AA8A4B9C
+
+Candidate payload: 5808 files, 239996914 bytes.
+ZIP archives: 298.
+Format categories: 30.
+
+Reported preservation:
+4615 verified code files.
+2252 unique Git blobs.
+Two Master Plan versions.
+28 data reports.
+34 PR changed paths.
+52 PR diff blobs.
+36 historical inventory commits.
+231 workflow logs.
+65 workflow artifacts.
+296/296 workflow archives CRC verified.
+
+Work7 files reported present:
+MatchLab-Source-Evidence.zip
+MatchLab-Offline-Replay.zip
+MatchLab-Work7.json
+MatchLab-Recovery.md
+
+Source Evidence: 206 unresolved sensitive-content indicators.
+Offline Replay: 458 unresolved sensitive-content indicators.
+These are not confirmed secrets.
+
+Next recommended parallel gate:
+V12.3B.0 read-only existing security mechanism inventory.
+
+User approval to be recorded by the parallel workstream.
+No Gitleaks download or execution approval inferred.
+No dependency or production configuration changes.
+No external transfer authorized.
+
+Remaining parallel gates:
+V12.3B security review.
+V12.3C finding classification and disposition.
+V12.4 semantic review.
+V13 final package composition and offline restoration.
+V14 separately approved private external transfer.
+P0 Delta reconciliation.
+P1 full Git history, branches, tags and LFS.
+P1 five-year league history and Engine data.
+P1 snapshots, Value, results and checkpoints.
+P1 configuration and dependencies without secrets.
+Historical PR Base Independent Verification.
+Synthetic Merge Coverage.
+
+External backup verified: false.
+
+### Exact next main phase
+
+RECOVERY_AUTHORITY_FINAL_FENCING_ADJUDICATION
+
+Review all 24 reports against frozen fixture
+specifications and the manifest chain.
+
+Specifically adjudicate whether F23 ancestor traversal
+denial satisfies the frozen OS-error requirement.
+Do not equate it with an actual flock syscall failure.
+
+### Remaining main work
+
+Independent oracle approval.
+Independent trust and external journal-head authority.
+Durable single-use replay ledger.
+Authority expiry and revocation.
+Exclusive recovery custody.
+Controlled rollback and restart.
+Durable guard release and cleanup.
+Interruption qualification.
+CR04 orphan reader leases.
+CR05 HTTP reader lifecycle.
+CR06 child-process lifetime.
+Final integrated regression.
+Evidence consolidation.
+Independent closure.
+Separately authorized production integration.
+
+### Authorization
+
+Fencing is isolated WSL2 Linux ext4 evidence.
+No independent production custody proof.
+No real authority issued.
+Recovery authorized: false.
+Candidate source writes: 0.
+CR findings formally closed: 0/6.
+Production authorization: HOLD.
+No merge or deployment.
