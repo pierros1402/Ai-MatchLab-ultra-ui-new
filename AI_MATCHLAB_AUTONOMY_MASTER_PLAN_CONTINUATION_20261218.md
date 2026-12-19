@@ -9149,3 +9149,89 @@ A05 exact role-name binding and permission-test contract.
 NEXT PARALLEL:
 D1.1 specification revision and independent adjudication.
 
+
+
+
+## LOCAL_EVIDENCE_ARCHIVE_CLEANUP_20261219
+
+Previous recorded checkpoint:
+d2867cf8d40f881a67a04ff7a7fbc540564b3d5a
+
+Local evidence organization and cleanup:
+- Initial scoped Downloads inventory: 1109 files.
+- ZIP content inspection: 498/498; zero read errors.
+- Loose files examined: 600.
+- Exact ZIP-contained duplicate candidates: 73.
+- Permanent local ZIP copies: 498/498 verified.
+- Permanent local loose-file copies: 527/527 verified.
+- ZIP originals recycled from Downloads: 498.
+- Exact loose duplicates recycled: 73.
+- Archived loose originals recycled: 527.
+- Total recycled files: 1098.
+- Total bytes removed from Downloads: 815998857.
+- Archive files deleted: 0.
+- Remaining scoped Downloads files: 11.
+- Remaining files require separate adjudication.
+- Recycle Bin must not be emptied at this checkpoint.
+
+Archive location:
+C:\Users\pierr\Documents\AI_MATCHLAB_EVIDENCE\DOWNLOADS_ARCHIVE
+
+Loose evidence subdirectory:
+LOOSE_FILES
+
+Manifest 1:
+ARCHIVE_MANIFEST_20261219-214836-770.csv
+SHA256:
+FA599447B38624957A4AE0FAA1C8EC1D5B1BF38A4C2CB5F14F9B04B7143D4342
+
+Manifest 2:
+LOOSE_DUPLICATE_RECOVERY_MAP_20261219-215032-947.csv
+SHA256:
+C3480F0D5F9172508AA0F454A9858510825FF79D3B4DF6DB3B64186C82FD05DF
+
+Manifest 3:
+LOOSE_FILES_ARCHIVE_MANIFEST_20261219-215131-432.csv
+SHA256:
+DB25AC618F635955787187DD3445035514857B1F2CE49B88655ABBD27D521B28
+
+Manifest bindings rechecked: 3/3 PASS.
+Cleanup stages 1 through 3: operator-reported PASS.
+Local archive is not an independent external backup.
+Security review of archived payloads remains pending.
+No external transfer authorized.
+
+Parallel D1.1:
+ZIP SHA256:
+0558c1c4f74b1ce40afcbd9731fa3ead33b4b622c0cd01fef4ac0fc1a93eff9d
+
+ZIP bytes: 36637.
+Members: 83.
+Eight loose D1.1 duplicates matched ZIP content.
+Integrity reviewed; technical adjudication pending.
+D2 remains unauthorized.
+Betterleaks binary trust HOLD.
+STOP-01 ACTIVE.
+
+Main Neon:
+A05.1 role availability preflight PASS 9/9.
+A05.2 transactional role admission executed.
+Role attribute readback and independent rollback
+confirmation remain pending.
+No permanent role creation authorized.
+
+Provider requirements qualified: 0/12.
+Actual trust owners verified: 0/8.
+Accepted historical baseline: 712/712.
+Historical tests rerun: 0.
+
+NEXT:
+1. Adjudicate remaining Downloads files.
+2. Resume Neon A05.2 SELECT result and rollback readback.
+3. Complete independent D1.1 technical adjudication.
+4. Continue external trust qualification.
+5. Preserve all Rescue P0/P1 and security-review obligations.
+
+EXTERNAL_BACKUP_VERIFIED=False
+PRODUCTION_AUTHORIZED=False
+
