@@ -3611,3 +3611,194 @@ CR findings formally closed: 0/6.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_RECOVERY_AUTHORITY_FINAL_ORACLE_V1_20261219
+
+Previous verified checkpoint:
+c0d35ee19e4ac3b024faf83ee3910d3418c8ff5d
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### Previous typed schema closure
+
+Schema compatibility: 120/120 PASS.
+Schema-invalid fixtures: 52.
+Schema-valid fixtures: 68.
+Compatibility mismatches: 0.
+
+The historical preparation count error
+was corrected without schema rule changes
+or fixture changes.
+
+### New isolated oracle artifact
+
+runtime-recovery-authority-final-oracle-v1.json
+
+SHA256:
+192c67ba7c6619bc5c23fa714cada33dd16d0b912aa15a935e82850af9d4dfb8
+
+RECOVERY_AUTHORITY_FINAL_ORACLE_V1_MANIFEST.sha256
+
+SHA256:
+66304fcb1dbe6cfa44d1fec50acd2e3189aadcf9a811d7e9c96dee2f016b61e0
+
+### Structural qualification
+
+Original expectations preserved: 120/120.
+Additional boundary fixtures: 30.
+Combined fixture registry: 150.
+Negative fixtures: 142.
+Synthetic positive fixtures: 8.
+Zero-authority expectations: 150/150.
+
+Historical manifests verified: 22/22.
+New manifest verified: 6/6.
+Total retained manifests: 23.
+
+Status:
+FROZEN_CANDIDATE_PENDING_INDEPENDENT_REVIEW.
+
+Behavioral qualification: NOT RUN.
+Independent oracle qualification: NOT PERFORMED.
+
+### Evaluator interface
+
+evaluateSyntheticRecoveryAuthority(
+    inputText,
+    targetPhase
+)
+
+Input must be JSON text.
+No non-string coercion.
+No inspection of non-string object properties.
+No invocation of non-string accessors.
+
+Allowed target phases:
+ADMISSION, CUSTODY, PREMUTATION.
+
+Input boundary validation precedes schema.
+Schema precedes admission.
+Admission precedes custody.
+Custody precedes premutation.
+
+Fixture IDs and expected results are not
+evaluator inputs.
+
+Duplicate decoded JSON keys must be rejected
+at every object depth.
+
+Ordinary JSON.parse is insufficient for
+duplicate-key detection.
+
+Recognized RELEASE_GUARD operation is
+explicitly ineligible for synthetic admission.
+
+### Oracle trust limitations
+
+The candidate oracle is frozen before
+evaluator implementation.
+
+The Master Plan records its exact SHA256
+as a separate repository checkpoint.
+
+This is an external content pin relative
+to the isolated workspace, not independent
+semantic approval or independent trust.
+
+All original and supplemental expectations
+still require independent semantic review.
+
+No claim of exhaustive malformed-input
+coverage is made.
+
+Non-string fixture descriptors must be
+materialized as actual JS arguments by
+the future behavioral harness.
+
+### Current cumulative position
+
+Accepted historical qualification baseline:
+348/348 PASS.
+
+Historical behavioral executions:
+372 total.
+361 PASS.
+11 preserved historical fixture-binding failures.
+
+New behavioral executions: 0.
+Previous qualified suites rerun: 0.
+Previous source modules modified: 0.
+
+Durable filesystem foundation: isolated PASS.
+Transaction and journal: isolated PASS.
+Ownership and preparation: isolated PASS.
+Application and commit: isolated PASS.
+H01/H02 hardening: isolated PASS.
+Recovery collector: isolated PASS.
+Actual crash collector integration: 15/15 PASS.
+Interrupted staging residue: 6/6 PASS.
+Recovery authority design: STRUCTURAL PASS.
+Repository primitive adjudication: COMPLETE.
+Original fixture matrix: STRUCTURAL PASS.
+Supplemental fixture matrix: STRUCTURAL PASS.
+Typed schema compatibility: STRUCTURAL PASS.
+Final candidate oracle: STRUCTURAL PASS.
+
+### Exact next phase
+
+RECOVERY_AUTHORITY_ORACLE_SEMANTIC_ADJUDICATION
+
+Review all frozen expectation families.
+Resolve remaining diagnostic interactions.
+Confirm exact operation and boundary precedence.
+Review input resource limits and duplicate-key
+parser requirements.
+
+Preserve the frozen 150-case candidate oracle.
+Any correction requires a new version and
+explicit evidence of the changed expectations.
+
+Independent semantic qualification remains
+a separate gate.
+
+Then implement the isolated synthetic evaluator
+without actual authority or mutation capability.
+
+### Remaining ordered work
+
+1. Oracle semantic adjudication.
+2. Isolated synthetic evaluator implementation.
+3. Behavioral fixture qualification.
+4. Evaluator mutation testing.
+5. Independent trust and writer fencing.
+6. Durable single-use replay protection.
+7. Exclusive recovery custody qualification.
+8. Controlled rollback implementation.
+9. Rollback interruption and restart.
+10. Durable guard release and cleanup.
+11. Release and cleanup interruption tests.
+12. CR04 orphan reader lease lifecycle.
+13. CR05 HTTP reader completion lifecycle.
+14. CR06 child-process lifetime qualification.
+15. Final isolated integrated regression.
+16. Source-bound evidence consolidation.
+17. Independent CR01-CR06 closure review.
+18. Separately authorized production integration.
+
+### Authorization
+
+Real authority issued: false.
+Exclusive recovery custody established: false.
+Recovery authorization: false.
+Rollback authorization: false.
+Guard release authorization: false.
+Cleanup authorization: false.
+
+Final integrated regression: NOT PERFORMED.
+CR findings formally closed: 0/6.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
