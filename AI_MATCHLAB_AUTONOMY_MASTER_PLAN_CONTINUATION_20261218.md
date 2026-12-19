@@ -6708,3 +6708,97 @@ CR findings formally closed: 0/6.
 Production authorization: HOLD.
 
 No merge or deployment.
+
+## CR01_CR03_FENCING_COMPOSITION_V1_PARTIAL_FAILURE_20261219
+
+Previous verified checkpoint:
+9a1588f71aadcf996b082614fbf5a12650bd6323
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### Partial composition execution
+
+F19-F22: 4/4 PASS, preserved.
+F23: HARNESS_FAILURE.
+F24: NOT_RUN.
+
+Root cause:
+The test harness attempted a content-reading
+filesystem snapshot after chmod(0), before
+invoking the actual admission primitive.
+
+The resulting EACCES is not evidence of
+a fencing primitive failure or F23 qualification.
+
+F23 original lock permissions restored to 0600.
+Failed sandbox preserved.
+Successful F19-F22 sandboxes already removed.
+
+### Evidence
+
+V1 harness SHA256:
+8606a0e9923a79c092a08ffcfda2ccb110db5b5c9bb71735766bb2c0ccc2ce87
+
+F23 failure report SHA256:
+593fd096c04d7e8620f99a3401c79412fdf462b1e62bc896d20a73c20acdb527
+
+Execution log SHA256:
+6dc786f9ad4fc25b69992dbb3554c13d7031fe518ca469f79c1936f7fd686ed2
+
+Preserved successful case hashes:
+d264c538cf71ce71801b95123cbb6a2fcd4a2db8b4cc9fbfb3434ec5830cb422  fencing-composition-v1-evidence-udxEpoQ2/F19.json
+5ca47cae22bdc1b45aa2a052479712f73b797cceb80a65161439e4cd4788821b  fencing-composition-v1-evidence-udxEpoQ2/F20.json
+5f87be2f718b3f58e3e4149736e376a6249d5681c39658ad262424f410385f0f  fencing-composition-v1-evidence-udxEpoQ2/F21.json
+19530e3400c0448e9e4b3941883ace9972b1d3e36cee911ac40de36d292b6f87  fencing-composition-v1-evidence-udxEpoQ2/F22.json
+
+Evidence directory:
+fencing-composition-v1-evidence-udxEpoQ2
+
+Historical manifests verified: 39/39.
+New composition manifest: NOT_CREATED.
+
+### Accounting
+
+Manifest-bound accepted baseline: 706/706.
+Additional successful fixtures pending consolidation: 4.
+Manifest-bound fencing fixtures: 18/24.
+Additional preserved successful fencing fixtures: 4.
+Observed successful fencing fixtures: 22/24.
+
+New historical harness failures: 1.
+No successful historical fixtures rerun.
+
+### Exact next phase
+
+RECOVERY_AUTHORITY_FENCING_COMPOSITION_V2_F23_F24
+
+Preserve V1 source and failure evidence.
+Correct only the F23 permission observation.
+Use metadata-only observation while access is denied.
+Verify content after permission restoration.
+Execute F23 and F24 only.
+Consolidate preserved F19-F22 evidence with V2 results.
+Then perform final fencing adjudication.
+
+### Parallel work coordination
+
+Parallel V12.3A checkpoint reported:
+11461F29C588DAC2FD3286855A6EF768F70957171D63F4065C222C077B8C3451
+
+Gitleaks proposed by parallel session.
+Technical justification and scope clarification pending.
+No Gitleaks download authorized by this checkpoint.
+No parallel implementation or evidence approval inferred.
+
+### Authorization
+
+Candidate source writes: 0.
+Production authorization: HOLD.
+Real authority issued: false.
+Recovery authorized: false.
+CR findings formally closed: 0/6.
+
+No merge or deployment.
