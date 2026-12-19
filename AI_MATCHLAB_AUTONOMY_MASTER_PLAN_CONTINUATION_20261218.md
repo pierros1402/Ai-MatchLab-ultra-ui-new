@@ -3958,3 +3958,180 @@ CR findings formally closed: 0/6.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_SYNTHETIC_RECOVERY_AUTHORITY_EVALUATOR_V1_20261219
+
+Previous verified checkpoint:
+0d4184274e1c38f91dbeee4fa966004bf03669b0
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### Semantic inventory review
+
+150 frozen fixture expectations reviewed
+for initial synthetic implementation.
+
+Input boundary: 24.
+Schema: 57.
+Admission: 45.
+Custody: 15.
+Premutation: 9.
+
+Frozen oracle expectations unchanged.
+Independent semantic approval remains pending.
+
+### New isolated source modules
+
+runtime-recovery-strict-json-v1.mjs
+
+SHA256:
+0d7160d10df0f107c73a034c40fc27aedd9685eb56f1a6bd29dfcaf0de480d89
+
+runtime-recovery-authority-evaluator-v1.mjs
+
+SHA256:
+497cf7a14b4d42fcfea0065267ae1cc5f74719008ca5bda86503add86921a894
+
+RECOVERY_AUTHORITY_EVALUATOR_V1_MANIFEST.sha256
+
+SHA256:
+7a7b4642d84ea7425a516e27214bfdc47ddb1b312d598d4f9b824217052c3fde
+
+### Implementation decisions
+
+Primitive string input only.
+Explicit target phase.
+No fixture IDs or expected results accepted.
+
+Maximum input: 65536 UTF-16 code units.
+Maximum container depth: 32.
+
+Resource limit diagnostic:
+INPUT_RESOURCE_LIMIT.
+
+Malformed JSON is rejected before duplicate
+key adjudication within the accepted size limit.
+
+Duplicate decoded object keys are rejected.
+
+Strict exact-key schema validation.
+Safe nonnegative integer validation.
+Exact authority and observation bindings.
+Admission, custody and premutation checks.
+Explicit phase termination.
+
+Authority validity is checked at admission.
+Clock regression and expiration are checked
+again at premutation.
+
+All results retain HOLD.
+All actual authorization fields remain false.
+
+No filesystem or network imports.
+No oracle registry import.
+No actual replay consumption.
+No real authority provider.
+
+### Qualification
+
+Source implementation: COMPLETE.
+Syntax: 2/2 PASS.
+Module imports: 2/2 PASS.
+Export contract: PASS.
+
+Historical manifests: 23/23 verified.
+New manifest: 5/5 verified.
+Total retained manifests: 24.
+
+Behavioral qualification: NOT RUN.
+Independent oracle qualification: NOT PERFORMED.
+
+The newly selected resource limits and
+combined parser failure precedence require
+supplemental behavioral qualification.
+
+### Current cumulative position
+
+Accepted historical qualification baseline:
+348/348 PASS.
+
+Historical behavioral executions:
+372 total.
+361 PASS.
+11 preserved historical fixture-binding failures.
+
+New behavioral executions: 0.
+Previous qualified suites rerun: 0.
+Previous source modules modified: 0.
+
+Durable filesystem foundation: isolated PASS.
+Transaction and journal: isolated PASS.
+Ownership and preparation: isolated PASS.
+Application and commit: isolated PASS.
+H01/H02 hardening: isolated PASS.
+Recovery collector: isolated PASS.
+Actual crash collector integration: 15/15 PASS.
+Interrupted staging residue: 6/6 PASS.
+Recovery authority design: STRUCTURAL PASS.
+Repository primitive adjudication: COMPLETE.
+Typed schema: STRUCTURAL PASS.
+Frozen candidate oracle: STRUCTURAL PASS.
+Synthetic evaluator: IMPLEMENTED.
+
+### Exact next phase
+
+RECOVERY_AUTHORITY_EVALUATOR_BEHAVIORAL_V1
+
+Construct separate behavioral harness.
+Verify frozen oracle SHA256 before execution.
+Execute all 150 exact frozen cases.
+Materialize actual non-string arguments.
+Assert complete expected result objects.
+Assert accessor and coercion non-invocation.
+
+Preserve all failures and original expectations.
+Do not modify evaluator and oracle together
+to obtain passing results.
+
+Then qualify resource limits and adversarial
+parser cases, followed by mutation testing.
+
+### Remaining ordered work
+
+1. Frozen 150-case behavioral qualification.
+2. Parser resource and adversarial tests.
+3. Evaluator mutation testing.
+4. Independent oracle semantic approval.
+5. Independent trust and writer fencing.
+6. Durable single-use replay protection.
+7. Exclusive recovery custody qualification.
+8. Controlled rollback implementation.
+9. Rollback interruption and restart.
+10. Durable guard release and cleanup.
+11. Release and cleanup interruption tests.
+12. CR04 orphan reader lease lifecycle.
+13. CR05 HTTP reader completion lifecycle.
+14. CR06 child-process lifetime qualification.
+15. Final isolated integrated regression.
+16. Source-bound evidence consolidation.
+17. Independent CR01-CR06 closure review.
+18. Separately authorized production integration.
+
+### Authorization
+
+Synthetic evaluator only.
+Real authority issued: false.
+Exclusive recovery custody established: false.
+Recovery authorization: false.
+Rollback authorization: false.
+Guard release authorization: false.
+Cleanup authorization: false.
+
+Final integrated regression: NOT PERFORMED.
+CR findings formally closed: 0/6.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
