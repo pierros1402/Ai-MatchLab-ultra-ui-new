@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-19",
-  "generatedAt": "2026-12-19T17:44:28.282Z",
+  "generatedAt": "2026-12-19T19:05:21.910Z",
   "role": "derived_control_plane",
   "ledgerState": "CONFLICT",
-  "truthFingerprint": "e11a37f1fcb0122d7d7cb69b62091463c733b344eac3c643485c75eb87c4f8a0",
+  "truthFingerprint": "58d3967e1ee5d7e809d36b05ce108ae9b262a8c6599f714f2fa076510fa1a3b7",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -16,27 +16,27 @@
     "downstreamProjections": "non_authoritative_observations"
   },
   "summary": {
-    "canonicalRows": 242,
-    "playedTerminal": 151,
+    "canonicalRows": 241,
+    "playedTerminal": 187,
     "nonPlayedTerminal": 3,
-    "scheduled": 71,
-    "live": 17,
+    "scheduled": 31,
+    "live": 20,
     "interrupted": 0,
     "delayed": 0,
     "operationalConflict": 0,
     "operationalUnresolved": 0,
-    "verifiedFinalArtifacts": 166,
-    "acceptedVerifiedFinalArtifacts": 166,
-    "convergedPlayedFinal": 151,
+    "verifiedFinalArtifacts": 188,
+    "acceptedVerifiedFinalArtifacts": 188,
+    "convergedPlayedFinal": 187,
     "convergedNonPlayedTerminal": 3,
     "pendingVerifiedFinal": 0,
-    "openRows": 73,
+    "openRows": 50,
     "unresolvedRows": 0,
-    "conflictRows": 15,
+    "conflictRows": 1,
     "orphanVerifiedFinals": 0,
     "duplicateVerifiedFinalFixtureIds": 0,
-    "historyEligible": 151,
-    "scoredSettlementEligible": 151,
+    "historyEligible": 187,
+    "scoredSettlementEligible": 187,
     "voidSettlementEligible": 3
   },
   "fixtures": [
@@ -683,14 +683,14 @@
       "homeTeam": "Cercle Brugge KSV",
       "awayTeam": "Zulte-Waregem",
       "kickoffUtc": "2026-12-19T17:15Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "HALF_TIME",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_HALFTIME",
+        "scoreHome": 1,
+        "scoreAway": 1
       },
       "verifiedFinal": {
         "present": false,
@@ -704,7 +704,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -1029,25 +1029,25 @@
       "baseState": "UNKNOWN",
       "operationalState": "LIVE",
       "canonical": {
-        "status": "FIRST_HALF",
+        "status": "SECOND_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_FIRST_HALF",
+        "rawStatus": "STATUS_SECOND_HALF",
         "scoreHome": 0,
-        "scoreAway": 0
+        "scoreAway": 1
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-19",
+        "scoreHome": 0,
+        "scoreAway": 1,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_live",
+        "status": "CONFLICT",
+        "reason": "verified_final_conflicts_with_open_canonical_state",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -1173,31 +1173,31 @@
       "homeTeam": "Zamalek",
       "awayTeam": "Young Africans",
       "kickoffUtc": "2026-12-19T16:00Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "HALF_TIME",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_HALFTIME",
+        "rawStatus": "STATUS_FULL_TIME",
         "scoreHome": 3,
         "scoreAway": 1
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-19",
+        "scoreHome": 3,
+        "scoreAway": 1,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_live",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -1320,31 +1320,31 @@
       "homeTeam": "CD Primeiro de Agosto",
       "awayTeam": "ASKO Kara",
       "kickoffUtc": "2026-12-19T16:00Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "HALF_TIME",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_HALFTIME",
-        "scoreHome": 0,
+        "rawStatus": "STATUS_FULL_TIME",
+        "scoreHome": 1,
         "scoreAway": 0
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-19",
+        "scoreHome": 1,
+        "scoreAway": 0,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_live",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -1614,14 +1614,14 @@
       "homeTeam": "Karmiotissa",
       "awayTeam": "Omonia 29th May",
       "kickoffUtc": "2026-12-19T15:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 2,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": true,
@@ -1631,14 +1631,14 @@
         "dayKey": "2026-12-19",
         "scoreHome": 2,
         "scoreAway": 0,
-        "scoreParity": null
+        "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -2104,13 +2104,13 @@
       "homeTeam": "Leeds United",
       "awayTeam": "Fulham",
       "kickoffUtc": "2026-12-19T15:00Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "SECOND_HALF",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_SECOND_HALF",
-        "scoreHome": 2,
+        "rawStatus": "STATUS_FULL_TIME",
+        "scoreHome": 3,
         "scoreAway": 0
       },
       "verifiedFinal": {
@@ -2121,14 +2121,14 @@
         "dayKey": "2026-12-19",
         "scoreHome": 3,
         "scoreAway": 0,
-        "scoreParity": false
+        "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -2153,14 +2153,14 @@
       "homeTeam": "Liverpool",
       "awayTeam": "Tottenham Hotspur",
       "kickoffUtc": "2026-12-19T17:30Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 1,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -2174,7 +2174,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -2202,12 +2202,12 @@
       "homeTeam": "Manchester City",
       "awayTeam": "Hull City",
       "kickoffUtc": "2026-12-19T15:00Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "SECOND_HALF",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_SECOND_HALF",
+        "rawStatus": "STATUS_FULL_TIME",
         "scoreHome": 2,
         "scoreAway": 1
       },
@@ -2222,11 +2222,11 @@
         "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -2545,31 +2545,31 @@
       "homeTeam": "Norwich City",
       "awayTeam": "Wolverhampton Wanderers",
       "kickoffUtc": "2026-12-19T15:00Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "SECOND_HALF",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_SECOND_HALF",
+        "rawStatus": "STATUS_FULL_TIME",
         "scoreHome": 3,
         "scoreAway": 1
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-19",
+        "scoreHome": 3,
+        "scoreAway": 1,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_live",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -2888,12 +2888,12 @@
       "homeTeam": "Bromley",
       "awayTeam": "Bradford City",
       "kickoffUtc": "2026-12-19T15:00Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "SECOND_HALF",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_SECOND_HALF",
+        "rawStatus": "STATUS_FULL_TIME",
         "scoreHome": 0,
         "scoreAway": 1
       },
@@ -2908,11 +2908,11 @@
         "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -3133,12 +3133,12 @@
       "homeTeam": "Stockport County",
       "awayTeam": "Milton Keynes Dons",
       "kickoffUtc": "2026-12-19T15:00Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "SECOND_HALF",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_SECOND_HALF",
+        "rawStatus": "STATUS_FULL_TIME",
         "scoreHome": 2,
         "scoreAway": 0
       },
@@ -3153,11 +3153,11 @@
         "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -3280,12 +3280,12 @@
       "homeTeam": "Wycombe Wanderers",
       "awayTeam": "Doncaster Rovers",
       "kickoffUtc": "2026-12-19T15:00Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "SECOND_HALF",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_SECOND_HALF",
+        "rawStatus": "STATUS_FULL_TIME",
         "scoreHome": 0,
         "scoreAway": 1
       },
@@ -3300,11 +3300,11 @@
         "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -3329,12 +3329,12 @@
       "homeTeam": "Accrington Stanley",
       "awayTeam": "Chesterfield",
       "kickoffUtc": "2026-12-19T15:00Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "SECOND_HALF",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_SECOND_HALF",
+        "rawStatus": "STATUS_FULL_TIME",
         "scoreHome": 3,
         "scoreAway": 1
       },
@@ -3349,11 +3349,11 @@
         "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -3721,14 +3721,14 @@
       "homeTeam": "Walsall",
       "awayTeam": "Shrewsbury Town",
       "kickoffUtc": "2026-12-19T15:00Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "SECOND_HALF",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_SECOND_HALF",
+        "rawStatus": "STATUS_FULL_TIME",
         "scoreHome": 1,
-        "scoreAway": 1
+        "scoreAway": 2
       },
       "verifiedFinal": {
         "present": true,
@@ -3738,14 +3738,14 @@
         "dayKey": "2026-12-19",
         "scoreHome": 1,
         "scoreAway": 2,
-        "scoreParity": false
+        "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -3819,14 +3819,14 @@
       "homeTeam": "Altrincham",
       "awayTeam": "Boreham Wood",
       "kickoffUtc": "2026-12-19T17:30Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 1,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -3840,7 +3840,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -3917,14 +3917,14 @@
       "homeTeam": "Forest Green Rovers",
       "awayTeam": "Scunthorpe United",
       "kickoffUtc": "2026-12-19T17:30Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -3938,7 +3938,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -4162,14 +4162,14 @@
       "homeTeam": "Worthing",
       "awayTeam": "Gateshead",
       "kickoffUtc": "2026-12-19T17:30Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -4183,7 +4183,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -4260,14 +4260,14 @@
       "homeTeam": "Osasuna",
       "awayTeam": "Villarreal",
       "kickoffUtc": "2026-12-19T17:30Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 1,
+        "scoreAway": 3
       },
       "verifiedFinal": {
         "present": false,
@@ -4281,7 +4281,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -4358,12 +4358,12 @@
       "homeTeam": "Valencia",
       "awayTeam": "Espanyol",
       "kickoffUtc": "2026-12-19T15:15Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "SECOND_HALF",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_SECOND_HALF",
+        "rawStatus": "STATUS_FULL_TIME",
         "scoreHome": 0,
         "scoreAway": 2
       },
@@ -4378,11 +4378,11 @@
         "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -4456,14 +4456,14 @@
       "homeTeam": "Burgos",
       "awayTeam": "Girona",
       "kickoffUtc": "2026-12-19T17:30Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 1
       },
       "verifiedFinal": {
         "present": false,
@@ -4477,7 +4477,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -4505,12 +4505,12 @@
       "homeTeam": "Ceuta",
       "awayTeam": "Eibar",
       "kickoffUtc": "2026-12-19T15:15Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "SECOND_HALF",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_SECOND_HALF",
+        "rawStatus": "STATUS_FULL_TIME",
         "scoreHome": 0,
         "scoreAway": 2
       },
@@ -4525,11 +4525,11 @@
         "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -4554,14 +4554,14 @@
       "homeTeam": "Real Sociedad II",
       "awayTeam": "Córdoba",
       "kickoffUtc": "2026-12-19T17:30Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 1,
+        "scoreAway": 2
       },
       "verifiedFinal": {
         "present": false,
@@ -4575,7 +4575,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -4701,14 +4701,14 @@
       "homeTeam": "Chateaubriant",
       "awayTeam": "Brest",
       "kickoffUtc": "2026-12-19T17:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "SECOND_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_SECOND_HALF",
+        "scoreHome": 0,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -4722,7 +4722,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -4799,14 +4799,14 @@
       "homeTeam": "Lannion",
       "awayTeam": "Le Mans",
       "kickoffUtc": "2026-12-19T17:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "SECOND_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_SECOND_HALF",
+        "scoreHome": 0,
+        "scoreAway": 1
       },
       "verifiedFinal": {
         "present": false,
@@ -4820,7 +4820,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -4995,14 +4995,14 @@
       "homeTeam": "Racing Club de France",
       "awayTeam": "Le Havre AC",
       "kickoffUtc": "2026-12-19T17:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "SECOND_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_SECOND_HALF",
+        "scoreHome": 0,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -5016,7 +5016,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -5142,14 +5142,14 @@
       "homeTeam": "St Paul en Jarez",
       "awayTeam": "Troyes",
       "kickoffUtc": "2026-12-19T17:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "SECOND_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_SECOND_HALF",
+        "scoreHome": 0,
+        "scoreAway": 5
       },
       "verifiedFinal": {
         "present": false,
@@ -5163,7 +5163,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -5191,14 +5191,14 @@
       "homeTeam": "Union Cosnoise",
       "awayTeam": "AJ Auxerre",
       "kickoffUtc": "2026-12-19T17:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "LIVE",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_IN_PROGRESS",
+        "scoreHome": 0,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -5212,7 +5212,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -5240,31 +5240,31 @@
       "homeTeam": "Lozo",
       "awayTeam": "FC Libreville",
       "kickoffUtc": "2026-12-19T14:30:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 2,
+        "scoreAway": 2
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-19",
+        "scoreHome": 2,
+        "scoreAway": 2,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -5289,31 +5289,31 @@
       "homeTeam": "Mangasport",
       "awayTeam": "Vautour",
       "kickoffUtc": "2026-12-19T14:30:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 0,
+        "scoreAway": 1
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-19",
+        "scoreHome": 0,
+        "scoreAway": 1,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -5338,31 +5338,31 @@
       "homeTeam": "Ogooue",
       "awayTeam": "Mberi Sportif",
       "kickoffUtc": "2026-12-19T14:30:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 0,
+        "scoreAway": 0
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-19",
+        "scoreHome": 0,
+        "scoreAway": 0,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -5583,14 +5583,14 @@
       "homeTeam": "RB Leipzig",
       "awayTeam": "Borussia Dortmund",
       "kickoffUtc": "2026-12-19T17:30Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 1,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -5604,7 +5604,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -5975,31 +5975,31 @@
       "homeTeam": "Meppen",
       "awayTeam": "Ingolstadt",
       "kickoffUtc": "2026-12-19T15:30:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 0,
+        "scoreAway": 2
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-19",
+        "scoreHome": 0,
+        "scoreAway": 2,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -6220,14 +6220,14 @@
       "homeTeam": "Asteras Tripoli",
       "awayTeam": "PAOK",
       "kickoffUtc": "2026-12-19T17:30Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 1
       },
       "verifiedFinal": {
         "present": false,
@@ -6241,7 +6241,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -6269,14 +6269,14 @@
       "homeTeam": "Kifisia",
       "awayTeam": "Atromitos",
       "kickoffUtc": "2026-12-19T18:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -6290,7 +6290,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -6563,14 +6563,14 @@
       "homeTeam": "Debrecen",
       "awayTeam": "Paks",
       "kickoffUtc": "2026-12-19T15:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 2,
+        "scoreAway": 3
       },
       "verifiedFinal": {
         "present": true,
@@ -6580,14 +6580,14 @@
         "dayKey": "2026-12-19",
         "scoreHome": 2,
         "scoreAway": 3,
-        "scoreParity": null
+        "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -7053,31 +7053,31 @@
       "homeTeam": "Ironi Tiberias",
       "awayTeam": "Kiryat Shmona",
       "kickoffUtc": "2026-12-19T16:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 0,
+        "scoreAway": 2
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-19",
+        "scoreHome": 0,
+        "scoreAway": 2,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -7102,31 +7102,31 @@
       "homeTeam": "Maccabi Petah-Tikva",
       "awayTeam": "Sakhnin",
       "kickoffUtc": "2026-12-19T16:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 2,
+        "scoreAway": 2
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-19",
+        "scoreHome": 2,
+        "scoreAway": 2,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -7249,14 +7249,14 @@
       "homeTeam": "AC Milan",
       "awayTeam": "Como",
       "kickoffUtc": "2026-12-19T17:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "SECOND_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_SECOND_HALF",
+        "scoreHome": 1,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -7270,7 +7270,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -7494,31 +7494,31 @@
       "homeTeam": "Empoli",
       "awayTeam": "Sampdoria",
       "kickoffUtc": "2026-12-19T16:15Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "FIRST_HALF",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_FIRST_HALF",
-        "scoreHome": 1,
+        "rawStatus": "STATUS_FULL_TIME",
+        "scoreHome": 2,
         "scoreAway": 0
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-19",
+        "scoreHome": 2,
+        "scoreAway": 0,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_live",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -8278,31 +8278,31 @@
       "homeTeam": "IR Tanger",
       "awayTeam": "Union Touarga",
       "kickoffUtc": "2026-12-19T16:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 1,
+        "scoreAway": 0
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-19",
+        "scoreHome": 1,
+        "scoreAway": 0,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -8425,14 +8425,14 @@
       "homeTeam": "Mouloudia Oujda",
       "awayTeam": "KAC Kenitra",
       "kickoffUtc": "2026-12-19T13:30:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 1,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": true,
@@ -8442,14 +8442,14 @@
         "dayKey": "2026-12-19",
         "scoreHome": 1,
         "scoreAway": 0,
-        "scoreParity": null
+        "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -8866,31 +8866,31 @@
       "homeTeam": "Excelsior",
       "awayTeam": "AZ Alkmaar",
       "kickoffUtc": "2026-12-19T15:30Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "SECOND_HALF",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_SECOND_HALF",
+        "rawStatus": "STATUS_FULL_TIME",
         "scoreHome": 1,
-        "scoreAway": 1
+        "scoreAway": 3
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-19",
+        "scoreHome": 1,
+        "scoreAway": 3,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_live",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -8915,14 +8915,14 @@
       "homeTeam": "Fortuna Sittard",
       "awayTeam": "Sparta Rotterdam",
       "kickoffUtc": "2026-12-19T17:45Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -8936,7 +8936,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -9062,31 +9062,31 @@
       "homeTeam": "VVV-Venlo",
       "awayTeam": "Jong FC Utrecht",
       "kickoffUtc": "2026-12-19T15:30Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "SECOND_HALF",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_SECOND_HALF",
+        "rawStatus": "STATUS_FULL_TIME",
         "scoreHome": 2,
-        "scoreAway": 2
+        "scoreAway": 3
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-19",
+        "scoreHome": 2,
+        "scoreAway": 3,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_live",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -9160,14 +9160,14 @@
       "homeTeam": "Crusaders",
       "awayTeam": "Glentoran",
       "kickoffUtc": "2026-12-19T15:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 2,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": true,
@@ -9177,14 +9177,14 @@
         "dayKey": "2026-12-19",
         "scoreHome": 2,
         "scoreAway": 0,
-        "scoreParity": null
+        "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -9307,14 +9307,14 @@
       "homeTeam": "Linfield",
       "awayTeam": "Cliftonville",
       "kickoffUtc": "2026-12-19T15:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 3,
+        "scoreAway": 1
       },
       "verifiedFinal": {
         "present": true,
@@ -9324,14 +9324,14 @@
         "dayKey": "2026-12-19",
         "scoreHome": 3,
         "scoreAway": 1,
-        "scoreParity": null
+        "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -9356,14 +9356,14 @@
       "homeTeam": "Portadown",
       "awayTeam": "Carrick Rangers",
       "kickoffUtc": "2026-12-19T15:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 3,
+        "scoreAway": 1
       },
       "verifiedFinal": {
         "present": true,
@@ -9373,14 +9373,14 @@
         "dayKey": "2026-12-19",
         "scoreHome": 3,
         "scoreAway": 1,
-        "scoreParity": null
+        "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -9405,31 +9405,31 @@
       "homeTeam": "Ards",
       "awayTeam": "Annagh",
       "kickoffUtc": "2026-12-19T15:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 3,
+        "scoreAway": 3
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-19",
+        "scoreHome": 3,
+        "scoreAway": 3,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -9454,31 +9454,31 @@
       "homeTeam": "Armagh",
       "awayTeam": "Warrenpoint",
       "kickoffUtc": "2026-12-19T15:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 1,
+        "scoreAway": 3
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-19",
+        "scoreHome": 1,
+        "scoreAway": 3,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -9503,31 +9503,31 @@
       "homeTeam": "H&W Welders",
       "awayTeam": "Institute",
       "kickoffUtc": "2026-12-19T15:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 2,
+        "scoreAway": 1
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-19",
+        "scoreHome": 2,
+        "scoreAway": 1,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -9552,31 +9552,31 @@
       "homeTeam": "Loughgall",
       "awayTeam": "Rathfriland",
       "kickoffUtc": "2026-12-19T15:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 3,
+        "scoreAway": 0
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-19",
+        "scoreHome": 3,
+        "scoreAway": 0,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -9601,31 +9601,31 @@
       "homeTeam": "Moyola",
       "awayTeam": "Dundela",
       "kickoffUtc": "2026-12-19T15:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 3,
+        "scoreAway": 4
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-19",
+        "scoreHome": 3,
+        "scoreAway": 4,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -9650,14 +9650,14 @@
       "homeTeam": "Alverca",
       "awayTeam": "Gil Vicente",
       "kickoffUtc": "2026-12-19T18:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -9671,7 +9671,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -9920,55 +9920,6 @@
         "operationallyClosed": true,
         "historyEligible": true,
         "scoredSettlementEligible": true,
-        "voidSettlementEligible": false,
-        "repairAuthorized": false
-      },
-      "downstream": {
-        "history": {
-          "observed": false,
-          "present": null
-        },
-        "settlement": {
-          "observed": false,
-          "state": null
-        },
-        "publication": {
-          "observed": true,
-          "present": true
-        }
-      }
-    },
-    {
-      "canonicalId": "cid_rsa1_amazulu_krugerunited_20261219",
-      "leagueSlug": "rsa.1",
-      "homeTeam": "AmaZulu",
-      "awayTeam": "Kruger United",
-      "kickoffUtc": "2026-12-19T16:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
-      "canonical": {
-        "status": "PRE",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
-      },
-      "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
-      },
-      "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -11022,31 +10973,31 @@
       "homeTeam": "Galatasaray",
       "awayTeam": "Alanyaspor",
       "kickoffUtc": "2026-12-19T16:00Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "HALF_TIME",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_HALFTIME",
+        "rawStatus": "STATUS_FULL_TIME",
         "scoreHome": 1,
-        "scoreAway": 0
+        "scoreAway": 1
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-19",
+        "scoreHome": 1,
+        "scoreAway": 1,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_live",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -11267,31 +11218,31 @@
       "homeTeam": "Karagumruk",
       "awayTeam": "Bodrumspor",
       "kickoffUtc": "2026-12-19T16:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 1,
+        "scoreAway": 2
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-19",
+        "scoreHome": 1,
+        "scoreAway": 2,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -11512,31 +11463,31 @@
       "homeTeam": "UPDF",
       "awayTeam": "Blacks Power",
       "kickoffUtc": "2026-12-19T16:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 2,
+        "scoreAway": 2
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-19",
+        "scoreHome": 2,
+        "scoreAway": 2,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -11903,21 +11854,7 @@
     "orphanVerifiedFinals": [],
     "duplicateVerifiedFinalFixtureIds": [],
     "conflictFixtureIds": [
-      "cid_cyp1_karmiotissa_omonia29thmay_20261219",
-      "cid_eng1_leedsunited_fulham_20261219",
-      "cid_eng1_manchestercity_hullcity_20261219",
-      "cid_eng3_bromley_bradfordcity_20261219",
-      "cid_eng3_stockportcounty_miltonkeynesdons_20261219",
-      "cid_eng3_wycombewanderers_doncasterrovers_20261219",
-      "cid_eng4_accringtonstanley_chesterfield_20261219",
-      "cid_eng4_walsall_shrewsburytown_20261219",
-      "cid_esp1_valencia_espanyol_20261219",
-      "cid_esp2_ceuta_eibar_20261219",
-      "cid_hun1_debrecen_paks_20261219",
-      "cid_mar2_mouloudiaoujda_kackenitra_20261219",
-      "cid_nir1_crusaders_glentoran_20261219",
-      "cid_nir1_linfield_cliftonville_20261219",
-      "cid_nir1_portadown_carrickrangers_20261219"
+      "cid_cafchampions_africain_mcalger_20261219"
     ],
     "pendingVerifiedFinalFixtureIds": []
   },
@@ -11929,24 +11866,24 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-19",
-      "generatedAt": "2026-12-19T17:44:27.255Z",
-      "severity": "warning",
+      "generatedAt": "2026-12-19T19:05:20.993Z",
+      "severity": "error",
       "issueCounts": {
-        "error": 0,
+        "error": 1,
         "warning": 8,
         "info": 9
       },
-      "alert": false,
+      "alert": true,
       "alertCounts": {
-        "error": 0,
+        "error": 1,
         "warning": 0,
         "info": 0
       },
-      "activeIssueCount": 17,
-      "actionableIssueCount": 8,
-      "newIssueCount": 0,
-      "newActionableIssueCount": 0,
-      "resolvedIssueCount": 1,
+      "activeIssueCount": 18,
+      "actionableIssueCount": 9,
+      "newIssueCount": 1,
+      "newActionableIssueCount": 1,
+      "resolvedIssueCount": 0,
       "persistentIssueCount": 17,
       "activeIssues": [
         {
@@ -11978,17 +11915,19 @@
               "currentAthensDay": "2026-12-19",
               "fixtureCount": 242,
               "frozenHash": "b7fc4a3c77765b60d51c2cc5f97624a63a363f4de2eb65e5c7ac76d29f1b3587",
-              "currentHash": "b7fc4a3c77765b60d51c2cc5f97624a63a363f4de2eb65e5c7ac76d29f1b3587",
+              "currentHash": "145e012c9e1aa02185c8e02479df31009031eda8daef39ce2a657ecd5d2c3669",
               "strictFrozenParity": true,
-              "membershipParity": true,
-              "descriptorDrift": false,
-              "publicationMembershipPreserved": false,
-              "authorizedShrink": false,
-              "removedFixtureIds": [],
+              "membershipParity": false,
+              "descriptorDrift": null,
+              "publicationMembershipPreserved": true,
+              "authorizedShrink": true,
+              "removedFixtureIds": [
+                "cid_rsa1_amazulu_krugerunited_20261219"
+              ],
               "deferredCurrentFixtureIds": [],
               "publishedOutsideFrozenFixtureIds": [],
               "resolvedFrozenAliasMappings": [],
-              "removalEvidenceSource": "exact_current_frozen_membership"
+              "removalEvidenceSource": "persisted_authoritative_prune_ledger"
             },
             "skipped": "artifact_missing_or_no_timestamp"
           }
@@ -12009,17 +11948,19 @@
               "currentAthensDay": "2026-12-19",
               "fixtureCount": 242,
               "frozenHash": "b7fc4a3c77765b60d51c2cc5f97624a63a363f4de2eb65e5c7ac76d29f1b3587",
-              "currentHash": "b7fc4a3c77765b60d51c2cc5f97624a63a363f4de2eb65e5c7ac76d29f1b3587",
+              "currentHash": "145e012c9e1aa02185c8e02479df31009031eda8daef39ce2a657ecd5d2c3669",
               "strictFrozenParity": true,
-              "membershipParity": true,
-              "descriptorDrift": false,
-              "publicationMembershipPreserved": false,
-              "authorizedShrink": false,
-              "removedFixtureIds": [],
+              "membershipParity": false,
+              "descriptorDrift": null,
+              "publicationMembershipPreserved": true,
+              "authorizedShrink": true,
+              "removedFixtureIds": [
+                "cid_rsa1_amazulu_krugerunited_20261219"
+              ],
               "deferredCurrentFixtureIds": [],
               "publishedOutsideFrozenFixtureIds": [],
               "resolvedFrozenAliasMappings": [],
-              "removalEvidenceSource": "exact_current_frozen_membership"
+              "removalEvidenceSource": "persisted_authoritative_prune_ledger"
             },
             "skipped": "artifact_missing_or_no_timestamp"
           }
@@ -12141,7 +12082,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 30198,
+            "count": 30210,
             "informational": true
           }
         },
@@ -12256,6 +12197,38 @@
               "rejectedCount": 10,
               "alreadyDeclaredCount": 0
             }
+          }
+        },
+        {
+          "severity": "error",
+          "source": "active-competition-completeness",
+          "type": "active_competition_coverage_shortfall",
+          "message": "Provider-wide discovery has target-day fixtures missing from canonical coverage for rsa.1.",
+          "details": {
+            "dayKey": "2026-12-19",
+            "slug": "rsa.1",
+            "providerFixtureCount": 3,
+            "canonicalFixtureCount": 2,
+            "shortfall": 1,
+            "inEffectiveScope": true,
+            "selectedForAcquisition": true,
+            "acquisitionError": null,
+            "rawEvents": 3,
+            "accepted": 3,
+            "providerSourceIds": [
+              "8nS3N3TO",
+              "x22Ds7Et",
+              "zZTePPbC"
+            ],
+            "competitions": [
+              {
+                "providerCompetitionId": "KIooShqB",
+                "providerPath": "/football/south-africa/betway-premiership/",
+                "providerCountry": "South Africa",
+                "providerName": "Betway Premiership"
+              }
+            ],
+            "reason": "canonical_fixture_shortfall"
           }
         },
         {
@@ -13233,6 +13206,38 @@
           }
         },
         {
+          "severity": "error",
+          "source": "active-competition-completeness",
+          "type": "active_competition_coverage_shortfall",
+          "message": "Provider-wide discovery has target-day fixtures missing from canonical coverage for rsa.1.",
+          "details": {
+            "dayKey": "2026-12-19",
+            "slug": "rsa.1",
+            "providerFixtureCount": 3,
+            "canonicalFixtureCount": 2,
+            "shortfall": 1,
+            "inEffectiveScope": true,
+            "selectedForAcquisition": true,
+            "acquisitionError": null,
+            "rawEvents": 3,
+            "accepted": 3,
+            "providerSourceIds": [
+              "8nS3N3TO",
+              "x22Ds7Et",
+              "zZTePPbC"
+            ],
+            "competitions": [
+              {
+                "providerCompetitionId": "KIooShqB",
+                "providerPath": "/football/south-africa/betway-premiership/",
+                "providerCountry": "South Africa",
+                "providerName": "Betway Premiership"
+              }
+            ],
+            "reason": "canonical_fixture_shortfall"
+          }
+        },
+        {
           "severity": "warning",
           "source": "active-competition-completeness",
           "type": "active_competition_scope_unresolved",
@@ -13954,41 +13959,75 @@
           }
         }
       ],
-      "newIssues": [],
-      "newActionableIssues": [],
-      "resolvedIssues": [
+      "newIssues": [
         {
-          "severity": "info",
-          "source": "manifest",
-          "type": "frozen_value_age_preserved",
-          "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
+          "severity": "error",
+          "source": "active-competition-completeness",
+          "type": "active_competition_coverage_shortfall",
+          "message": "Provider-wide discovery has target-day fixtures missing from canonical coverage for rsa.1.",
           "details": {
-            "fixtures": 242,
-            "valuePicks": 0,
-            "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-12-19T10:58:42.117Z",
-            "valueArtifactAt": "2026-12-19T09:50:55.022Z",
-            "valueFreshAgainstCanonical": false,
-            "mode": "frozen_snapshot",
-            "frozenIdentityBound": true,
-            "frozenReleaseSafe": true,
-            "frozenPickCount": 0,
-            "orphanPickCount": 0,
-            "orphanPickIds": [],
-            "missingMatchIdPickCount": 0,
-            "missingMatchIdPickIndexes": [],
-            "dayBound": true,
-            "canonicalSourceBound": true,
-            "recoveryContractBound": false,
-            "recoveryPublishedUniverseBound": false,
-            "recoveryUniverseEvidenceSource": null,
-            "recoveryUniverseEvidenceCount": null,
-            "recoveryUniverseEvidenceHash": null,
-            "recoveryUniverseEvidencePlans": [],
-            "ok": true
+            "dayKey": "2026-12-19",
+            "slug": "rsa.1",
+            "providerFixtureCount": 3,
+            "canonicalFixtureCount": 2,
+            "shortfall": 1,
+            "inEffectiveScope": true,
+            "selectedForAcquisition": true,
+            "acquisitionError": null,
+            "rawEvents": 3,
+            "accepted": 3,
+            "providerSourceIds": [
+              "8nS3N3TO",
+              "x22Ds7Et",
+              "zZTePPbC"
+            ],
+            "competitions": [
+              {
+                "providerCompetitionId": "KIooShqB",
+                "providerPath": "/football/south-africa/betway-premiership/",
+                "providerCountry": "South Africa",
+                "providerName": "Betway Premiership"
+              }
+            ],
+            "reason": "canonical_fixture_shortfall"
           }
         }
       ],
+      "newActionableIssues": [
+        {
+          "severity": "error",
+          "source": "active-competition-completeness",
+          "type": "active_competition_coverage_shortfall",
+          "message": "Provider-wide discovery has target-day fixtures missing from canonical coverage for rsa.1.",
+          "details": {
+            "dayKey": "2026-12-19",
+            "slug": "rsa.1",
+            "providerFixtureCount": 3,
+            "canonicalFixtureCount": 2,
+            "shortfall": 1,
+            "inEffectiveScope": true,
+            "selectedForAcquisition": true,
+            "acquisitionError": null,
+            "rawEvents": 3,
+            "accepted": 3,
+            "providerSourceIds": [
+              "8nS3N3TO",
+              "x22Ds7Et",
+              "zZTePPbC"
+            ],
+            "competitions": [
+              {
+                "providerCompetitionId": "KIooShqB",
+                "providerPath": "/football/south-africa/betway-premiership/",
+                "providerCountry": "South Africa",
+                "providerName": "Betway Premiership"
+              }
+            ],
+            "reason": "canonical_fixture_shortfall"
+          }
+        }
+      ],
+      "resolvedIssues": [],
       "persistentIssues": [
         {
           "severity": "info",
@@ -14019,17 +14058,19 @@
               "currentAthensDay": "2026-12-19",
               "fixtureCount": 242,
               "frozenHash": "b7fc4a3c77765b60d51c2cc5f97624a63a363f4de2eb65e5c7ac76d29f1b3587",
-              "currentHash": "b7fc4a3c77765b60d51c2cc5f97624a63a363f4de2eb65e5c7ac76d29f1b3587",
+              "currentHash": "145e012c9e1aa02185c8e02479df31009031eda8daef39ce2a657ecd5d2c3669",
               "strictFrozenParity": true,
-              "membershipParity": true,
-              "descriptorDrift": false,
-              "publicationMembershipPreserved": false,
-              "authorizedShrink": false,
-              "removedFixtureIds": [],
+              "membershipParity": false,
+              "descriptorDrift": null,
+              "publicationMembershipPreserved": true,
+              "authorizedShrink": true,
+              "removedFixtureIds": [
+                "cid_rsa1_amazulu_krugerunited_20261219"
+              ],
               "deferredCurrentFixtureIds": [],
               "publishedOutsideFrozenFixtureIds": [],
               "resolvedFrozenAliasMappings": [],
-              "removalEvidenceSource": "exact_current_frozen_membership"
+              "removalEvidenceSource": "persisted_authoritative_prune_ledger"
             },
             "skipped": "artifact_missing_or_no_timestamp"
           }
@@ -14050,17 +14091,19 @@
               "currentAthensDay": "2026-12-19",
               "fixtureCount": 242,
               "frozenHash": "b7fc4a3c77765b60d51c2cc5f97624a63a363f4de2eb65e5c7ac76d29f1b3587",
-              "currentHash": "b7fc4a3c77765b60d51c2cc5f97624a63a363f4de2eb65e5c7ac76d29f1b3587",
+              "currentHash": "145e012c9e1aa02185c8e02479df31009031eda8daef39ce2a657ecd5d2c3669",
               "strictFrozenParity": true,
-              "membershipParity": true,
-              "descriptorDrift": false,
-              "publicationMembershipPreserved": false,
-              "authorizedShrink": false,
-              "removedFixtureIds": [],
+              "membershipParity": false,
+              "descriptorDrift": null,
+              "publicationMembershipPreserved": true,
+              "authorizedShrink": true,
+              "removedFixtureIds": [
+                "cid_rsa1_amazulu_krugerunited_20261219"
+              ],
               "deferredCurrentFixtureIds": [],
               "publishedOutsideFrozenFixtureIds": [],
               "resolvedFrozenAliasMappings": [],
-              "removalEvidenceSource": "exact_current_frozen_membership"
+              "removalEvidenceSource": "persisted_authoritative_prune_ledger"
             },
             "skipped": "artifact_missing_or_no_timestamp"
           }
@@ -14182,7 +14225,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 30166,
+            "count": 30210,
             "informational": true
           }
         },
@@ -15126,13 +15169,13 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "e11a37f1fcb0122d7d7cb69b62091463c733b344eac3c643485c75eb87c4f8a0",
+      "truthFingerprint": "58d3967e1ee5d7e809d36b05ce108ae9b262a8c6599f714f2fa076510fa1a3b7",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
         "sourceExists": true,
         "sourcePath": "data/history/2026-2027.json",
-        "expectedEligibleRows": 151,
+        "expectedEligibleRows": 187,
         "persistedRows": 0,
         "missingEligibleFixtureIds": [
           "cid_alb1_kftirana_vllaznia_20261219",
@@ -15149,9 +15192,12 @@
           "cid_bel1_waaslandbeveren_kvmechelen_20261219",
           "cid_bel2_dender_eupen_20261219",
           "cid_bel2_gentu23_rfcliege_20261219",
+          "cid_cafchampions_zamalek_youngafricans_20261219",
+          "cid_cafconfed_primeiroagosto_askokara_20261219",
           "cid_cafconfed_redarrows_singidablackstars_20261219",
           "cid_cro1_rudes_gorica_20261219",
           "cid_cro1_varazdin_lokzagreb_20261219",
+          "cid_cyp1_karmiotissa_omonia29thmay_20261219",
           "cid_cyp2_achnas_digenisakritas_20261219",
           "cid_cyp2_anagennisiderynia_halkanoras_20261219",
           "cid_cyp2_apeaakrotiriou_ayianapa_20261219",
@@ -15161,24 +15207,31 @@
           "cid_cyp2_polemidion_iraklisyerolakkou_20261219",
           "cid_eng1_bournemouth_coventrycity_20261219",
           "cid_eng1_brentford_newcastleunited_20261219",
+          "cid_eng1_leedsunited_fulham_20261219",
+          "cid_eng1_manchestercity_hullcity_20261219",
           "cid_eng2_birminghamcity_westhamunited_20261219",
           "cid_eng2_bristolcity_cardiffcity_20261219",
           "cid_eng2_burnley_stokecity_20261219",
           "cid_eng2_derbycounty_lincolncity_20261219",
           "cid_eng2_middlesbrough_portsmouth_20261219",
           "cid_eng2_millwall_charltonathletic_20261219",
+          "cid_eng2_norwichcity_wolverhamptonwanderers_20261219",
           "cid_eng2_southampton_blackburnrovers_20261219",
           "cid_eng2_swanseacity_prestonnorthend_20261219",
           "cid_eng2_watford_boltonwanderers_20261219",
           "cid_eng2_wrexham_queensparkrangers_20261219",
           "cid_eng3_barnsley_huddersfieldtown_20261219",
           "cid_eng3_blackpool_burtonalbion_20261219",
+          "cid_eng3_bromley_bradfordcity_20261219",
           "cid_eng3_leytonorient_nottscounty_20261219",
           "cid_eng3_plymouthargyle_mansfieldtown_20261219",
           "cid_eng3_reading_leicestercity_20261219",
           "cid_eng3_sheffieldwednesday_lutontown_20261219",
+          "cid_eng3_stockportcounty_miltonkeynesdons_20261219",
           "cid_eng3_wiganathletic_peterboroughunited_20261219",
           "cid_eng3_wimbledon_oxfordunited_20261219",
+          "cid_eng3_wycombewanderers_doncasterrovers_20261219",
+          "cid_eng4_accringtonstanley_chesterfield_20261219",
           "cid_eng4_gillingham_cheltenhamtown_20261219",
           "cid_eng4_grimsbytown_barnet_20261219",
           "cid_eng4_newportcounty_oldhamathletic_20261219",
@@ -15186,12 +15239,15 @@
           "cid_eng4_portvale_rotherhamunited_20261219",
           "cid_eng4_rochdale_bristolrovers_20261219",
           "cid_eng4_swindontown_tranmererovers_20261219",
+          "cid_eng4_walsall_shrewsburytown_20261219",
           "cid_eng4_yorkcity_crawleytown_20261219",
           "cid_eng5_bostonunited_yeoviltown_20261219",
           "cid_eng5_hornchurch_harrogatetown_20261219",
           "cid_eng5_suttonunited_kidderminsterharriers_20261219",
           "cid_eng5_woking_eastleigh_20261219",
           "cid_esp1_sevilla_racingsantander_20261219",
+          "cid_esp1_valencia_espanyol_20261219",
+          "cid_esp2_ceuta_eibar_20261219",
           "cid_esp2_sabadell_laspalmas_20261219",
           "cid_fracoupedefrance_chambly_epinal_20261219",
           "cid_fracoupedefrance_esthaon_usquevilly_20261219",
@@ -15199,6 +15255,9 @@
           "cid_fracoupedefrance_limonest_annecy_20261219",
           "cid_fracoupedefrance_montpellier_latamponnaise_20261219",
           "cid_fracoupedefrance_saintpryvesainthilaire_orleans_20261219",
+          "cid_gab1_lozo_libreville_20261219",
+          "cid_gab1_mangasport_vautour_20261219",
+          "cid_gab1_ogooue_mberisportif_20261219",
           "cid_ger1_augsburg_paderborn07_20261219",
           "cid_ger1_bayerleverkusen_eintrachtfrankfurt_20261219",
           "cid_ger1_elversberg_hamburg_20261219",
@@ -15209,6 +15268,7 @@
           "cid_ger3_duisburg_alemanniaaachen_20261219",
           "cid_ger3_hansarostock_preussenmunster_20261219",
           "cid_ger3_hoffenheimii_wehen_20261219",
+          "cid_ger3_meppen_ingolstadt_20261219",
           "cid_ger3_regensburg_fortunakoln_20261219",
           "cid_ger3_wurzburgerkickers_grossaspach_20261219",
           "cid_gre1_volosnfc_levadiakos_20261219",
@@ -15216,15 +15276,19 @@
           "cid_gre2_karditsa_aellarissa_20261219",
           "cid_gre2_nikivolos_athenskallithea_20261219",
           "cid_gre2_olympiacospiraeusb_paokb_20261219",
+          "cid_hun1_debrecen_paks_20261219",
           "cid_hun1_nyiregyhaza_vasas_20261219",
           "cid_idn2_deltrassidoarjo_kendaltornado_20261219",
           "cid_idn2_persikukudus_persikaddepok_20261219",
           "cid_idn2_red_perselalamongan_20261219",
           "cid_ind2_gokulamkerala_shillonglajong_20261219",
           "cid_isr1_hapoeltelaviv_hapoelhaifa_20261219",
+          "cid_isr1_ironitiberias_kiryatshmona_20261219",
+          "cid_isr1_maccabipetahtikva_sakhnin_20261219",
           "cid_ita1_sassuolo_parma_20261219",
           "cid_ita2_benevento_pisa_20261219",
           "cid_ita2_carrarese_usavellino_20261219",
+          "cid_ita2_empoli_sampdoria_20261219",
           "cid_ita2_juvestabia_mantova_20261219",
           "cid_ita2_padova_cesena_20261219",
           "cid_ita2_vicenza_sudtirol_20261219",
@@ -15240,8 +15304,10 @@
           "cid_jpn1_vvarennagasaki_urawareddiamonds_20261219",
           "cid_kos1_drenica_gjilani_20261219",
           "cid_kos1_vushtrria_dukagjini_20261219",
+          "cid_mar1_irtanger_uniontouarga_20261219",
           "cid_mar2_chababatlaskhenifra_jeunessemassira_20261219",
           "cid_mar2_chababmohammedia_usboujaad_20261219",
+          "cid_mar2_mouloudiaoujda_kackenitra_20261219",
           "cid_mar2_olympiquekhouribga_yacoubelmansour_20261219",
           "cid_mwi1_civoutd_redlions_20261219",
           "cid_mwi1_ekhaya_mitundubaptist_20261219",
@@ -15249,9 +15315,19 @@
           "cid_mwi1_mafco_mightywanderers_20261219",
           "cid_mys1_kualalumpurcity_terengganu_20261219",
           "cid_mys1_penang_negerisembilan_20261219",
+          "cid_ned1_excelsior_azalkmaar_20261219",
+          "cid_ned2_vvvvenlo_jongutrecht_20261219",
           "cid_nir1_coleraine_bangor_20261219",
+          "cid_nir1_crusaders_glentoran_20261219",
           "cid_nir1_dungannon_ballymena_20261219",
           "cid_nir1_limavady_larne_20261219",
+          "cid_nir1_linfield_cliftonville_20261219",
+          "cid_nir1_portadown_carrickrangers_20261219",
+          "cid_nir2_ards_annagh_20261219",
+          "cid_nir2_armagh_warrenpoint_20261219",
+          "cid_nir2_handwwelders_institute_20261219",
+          "cid_nir2_loughgall_rathfriland_20261219",
+          "cid_nir2_moyola_dundela_20261219",
           "cid_por2_amarante_chaves_20261219",
           "cid_rou1_petrolul_voluntari_20261219",
           "cid_rou1_sepsisfgheorghe_csikszeredamciuc_20261219",
@@ -15271,14 +15347,17 @@
           "cid_smr1_sanmarinoacademyu22_murata_20261219",
           "cid_syr1_damascusalahli_alkaramah_20261219",
           "cid_tun1_metlaoui_bizertin_20261219",
+          "cid_tur1_galatasaray_alanyaspor_20261219",
           "cid_tur1_istanbulbasaksehir_erzurumbb_20261219",
           "cid_tur1_konyaspor_eyupspor_20261219",
           "cid_tur2_batmanpetrolspor_antalyaspor_20261219",
           "cid_tur2_erokspor_bandirmaspor_20261219",
+          "cid_tur2_karagumruk_bodrumspor_20261219",
           "cid_tur2_kayserispor_boluspor_20261219",
           "cid_uae2_alfujairah_althaid_20261219",
           "cid_uae2_palmcity_alittifaq_20261219",
           "cid_uga1_kitara_vipers_20261219",
+          "cid_uga1_updf_blackspower_20261219",
           "cid_usa1_vancouverwhitecaps_newenglandrevolution_20261219",
           "cid_wal1_cambrianunited_haverfordwest_20261219",
           "cid_wal2_bala_penrhyncoch_20261219",
@@ -15313,20 +15392,20 @@
         "state": "PRESENT_CONVERGED",
         "observed": true,
         "sourcePath": "data/deploy-snapshots/2026-12-19/fixtures.json",
-        "canonicalRows": 242,
-        "publishedRows": 242,
+        "canonicalRows": 241,
+        "publishedRows": 241,
         "missingCanonicalFixtureIds": [],
         "extraPublishedFixtureIds": [],
         "duplicatePublishedFixtureIds": []
       },
       "systemHealth": {
         "observed": true,
-        "state": "OBSERVED_WARNING",
+        "state": "OBSERVED_ERROR",
         "sourcePath": "data/system-health/2026-12-19.json",
-        "severity": "warning",
-        "alert": false,
-        "activeIssueCount": 17,
-        "actionableIssueCount": 8
+        "severity": "error",
+        "alert": true,
+        "activeIssueCount": 18,
+        "actionableIssueCount": 9
       },
       "authority": {
         "footballTruthMutable": false,
@@ -15345,7 +15424,7 @@
     },
     "verifiedFinal": {
       "source": "data/final-results/2026-12-19",
-      "fileCount": 166,
+      "fileCount": 188,
       "authority": "scored_final_evidence"
     },
     "downstream": {
