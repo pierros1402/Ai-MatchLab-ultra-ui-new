@@ -2595,3 +2595,148 @@ CR findings formally closed: 0/6.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_RECOVERY_AUTHORITY_INVENTORY_CORRECTION_V2_20261219
+
+Previous verified checkpoint:
+af8f997a4d6c24b416ebaf69e78751d591628d5d
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+### Historical preflight interruption
+
+Local implementation preflight passed.
+Four local source modules captured.
+Historical manifests verified: 19/19.
+
+The first repository inventory attempt stopped
+at Repository tree incomplete.
+
+No incomplete inventory was accepted.
+No candidate source was modified.
+No behavioral test was executed.
+No Master Plan update occurred in that attempt.
+
+### Corrected inventory
+
+Root tree SHA:
+894c04be25817a9a51145c76b7023983bf94e034
+
+Engine subtree SHA:
+70f31f71956e6cf1e5ce8b4186e99bb79c586cc3
+
+Engine subtree complete: true.
+Engine subtree truncated: false.
+Engine blobs: 1527
+Relevant source files: 74
+
+Inventory SHA256:
+b97d5faf108c8c23154fb366c7e295c5ccfd3b966afced343ffb689115e41673
+
+Inventory encoding:
+UTF8, path-sorted, LF-separated,
+blob SHA followed by full repository path.
+
+Required repository source bindings: 3/3 PASS.
+
+External state recovery source:
+engine-v1/core/checkpoint-aware-targeted-value-comparison-external-state-crash-recovery.js
+
+External state recovery blob:
+28927e45f4b48f4e02c5563fd9674c526c7dcbd8
+
+### Local primitive adjudication
+
+Exclusive ownership:
+Reusable exclusive marker creation and
+durable persistence principles.
+Not proof of original writer exclusion.
+
+Coordinator V3:
+Reusable process-local capability and
+journal revalidation principles.
+Not an independent recovery authority
+or cross-process fencing boundary.
+
+Journal identity:
+Reusable identity and hash-chain verification.
+Not external journal-head authority.
+
+Journal storage:
+Reusable durable persistence under
+single-writer assumptions.
+Not cross-process compare-and-swap.
+
+All existing source modules preserved.
+
+### Current position
+
+Accepted historical qualification baseline:
+348/348 PASS.
+
+Historical behavioral execution accounting:
+372 total recorded executions.
+361 PASS.
+11 preserved historical fixture-binding failures.
+
+Historical manifests: 19/19 verified.
+New behavioral tests: 0.
+Previous qualified suites rerun: 0.
+Previous source modules modified: 0.
+
+Recovery authority design: STRUCTURAL PASS.
+Local primitive adjudication: COMPLETED.
+Repository inventory: COMPLETE.
+Repository primitive suitability: PENDING.
+
+### Exact next phase
+
+RECOVERY_AUTHORITY_REPOSITORY_PRIMITIVE_ADJUDICATION
+
+Inspect exact pinned repository sources
+for authority verification, replay protection,
+writer fencing and external state recovery.
+
+Determine reuse and adaptation boundaries.
+Do not duplicate existing repair kernels.
+
+Then freeze deterministic synthetic fixtures
+and exact expected diagnostics for A01-A28
+and P01-P03.
+
+### Remaining work
+
+1. Repository primitive adjudication.
+2. Deterministic authority fixture matrix.
+3. Isolated synthetic admission qualification.
+4. Independent authority and fencing.
+5. Durable replay protection.
+6. Exclusive recovery custody qualification.
+7. Controlled rollback.
+8. Rollback interruption and restart.
+9. Durable guard release and cleanup.
+10. Release and cleanup interruption tests.
+11. CR04 orphan reader lease lifecycle.
+12. CR05 HTTP reader completion lifecycle.
+13. CR06 child-process lifetime qualification.
+14. Final isolated integrated regression.
+15. Source-bound evidence consolidation.
+16. Independent CR01-CR06 closure review.
+17. Separately authorized production integration.
+
+Independent trust and external journal-head
+authority remain unresolved.
+
+Real authority issued: false.
+Exclusive recovery custody established: false.
+Recovery authorization: false.
+Rollback authorization: false.
+Guard release authorization: false.
+Cleanup authorization: false.
+
+Final integrated regression: NOT PERFORMED.
+CR findings formally closed: 0/6.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
