@@ -7743,3 +7743,175 @@ Real authority issued: false.
 Recovery authorized: false.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_TRUST_SEMANTIC_REVIEW_PREPARATION_AND_PARALLEL_T1_20261219
+
+Previous checkpoint:
+32afe0feede60a172c651eee865708629442cf1f
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### Main workstream
+
+Targeted semantic source capture: PASS.
+Git blobs verified: 6/6.
+SHA256 readback: 6/6.
+Windows capture manifest: 7/7.
+
+Capture report SHA256:
+661f256aa8a24e1bea505b1e807762c197e1e8c4017da48646f144dd1c0595cd
+
+Capture manifest SHA256:
+2aaf4029070b15246f3ff23e9d9f637187e5ad78f7d59d470a208a2fe2322fb2
+
+Source review preparation: PASS.
+Six original source files preserved.
+Pre-read and post-read source integrity: PASS.
+
+Review export:
+C:\Users\pierr\AppData\Local\Temp\AI_MATCHLAB_CR01_ffdc1af72c284fd2b765fe510be34bc5\AI_MATCHLAB_TRUST_SOURCE_SEMANTIC_REVIEW_V1.txt
+
+Review export SHA256:
+3035a7bf8679a3cc71b6823a951b9ae97bb9a13c4aba9a6072123e7de5194725
+
+Review export bytes:
+138883
+
+Semantic review remains pending.
+No source execution.
+No provider qualification claimed.
+No actual trust ownership established.
+
+Historical WSL manifests: 43.
+Accepted baseline: 712/712.
+Fencing fixtures: 24/24 PASS_BOUNDED.
+Historical executions: 737.
+Historical passes: 725.
+Historical failures: 12.
+Historical tests rerun: 0.
+
+### Parallel Rescue V12.3B.T1 continuity
+
+Rescue checkpoint: 20261218-181925.
+
+Status:
+PASS_V12_3B_T1_DOCUMENTARY_RESEARCH
+__TOOL_SELECTION_AND_SECURITY_HOLD
+
+Documentary findings accepted as bounded
+parallel research, not runtime qualification.
+
+Continuity file:
+AI_MATCHLAB_V12_3B_T1_CONTINUITY_20261219.md
+
+Continuity SHA256:
+854986a206c45ff0c6308ea76cd6ce631f97703442b056c1175ff0160aedb543
+
+Uploaded continuity hash independently verified
+in main conversation.
+
+Gitleaks v8.30.1 assessed.
+Release ID: 299662760.
+Published release digests documented.
+No actual executable bytes verified.
+
+Maintainer direction reported:
+feature-complete, security patches only,
+attention shifting to Betterleaks.
+
+F01: Full-output redaction assurance gap.
+F02: Archive and nested-member coverage gap.
+F03: Git object coverage gap.
+F04: Uncontrolled exclusion risk.
+F05: Offline and Windows runtime qualification pending.
+F06: Artifact authenticity and provenance HOLD.
+
+Specific scanner selected: false.
+Specific executable selected: false.
+Artifact authenticity verified: false.
+Synthetic qualification categories executed: 0/24.
+
+Next proposed parallel gate:
+Bounded document-only comparison of Gitleaks
+and Betterleaks and trust-policy adjudication.
+
+No further general mechanism inventory.
+No procurement, installation or scanner execution
+authorized by this checkpoint.
+
+Mandatory unresolved coverage:
+14 unknown-format files, 8 unique SHA256 groups.
+16 images: 14 PNG and 2 ICO.
+664 Work7 indications: 206 + 458.
+Indications are not confirmed secrets.
+
+V12.2 scope:
+5808 files, 239996914 bytes.
+298 ZIP archives.
+4615 reconstructed source files.
+2252 unique code blobs.
+52 PR diff blobs.
+47 local-only exclusions preserved.
+
+Remaining parallel obligations:
+Scanner selection and provenance.
+Separately authorized acquisition and integrity.
+Synthetic detection and safe-output qualification.
+Exact payload allowlist enforcement.
+Archive, nested-member and Git object coverage.
+Image and unknown-format review.
+V12.3B sensitive-content review.
+V12.3C finding disposition.
+V12.4 semantic evidence review.
+V13 final packages and independent offline restoration.
+V14 separately approved private transfer
+and downloaded SHA256 verification.
+P0 Delta.
+P1-01 through P1-04.
+Historical PR base independent verification.
+Synthetic merge coverage.
+
+SecurityReview: PENDING.
+Work7 security: HOLD.
+ExternalBackupVerified: false.
+
+### Exact next main phase
+
+TRUST_INFRASTRUCTURE_SOURCE_SEMANTIC_ADJUDICATION
+
+Review all six captured implementations
+against PQ01-PQ12.
+
+Identify reusable primitives, implemented
+capabilities, external dependencies,
+disabled modes and unresolved trust boundaries.
+
+Do not infer operational independence
+from configuration or local source code.
+
+### Remaining main obligations
+
+Independent oracle approval.
+Independent trust ownership and qualification.
+External journal-head authority.
+Durable single-use replay ledger.
+Authority expiry and revocation.
+Exclusive recovery custody.
+Controlled rollback and interruption restart.
+Durable guard release and cleanup.
+CR04 orphan reader leases.
+CR05 HTTP reader lifecycle.
+CR06 child-process lifetime.
+Final integrated regression.
+Evidence consolidation and independent closure.
+Separately authorized production integration.
+
+Candidate source writes: 0.
+CR findings formally closed: 0/6.
+Real authority issued: false.
+Recovery authorized: false.
+Production authorization: HOLD.
+No merge or deployment.
