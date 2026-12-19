@@ -4793,3 +4793,124 @@ CR findings formally closed: 0/6.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_RECOVERY_AUTHORITY_MUTATION_SOURCE_INVENTORY_20261219
+
+Previous verified checkpoint:
+2807a18279d4f839790f4b31519084456c61dabb
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### Completed qualification
+
+Evaluator V1: 150/150 PASS.
+V2 adversarial qualification: 40/40 PASS.
+V2 frozen regression: 150/150 PASS.
+Combined V2 qualification: 190/190 PASS.
+
+Accepted historical executions: 688/688.
+Total historical executions: 712.
+Historical passes: 701.
+Historical failures: 11.
+
+These are cumulative execution counts,
+not distinct integrated regression test IDs.
+
+### Mutation source inventory
+
+Status: PASS.
+
+Parser V2 SHA256:
+a261fe7414b808c999487d0bf4d9b8f9dec95d114af48af43477a3fa054384c6
+
+Evaluator V2 SHA256:
+2b6bae1f3feb69c8188c0920cf1c82134e13699036cb4986231feebed6b0f8e0
+
+Frozen regression harness SHA256:
+f0c7b6cd39f4a2d58dfa8506c9ead9ed9f477b00b8abc02680ef5f83ca2f5830
+
+Adversarial harness SHA256:
+9f5acc59eb35141efb3309ca5b961a275860db07472c53defe3fba7aaa97b810
+
+Frozen oracle SHA256:
+192c67ba7c6619bc5c23fa714cada33dd16d0b912aa15a935e82850af9d4dfb8
+
+Historical manifests verified before inspection: 28/28.
+Historical manifests verified after inspection: 28/28.
+Source syntax: 2/2 PASS.
+
+Exact parser, evaluator and frozen harness
+sources emitted for mutation-anchor adjudication.
+
+Source modules modified: 0.
+Frozen expectations modified: 0.
+Local artifact writes: 0.
+Previous tests rerun: 0.
+New behavioral test executions: 0.
+Mutants created: 0.
+Mutants executed: 0.
+
+### Mutation qualification requirements
+
+Use isolated source copies only.
+Bind every mutant to the exact original source hash.
+Require an exact and unique replacement anchor.
+Record original and mutated source hashes.
+Preserve the frozen test expectations.
+
+Predeclare the intended defect and expected detecting
+fixture IDs before executing each mutant.
+
+Distinguish behavioral kills, surviving mutants,
+equivalent mutants and invalid mutants.
+
+Syntax errors, import failures, timeouts and
+harness failures are not behavioral kills.
+
+Preserve all mutation outcomes, including failures.
+Do not silently remove surviving mutants.
+
+### Exact next phase
+
+RECOVERY_AUTHORITY_V2_MUTATION_MATRIX_AND_EXECUTION
+
+Mutation qualification remains NOT_RUN.
+Independent oracle qualification remains HOLD.
+
+### Remaining ordered work
+
+1. Source-bound mutation matrix and execution.
+2. Adjudicate surviving and invalid mutants.
+3. Independent oracle semantic approval.
+4. Independent trust and writer fencing.
+5. Durable single-use replay protection.
+6. Exclusive recovery custody qualification.
+7. Controlled rollback implementation.
+8. Rollback interruption and restart.
+9. Durable guard release and cleanup.
+10. Release and cleanup interruption qualification.
+11. CR04 orphan reader lease lifecycle.
+12. CR05 HTTP reader completion lifecycle.
+13. CR06 child-process lifetime qualification.
+14. Final isolated integrated regression.
+15. Source-bound evidence consolidation.
+16. Independent CR01-CR06 closure review.
+17. Separately authorized production integration.
+
+### Authorization
+
+Independent oracle qualified: false.
+Real authority issued: false.
+Exclusive recovery custody established: false.
+Recovery authorization: false.
+Rollback authorization: false.
+Guard release authorization: false.
+Cleanup authorization: false.
+
+CR findings formally closed: 0/6.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
