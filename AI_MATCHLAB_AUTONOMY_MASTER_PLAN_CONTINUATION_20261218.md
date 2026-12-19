@@ -6446,3 +6446,133 @@ CR findings formally closed: 0/6.
 Production authorization: HOLD.
 
 No merge or deployment.
+
+## CR01_CR03_FENCING_DESCRIPTOR_LIFETIME_F10_F11_20261219
+
+Previous verified checkpoint:
+087d1ce38ce065703a28cf5b0d7036591458f404
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### Descriptor lifetime qualification
+
+F10-F11: 2/2 PASS.
+
+F10: parent SIGKILL with surviving inherited descriptor.
+F11: normal parent exit with surviving child descriptor.
+
+Actual independent Linux processes used.
+Controlled descriptor inheritance used.
+Parent and child exit status independently observed.
+Child descriptor device and inode observed through procfs.
+Independent supervisor adopted and reaped descendants.
+
+Independent contender denied while parent was alive.
+Independent contender denied after parent termination
+while inherited descriptor remained open.
+
+Fresh contender acquired only after child termination
+and final descriptor closure.
+
+Persistent synthetic guard remained byte-identical.
+Lockfile identity remained unchanged.
+No served artifact mutation.
+
+### Evidence
+
+Harness SHA256:
+57bc2650a35c6788e172aa141288502cddea4609d5735381815ca049b2ec62bf
+
+Summary SHA256:
+aa142656979500c0620e63b00f7c3b0737f767e7d989ce68b51e87606982215e
+
+Manifest SHA256:
+c293450d7e36a819b3c0024de0085f1090b1738ad604c7b59d2e778d00c25dfd
+
+Evidence directory:
+/home/pierr/aiml-cr01-linux-tXW4bY4X/transaction-foundation-v1/fencing-descriptor-v1-evidence-4LYX1oWV
+
+Historical manifests verified: 37/37.
+New manifest verified: 9/9.
+Total manifests: 38.
+
+### Qualification accounting
+
+Previous accepted baseline: 697/697.
+New descriptor lifetime fixtures: 2/2.
+Cumulative accepted executions: 699/699.
+
+Fencing fixtures passed: 11/24.
+Remaining fencing fixtures: 13.
+
+Historical tests rerun: 0.
+Previous primitive and harness unchanged.
+
+### Limitations
+
+Controlled inherited descriptor surrogates only.
+Production child lifecycle remains unqualified.
+CR06 remains open.
+
+No proof of arbitrary child containment.
+No hostile process security boundary.
+No Render qualification.
+No power-loss qualification.
+No independent recovery authority established.
+
+### Evidence retention and cleanup
+
+Two successful owned sandboxes removed
+after process termination and invariant checks.
+
+Harness, case reports, summary,
+execution log and manifest retained.
+
+Failure evidence must be preserved.
+No new ZIP created.
+
+### Exact next phase
+
+RECOVERY_AUTHORITY_FENCING_FILESYSTEM_GUARD_F12_F18
+
+Qualify symlink and hardlink rejection.
+Qualify lockfile replacement and unlink detection.
+Qualify expected inode mismatch.
+Qualify persistent guard retention after
+normal exit and SIGKILL.
+
+Then execute F19-F24 composition and denial fixtures.
+
+### Remaining work
+
+Complete all 24 fencing fixtures.
+Independent oracle approval.
+Independent trust and external journal-head authority.
+Durable single-use replay ledger.
+Authority expiry and revocation.
+Exclusive recovery custody.
+Controlled rollback and restart.
+Durable guard release and cleanup.
+CR04-CR06 lifecycle qualification.
+Final integrated regression and evidence consolidation.
+Independent closure and separate production authorization.
+
+### Authorization
+
+Independent oracle qualified: false.
+Real authority issued: false.
+Exclusive recovery custody: false.
+Recovery authorized: false.
+Rollback authorized: false.
+Guard release authorized: false.
+Runtime cleanup authorized: false.
+
+Candidate source writes: 0.
+Isolated prototype source writes in this phase: 1.
+CR findings formally closed: 0/6.
+Production authorization: HOLD.
+
+No merge or deployment.
