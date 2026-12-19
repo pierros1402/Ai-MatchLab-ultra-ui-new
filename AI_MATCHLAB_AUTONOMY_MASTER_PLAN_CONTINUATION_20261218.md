@@ -8494,3 +8494,162 @@ Synthetic merge coverage.
 
 SecurityReview: PENDING.
 ExternalBackupVerified: false.
+
+## CR01_CR03_ADMINISTRATIVE_CUSTODY_ADMISSION_PENDING_20261219
+
+Previous Master Plan checkpoint:
+c5d07e7a123b4aee9b71f8c02700fdf915c39162
+
+Candidate PR458:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+Provider availability report:
+edbd7c35732bdf460ef1ec4b97b555b1e585b06e46f9e78a836434978c5692c5
+
+Provider availability manifest:
+6036a078a4a04313674d5f15340202f2e98bad8288283019ca8dcd37886b80a4
+
+Prior evidence binding: PASS.
+
+Preferred isolated qualification candidate:
+NEON_FREE.
+
+Proposed admission sequence:
+A01 Actual account availability.
+A02 Administrative custody.
+A03 Isolated qualification database.
+A04 Restricted identities.
+A05 Transactional qualification.
+A06 Failure and recovery qualification.
+A07 Independent PQ01-PQ12 adjudication.
+
+Current gate: A01.
+Actual account availability: UNKNOWN.
+Actual owners verified: 0/8.
+Provider requirements qualified: 0/12.
+Actual providers qualified: 0.
+
+Proposed administrative owner: project owner.
+This is not verified ownership.
+
+Executor must not possess database administrative
+credentials, signing private keys, unrestricted
+head mutation or replay reset privileges.
+
+No account creation, database provisioning,
+credential generation, key generation or
+provider execution authorized at this checkpoint.
+
+Accepted baseline: 712/712.
+Fencing fixtures: 24/24.
+Historical tests rerun: 0.
+Historical WSL manifests: 43.
+CR findings closed: 0/6.
+
+NEXT:
+Confirm existing Neon account availability
+before isolated provider admission.
+
+All previously recorded main obligations retained.
+Production authorization: HOLD.
+No candidate source changes, merge or deployment.
+
+## RESCUE_T1_P2A_ATTESTATION_ADJUDICATION_20261219
+
+Parallel Rescue checkpoint: 20261218-181925.
+
+Operator-supplied V12.3B.T1-P2A handoff.
+
+Original manifest before: 22/22 PASS.
+Original manifest after: 22/22 PASS.
+New manifest: 15/15 PASS.
+New network requests: 0.
+Pinned asset bindings: 4/4 PASS.
+Attestation decoding: 2/2 PASS.
+Certificate parsing: 2/2 PASS.
+
+Original evidence modifications: 0 reported.
+
+P2-F01 corrected.
+P2-F02 remains unresolved: 11 versus 8 assets.
+P2-F03 corrected.
+
+Declared certificate subject:
+CN=Attester, O="GitHub, Inc."
+
+Declared certificate issuer:
+CN=Fulcio Intermediate l1, O="GitHub, Inc."
+
+Declared SAN:
+https://dotcom.releases.github.com
+
+Declared subject name and digest match: 2/2.
+
+Source commit, build workflow and build invocation
+not identified in the extracted claims.
+
+Possible release-distribution attestation.
+Exact predicate classification not established.
+
+New finding P2A-F01:
+Attestation Predicate Type Classification Required.
+
+StatementType and PredicateType were reportedly
+exported in DECLARED_PROVENANCE_CLAIMS.json
+but not displayed in the console output.
+
+Source-build-binary binding remains HOLD.
+Cryptographic attestation verification not performed.
+
+Evidence folder:
+C:\Users\pierr\Documents\Betterleaks-Offline-Adjudication-V12-3B-T1-P2A-20261219-152440
+
+Reported report SHA256:
+069A45078DE1ADA1C2B65B9E978BA4AA113F3CED02C15EC58A4B71E72BB4889D
+
+Reported manifest SHA256:
+066D92D39B3D5AD4469CEFEB494F92B8C2C0C005705BC941CE3F413473E142BB
+
+Reported continuity SHA256:
+6863E17228099433DE3853F26ED720B9539CC32F152DA8B25425D0A89C2AB445
+
+Continuity filename:
+MASTER_PLAN_CONTINUITY_V12_3B_T1_P2A.md
+
+Hashes and integrity results are operator-reported.
+Independent main-session recomputation not performed.
+
+TR01-TR03: DOCUMENTARY PASS.
+TR04-TR08: HOLD.
+TR09-TR10: NOT RUN.
+STOP-01: ACTIVE.
+STOP-02 through STOP-10 retained.
+
+Next proposed parallel gate:
+V12.3B.T1-P2B targeted offline attestation
+type adjudication using existing metadata only.
+
+Close offline metadata investigation after P2B.
+Further checksum investigation requires a
+separate evidence-based decision.
+
+No new network acquisition, executable download,
+installation, build or scanner execution.
+
+Mandatory backlog retained:
+Synthetic qualification: 0/24.
+Unknown formats: 14 files, 8 SHA256 groups.
+Image review: 16 files.
+Work7 unresolved indications: 206 + 458 = 664.
+Archive coverage: 298 ZIP files.
+Unique code blobs: 2252.
+PR diff blobs: 52.
+Allowlisted payload: 5808 files.
+
+V12.3B, V12.3C, V12.4, V13, V14,
+P0 Delta, P1-01 through P1-04,
+historical PR base independent verification
+and synthetic merge coverage remain pending.
+
+SecurityReview: PENDING.
+ExternalBackupVerified: false.
