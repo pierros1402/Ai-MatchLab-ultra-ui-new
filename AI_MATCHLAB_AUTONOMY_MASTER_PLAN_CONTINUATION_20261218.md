@@ -8653,3 +8653,185 @@ and synthetic merge coverage remain pending.
 
 SecurityReview: PENDING.
 ExternalBackupVerified: false.
+
+
+## CR01_CR03_NEON_ACCOUNT_SECURITY_ADJUDICATION_20261219
+
+A01 account availability visually verified.
+A02 initial account security hardening completed.
+
+- Neon Free Plan: USD 0/month.
+- Displayed limits: 1 GB storage, 100 compute hours,
+  autoscaling to 2 CU, 10 branches per project.
+- One visible organization administrator.
+- Google sign-in configured.
+- Personal authenticator 2FA enabled, visually verified.
+- Fresh login with authenticator challenge: operator-reported PASS.
+- Organization MFA requirement: visually verified ENABLED.
+- Automatic addition of new users: visually verified OFF.
+- No verified domain displayed.
+- Private networking requires higher-tier plan.
+- No projects existed at initial account inspection.
+- No API key creation, GitHub integration activation,
+  database provisioning or Render integration authorized.
+
+Evidence basis: user screenshots and operator report.
+Independent administrative custody separation is not established.
+Actual owners qualified: 0/8.
+Provider requirements qualified: 0/12.
+Production providers qualified: 0.
+Neon remains a qualification candidate only.
+
+Accepted isolated baseline: 712/712.
+Historical tests rerun: 0.
+
+Next: A03 isolated PostgreSQL qualification project admission,
+subject to separate explicit provisioning approval.
+Synthetic data only. No production credentials or data.
+Production authorization remains false.
+
+
+
+## RESCUE_T1_P2B_FINAL_ATTESTATION_ADJUDICATION_20261219
+
+P2B offline metadata investigation CLOSED.
+Operator-reported pinned evidence 3/3,
+prior manifest pre/post 15/15, new manifest 12/12.
+Network requests: 0. Prior evidence mutations: 0.
+
+Evidence directory:
+Betterleaks-Final-Attestation-Adjudication-V12-3B-T1-P2B-20261219-155125
+
+Report SHA256:
+D87B24A3E3C4FDA36751BD1ACED351E026162671634B4F776F0053B177CC8C9B
+Manifest SHA256:
+5B9130BEF367EA56D5430B212E4BF97A3F3AD707EABE395C6AEC51CB93CFC2B7
+Continuity SHA256:
+E539357F619E6662297FED0924053D35A0AE31E6BBCFEB962058F9072BF6E3C1
+
+Statement type: https://in-toto.io/Statement/v1
+Predicate type: https://in-toto.io/attestation/release/v0.2
+Declared release attestations: 2.
+Declared SLSA build provenance attestations: 0.
+Subject metadata agreement: 2/2.
+
+P2B-F01: classifier omitted the actual release/v0.2 URI.
+Append-only semantic correction; original report preserved.
+No rerun required.
+Full schema validation and cryptographic verification not performed.
+Source-build-binary binding remains unqualified.
+Asset inventory discrepancy 11/8 remains unresolved.
+
+
+
+## RESCUE_T1_P3_SIGNED_CHECKSUM_EVIDENCE_20261219
+
+P3 bounded acquisition completed, operator-reported.
+Prior pinned evidence 3/3; pre/post P2B manifest 12/12.
+Two approved artifacts, 10573 bytes total.
+HTTP requests: 4. New manifest: 17/17.
+Six checksum entries, zero duplicates/conflicts.
+Windows checksum agreement: 2/2.
+
+checksums.txt:
+Asset 891866260, 612 bytes.
+SHA256 f89f2db94e81cb1108c226b7900035b8d12b614361a8aef466b456b7660aa1fe
+
+checksums.txt.sigstore.json:
+Asset 891866274, 9961 bytes.
+SHA256 3d5e7ac6552149ee0e0cc0031c099efb47290f249c3ea7ce2849c93ab392e9e5
+
+Bundle: application/vnd.dev.sigstore.bundle.v0.3+json
+Content: MESSAGE_SIGNATURE.
+Declared signer:
+https://github.com/betterleaks/betterleaks/.github/workflows/release.yml@refs/tags/v2.0.3
+Declared issuer:
+https://token.actions.githubusercontent.com
+Declared source commit:
+bc75d2b1c15aa90276023ec7fd4c61ef5853af76
+Declared run: 49872217729, attempt 1.
+Transparency entry and timestamp material present.
+
+Evidence directory:
+Betterleaks-Signed-Checksum-Evidence-V12-3B-T1-P3-20261219-160254
+
+Report SHA256:
+35ceb83544f5646c45ded58df9f59058fa6760970d599edfbbc9960efbf2738a
+Manifest SHA256:
+622d8dc9045c10927932ac542dc994d6b5335c86cbedd7bd9eedfb9a38498106
+Continuity SHA256:
+e919b8aa82abb6e6f25e0057c696d0a57c0aefa4a9b86ee8796e7b2067689a9d
+
+Cryptographic authenticity not verified.
+Authenticated checksums alone do not prove build provenance.
+No trust gate promotions.
+
+
+
+## RESCUE_T1_P4_VERIFICATION_DESIGN_ADJUDICATION_20261219
+
+P4 documentary design accepted for bounded qualification planning.
+Operational procurement/execution remains HOLD.
+
+Main conversation independently inspected submitted ZIP:
+AI_MATCHLAB_V12_3B_T1_P4_DESIGN.zip
+
+ZIP SHA256:
+12fe5989ad5d934dcef281572ac773322b4a30d03622d8f1aee428c66ab00e12
+Bytes: 4533. CRC PASS. Unique members: 3/3.
+Manifest hashes and sizes: 2/2 PASS.
+Separate attachments match ZIP members: 3/3.
+
+Report SHA256:
+813d67a09d9c4e4a433c40b9c59b7a277373c93649964b2da56f05eddcb437b0
+Manifest SHA256:
+b003dfbb1674ec37d662f75862c379cea55bb30b74cf32e43025a7257eec8fad
+Continuity SHA256:
+fd008684252123b2e82d6bb8b4b6c138c19aefe5fc614915a1912938d0fcbd0e
+
+Cosign v3 verify-blob selected as candidate mechanism.
+Exact executable and independent bootstrap trust remain unapproved.
+ROOT-01 through ROOT-08 remain proposed qualification criteria.
+CV01 through CV12 retained.
+Fulcio OID documentary mapping 21/21 reported by P4;
+not independently revalidated against upstream in main conversation.
+
+Require authenticated TUF artifact key and trusted root.
+Require pre-execution Cosign signature verification.
+Exact signer/issuer, Rekor and RFC3161 verification,
+same-leaf OID policy and authenticated signing time.
+Exact build run/attempt evidence remains pending.
+No custom verifier, recursive procurement or trust downgrade.
+
+Next: P4A existing trusted verification base readiness.
+Read-only local inventory only, without executing candidates.
+Separate user approval required.
+Stop if no acceptable bootstrap exists.
+
+TR01-03 DOCUMENTARY PASS.
+TR04-08 HOLD.
+TR09-10 NOT RUN.
+STOP-01 ACTIVE; STOP02-10 retained.
+Asset discrepancy 11/8 unresolved.
+Experimental qualification: 0/24.
+
+Retained obligations:
+5808 allowlisted files; 298 ZIP archives;
+2252 unique code blobs; 52 PR diff blobs;
+14 unknown-format files in 8 groups; 16 images;
+206 + 458 = 664 unresolved sensitive indications,
+not confirmed secrets.
+
+V12.3B security review, V12.3C disposition,
+V12.4 semantic review, V13 composition/restoration,
+V14 external backup, P0 Delta, P1-01 through P1-04,
+historical PR base verification and synthetic merge coverage
+remain mandatory.
+
+SecurityReview=PENDING
+ExternalBackupVerified=False
+ProductionAuthorized=False
+
+Preserve all primary evidence and historical manifests.
+No repeat P2/P2A/P2B/P3/P4.
+No binary download, scanner execution or production integration.
