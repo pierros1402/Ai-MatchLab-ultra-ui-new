@@ -5217,3 +5217,134 @@ Candidate source writes: 0.
 CR findings formally closed: 0/6.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_FINAL_MUTATION_ADJUDICATION_V1_20261219
+
+Previous verified checkpoint:
+f42dde033de25e500a7c7cae1273390a9ea45a74
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### Final targeted synthetic mutation qualification
+
+Status: PASS
+
+Initial mutation matrix: 24/24 PASS.
+Supplemental mutation matrix: 16/16 PASS.
+Combined mutation score: 40/40.
+Unique mutation IDs: M01-M40.
+Surviving mutants: 0.
+Invalid mutants: 0.
+Unexpected detections: 0.
+
+The planned targeted mutation campaign is complete.
+Coverage is not exhaustive.
+
+The failed supplemental V2 infrastructure attempt
+remains preserved and is not counted as a mutant
+or behavioral failure.
+
+### Evidence
+
+Final adjudication report:
+runtime-recovery-authority-final-mutation-adjudication-v1.json
+
+Report SHA256:
+14678d5cd2580a171e62c605ba9532727b0176f062d73f5effb53cffb2ba5c06
+
+Manifest:
+RECOVERY_AUTHORITY_FINAL_MUTATION_ADJUDICATION_V1_MANIFEST.sha256
+
+Manifest SHA256:
+0a8db96c1d515f413b427a89bd83666166f9efceba677f9b0858d6dbfa6ede71
+
+Historical manifests verified before and after: 30/30.
+New manifest verified: 12/12.
+Total manifests: 31.
+
+Behavioral tests rerun: 0.
+Mutants rerun: 0.
+
+### Cumulative qualification
+
+Evaluator V1: 150/150.
+Evaluator V2 frozen regression: 150/150.
+Evaluator V2 adversarial qualification: 40/40.
+Evaluator V2 total: 190/190.
+
+Accepted historical executions: 688/688.
+Historical executions: 712.
+Historical passes: 701.
+Historical failures: 11.
+
+Repeated qualification executions are included
+in the historical accounting.
+Mutation executions remain separate.
+
+### Completed isolated foundations
+
+- Durable filesystem primitive.
+- Transaction state and journal contracts.
+- Persistent journal and exclusive ownership marker.
+- Ownership-bound preparation and application.
+- Commit receipts and semantic commit evidence.
+- Recovery classification and evidence collection.
+- Application and commit process termination tests.
+- Interrupted staging residue detection.
+- Synthetic recovery authority specification.
+- Frozen oracle and typed schema.
+- Evaluator V1 and hardened evaluator V2.
+- Targeted mutation qualification M01-M40.
+
+These are isolated qualification results,
+not production CR closure.
+
+### Exact next phase
+
+RECOVERY_AUTHORITY_INDEPENDENT_ORACLE_REVIEW_PREPARATION
+
+Prepare a portable source-bound review bundle.
+Preserve the frozen expectations and historical evidence.
+Independent reviewer must adjudicate oracle semantics
+without treating the evaluator as the expected-result authority.
+
+No additional mutation campaign is planned unless
+a specific review finding requires it.
+
+### Remaining ordered work
+
+1. Independent oracle semantic approval.
+2. Independent trust source and external journal-head authority.
+3. Original writer and competing recovery worker fencing.
+4. Durable single-use replay ledger.
+5. Authority expiry and revocation qualification.
+6. Exclusive recovery custody.
+7. Controlled rollback implementation.
+8. Rollback interruption and restart.
+9. Durable guard release and cleanup.
+10. Release and cleanup interruption qualification.
+11. CR04 orphan reader lease lifecycle.
+12. CR05 HTTP reader completion lifecycle.
+13. CR06 child-process lifetime qualification.
+14. Final isolated integrated regression.
+15. Source-bound evidence consolidation.
+16. Independent CR01-CR06 closure review.
+17. Separately authorized production integration.
+
+### Authorization
+
+Independent oracle qualified: false.
+Real authority issued: false.
+Exclusive recovery custody established: false.
+Recovery authorization: false.
+Rollback authorization: false.
+Guard release authorization: false.
+Cleanup authorization: false.
+
+Candidate source writes: 0.
+CR findings formally closed: 0/6.
+Production authorization: HOLD.
+No merge or deployment.
