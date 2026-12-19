@@ -7242,3 +7242,117 @@ Real authority issued: false.
 Recovery authorized: false.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_TRUST_OWNERSHIP_HEAD_PROTOCOL_V1_20261219
+
+Previous checkpoint:
+7c91a91bd82aa8486bfc7a5be13c8e5a78ec552b
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### Main workstream
+
+Status:
+DESIGN_CANDIDATE_EXTERNAL_TRUST_HOLD
+
+Eight ownership roles.
+Eight proposed separation-of-control rules.
+Twenty proposed journal-head decision cases.
+Eight proposed crash-boundary cases.
+Twelve provider qualification requirements.
+
+Actual owners established: 0.
+Actual providers qualified: 0.
+Actual separation rules verified: 0.
+
+Head decision cases executed: 0.
+Crash boundary cases executed: 0.
+
+Authenticated current-head retrieval required.
+A signed historical checkpoint is insufficient.
+Atomic compare-and-advance required.
+Monotonic anti-rollback protection required.
+Durable checkpoint commit required.
+Exact-request idempotent resolution required.
+
+Local journal ahead: HOLD.
+External checkpoint ahead: HOLD.
+Same sequence different hash: HOLD.
+Ambiguous publication outcome: HOLD.
+Unavailable external authority: HOLD.
+
+No automatic promotion, rollback or guard release.
+Exact head agreement only permits other gates
+to be evaluated; it does not authorize recovery.
+
+Signing bytes, transport, storage, freshness protocol,
+multi-fault precedence and local journal integration
+remain unfrozen.
+
+Report SHA256:
+80ba96f29d134f8f1c6f8189dc586a284cf3161d52357a2938e52f43844003b5
+
+Manifest SHA256:
+95daa5c4d8f5c6bc609dd89451bb91ff2ce86949c4de8c65f255f4c0ada46cac
+
+Historical manifests: 42/42.
+New manifest: 5/5.
+Total manifests: 43.
+
+Accepted baseline executions: 712/712.
+Fencing fixtures: 24/24 PASS_BOUNDED.
+Historical executions: 737.
+Historical passes: 725.
+Historical failures: 12.
+Historical tests rerun: 0.
+
+### Parallel continuity
+
+V12.3B.0 continuity recorded in previous checkpoint.
+V12.3B.1 remains the next reported parallel gate.
+No new completion evidence received.
+Gitleaks: HOLD.
+Work7: Security HOLD.
+ExternalBackupVerified: false.
+
+### Exact next main phase
+
+TRUST_PROVIDER_AND_EXISTING_INFRASTRUCTURE_FEASIBILITY_REVIEW
+
+Assess already available authorization infrastructure
+against the twelve provider qualification requirements.
+
+Determine actual ownership and control boundaries.
+Do not infer independent authority from existing
+public keys, local files or service availability.
+
+No provider selection without explicit adjudication.
+No credential access, new keys, service provisioning
+or real grants.
+
+### Remaining main obligations
+
+Independent oracle approval.
+Actual independent trust ownership and qualification.
+External journal-head protocol and implementation.
+Durable single-use replay ledger.
+Authority expiry and revocation.
+Exclusive recovery custody.
+Controlled rollback and interruption restart.
+Durable guard release and cleanup.
+CR04 orphan reader leases.
+CR05 HTTP reader lifecycle.
+CR06 child-process lifetime.
+Final integrated regression.
+Evidence consolidation and independent closure.
+Separately authorized production integration.
+
+Candidate source writes: 0.
+CR findings formally closed: 0/6.
+Real authority issued: false.
+Recovery authorized: false.
+Production authorization: HOLD.
+No merge or deployment.
