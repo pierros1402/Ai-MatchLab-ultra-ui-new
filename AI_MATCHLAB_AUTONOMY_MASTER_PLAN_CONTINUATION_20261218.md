@@ -5106,3 +5106,114 @@ Candidate source writes: 0.
 CR findings formally closed: 0/6.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_RECOVERY_AUTHORITY_MUTATION_SUPPLEMENT_V3_20261219
+
+Previous verified checkpoint:
+efd2e94abd5b069f2802f16cfd102755980aabcb
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### V2 infrastructure failure resolved
+
+M36 contained literal backslash-n characters
+instead of a newline in the mutation anchor.
+
+Corrected runner V3:
+One matrix row corrected.
+Two string literals corrected.
+Fifteen matrix rows unchanged.
+Anchor preflight: 16/16 PASS.
+Detector preflight: 16/16 PASS.
+Runner syntax: PASS.
+
+Failed V2 runner preserved byte-exact.
+Original evaluator and parser unchanged.
+Frozen expectations unchanged.
+
+Corrected runner SHA256:
+c40181535fb48512d8dd0e52555fd145bb1f5c14940c273f1c12980990c9d787
+
+### Supplemental mutation qualification
+
+Status: PASS
+Supplemental mutants: 16.
+Behavioral kills: 16.
+Survivors: 0.
+Invalid mutants: 0.
+Unexpected detections: 0.
+
+Combined mutation qualification:
+40/40 expected behavioral kills.
+
+Mutation coverage remains targeted,
+not exhaustive.
+
+Matrix SHA256:
+b218f3ea404876407129d8a00f7f69a20d31c75596a29bbc4077ad866597a351
+
+Report SHA256:
+93cf3a013933362592749792e3edc970592e60030221226a4988bb95c86c5170
+
+Manifest SHA256:
+87095578066f91ece38bb743d264bfcab1218dcac4c578ff014f150189f4d335
+
+Evidence path:
+/home/pierr/aiml-cr01-linux-tXW4bY4X/transaction-foundation-v1/authority-mutation-v3-evidence-0fUBrjg7
+
+Historical manifests verified: 29/29.
+New manifest verified: PASS.
+Total manifests: 30.
+Previous mutants rerun: 0.
+
+### Cumulative baseline
+
+V2 behavioral qualification: 190/190.
+Accepted historical executions: 688/688.
+Historical executions: 712.
+Historical passes: 701.
+Historical failures: 11.
+
+Mutation executions remain separately counted.
+V2 infrastructure failure is not a behavioral failure.
+
+### Exact next phase
+
+RECOVERY_AUTHORITY_FINAL_MUTATION_ADJUDICATION
+
+### Remaining ordered work
+
+1. Final mutation coverage adjudication.
+2. Independent oracle semantic approval.
+3. Independent trust and original writer fencing.
+4. Durable single-use replay protection.
+5. Exclusive recovery custody qualification.
+6. Controlled rollback implementation.
+7. Rollback interruption and restart.
+8. Durable guard release and cleanup.
+9. Release and cleanup interruption qualification.
+10. CR04 orphan reader lease lifecycle.
+11. CR05 HTTP reader completion lifecycle.
+12. CR06 child-process lifetime qualification.
+13. Final isolated integrated regression.
+14. Source-bound evidence consolidation.
+15. Independent CR01-CR06 closure review.
+16. Separately authorized production integration.
+
+### Authorization
+
+Independent oracle qualified: false.
+Real authority issued: false.
+Exclusive recovery custody established: false.
+Recovery authorization: false.
+Rollback authorization: false.
+Guard release authorization: false.
+Cleanup authorization: false.
+
+Candidate source writes: 0.
+CR findings formally closed: 0/6.
+Production authorization: HOLD.
+No merge or deployment.
