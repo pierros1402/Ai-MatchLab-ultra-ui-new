@@ -9235,3 +9235,71 @@ NEXT:
 EXTERNAL_BACKUP_VERIFIED=False
 PRODUCTION_AUTHORIZED=False
 
+
+
+
+## LOCAL_EVIDENCE_ARCHIVE_CLEANUP_FINAL_20261219
+
+Previous verified checkpoint:
+8882d5dcd1fce8baeeda570824611cf801a3c8f8
+
+Final local cleanup status: PASS.
+
+- Cleanup stages 1 through 4: operator-reported PASS.
+- Initial scoped Downloads inventory: 1109.
+- Archived ZIP files: 498.
+- Archived loose files: 527.
+- Additional archived evidence files: 11.
+- Recoverable ZIP-contained duplicates: 73.
+- Total files recycled from Downloads: 1109.
+- Total bytes removed from Downloads: 827986960.
+- Remaining scoped MatchLab Downloads files: 0.
+- Archive files deleted: 0.
+- Manifest bindings: 4/4 PASS.
+- No permanent Recycle Bin purge authorized.
+
+Permanent evidence location:
+C:\Users\pierr\Documents\AI_MATCHLAB_EVIDENCE\DOWNLOADS_ARCHIVE
+
+Final supplementary evidence manifest:
+REMAINING_EVIDENCE_MANIFEST_20261219-215517-356.csv
+
+SHA256:
+D501F7F8CCECE1BD30FB33DA6483658402F88B3A10D99FAD51BEDB5D95BCC726
+
+Earlier three manifest bindings remain unchanged.
+
+Future evidence retrieval must use the permanent archive
+and exact recovery maps rather than obsolete Downloads paths.
+
+Temporary redundant copies may be removed after verified
+preservation and confirmation that no active dependency
+requires the original path.
+
+Local archive is not an independent external backup.
+Security review remains pending.
+No external transfer authorized.
+
+MAIN WORKSTREAM:
+Resume Neon A05.2 role attribute readback and independent
+rollback confirmation. Do not repeat role creation.
+Permanent restricted role creation remains unauthorized.
+Provider qualification: 0/12.
+Actual trust owners verified: 0/8.
+
+PARALLEL WORKSTREAM:
+D1.1 technical adjudication remains pending.
+D1.1 ZIP is preserved in the permanent evidence archive.
+D2 unauthorized.
+Betterleaks binary trust HOLD.
+STOP-01 ACTIVE.
+Preserve all Rescue P0/P1 obligations.
+
+Accepted historical baseline: 712/712.
+Historical tests rerun: 0.
+
+NEXT_MAIN=NEON_A05_2_READBACK
+NEXT_PARALLEL=D1_1_TECHNICAL_ADJUDICATION
+EXTERNAL_BACKUP_VERIFIED=False
+PRODUCTION_AUTHORIZED=False
+
