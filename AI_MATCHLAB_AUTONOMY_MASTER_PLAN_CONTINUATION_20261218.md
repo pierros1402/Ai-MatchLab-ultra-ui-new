@@ -2084,3 +2084,177 @@ CR findings closed: 0/6.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+---
+
+## CONSOLIDATED_CONTINUATION_CHECKPOINT_20261219_V1
+
+### Current authoritative working checkpoint
+
+- Candidate PR: #458, draft.
+- Candidate HEAD: dd43faece3a3ca08fc65ab5842dc922e41a5547d.
+- Previous verified Master Plan commit:
+  ae88a617491ae571ed836eb2be1d19a9384abbed.
+- Historical successful isolated test executions: 327/327.
+- Historical manifests verified: 16/16.
+- Final integrated regression: NOT PERFORMED.
+- Production authorization: FALSE.
+- CR01-CR06 formally closed: 0/6.
+
+### Completed isolated foundations
+
+1. Durable atomic filesystem writes.
+2. Transaction state transition contract.
+3. Journal identity and hash-chain binding.
+4. Persistent journal storage.
+5. Exclusive ownership and contention testing.
+6. Ownership-bound transaction coordinator.
+7. Verified artifact preparation and retained backups.
+8. Ownership-bound preparation.
+9. Serial multi-artifact application.
+10. Application process-termination qualification.
+11. Durable commit receipt and journal binding.
+12. Commit process-termination qualification.
+13. H01 semantic commit-evidence hardening.
+14. H02 canonical artifact-row normalization.
+15. Hardened semantic negative matrix.
+16. Hardened commit process-termination tests.
+17. Synthetic recovery classification.
+18. Read-only filesystem recovery evidence collector.
+19. Corrected collector behavioral qualification.
+20. Actual crash integration source preflight.
+
+### Latest verified source capture
+
+COLLECTOR_CONTRACT_CAPTURE=PASS
+
+Collector:
+runtime-transaction-recovery-collector-v1.mjs
+SHA256:
+c3e744a18f1f0f8552322b7cb5ccd7023dac67c0b06d5855c31b02d895fea810
+
+Corrected collector test:
+runtime-transaction-recovery-collector-v1.corrected.test.mjs
+SHA256:
+8962c29050e1c14dac2f284fd212d4137ba52ebe87f5f83365a8907259e11a90
+
+Application crash test:
+94396ab903b626ab3a1d18e499f2c5be0637d8e250ac99c896a659d5a2839940
+
+Application crash child:
+a2718f2e1a96a27c26b2fdc639bf4141add96003512fd1f646bbb341fbbf5c47
+
+Hardened commit crash test:
+766efaf089131e702ebbe777dd14d796124324922cb63f9356078bb6e5cb09ba
+
+Hardened commit crash child:
+a0a720633d6e38e02bce707ddae7d9813cd1e374b3cf88a0b8832afb6e8ac347
+
+Collector API:
+collectRecoveryEvidence({root, identity, plan, expectedHead=null})
+
+### Exact next execution
+
+ACTUAL_CRASH_COLLECTOR_INTEGRATION
+
+Create new versioned integration test modules.
+Preserve all historical source modules and test evidence.
+
+Use the existing application and hardened commit crash children.
+
+Invoke the collector after confirmed SIGKILL and independent
+parent-side evidence assertions, before fixture cleanup.
+
+Expected classification matrix:
+
+- K01-K02: PREIMAGE_ONLY.
+- K03-K04: PARTIAL_APPLICATION.
+- K05-K08: POSTIMAGE_UNCOMMITTED.
+- T01-T04: POSTIMAGE_UNCOMMITTED.
+- T05-T07: COMMITTED_RETAINED.
+
+All 15 cases must assert:
+
+- decision=HOLD.
+- observationOnly=true.
+- consistentSnapshotQualified=false.
+- externalHeadAuthorityVerified=false.
+- exclusiveRecoveryCustodyVerified=false.
+- productionReaderDrainQualified=false.
+- publicationAuthorized=false.
+- recoveryAuthorized=false.
+- rollbackAuthorized=false.
+- guardReleaseAuthorized=false.
+- cleanupAuthorized=false.
+- Fixture evidence unchanged by collector.
+
+Use explicit TAP reporter.
+Preserve exact case IDs and source-bound SHA256 evidence.
+Do not rerun historical tests unnecessarily.
+
+Target after successful execution: 342/342 historical passes.
+This target is not yet achieved.
+
+### Remaining ordered work
+
+1. Actual crash collector integration: 15 cases.
+2. Recovery authority and exclusive custody contract.
+3. Controlled rollback design and implementation.
+4. Rollback interruption and restart qualification.
+5. Durable guard release and cleanup contract.
+6. Guard-release and cleanup interruption qualification.
+7. CR04 orphan reader lease lifecycle.
+8. CR05 HTTP reader completion lifecycle.
+9. CR06 child-process lifetime and parent-crash handling.
+10. Final isolated integrated regression.
+11. Source-bound evidence consolidation.
+12. Independent closure review of CR01-CR06.
+13. Separately authorized production integration planning.
+14. Production-equivalent environment qualification.
+15. Separately authorized repository application,
+    commit, push, workflow and deployment gates.
+
+### Outstanding limitations
+
+- Process termination is not power-loss qualification.
+- Windows directory fsync remains unsupported in tested setup.
+- WSL2 ext4 is not proof of Render filesystem behavior.
+- Synthetic reader drain is not production reader drain.
+- Local evidence consistency is not external trust.
+- No independent recovery custody has been established.
+- No automatic marker removal based on PID or age.
+- No rollback, guard release or cleanup authority.
+- Actual operational conflict transaction remains pending.
+- Actual Render credential/workload qualification remains pending.
+- Existing production recovery and repair subsystems preserved.
+
+### Workspace and continuation instructions
+
+Windows PowerShell location:
+
+C:\Users\pierr\AppData\Local\Temp\AI_MATCHLAB_CR01_ffdc1af72c284fd2b765fe510be34bc5
+
+WSL distribution: Ubuntu-24.04
+
+Isolated workspace:
+
+/home/pierr/aiml-cr01-linux-tXW4bY4X/transaction-foundation-v1
+
+Portable Node:
+
+/home/pierr/aiml-cr01-linux-tXW4bY4X/node-v24.24.0-linux-x64/bin/node
+
+Continue from this checkpoint without restarting completed phases.
+Preserve all historical evidence and manifests.
+Use append-only Master Plan updates after substantive checkpoints.
+Verify every Master Plan update by reading committed content.
+
+Work7 storage migration is a separate workstream.
+Do not repeat or initiate Hugging Face transfers here.
+
+Candidate source writes: 0.
+Candidate merge authorized: FALSE.
+Production authorized: FALSE.
+Recovery authorized: FALSE.
+Deployment authorized: FALSE.
+
