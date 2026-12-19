@@ -1870,3 +1870,73 @@ CR findings closed: 0/6.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_FILESYSTEM_EVIDENCE_COLLECTOR_V1_SOURCE_20261218
+
+Previous checkpoint:
+29883a2ff5224ba11b2cdd0b4056e045aac70197
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+Hardened commit crash qualification: 7/7 PASS.
+H01/H02 targeted isolated qualification: PASS.
+Combined historical executions: 303/303 PASS.
+Final integrated regression remains pending.
+
+Filesystem evidence collector V1 source created.
+
+Source:
+runtime-transaction-recovery-collector-v1.mjs
+
+SHA256:
+c3e744a18f1f0f8552322b7cb5ccd7023dac67c0b06d5855c31b02d895fea810
+
+Syntax and module import: PASS.
+Historical manifests: 15/15 PASS.
+Previous tests rerun: 0.
+Existing source modules modified: 0.
+
+Collector scope:
+Read-only isolated sandbox observation.
+Exact identity and canonical artifact plan binding.
+Ownership marker byte comparison.
+Same-byte journal verification.
+Semantic journal evidence verification.
+Manifest, backup and staged artifact verification.
+Served preimage/postimage/unknown classification.
+Ordered application prefix validation.
+Exact postimage and commit receipt comparison.
+Closed inventory checks.
+Marker and journal observation recheck.
+
+Collector classification is observational only.
+No atomic filesystem snapshot established.
+No independent external head authority.
+No exclusive recovery custody established.
+No hostile filesystem race protection claimed.
+
+Early states and RECOVERY_REQUIRED remain HOLD
+pending additional evidence.
+Unexpected inventory including crash staging residue
+is conservatively rejected pending explicit
+residue classification qualification.
+
+Behavioral qualification remains pending.
+Actual crash-residue collector qualification remains pending.
+
+Next:
+Collector positive and negative behavioral matrix.
+Collector integration with actual crash fixtures.
+Controlled rollback.
+Guard release and controlled cleanup.
+CR04-CR06 reader lifecycle qualification.
+Final integrated regression.
+
+Recovery authorization: false.
+Automatic rollback: false.
+Ownership release: false.
+CR findings closed: 0/6.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
