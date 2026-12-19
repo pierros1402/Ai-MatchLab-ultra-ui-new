@@ -7557,3 +7557,189 @@ Real authority issued: false.
 Recovery authorized: false.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_TRUST_SEMANTIC_CAPTURE_AND_PARALLEL_V12_3B2_20261219
+
+Previous checkpoint:
+30a38a52f189fe2176211043a87c89556dbcb7b8
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### Main workstream
+
+Scoped tree inventory V3: PASS.
+Scoped blobs: 1737.
+Infrastructure candidate paths: 143.
+Known infrastructure paths: 7/7.
+Engine package blob:
+8c9d8107c6a1845ee2a242ec397cfe1df8d882d6
+
+Targeted semantic evidence capture:
+PASS_CAPTURE_SEMANTIC_REVIEW_PENDING
+
+Six selected existing infrastructure source files.
+Git object identity verified: 6/6.
+SHA256 readback verified: 6/6.
+Local capture manifest: 7/7.
+
+Report SHA256:
+661f256aa8a24e1bea505b1e807762c197e1e8c4017da48646f144dd1c0595cd
+
+Manifest SHA256:
+2aaf4029070b15246f3ff23e9d9f637187e5ad78f7d59d470a208a2fe2322fb2
+
+Evidence directory:
+C:\Users\pierr\AppData\Local\Temp\AI_MATCHLAB_CR01_ffdc1af72c284fd2b765fe510be34bc5\trust-semantic-evidence-v1-b0ae50cb3013496f9e7d5ec72c9744e4
+
+This is a separate Windows evidence manifest.
+Historical WSL manifest count remains 43.
+
+No source execution.
+No semantic qualification claimed.
+No operational provider qualification claimed.
+Actual trust owners established: 0.
+Actual providers qualified: 0.
+
+Accepted baseline executions: 712/712.
+Fencing fixtures: 24/24 PASS_BOUNDED.
+Historical executions: 737.
+Historical passes: 725.
+Historical failures: 12.
+Historical tests rerun: 0.
+
+### Parallel Rescue V12.3B.2 continuity
+
+Operator-supplied closure handoff.
+Not independently re-executed by main workstream.
+
+Rescue checkpoint: 20261218-181925.
+
+Status:
+PASS_V12_3B2_BOUNDED_ADJUDICATION_SECURITY_HOLD
+
+Previous manifest verification: 21/21.
+Pre-read source integrity: 16/16.
+Post-read source integrity: 16/16.
+Output manifest verification: 11/11.
+
+Bounded existing security mechanism investigation:
+COMPLETE.
+
+One secret detection reference group,
+associated with two source files,
+classified as configuration/object-field-like.
+
+Semantic disposition: SEMANTIC_UNRESOLVED.
+Full semantic qualification: NOT PERFORMED.
+Existing mechanism sufficiency: NOT ESTABLISHED.
+Project-wide scanner absence: NOT PROVEN.
+
+Unknown content formats:
+14 files, 8 unique SHA256 groups.
+3 unknown binary or encoding files.
+11 plausible but unconfirmed encoding files.
+Security-cleared files: 0.
+
+Mandatory image review:
+14 PNG and 2 ICO.
+Visual content, embedded text and metadata pending.
+
+Supplementary credential detection:
+TECHNICALLY JUSTIFIED.
+
+Specific scanner selected: false.
+Gitleaks necessity established: false.
+Gitleaks download authorized: false.
+Gitleaks execution authorized: false.
+
+Report SHA256:
+FE3A8C088C7AB4A23F79AA232520D720B96DB1DA6EEBB8E7ACC480FB7F3A7BC7
+
+Manifest SHA256:
+8D76A58716FEB768D75ECCC18C71E095414B79E36AD2B75E1B9C907040D74FE0
+
+Continuity SHA256:
+55721B8F272406CB67E5FCE5651CB4C21BEEB49FE5A68797CA442D6146D339B7
+
+Next parallel gate:
+V12.3B.T1 supplementary scanner selection
+and provenance assessment.
+
+Main workstream recommends approval of
+public read-only official Gitleaks research.
+Actual authorization recorded by parallel session.
+
+No executable download, installation or execution.
+No MatchLab payload access for T1.
+No further general mechanism inventory recommended.
+
+Remaining parallel obligations:
+Scanner provenance and integrity.
+Synthetic redaction and safe-output qualification.
+Exact payload allowlist enforcement.
+Archive and nested-member security coverage.
+Git blob and PR diff security coverage.
+Mandatory image and unknown-format review.
+Work7 Source Evidence: 206 unresolved indications.
+Work7 Offline Replay: 458 unresolved indications.
+These are not confirmed secrets.
+
+V12.3B credential and sensitive-content review.
+V12.3C finding classification and disposition.
+V12.4 semantic evidence review.
+V13 final package composition and independent offline restoration.
+V14 separately approved private external transfer
+and downloaded SHA256 verification.
+P0 Delta.
+P1-01 through P1-04.
+Historical PR base independent verification.
+Synthetic merge coverage.
+
+SecurityReview: PENDING.
+Work7 security: HOLD.
+ExternalBackupVerified: false.
+
+No original file modification or deletion,
+scanner execution, credential disclosure,
+external transfer or main workspace access
+reported by parallel workstream.
+
+### Exact next main phase
+
+TRUST_INFRASTRUCTURE_SOURCE_SEMANTIC_ADJUDICATION
+
+Review six captured source files against
+the twelve provider qualification requirements.
+
+Determine actual implemented capabilities,
+dependencies, disabled modes and trust boundaries.
+
+Reuse existing qualified primitives where applicable.
+Do not infer independent authority from local configuration.
+
+### Remaining main obligations
+
+Independent oracle approval.
+Actual independent trust ownership and qualification.
+External journal-head authority.
+Durable single-use replay ledger.
+Authority expiry and revocation.
+Exclusive recovery custody.
+Controlled rollback and interruption restart.
+Durable guard release and cleanup.
+CR04 orphan reader leases.
+CR05 HTTP reader lifecycle.
+CR06 child-process lifetime.
+Final integrated regression.
+Evidence consolidation and independent closure.
+Separately authorized production integration.
+
+Candidate source writes: 0.
+CR findings formally closed: 0/6.
+Real authority issued: false.
+Recovery authorized: false.
+Production authorization: HOLD.
+No merge or deployment.
