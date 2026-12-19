@@ -2894,3 +2894,239 @@ CR findings formally closed: 0/6.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_RECOVERY_AUTHORITY_REUSE_ADJUDICATION_20261219
+
+Previous verified checkpoint:
+94952ae5de309d9aef313835956e331783b80784
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### Source-bound architectural adjudication
+
+Source capture manifest SHA256:
+07da7bd3601de7646fe32e180f01a04682fee175b676f4280749ceec64ebee28
+
+Eight captured repository files reviewed.
+
+1. publication-recovery-admission.mjs
+Blob: f2f7c366dd2fc85cf60e81023ce5fe0a70cf3b8b
+Decision: PRESERVE / NOT_APPLICABLE as
+filesystem recovery authority.
+
+Existing purpose: unattended full-Daily
+dispatch admission, complete inventory,
+active writer checks, retry budget and cooldown.
+
+No resume, rollback or publication grant.
+
+2. publication-recovery-admission.test.mjs
+Blob: 7d577e3a39bec3e4418bb8f223a75163ee3ada86
+Decision: PRESERVE.
+Existing dispatch tests remain unchanged.
+
+3. autonomous-repair-authorization-gate.js
+Blob: 7bddd636fa88a2a7e0558f7895dc773d49381647
+Decision: ADAPT_ARCHITECTURAL_PRINCIPLES.
+
+Request eligibility is distinct from
+execution authorization.
+Existing candidate-specific policy must
+not be repurposed as recovery authority.
+
+4. autonomous-repair-authorization-replay-contract.js
+Blob: 9ae3b05ede25b71d91ae29c57f2ff6f1a4921a85
+Decision: ADAPT.
+
+Atomic consumption, external ledger,
+no release after failure and new authorization
+for retry are applicable principles.
+
+Adapter shape validation is not proof
+of durable atomic consumption.
+
+5. autonomous-repair-authorization-trusted-public-keys.js
+Blob: 4a07173699b941b89880a76b1907238f06bea2fe
+Decision: CONDITIONAL_REUSE.
+
+Pinned issuer and key identifiers,
+SPKI digest verification and exact resolution
+are applicable.
+
+Existing repair key scope must not be
+silently extended to publication recovery.
+
+Independent issuer custody, recovery scope,
+rotation and revocation remain unresolved.
+
+6. autonomous-repair-execution-authorization-v2.js
+Blob: 74e56d7701cb2b84bfef345b53bd7b73991975db
+Decision: ADAPT.
+
+Applicable principles:
+domain-separated signing bytes,
+canonical payload, exact scope,
+signature profile binding,
+bounded authorization lifetime,
+pinned trust and fail-closed validation.
+
+Existing repair authorization schema and
+supported operation classes are not a
+publication recovery authorization schema.
+
+Existing 15-minute maximum lifetime is
+not automatically adopted for recovery.
+
+Caller-supplied trusted-key records and
+caller-supplied time are not independently
+trusted production inputs.
+
+7. autonomous-repair-execution-authorization-v2-binding.js
+Blob: 36266c960bf795087877b6e8c10cf38c7109c56d
+Decision: ADAPT.
+
+Exact request, verification, material and
+operation binding principles are applicable.
+
+Existing repair bindings do not establish
+publication journal-head authority,
+writer exclusion or recovery custody.
+
+Replay key derivation is not consumption.
+
+8. runtime-owner-publication-authorization.js
+Blob: 10dcea025ef2aab54cf797cc8bdfaf7c12061e20
+Decision: PRESERVE_AS_COMPLEMENTARY_GATE.
+
+Owner repository and immutable main ancestry
+authorization remain necessary.
+
+Main ancestry is not recovery authorization,
+external journal-head authority or fencing.
+
+### Architecture decision
+
+Preserve existing repository mechanisms.
+
+Do not create a duplicate general-purpose
+repair authorization subsystem.
+
+Use a separately scoped publication recovery
+contract with applicable existing principles.
+
+Direct production reuse remains conditional
+on transitive dependency review, trust scope,
+runtime integration and independent qualification.
+
+No existing production key is authorized
+for signing recovery grants by this decision.
+
+### Fixture preflight
+
+Frozen authority contract SHA256:
+27ef27ceee9d7b5ac6664d11dc4024e4652e54b2c2fd5975f480174ede0007a3
+
+Contract manifest SHA256:
+f94c70c9cb5c1957c23a9f05977b5534521aae1943f35a6b1b18e4784171ca44
+
+Historical manifests verified: 19/19.
+Frozen contract retrieved without modification.
+
+Existing contract inventory:
+11 required bindings.
+7 authority requirements.
+10 custody requirements.
+28 negative cases.
+3 synthetic positive cases.
+8 unresolved implementation requirements.
+
+### Current position
+
+Accepted historical qualification baseline:
+348/348 PASS.
+
+Historical behavioral executions:
+372 total.
+361 PASS.
+11 preserved historical fixture-binding failures.
+
+New behavioral executions: 0.
+Previous qualified suites rerun: 0.
+Previous source modules modified: 0.
+
+Durable filesystem foundation: isolated PASS.
+Transaction and journal: isolated PASS.
+Ownership and preparation: isolated PASS.
+Application and commit: isolated PASS.
+H01/H02 hardening: isolated PASS.
+Recovery collector: isolated PASS.
+Actual crash collector integration: 15/15 PASS.
+Interrupted staging residue: 6/6 PASS.
+Recovery authority design: STRUCTURAL PASS.
+Local primitive adjudication: COMPLETE.
+Repository inventory: COMPLETE.
+Targeted source capture: COMPLETE.
+Repository architectural adjudication: COMPLETE.
+Frozen authority fixture preflight: COMPLETE.
+
+### Exact next phase
+
+RECOVERY_AUTHORITY_DETERMINISTIC_FIXTURE_MATRIX
+
+Use the exact frozen contract.
+Preserve all original case identifiers.
+Define deterministic inputs and mutations.
+Define exact expected diagnostics.
+Define deterministic diagnostic precedence.
+Define zero-side-effect assertions.
+Separate synthetic admission from real authority.
+Bind fixture definitions to the frozen contract.
+
+No executable recovery authority until
+fixture definitions and scope are established.
+
+### Remaining ordered work
+
+1. Deterministic authority fixture matrix.
+2. Isolated synthetic admission qualification.
+3. Independent authority and writer fencing.
+4. Durable single-use replay protection.
+5. Exclusive recovery custody qualification.
+6. Controlled rollback implementation.
+7. Rollback interruption and restart.
+8. Durable guard release and cleanup.
+9. Release and cleanup interruption tests.
+10. CR04 orphan reader lease lifecycle.
+11. CR05 HTTP reader completion lifecycle.
+12. CR06 child-process lifetime qualification.
+13. Final isolated integrated regression.
+14. Source-bound evidence consolidation.
+15. Independent CR01-CR06 closure review.
+16. Separately authorized production integration.
+
+### Unresolved safety gates
+
+Independent trust and recovery issuer scope.
+External journal-head authority.
+Original writer exclusion.
+Recovery worker fencing.
+Durable replay consumption.
+Authority expiry and revocation.
+Reader lifecycle integration.
+Recovery restart protocol.
+
+Real authority issued: false.
+Exclusive recovery custody established: false.
+Recovery authorization: false.
+Rollback authorization: false.
+Guard release authorization: false.
+Cleanup authorization: false.
+
+Final integrated regression: NOT PERFORMED.
+CR findings formally closed: 0/6.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
