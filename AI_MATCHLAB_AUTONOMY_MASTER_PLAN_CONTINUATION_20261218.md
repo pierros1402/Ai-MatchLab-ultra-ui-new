@@ -1940,3 +1940,87 @@ CR findings closed: 0/6.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_COLLECTOR_CORRECTED_BEHAVIORAL_PASS_20261219
+
+Previous checkpoint:
+1a6608be15edfe66f1e063f4991370c46aa491ee
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+Original collector behavioral attempt:
+24 executed, 13 PASS, 11 FAIL.
+
+All 11 failures occurred before collector invocation
+during fixture preparation: preparation_session_invalid.
+
+Original failed test SHA256:
+1ecf8bf97d4a64459ccb55e3b2bac998cd35e88f2add9545eeaba1e12a6b39d9
+
+Original failed TAP SHA256:
+2e54090bb3a186d8f861be790eac6e2e1fd671fd336fe4431ac5649044468ecf
+
+First correction attempt stopped at its own
+over-restrictive session-binding regex assertion.
+No new test executions occurred in that attempt.
+
+Correction V2 uses the exact previously qualified
+started.session contract.
+
+Only preparedFixture helper changed.
+All test assertions unchanged.
+Collector source unchanged.
+Original failed evidence preserved.
+
+Corrected collector qualification: 24/24 PASS.
+Fixture tree unchanged: 24/24.
+All classifications HOLD: 24/24.
+
+Collector source SHA256:
+c3e744a18f1f0f8552322b7cb5ccd7023dac67c0b06d5855c31b02d895fea810
+
+Corrected test SHA256:
+8962c29050e1c14dac2f284fd212d4137ba52ebe87f5f83365a8907259e11a90
+
+Corrected TAP SHA256:
+9f8ba691d12b3765e19c8a2716363699d3349f26d9833a7b3d8d3ba4390600f8
+
+Evidence manifest SHA256:
+3e73a0ef075d3fea7204f6be28f45d21eed9d9f503756168c32e7bf845bc7e0d
+
+Accepted qualified baseline: 327/327.
+
+Historical execution accounting:
+303 previously qualified executions.
+24 original collector executions: 13 PASS, 11 FAIL.
+24 corrected collector executions: 24 PASS.
+Total recorded executions: 351.
+Total recorded passes: 340.
+Total recorded failures: 11.
+
+No previously qualified suites rerun.
+Historical manifests verified: 15/15.
+Existing source modules modified: 0.
+
+Next:
+Actual application and commit crash collector integration.
+Crash staging residue qualification.
+Controlled rollback.
+Guard release and controlled cleanup.
+CR04-CR06 reader lifecycle qualification.
+Final integrated regression.
+
+No consistent snapshot qualification.
+No external journal-head authority.
+No exclusive recovery custody.
+No production reader drain qualification.
+No power-loss qualification.
+
+Recovery authorization: false.
+Automatic rollback: false.
+Ownership release: false.
+CR findings closed: 0/6.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
