@@ -4627,3 +4627,169 @@ CR findings formally closed: 0/6.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_RECOVERY_AUTHORITY_FROZEN_REGRESSION_V2_20261219
+
+Previous verified checkpoint:
+e6a29a74c8d661a45ab884870415fa912e5f6d8a
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### Previous completed qualification
+
+V1 frozen behavioral qualification: 150/150 PASS.
+V2 adversarial qualification: 40/40 PASS.
+Admission precedence: 12/12 PASS.
+Parser boundaries: 28/28 PASS.
+
+Previous accepted baseline: 538/538 PASS.
+
+### V2 frozen regression
+
+Status: PASS
+
+Executed: 150.
+Passed: 150.
+Failed: 0.
+Skipped: 0.
+Cancelled: 0.
+TODO: 0.
+
+Failed fixture IDs:
+[]
+
+Frozen oracle SHA256:
+192c67ba7c6619bc5c23fa714cada33dd16d0b912aa15a935e82850af9d4dfb8
+
+Parser V2 SHA256:
+a261fe7414b808c999487d0bf4d9b8f9dec95d114af48af43477a3fa054384c6
+
+Evaluator V2 SHA256:
+2b6bae1f3feb69c8188c0920cf1c82134e13699036cb4986231feebed6b0f8e0
+
+Regression harness SHA256:
+f0c7b6cd39f4a2d58dfa8506c9ead9ed9f477b00b8abc02680ef5f83ca2f5830
+
+TAP SHA256:
+ccdcd9c8682701cffc9070fc88687854a2adb397592f2b1acf3897606cafcec3
+
+TAP path:
+/home/pierr/aiml-cr01-linux-tXW4bY4X/transaction-foundation-v1/authority-frozen-v2-evidence-WDzEGcVg/frozen-regression-v2.tap
+
+RECOVERY_AUTHORITY_FROZEN_REGRESSION_V2_MANIFEST.sha256
+
+SHA256:
+b3627adadf64b8b790038e4fcf518d0021e8fcb1d8194ec86ca94e6ec2f6448a
+
+Historical manifests verified: 27/27.
+New manifest verified: 8/8.
+Total retained manifests: 28.
+
+### Harness integrity
+
+Original V1 harness preserved.
+Exactly one import replacement: evaluator V1 to V2.
+Reverse replacement proves exact source equivalence.
+Other harness changes: 0.
+Frozen expectations modified: 0.
+
+All 150 fixture IDs and execution order verified.
+Complete result comparison retained.
+Accessor and coercion assertions retained.
+Zero-authority assertions retained.
+
+Previous source modules modified: 0.
+Unchanged-source suites rerun: 0.
+Adversarial suites rerun: 0.
+
+### Cumulative accounting
+
+Accepted historical qualification baseline:
+688_OF_688_PASS
+
+Historical executions: 712.
+Historical passes: 701.
+Historical failures: 11.
+
+The 11 historical fixture-binding failures
+remain preserved in this accounting.
+
+Cumulative totals count accepted executions
+across source versions, not distinct test IDs
+or a single integrated regression suite.
+
+### Current implementation position
+
+Durable filesystem foundation: isolated PASS.
+Transaction and journal foundation: isolated PASS.
+Ownership and preparation: isolated PASS.
+Application and commit: isolated PASS.
+H01/H02 hardening: isolated PASS.
+Recovery evidence collector: isolated PASS.
+Actual crash collector integration: 15/15 PASS.
+Interrupted staging residue: 6/6 PASS.
+Recovery authority design: STRUCTURAL PASS.
+Typed schema: STRUCTURAL PASS.
+Frozen candidate oracle: STRUCTURAL PASS.
+Evaluator V1: 150/150 PASS.
+Hardening V2 implementation: PASS.
+Adversarial V2: 40/40 PASS.
+Frozen V2 regression: PASS.
+
+RA-P01, RA-P02 and RA-P03 have passed
+targeted adversarial qualification.
+
+Formal closure remains pending mutation
+qualification and independent review.
+
+### Exact next phase
+
+RECOVERY_AUTHORITY_V2_MUTATION_TESTING
+
+Mutation testing must use isolated copies.
+Original V1 and V2 sources remain immutable.
+Frozen expectations remain immutable.
+
+Distinguish killed, surviving, equivalent
+and invalid mutants.
+A harness failure or syntax error alone
+must not count as a behavioral mutant kill.
+
+### Remaining ordered work
+
+1. Adjudicate any V2 regression failures.
+2. Source-bound mutation testing.
+3. Independent oracle semantic approval.
+4. Independent trust and writer fencing.
+5. Durable single-use replay protection.
+6. Exclusive recovery custody qualification.
+7. Controlled rollback implementation.
+8. Rollback interruption and restart.
+9. Durable guard release and cleanup.
+10. Release and cleanup interruption qualification.
+11. CR04 orphan reader lease lifecycle.
+12. CR05 HTTP reader completion lifecycle.
+13. CR06 child-process lifetime qualification.
+14. Final isolated integrated regression.
+15. Source-bound evidence consolidation.
+16. Independent CR01-CR06 closure review.
+17. Separately authorized production integration.
+
+### Authorization
+
+Independent oracle qualified: false.
+Real authority issued: false.
+Exclusive recovery custody established: false.
+Recovery authorization: false.
+Rollback authorization: false.
+Guard release authorization: false.
+Cleanup authorization: false.
+
+Final integrated regression: NOT PERFORMED.
+CR findings formally closed: 0/6.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
