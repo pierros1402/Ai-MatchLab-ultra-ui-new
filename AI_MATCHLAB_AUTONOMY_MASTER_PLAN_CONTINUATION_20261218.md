@@ -5348,3 +5348,118 @@ Candidate source writes: 0.
 CR findings formally closed: 0/6.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_INDEPENDENT_ORACLE_REVIEW_PREPARATION_V1_20261219
+
+Previous verified checkpoint:
+e974d7d652f06d622a503f7891340feba0c61af5
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### Completed qualification
+
+Evaluator V1: 150/150.
+Evaluator V2 frozen regression: 150/150.
+Evaluator V2 adversarial qualification: 40/40.
+Targeted mutation qualification: 40/40.
+
+Accepted historical executions: 688/688.
+Historical executions: 712.
+Historical passes: 701.
+Historical failures: 11.
+
+Final mutation adjudication: PASS.
+
+### Independent oracle review preparation
+
+Status: PASS
+
+Portable ZIP prepared.
+Normative specifications included.
+Frozen fixture definitions included.
+Evaluator and parser source included.
+Behavioral and mutation evidence included
+through verified authority manifests.
+
+Frozen fixtures: 150.
+Synthetic positives: 8.
+Negative fixtures: 142.
+Adversarial tests: 40.
+Targeted mutants: 40.
+
+ZIP CRC: PASS.
+Unique archive members: 406.
+Portable package manifest: PASS.
+External references disclosed: 0.
+
+Archive SHA256:
+2bfc96801930aeaa7fab579895831ba2f49ce6193ef504a31cf60f943bafcbb7
+
+Archive bytes:
+1045926
+
+Linux archive:
+/home/pierr/aiml-cr01-linux-tXW4bY4X/authority-oracle-review-v1-t9KSNs4g/AI_MATCHLAB_RECOVERY_AUTHORITY_INDEPENDENT_ORACLE_REVIEW_V1_20261219.zip
+
+Windows archive:
+C:\Users\pierr\Documents\AI_MATCHLAB_EVIDENCE\RECOVERY_AUTHORITY\AI_MATCHLAB_RECOVERY_AUTHORITY_INDEPENDENT_ORACLE_REVIEW_V1_20261219.zip
+
+Windows copy SHA256 and size: PASS.
+
+Historical manifests verified before and after: 31/31.
+Behavioral tests rerun: 0.
+Mutants rerun: 0.
+
+### Exact next phase
+
+RECOVERY_AUTHORITY_INDEPENDENT_ORACLE_SEMANTIC_ADJUDICATION
+
+Submit the verified portable ZIP for independent
+offline document and source review.
+
+The reviewer must derive expected fixture outcomes
+from normative specifications independently of
+the evaluator implementation.
+
+Bundle preparation is not independent approval.
+
+### Remaining ordered work
+
+1. Independent oracle semantic approval.
+2. Independent trust source and external journal-head authority.
+3. Original writer and competing recovery worker fencing.
+4. Durable single-use replay ledger.
+5. Authority expiry and revocation qualification.
+6. Exclusive recovery custody.
+7. Controlled rollback implementation.
+8. Rollback interruption and restart.
+9. Durable guard release and cleanup.
+10. Release and cleanup interruption qualification.
+11. CR04 orphan reader lease lifecycle.
+12. CR05 HTTP reader completion lifecycle.
+13. CR06 child-process lifetime qualification.
+14. Final isolated integrated regression.
+15. Source-bound evidence consolidation.
+16. Independent CR01-CR06 closure review.
+17. Separately authorized production integration.
+
+### Authorization
+
+Independent oracle qualified: false.
+Real authority issued: false.
+Exclusive recovery custody established: false.
+Recovery authorization: false.
+Rollback authorization: false.
+Guard release authorization: false.
+Cleanup authorization: false.
+
+Candidate source writes: 0.
+CR findings formally closed: 0/6.
+Production authorization: HOLD.
+
+No merge or deployment.
+No Cloud or Work execution.
+No external evidence upload.
