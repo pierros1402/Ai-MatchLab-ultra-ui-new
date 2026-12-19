@@ -7915,3 +7915,46 @@ Real authority issued: false.
 Recovery authorized: false.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_TRUST_SOURCE_SEMANTIC_ADJUDICATION_V1_20261219
+
+- Candidate PR458 remains draft at dd43faece3a3ca08fc65ab5842dc922e41a5547d.
+- Uploaded semantic review export independently verified: 138883 bytes; SHA256 3035a7bf8679a3cc71b6823a951b9ae97bb9a13c4aba9a6072123e7de5194725.
+- Six reconstructed source hashes match original source hashes.
+- Six source modules semantically reviewed without execution.
+- ST01: implemented Ed25519 pinned verification; independent time and recovery issuer scope unqualified.
+- ST02: read-only authorization ingress; structural validation separated from signature verification; TOCTOU qualification pending.
+- ST03: thirteen-method external state adapter contract; actual atomic provider not established.
+- ST04: real root validation; independent security isolation not established.
+- ST05: replay identity and planning implemented; durable atomic consumption provider unqualified.
+- ST06: Windows ACL evidence validation; independent OS observation and runtime identities remain unqualified.
+- Reuse existing contracts and primitives; no duplicate generic infrastructure.
+- Semantic adjudication report SHA256: 120fe85a582c9d321cd5c073aaaf3983c973943ef0bcb0857c5af4a3004d411a.
+- Semantic adjudication manifest SHA256: b5078b2f17a8745e4d19856077840c0e4c4db88f670e263c501a6972176b58f2; 2/2 verified.
+- Historical WSL manifests: 43. Windows capture manifest: 7/7. Separate Windows adjudication manifest: 2/2.
+- Qualified baseline remains 712/712; fencing 24/24; historical tests rerun 0.
+- Actual trust owners established 0; actual providers qualified 0.
+- Independent trust, external journal head, durable replay, trusted time and revocation remain HOLD.
+- All six CR findings remain open.
+- No source execution, real authority, production integration, merge or deploy.
+- NEXT: TRUST_PROVIDER_DEPLOYMENT_BOUNDARY_AND_FEASIBILITY_DECISION.
+
+## RESCUE_T1_BETTERLEAKS_FINAL_SELECTION_20261219
+
+- Parallel Rescue checkpoint: 20261218-181925.
+- Final T1 documentary recommendation: Betterleaks v2; reference release v2.0.3. Gitleaks not selected.
+- Continuity document reported SHA256: 05743323c416fe7a5e573b547a71fbe5937b6127e1b8a62f8e4c4f4746c630fc.
+- Recommendation only; specific executable not selected or authenticated.
+- Binary provenance, exact Windows asset, digest, signature or attestation, and source/build linkage remain HOLD.
+- Proposed mandatory TR01-TR10 and STOP01-STOP10 retained.
+- No automatic fallback, local build or trust downgrade.
+- Experimental qualification remains 0/24.
+- Provider validation, analysis, revocation and remote scanning forbidden.
+- Future execution requires independently enforced network denial, clean environment, exact allowlist and safe-output qualification.
+- Remaining payload: 5808 files; 298 ZIP archives; 2252 code blobs; 52 PR diff blobs.
+- Fourteen unresolved files across eight SHA256 groups and sixteen images remain pending.
+- Work7: 206 + 458 unresolved indications; not confirmed secrets.
+- No procurement, download, installation, scanner execution, external transfer or active repository access authorized.
+- Next proposed parallel gate: bounded public binary provenance investigation only.
+- V12.3B, V12.3C, V12.4, V13, V14, P0 Delta, P1-01-04, historical PR base and synthetic merge coverage remain pending.
+- SecurityReview=PENDING; ExternalBackupVerified=False.
