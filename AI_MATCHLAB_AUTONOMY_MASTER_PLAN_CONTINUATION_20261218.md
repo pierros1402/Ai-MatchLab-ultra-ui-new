@@ -4997,3 +4997,112 @@ Candidate source writes: 0.
 CR findings formally closed: 0/6.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_MUTATION_SUPPLEMENT_PREFLIGHT_RECOVERY_20261219
+
+Previous successful checkpoint:
+c03ce9483ff6492858aae6764a4021eac3ac2dc9
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### Completed qualification
+
+Mutation V1: 24/24 behavioral kills.
+V2 behavioral qualification: 190/190 PASS.
+Accepted historical executions: 688/688.
+Historical executions: 712.
+Historical passes: 701.
+Historical failures: 11.
+
+### Supplemental mutation attempt
+
+Status: STOPPED_AT_PREFLIGHT.
+
+M36 exact source anchor assertion failed.
+Actual matches: 0.
+Expected matches: 1.
+
+Failure concerns the mutation harness,
+not evaluator behavioral qualification.
+
+Failed runner SHA256:
+d7978f43533fe2554f0dfdf3e91d41d2f86594b2605ee48f345e6fc84785a6b9
+
+Preserved evidence directory:
+/home/pierr/aiml-cr01-linux-tXW4bY4X/transaction-foundation-v1/authority-mutation-v2-evidence-uCIoBPpB
+
+Supplemental mutants executed: 0.
+Mutation matrix not emitted.
+Mutation report not emitted.
+Mutant directories created: 0.
+
+### Recovery inspection
+
+Status: PASS
+
+All 16 supplemental rows inspected.
+
+Valid anchors: 15/16.
+Invalid anchor IDs:
+["M36"]
+
+Valid detector references: 16/16.
+Invalid detector IDs:
+[]
+
+Historical manifests verified before and after: 29/29.
+Original source modules modified: 0.
+Failed runner modified: 0.
+Behavioral tests executed: 0.
+Local artifact writes: 0.
+
+### Exact next phase
+
+RECOVERY_AUTHORITY_SUPPLEMENTAL_MUTATION_V3_CORRECTED_RUNNER
+
+Correct all invalid anchors and detector references
+against the exact inspected source.
+
+Preserve the failed V2 runner and evidence.
+Create a separate V3 runner.
+Require complete preflight before execution.
+Do not rerun M01-M24.
+Execute only M25-M40 after successful preflight.
+
+Do not count infrastructure failures as mutant kills
+or behavioral baseline failures.
+
+### Remaining work
+
+- Supplemental mutation qualification.
+- Final mutation coverage adjudication.
+- Independent oracle semantic approval.
+- Independent trust and writer fencing.
+- Durable replay protection.
+- Exclusive recovery custody.
+- Controlled rollback and restart.
+- Durable guard release and cleanup.
+- CR04 orphan reader lease lifecycle.
+- CR05 HTTP reader completion lifecycle.
+- CR06 child-process lifetime qualification.
+- Final integrated regression.
+- Evidence consolidation and independent closure.
+- Separately authorized production integration.
+
+### Authorization
+
+Independent oracle qualified: false.
+Real authority issued: false.
+Exclusive recovery custody established: false.
+Recovery authorization: false.
+Rollback authorization: false.
+Guard release authorization: false.
+Cleanup authorization: false.
+
+Candidate source writes: 0.
+CR findings formally closed: 0/6.
+Production authorization: HOLD.
+No merge or deployment.
