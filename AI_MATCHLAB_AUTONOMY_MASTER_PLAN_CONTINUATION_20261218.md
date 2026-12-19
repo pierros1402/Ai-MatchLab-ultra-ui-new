@@ -4135,3 +4135,156 @@ CR findings formally closed: 0/6.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_RECOVERY_AUTHORITY_BEHAVIORAL_V1_20261219
+
+Previous verified checkpoint:
+d18a22821d0083f759873f4436bb04e76653bbfe
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### Frozen behavioral qualification
+
+Status: PASS
+Executed: 150.
+Passed: 150.
+Failed: 0.
+Skipped: 0.
+Cancelled: 0.
+TODO: 0.
+
+Failed fixture IDs:
+[]
+
+Frozen oracle SHA256:
+192c67ba7c6619bc5c23fa714cada33dd16d0b912aa15a935e82850af9d4dfb8
+
+Evaluator SHA256:
+497cf7a14b4d42fcfea0065267ae1cc5f74719008ca5bda86503add86921a894
+
+Parser SHA256:
+0d7160d10df0f107c73a034c40fc27aedd9685eb56f1a6bd29dfcaf0de480d89
+
+Test harness SHA256:
+58831b796176123af843f679b74b8ea64cf88ae8ef93f938b9edb22dcd19f189
+
+TAP SHA256:
+cb693b6532e904941964114fad62d502f1946f80a30eda507452e0fb68ba9708
+
+TAP path:
+/home/pierr/aiml-cr01-linux-tXW4bY4X/transaction-foundation-v1/authority-behavioral-v1-evidence-utiUqKFM/authority-behavioral-v1.tap
+
+RECOVERY_AUTHORITY_BEHAVIORAL_V1_MANIFEST.sha256
+
+SHA256:
+6cfcc446ea3d98bd628c659a15a54114e12afcdadf4cdde8421e2939472ec714
+
+Historical manifests verified: 24/24.
+New manifest verified: 6/6.
+Total retained manifests: 25.
+
+Previous behavioral suites rerun: 0.
+Previous source modules modified: 0.
+Frozen expectations modified: 0.
+
+### Qualification scope
+
+Exact frozen fixture IDs and order.
+Complete expected result comparison.
+Actual non-string argument materialization.
+Accessor and coercion non-invocation assertions.
+Frozen result assertions.
+Zero-authority invariant assertions.
+
+No actual recovery authority.
+No actual replay ledger consumption.
+No production integration.
+
+### Cumulative accounting
+
+Accepted historical qualification baseline:
+498_OF_498_PASS
+
+Historical behavioral executions: 522.
+Historical passes: 511.
+Historical failures: 11.
+
+The 11 historical fixture-binding failures
+remain preserved in this accounting.
+
+### Open implementation findings
+
+RA-P01:
+Frozen admission diagnostic precedence places
+UNSUPPORTED_OPERATION after WRONG_OPERATION
+and before WRONG_REQUEST_ID, WRONG_AUTHORITY_ID,
+WRONG_CUSTODY_ID and WRONG_NONCE.
+
+Evaluator V1 checks all binding mismatches
+before unsupported operation.
+
+Combined-failure qualification and source
+correction remain required even if all
+150 frozen fixtures pass.
+
+RA-P02:
+Parser V1 performs JSON.parse before enforcing
+the container depth limit.
+
+Input length is bounded, but pre-parse depth
+enforcement and adversarial resource behavior
+remain unqualified.
+
+RA-P03:
+Additional parser boundary and malformed
+versus duplicate-key precedence tests required.
+
+Independent oracle approval remains pending.
+
+### Exact next phase
+
+RECOVERY_AUTHORITY_PRECEDENCE_AND_PARSER_HARDENING
+
+Preserve the complete V1 source and TAP evidence.
+Do not modify the frozen oracle expectations.
+
+### Remaining ordered work
+
+1. Adjudicate any behavioral failures.
+2. Correct admission precedence finding.
+3. Parser resource and adversarial qualification.
+4. Evaluator mutation testing.
+5. Independent oracle semantic approval.
+6. Independent trust and writer fencing.
+7. Durable single-use replay protection.
+8. Exclusive recovery custody qualification.
+9. Controlled rollback implementation.
+10. Rollback interruption and restart.
+11. Durable guard release and cleanup.
+12. Release and cleanup interruption tests.
+13. CR04 orphan reader lease lifecycle.
+14. CR05 HTTP reader completion lifecycle.
+15. CR06 child-process lifetime qualification.
+16. Final isolated integrated regression.
+17. Source-bound evidence consolidation.
+18. Independent CR01-CR06 closure review.
+19. Separately authorized production integration.
+
+### Authorization
+
+Independent oracle qualified: false.
+Real authority issued: false.
+Exclusive recovery custody established: false.
+Recovery authorization: false.
+Rollback authorization: false.
+Guard release authorization: false.
+Cleanup authorization: false.
+
+Final integrated regression: NOT PERFORMED.
+CR findings formally closed: 0/6.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
