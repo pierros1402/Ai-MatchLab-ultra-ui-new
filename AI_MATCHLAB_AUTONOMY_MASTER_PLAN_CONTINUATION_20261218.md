@@ -5572,3 +5572,115 @@ Candidate source writes: 0.
 CR findings formally closed: 0/6.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_NORMATIVE_ALIGNMENT_V2_VERIFIED_IMPORT_20261219
+
+Previous verified checkpoint:
+04d7bd7a2c12acc161b1656e06414b803aad5f4d
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### Normative alignment targeted verification
+
+Status: PASS_TARGETED_ALIGNMENT_CHECKS.
+
+Pattern boundary vectors: 161/161.
+Resource and precedence vectors: 11/11.
+Schema compatibility: 134/134.
+Source bindings: 5/5.
+
+Total targeted checks: 311/311.
+
+Executable checks performed in isolated ChatGPT
+environment using Node.js 22.16.0.
+
+These checks are not added to the historical
+WSL Node.js 24.24.0 qualification baseline.
+
+OR-01 and OR-02 targeted alignment checks passed.
+Final oracle approval remains pending.
+Third-party independent approval is not established.
+
+### Local evidence import
+
+Archive SHA256:
+e2d292640d50c47eedd57bbd3ecf8aa4ccdd1fa8d7f01da0b49046ba7d394bdf
+
+ZIP CRC: PASS.
+Package members: 4/4.
+Imported artifacts: 3/3.
+Source bindings: 5/5.
+Imported artifact readback: PASS.
+
+Local directory:
+normative-alignment-v2-verified
+
+New manifest:
+RECOVERY_AUTHORITY_NORMATIVE_ALIGNMENT_V2_MANIFEST.sha256
+
+Manifest SHA256:
+fa7c758fbe98b2f5c4a9b96def43f7de5b4e49c7f29e48550d2ded89ca4e4a86
+
+New manifest verification: 8/8.
+Total manifests: 32.
+
+Historical manifests preserved: 31/31.
+Frozen expectations unchanged.
+Evaluator and parser unchanged.
+
+### Historical qualification
+
+Accepted historical executions: 688/688.
+Evaluator V2: 190/190.
+Mutation qualification: 40/40.
+
+Historical tests rerun: 0.
+Mutants rerun: 0.
+
+### Exact next phase
+
+RECOVERY_AUTHORITY_NORMATIVE_ALIGNMENT_FINAL_ADJUDICATION
+
+Perform bounded final alignment adjudication.
+Distinguish semantic specification acceptance
+from third-party independent approval.
+
+Do not reopen the completed mutation campaign
+without a specific blocking finding.
+
+### Remaining ordered work
+
+1. Final normative alignment and oracle adjudication.
+2. Independent trust and external journal-head authority.
+3. Original writer and recovery worker fencing.
+4. Durable single-use replay ledger.
+5. Authority expiry and revocation.
+6. Exclusive recovery custody.
+7. Controlled rollback and restart.
+8. Durable guard release and cleanup.
+9. Release and cleanup interruption qualification.
+10. CR04 orphan reader lease lifecycle.
+11. CR05 HTTP reader completion lifecycle.
+12. CR06 child-process lifetime qualification.
+13. Final integrated regression.
+14. Evidence consolidation.
+15. Independent CR01-CR06 closure review.
+16. Separately authorized production integration.
+
+### Authorization
+
+Independent oracle qualified: false.
+Real authority issued: false.
+Exclusive recovery custody: false.
+Recovery authorized: false.
+Rollback authorized: false.
+Guard release authorized: false.
+Cleanup authorized: false.
+
+Candidate source writes: 0.
+CR findings formally closed: 0/6.
+Production authorization: HOLD.
+No merge or deployment.
