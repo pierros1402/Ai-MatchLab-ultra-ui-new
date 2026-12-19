@@ -7070,3 +7070,175 @@ Candidate source writes: 0.
 CR findings formally closed: 0/6.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_INDEPENDENT_TRUST_DESIGN_V1_20261219
+
+Previous checkpoint:
+e9e3aec39aec77d6437b59950fe82c0da5541aed
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### Main workstream
+
+Final fencing adjudication:
+24/24 PASS_BOUNDED.
+
+Independent trust design foundation:
+DESIGN_CANDIDATE_HOLD.
+
+Eight proposed trust roles.
+Fourteen trust requirements.
+Eleven recovery bindings.
+Seven existing infrastructure reuse candidates.
+Ten unresolved trust obligations.
+
+External journal-head authentication draft.
+Authenticated genesis, monotonic checkpoints,
+anti-rollback, fork rejection and fail-closed
+unavailable-authority handling required.
+
+No actual trust owner or provider selected.
+No existing key scope extended.
+No signing format or checkpoint protocol frozen.
+No real keys, signatures or grants generated.
+No independent oracle approval inferred.
+
+Report SHA256:
+3ac21e09af545176e0ff77032c052ccd5fb43e651bde14ab71938900eb0a6d84
+
+Manifest SHA256:
+d6cf32c6646d851e0e18644e19101650801b409390160d6e40a79915bc933cbe
+
+Historical manifests: 41/41.
+New manifest: 6/6.
+Total manifests: 42.
+
+Accepted baseline executions: 712/712.
+Historical executions: 737.
+Historical passes: 725.
+Historical failures: 12.
+Historical tests rerun: 0.
+
+### Parallel Rescue V12.3B.0 continuity
+
+Operator-supplied parallel report.
+Not independently re-executed by main workstream.
+
+Rescue checkpoint: 20261218-181925.
+
+Status:
+HOLD_V12_3B0_INCOMPLETE_TEXT_COVERAGE
+
+Input bindings: 5/5 PASS.
+Source integrity: 4615/4615 PASS.
+Main files: 2300.
+PR458 files: 2315.
+Text files reviewed: 4585.
+Text coverage: approximately 99.35 percent.
+Unsupported or non-text files: 16.
+Decoding holds: 14.
+Read holds: 0.
+
+Mechanism candidate files: 78.
+Mechanism reference records: 96.
+Implementation candidates: 42.
+Test candidates: 22.
+Workflow candidates: 14.
+
+Sanitization: 38 files / 184 occurrences.
+Publication Guard: 32 files / 62 occurrences.
+Security-related paths: 12 files.
+Redaction: 4 files / 20 occurrences.
+Sensitive Data: 4 files / 8 occurrences.
+GitHub Masking: 4 files / 4 occurrences.
+Secret Scanning: 2 files / 2 occurrences.
+
+References do not establish operational capability.
+
+ExistingMechanismQualified: false.
+ExistingMechanismSufficiencyEstablished: false.
+GitleaksNecessityEstablished: false.
+
+Report SHA256:
+3DB5914B18662AFEC2B25E90AC159C5C58168F20AF7B5795703C256AB59E3984
+
+Manifest SHA256:
+E6E6D01635E5355B53E3FFCA0D5B5B928A1740C24B6FA06C83CA9EF0C5F282BE
+
+Continuity SHA256:
+F0149FFDCDBCE2D8872F20A24D03942647C998D4BC5F0A8BC66384B0EFC34EC9
+
+Local continuity:
+MASTER_PLAN_CONTINUITY_V12_3B0.md
+
+No scanner executed.
+No credential values displayed.
+No tools downloaded or installed.
+No active repository access.
+No access to main CR01-CR06 workspace.
+No external transfer.
+No original file modifications.
+
+Next parallel gate:
+V12.3B.1 targeted static qualification.
+
+Classify the 30 unreviewed files by actual content.
+Deduplicate the 78 candidates by verified SHA256.
+Preserve Main and PR458 associations.
+Separate runtime leakage prevention from
+stored-credential detection in rescue payloads.
+
+V12.3B.1 approval recommended by main workstream.
+Actual authorization to be recorded by parallel session.
+
+Gitleaks: HOLD.
+Work7: Security HOLD.
+ExternalBackupVerified: false.
+
+Remaining parallel obligations:
+V12.3B credential and sensitive-content review.
+V12.3C finding classification.
+V12.4 semantic review.
+V13 final packages and independent offline restoration.
+V14 separately approved external backup.
+P0 Delta.
+P1-01 through P1-04.
+Historical PR base independent verification.
+Synthetic merge coverage.
+
+### Exact next main phase
+
+INDEPENDENT_TRUST_OWNERSHIP_AND_HEAD_PROTOCOL_ADJUDICATION
+
+Resolve trust ownership, independent verification,
+key custody, external checkpoint authority and
+crash-consistent head publication protocol.
+
+No real grant or recovery execution permitted.
+
+### Remaining main obligations
+
+Independent oracle approval.
+Independent trust qualification.
+External journal-head authority.
+Durable single-use replay ledger.
+Authority expiry and revocation.
+Exclusive recovery custody.
+Controlled rollback and interruption restart.
+Durable guard release and cleanup.
+CR04 orphan reader leases.
+CR05 HTTP reader lifecycle.
+CR06 child-process lifetime.
+Final integrated regression.
+Evidence consolidation and independent closure.
+Separately authorized production integration.
+
+Candidate source writes: 0.
+CR findings formally closed: 0/6.
+Real authority issued: false.
+Recovery authorized: false.
+Production authorization: HOLD.
+No merge or deployment.
