@@ -2464,3 +2464,134 @@ Guard release authorization: false.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_RECOVERY_AUTHORITY_DESIGN_CONTRACT_20261219
+
+Previous verified checkpoint:
+5f31763aa2b03b2dafb1f07b5f84a41e3d4447d3
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+### Completed
+
+Recovery authority and exclusive custody
+design contract V1 created.
+
+Contract:
+runtime-recovery-authority-contract-v1.json
+
+Contract SHA256:
+27ef27ceee9d7b5ac6664d11dc4024e4652e54b2c2fd5975f480174ede0007a3
+
+Evidence manifest SHA256:
+f94c70c9cb5c1957c23a9f05977b5534521aae1943f35a6b1b18e4784171ca44
+
+Contract structural validation: PASS.
+Historical manifests verified: 18/18.
+New manifest verified: 4/4.
+Total retained manifests: 19.
+
+11 required identity and authority bindings.
+7 authority requirements.
+10 custody requirements.
+7 fail-closed classification policies.
+28 required negative case definitions.
+3 required synthetic positive case definitions.
+8 unresolved implementation requirements.
+
+These are design requirements, not executable
+behavioral test results.
+
+New behavioral executions: 0.
+Previous qualified suites rerun: 0.
+Previous source modules modified: 0.
+
+### Current cumulative position
+
+Accepted historical qualification baseline:
+348/348 PASS.
+
+Historical execution accounting:
+372 total executions.
+361 PASS.
+11 preserved historical fixture-binding failures.
+
+Durable filesystem foundation: isolated PASS.
+Transaction and journal foundation: isolated PASS.
+Ownership and artifact preparation: isolated PASS.
+Application and commit: isolated PASS.
+H01/H02 hardening: isolated PASS.
+Recovery classification and collector: isolated PASS.
+Actual crash collector integration: 15/15 PASS.
+Interrupted staging residue: 6/6 PASS.
+Recovery authority design contract: STRUCTURAL PASS.
+
+Recovery authority implementation: PENDING.
+Exclusive recovery custody: NOT ESTABLISHED.
+
+### Exact next phase
+
+RECOVERY_AUTHORITY_IMPLEMENTATION_PREFLIGHT
+
+Inspect existing source-bound ownership,
+replay-protection and authorization primitives.
+
+Determine reusable components before creating
+new authority or custody implementation.
+
+Establish deterministic synthetic admission
+and rejection semantics for A01-A28 and P01-P03.
+
+Case IDs are requirements, not completed tests.
+Freeze exact fixtures and expected diagnostics
+before executable qualification.
+
+Do not treat synthetic positive cases as real
+authority, external trust or exclusive OS custody.
+
+No rollback implementation before qualified
+admission and custody requirements.
+
+### Remaining ordered work
+
+1. Existing authority and custody primitive inspection.
+2. Deterministic admission contract and fixture matrix.
+3. Isolated synthetic admission qualification.
+4. Independent authority and fencing implementation.
+5. Durable replay protection and custody qualification.
+6. Controlled rollback implementation.
+7. Rollback interruption and restart qualification.
+8. Durable guard release and cleanup.
+9. Release and cleanup interruption qualification.
+10. CR04 orphan reader lease lifecycle.
+11. CR05 HTTP reader completion lifecycle.
+12. CR06 child-process lifetime qualification.
+13. Final isolated integrated regression.
+14. Source-bound evidence consolidation.
+15. Independent CR01-CR06 closure review.
+16. Separately authorized production integration.
+
+### Authorization and limitations
+
+Independent trust source: unresolved.
+External journal-head authority: unresolved.
+Original writer fencing: unresolved.
+Recovery worker fencing: unresolved.
+Durable single-use replay ledger: unresolved.
+Authority expiry and revocation: unresolved.
+Reader lifecycle integration: unresolved.
+Recovery restart protocol: unresolved.
+
+Real authority issued: false.
+Exclusive recovery custody established: false.
+Recovery authorization: false.
+Rollback authorization: false.
+Guard release authorization: false.
+Cleanup authorization: false.
+
+Final integrated regression: NOT PERFORMED.
+CR findings formally closed: 0/6.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
