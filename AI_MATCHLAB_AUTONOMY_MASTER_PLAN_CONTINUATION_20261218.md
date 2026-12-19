@@ -8240,3 +8240,257 @@ CR findings closed: 0/6.
 Production authorization: HOLD.
 No provisioning, installation, key generation,
 merge or deployment.
+
+## CR01_CR03_TRUST_PROVIDER_AVAILABILITY_V1_20261219
+
+Previous Master Plan checkpoint:
+d7f7f805b36b69686b0b657294ab56959bdd9f2b
+
+Candidate PR458:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+Status:
+PUBLIC_DOCUMENTARY_FEASIBILITY_ACCOUNT_CUSTODY_HOLD
+
+Prior feasibility report:
+0acba6fda145461c4551190c5a2a8eaede38a1c100c07fe1485d0206b424ef23
+
+Provider availability report:
+edbd7c35732bdf460ef1ec4b97b555b1e585b06e46f9e78a836434978c5692c5
+
+Availability manifest:
+6036a078a4a04313674d5f15340202f2e98bad8288283019ca8dcd37886b80a4
+
+Manifest verification: 3/3.
+
+Public official provider documentation reviewed
+on 2026-12-19.
+
+Render Free PostgreSQL:
+30-day expiration; no managed backups.
+Not suitable for persistent authority.
+
+Render Paid PostgreSQL:
+Compute from USD 6/month plus storage.
+Alternative remains unqualified.
+
+Neon Free:
+USD 0/month.
+1GB storage per project.
+100 CU-hours per project.
+Up to six-hour restore history.
+Scale to zero after inactivity.
+
+Neon Launch:
+Usage-based pricing.
+Actual cost unknown.
+
+Supabase Free:
+500MB; inactivity pausing.
+Supabase Pro:
+From USD 25/month.
+
+Preferred isolated qualification candidate:
+NEON_FREE.
+
+This is not production provider selection.
+
+Official references:
+https://render.com/docs/free
+https://render.com/pricing
+https://neon.com/docs/introduction/plans
+https://supabase.com/pricing
+
+Account availability and actual ownership
+remain unverified.
+
+Independent signing custody unverified.
+Separate platform is not proof of
+administrative independence.
+
+All PQ01-PQ12 remain unqualified.
+Actual ownership roles established: 0/8.
+Actual providers qualified: 0.
+Operational separation verified: 0/6.
+
+No account creation, database provisioning,
+credential generation or key generation.
+
+Historical WSL manifests: 43.
+Windows capture manifest: 7/7.
+Windows adjudication manifest: 2/2.
+Windows boundary manifest: 3/3.
+Windows feasibility manifest: 3/3.
+Windows availability manifest: 3/3.
+
+Accepted baseline: 712/712.
+Fencing fixtures: 24/24 PASS_BOUNDED.
+Historical executions: 737.
+Historical passes: 725.
+Historical failures: 12.
+Historical tests rerun: 0.
+
+NEXT:
+ADMINISTRATIVE_CUSTODY_AND_ISOLATED_PROVIDER_ADMISSION
+
+Remaining main obligations:
+Independent oracle approval.
+Actual provider and ownership qualification.
+External journal-head authority.
+Durable single-use replay ledger.
+Authority expiry and revocation.
+Exclusive recovery custody.
+Controlled rollback and interruption restart.
+Durable guard release and cleanup.
+CR04 orphan reader leases.
+CR05 HTTP reader lifecycle.
+CR06 child-process lifetime.
+Integrated regression and independent closure.
+Separately authorized production integration.
+
+CR findings closed: 0/6.
+Candidate source writes: 0.
+Real authority issued: false.
+Production authorization: HOLD.
+No merge or deployment.
+
+## RESCUE_T1_P2_PUBLIC_METADATA_ADJUDICATION_20261219
+
+Parallel Rescue checkpoint: 20261218-181925.
+
+Operator-supplied V12.3B.T1-P2 handoff.
+
+Status:
+PASS_PUBLIC_JSON_ACQUISITION
+__DERIVED_METADATA_CORRECTION_REQUIRED
+__BINARY_TRUST_HOLD
+
+Anonymous JSON requests: 10/10 successful.
+Output manifest: 22/22 operator-reported.
+
+Betterleaks v2.0.3.
+Release ID: 485273842.
+Immutable release: true.
+
+Release commit:
+bc75d2b1c15aa90276023ec7fd4c61ef5853af76
+
+Source tree:
+42ed55d5ca80a3cbce23dde14b7ca82ad0097005
+
+GitHub-reported commit signature valid.
+Independent cryptographic verification:
+NOT PERFORMED.
+
+Windows x64:
+betterleaks_2.0.3_windows_x64.zip
+Asset ID: 891866120
+Bytes: 12115651
+SHA256:
+16a54819cfa171e42f71ff2814ae88c4bd6d29761b53d2c62b0d0b50f059b2f6
+
+Windows ARM64:
+betterleaks_2.0.3_windows_arm64.zip
+Asset ID: 891866113
+Bytes: 10880975
+SHA256:
+c53585ba82ebcf6e04a02e9e0fa79b9742038c8d64d0449659c2ab3559aa95be
+
+One attestation returned per Windows asset.
+Attestation authenticity unverified.
+
+checksums.txt:
+Asset ID 891866260.
+Bytes 612.
+SHA256:
+f89f2db94e81cb1108c226b7900035b8d12b614361a8aef466b456b7660aa1fe
+
+checksums.txt.sigstore.json:
+Asset ID 891866274.
+Bytes 9961.
+SHA256:
+3d5e7ac6552149ee0e0cc0031c099efb47290f249c3ea7ce2849c93ab392e9e5
+
+Checksum contents not downloaded.
+Signatures not verified.
+
+Release workflow ID: 280289771.
+Path: .github/workflows/release.yml
+Git blob:
+d2b76589570f4957846e273ca3bf7832bd73d021
+
+GoReleaser configuration blob:
+922fb324c93450a13a977ecbd7fad168ee21b664
+
+Exact build run identity unresolved.
+
+P2-F01:
+Windows classification incorrectly included
+two Darwin assets. Correct Windows count: two.
+
+P2-F02:
+Eleven displayed versus eight API assets
+requires reconciliation.
+
+P2-F03:
+Successful acquisition must be distinguished
+from complete provenance coverage.
+
+Reported evidence hashes:
+
+Report:
+E4AD5DA22CD94B1AFF4D80A66AB86C981E428482686FBB7C41D3803AE9F017E2
+
+Manifest:
+0CE5B261C1F70DB2D823EE64D4DD64F0A52B81F4D89016E4EBB5A43C2F41E9CE
+
+Prior continuity:
+20C4D876E9BD448C0649C74AC103A07953A20B1FC06C444217F2644A2F45E99C
+
+Evidence folder:
+Betterleaks-Public-Provenance-V12-3B-T1-P2-20261219-151901
+
+Original evidence retained.
+No independent main-session inspection
+of the 22 manifest members claimed.
+
+TR01-TR03: DOCUMENTARY PASS.
+TR04-TR08: HOLD.
+TR09-TR10: NOT RUN.
+STOP-01: ACTIVE.
+STOP-02 through STOP-10 retained.
+
+Next proposed parallel gate:
+V12.3B.T1-P2A offline metadata adjudication.
+
+Decode attestation statements as untrusted
+documentary evidence, not cryptographic proof.
+Correct P2-F01 through P2-F03 append-only.
+Preserve original raw JSON and reports.
+
+No repeat network acquisition.
+No executable download or scanner execution.
+
+Mandatory retained backlog:
+Synthetic qualification: 0/24.
+Unknown formats: 14 files, 8 SHA256 groups.
+Image review: 16 files.
+Work7 indications: 664.
+Archive coverage: 298 ZIP files.
+Unique code blobs: 2252.
+PR diff blobs: 52.
+Allowlisted payload: 5808 files.
+
+V12.3B credential review.
+V12.3C finding disposition.
+V12.4 semantic review.
+V13 composition and independent restoration.
+V14 separately authorized private backup
+and downloaded SHA256 verification.
+P0 Delta.
+P1-01 through P1-04.
+Historical PR base independent verification.
+Synthetic merge coverage.
+
+SecurityReview: PENDING.
+ExternalBackupVerified: false.
