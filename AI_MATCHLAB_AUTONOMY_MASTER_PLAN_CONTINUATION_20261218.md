@@ -9470,3 +9470,65 @@ STOP_01=ACTIVE
 EXTERNAL_BACKUP_VERIFIED=False
 PRODUCTION_AUTHORIZED=False
 
+
+
+
+## DOWNLOADS_UTILITY_BASED_CLEANUP_BATCH01_20261219
+
+Previous verified checkpoint:
+e0e06b1266e8fb5a7cda0e4bae5758459228f7e3
+
+Cleanup policy changed to utility-based preservation.
+Obsolete and redundant development environments
+must not be archived merely because they exist.
+
+Explicit ref reachability:
+457 explicit ref objects.
+Three historical worktree commits, one unique each.
+Commit and root tree availability 3/3.
+
+Archive ref transaction failed at start command.
+Subsequent readback confirmed no archive refs.
+Automatic preservation strategy cancelled.
+
+Historical G6 implementation comparison:
+bcb124054: 4/4 identical.
+914a6e2c9: 4/4 identical.
+ef9d14dad: 8/12 identical, four superseded files.
+
+Local origin/main baseline:
+aea641fad749da5a3e2bab60ebb65e0666a56416
+
+Remote main verification:
+85e024d9a56aad929f6aca3b2ed9ca97c5b7ec36
+12/12 exact blob matches.
+Remote head stable during verification.
+
+Pinned PR candidate unavailable locally.
+No claim of candidate-specific equivalence.
+
+Three obsolete worktrees selected for removal.
+No new archive refs or bundles required.
+Removal restricted to exact paths through Git.
+No force, global prune, clean or gc authorized.
+
+Filesystem readback:
+AI_MATCHLAB_G6_I1_EVENT_V4_FRESH_REMOTE_INTEGRATION_WORKTREE_20261008-163909_A1 PRESENT=False
+AI_MATCHLAB_G6_I1_EVENT_V4_LATE_BOUND_PROMOTION_WORKTREE_20261008-171326_A1 PRESENT=False
+AI_MATCHLAB_G6_I1_REMOTE_INTEGRATION_COMMIT_V5_WORKTREE_20261007-222903 PRESENT=False
+
+ABSENT_WORKTREE_DIRECTORIES=3
+CURRENT_C_FREE_GIB=140.626
+
+Removal execution evidence requires operator output.
+Directory absence alone is not full removal proof.
+
+Remaining Downloads cleanup OPEN.
+Other Git environments retain prior HOLD decisions.
+Parallel M1 design accepted, execution HOLD.
+Parallel workstream STANDBY.
+Neon A05.2 PAUSED.
+
+STOP_01=ACTIVE
+EXTERNAL_BACKUP_VERIFIED=False
+PRODUCTION_AUTHORIZED=False
