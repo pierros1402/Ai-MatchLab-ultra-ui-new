@@ -2,8 +2,8 @@
   "ok": true,
   "dayKey": "2026-12-19",
   "season": "2026-2027",
-  "generatedAt": "2026-12-19T05:28:13.775Z",
-  "startedAt": "2026-12-19T05:19:30.375Z",
+  "generatedAt": "2026-12-19T06:50:24.175Z",
+  "startedAt": "2026-12-19T06:43:20.623Z",
   "source": {
     "inputSource": "canonical_fixtures",
     "canonicalMatches": 242,
@@ -21,17 +21,17 @@
     "totalRows": 240,
     "detailsFound": 240,
     "intelligenceOk": 240,
-    "valueReturned": 184,
-    "valueNull": 56,
+    "valueReturned": 180,
+    "valueNull": 60,
     "valueFailed": 0,
-    "minimumRecentSampleNull": 56
+    "minimumRecentSampleNull": 60
   },
   "breakdown": {
     "nullByReason": {
-      "minimum_recent_sample": 56
+      "minimum_recent_sample": 60
     },
     "nullByClass": {
-      "low_recent_sample_prior_backed": 40,
+      "low_recent_sample_prior_backed": 44,
       "low_recent_sample": 9,
       "missing_team_history_and_prior": 6,
       "missing_both_team_history_and_priors": 1
@@ -41,7 +41,7 @@
       "eng.4": 9,
       "eng.2": 8,
       "eng.3": 8,
-      "jpn.1": 4,
+      "jpn.1": 8,
       "aus.1": 3,
       "gab.1": 3,
       "ger.1": 3,
@@ -55,7 +55,6 @@
       "cyp.2": 7,
       "ita.2": 7,
       "ger.3": 6,
-      "jpn.1": 6,
       "nir.1": 6,
       "eng.1": 5,
       "esp.2": 5,
@@ -91,6 +90,7 @@
       "cyp.1": 2,
       "ger.1": 2,
       "gib.1": 2,
+      "jpn.1": 2,
       "kos.1": 2,
       "mys.1": 2,
       "ned.2": 2,
@@ -847,13 +847,13 @@
         "fixtureDate": "2026-12-19T06:00:00.000Z",
         "homeResolvedKey": "Brisbane Roar",
         "awayResolvedKey": "Western Sydney Wanderers",
-        "homeRawSample": 3,
+        "homeRawSample": 1,
         "awayRawSample": 0,
-        "homeBlendedSample": 6,
+        "homeBlendedSample": 4,
         "awayBlendedSample": 3,
-        "homeSideRawSample": 1,
+        "homeSideRawSample": 0,
         "awaySideRawSample": 0,
-        "homeSideBlendedSample": 4,
+        "homeSideBlendedSample": 3,
         "awaySideBlendedSample": 3,
         "homePriorSample": 81,
         "awayPriorSample": 86,
@@ -911,7 +911,7 @@
       "leagueSlug": "aus.1",
       "homeTeam": "Wellington Phoenix",
       "awayTeam": "Auckland FC",
-      "status": "PRE",
+      "status": "FT",
       "kickoffUtc": "2026-12-19T04:00Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -10633,79 +10633,42 @@
       "leagueSlug": "jpn.1",
       "homeTeam": "Avispa Fukuoka",
       "awayTeam": "Shimizu S-Pulse",
-      "status": "PRE",
+      "status": "FIRST_HALF",
       "kickoffUtc": "2026-12-19T05:30Z",
       "detailsFound": true,
       "intelligenceOk": true,
       "intelligenceError": null,
-      "valueReturned": true,
+      "valueReturned": false,
       "valueError": null,
-      "nullReason": null,
-      "nullClass": null,
-      "minimumSample": null,
-      "valuePreview": {
-        "confidence": 0.92,
-        "homeWinScore": 0.41,
-        "drawScore": 0.141,
-        "awayWinScore": 0.448,
-        "over15Score": 0.602,
-        "over25Score": 0.485,
-        "bttsScore": 0.479,
-        "signals": [
-          "away_edge",
-          "matchup_goals_history",
-          "priors_applied",
-          "close_strength_gap"
-        ],
-        "marketDiagnostics": {
-          "1X2": {
-            "eligible": false,
-            "pick": "AWAY",
-            "score": 0.448,
-            "gap": 0.038000000000000034,
-            "drawScore": 0.141,
-            "reasons": [
-              "best_below_0.68",
-              "gap_below_0.10"
-            ]
-          },
-          "Over / Under 1.5": {
-            "eligible": false,
-            "pick": "Over 1.5",
-            "score": 0.602,
-            "reasons": [
-              "score_below_0.70"
-            ]
-          },
-          "Over / Under 2.5": {
-            "eligible": false,
-            "pick": "Over 2.5",
-            "score": 0.485,
-            "expectedTotalGoals": 2.312,
-            "reasons": [
-              "score_below_0.65",
-              "expected_goals_below_2.75"
-            ]
-          },
-          "Over / Under 3.5": {
-            "eligible": false,
-            "pick": "Over 3.5",
-            "score": 0.457,
-            "reasons": [
-              "score_below_0.74"
-            ]
-          },
-          "BTTS": {
-            "eligible": false,
-            "pick": "BTTS YES",
-            "score": 0.479,
-            "reasons": [
-              "score_below_0.68",
-              "missing_btts_support"
-            ]
-          }
-        }
-      }
+      "nullReason": "minimum_recent_sample",
+      "nullClass": "low_recent_sample_prior_backed",
+      "minimumSample": {
+        "minRequiredRecentMatches": 3,
+        "sampleBasis": "current_season_raw",
+        "formMaxAgeDays": 35,
+        "formWindow": 5,
+        "homeTeam": "Avispa Fukuoka",
+        "awayTeam": "Shimizu S-Pulse",
+        "leagueSlug": "jpn.1",
+        "fixtureDate": "2026-12-19T05:30:00.000Z",
+        "homeResolvedKey": "Avispa Fukuoka",
+        "awayResolvedKey": "Shimizu S-Pulse",
+        "homeRawSample": 2,
+        "awayRawSample": 3,
+        "homeBlendedSample": 5,
+        "awayBlendedSample": 6,
+        "homeSideRawSample": 2,
+        "awaySideRawSample": 2,
+        "homeSideBlendedSample": 5,
+        "awaySideBlendedSample": 5,
+        "homePriorSample": 162,
+        "awayPriorSample": 91,
+        "homeRecentSelected": null,
+        "awayRecentSelected": null,
+        "homeSideSelected": null,
+        "awaySideSelected": null
+      },
+      "valuePreview": null
     },
     {
       "matchId": "cid_jpn1_gambaosaka_machidazelvia_20261219",
@@ -10793,7 +10756,7 @@
       "leagueSlug": "jpn.1",
       "homeTeam": "JEF United Ichihara-Chiba",
       "awayTeam": "Cerezo Osaka",
-      "status": "PRE",
+      "status": "SECOND_HALF",
       "kickoffUtc": "2026-12-19T04:00Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -10840,75 +10803,37 @@
       "detailsFound": true,
       "intelligenceOk": true,
       "intelligenceError": null,
-      "valueReturned": true,
+      "valueReturned": false,
       "valueError": null,
-      "nullReason": null,
-      "nullClass": null,
-      "minimumSample": null,
-      "valuePreview": {
-        "confidence": 0.898,
-        "homeWinScore": 0.512,
-        "drawScore": 0.152,
-        "awayWinScore": 0.336,
-        "over15Score": 0.571,
-        "over25Score": 0.44399999999999995,
-        "bttsScore": 0.461,
-        "signals": [
-          "home_edge",
-          "priors_applied",
-          "close_strength_gap",
-          "home_rest_2"
-        ],
-        "marketDiagnostics": {
-          "1X2": {
-            "eligible": false,
-            "pick": "HOME",
-            "score": 0.512,
-            "gap": 0.176,
-            "drawScore": 0.152,
-            "reasons": [
-              "best_below_0.68"
-            ]
-          },
-          "Over / Under 1.5": {
-            "eligible": false,
-            "pick": "Over 1.5",
-            "score": 0.571,
-            "reasons": [
-              "score_below_0.70"
-            ]
-          },
-          "Over / Under 2.5": {
-            "eligible": false,
-            "pick": "Over 2.5",
-            "score": 0.44399999999999995,
-            "expectedTotalGoals": 2.205,
-            "reasons": [
-              "score_below_0.65",
-              "expected_goals_below_2.75",
-              "missing_goal_support"
-            ]
-          },
-          "Over / Under 3.5": {
-            "eligible": false,
-            "pick": "Over 3.5",
-            "score": 0.432,
-            "reasons": [
-              "score_below_0.74",
-              "missing_strong_goal_support"
-            ]
-          },
-          "BTTS": {
-            "eligible": false,
-            "pick": "BTTS YES",
-            "score": 0.461,
-            "reasons": [
-              "score_below_0.68",
-              "missing_btts_support"
-            ]
-          }
-        }
-      }
+      "nullReason": "minimum_recent_sample",
+      "nullClass": "low_recent_sample_prior_backed",
+      "minimumSample": {
+        "minRequiredRecentMatches": 3,
+        "sampleBasis": "current_season_raw",
+        "formMaxAgeDays": 35,
+        "formWindow": 5,
+        "homeTeam": "Kashima Antlers",
+        "awayTeam": "Tokyo Verdy",
+        "leagueSlug": "jpn.1",
+        "fixtureDate": "2026-12-19T06:00:00.000Z",
+        "homeResolvedKey": "Kashima Antlers",
+        "awayResolvedKey": "Tokyo Verdy",
+        "homeRawSample": 3,
+        "awayRawSample": 2,
+        "homeBlendedSample": 6,
+        "awayBlendedSample": 5,
+        "homeSideRawSample": 2,
+        "awaySideRawSample": 2,
+        "homeSideBlendedSample": 5,
+        "awaySideBlendedSample": 4,
+        "homePriorSample": 162,
+        "awayPriorSample": 3,
+        "homeRecentSelected": null,
+        "awayRecentSelected": null,
+        "homeSideSelected": null,
+        "awaySideSelected": null
+      },
+      "valuePreview": null
     },
     {
       "matchId": "cid_jpn1_kawasakifrontale_kashiwareysol_20261219",
@@ -10997,7 +10922,7 @@
       "leagueSlug": "jpn.1",
       "homeTeam": "Kyoto Sanga",
       "awayTeam": "Okayama",
-      "status": "PRE",
+      "status": "SECOND_HALF",
       "kickoffUtc": "2026-12-19T04:00Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -11039,7 +10964,7 @@
       "leagueSlug": "jpn.1",
       "homeTeam": "Mito Hollyhock",
       "awayTeam": "FC Tokyo",
-      "status": "PRE",
+      "status": "HALF_TIME",
       "kickoffUtc": "2026-12-19T05:00Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -11081,7 +11006,7 @@
       "leagueSlug": "jpn.1",
       "homeTeam": "Nagoya Grampus",
       "awayTeam": "Sanfrecce Hiroshima",
-      "status": "PRE",
+      "status": "FIRST_HALF",
       "kickoffUtc": "2026-12-19T05:00Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -11128,153 +11053,79 @@
       "detailsFound": true,
       "intelligenceOk": true,
       "intelligenceError": null,
-      "valueReturned": true,
+      "valueReturned": false,
       "valueError": null,
-      "nullReason": null,
-      "nullClass": null,
-      "minimumSample": null,
-      "valuePreview": {
-        "confidence": 0.92,
-        "homeWinScore": 0.393,
-        "drawScore": 0.116,
-        "awayWinScore": 0.49,
-        "over15Score": 0.715,
-        "over25Score": 0.574,
-        "bttsScore": 0.532,
-        "signals": [
-          "away_edge",
-          "priors_applied",
-          "close_strength_gap"
-        ],
-        "marketDiagnostics": {
-          "1X2": {
-            "eligible": false,
-            "pick": "AWAY",
-            "score": 0.49,
-            "gap": 0.09699999999999998,
-            "drawScore": 0.116,
-            "reasons": [
-              "best_below_0.68",
-              "gap_below_0.10"
-            ]
-          },
-          "Over / Under 1.5": {
-            "eligible": true,
-            "pick": "Over 1.5",
-            "score": 0.715,
-            "reasons": []
-          },
-          "Over / Under 2.5": {
-            "eligible": false,
-            "pick": "Over 2.5",
-            "score": 0.574,
-            "expectedTotalGoals": 2.67,
-            "reasons": [
-              "score_below_0.65",
-              "expected_goals_below_2.75",
-              "missing_goal_support"
-            ]
-          },
-          "Over / Under 3.5": {
-            "eligible": false,
-            "pick": "Over 3.5",
-            "score": 0.546,
-            "reasons": [
-              "score_below_0.74",
-              "missing_strong_goal_support"
-            ]
-          },
-          "BTTS": {
-            "eligible": false,
-            "pick": "BTTS YES",
-            "score": 0.532,
-            "reasons": [
-              "score_below_0.68",
-              "missing_btts_support"
-            ]
-          }
-        }
-      }
+      "nullReason": "minimum_recent_sample",
+      "nullClass": "low_recent_sample_prior_backed",
+      "minimumSample": {
+        "minRequiredRecentMatches": 3,
+        "sampleBasis": "current_season_raw",
+        "formMaxAgeDays": 35,
+        "formWindow": 5,
+        "homeTeam": "Vissel Kobe",
+        "awayTeam": "Yokohama F. Marinos",
+        "leagueSlug": "jpn.1",
+        "fixtureDate": "2026-12-19T06:00:00.000Z",
+        "homeResolvedKey": "Vissel Kobe",
+        "awayResolvedKey": "Yokohama F. Marinos",
+        "homeRawSample": 2,
+        "awayRawSample": 2,
+        "homeBlendedSample": 5,
+        "awayBlendedSample": 5,
+        "homeSideRawSample": 1,
+        "awaySideRawSample": 1,
+        "homeSideBlendedSample": 4,
+        "awaySideBlendedSample": 4,
+        "homePriorSample": 163,
+        "awayPriorSample": 164,
+        "homeRecentSelected": null,
+        "awayRecentSelected": null,
+        "homeSideSelected": null,
+        "awaySideSelected": null
+      },
+      "valuePreview": null
     },
     {
       "matchId": "cid_jpn1_vvarennagasaki_urawareddiamonds_20261219",
       "leagueSlug": "jpn.1",
       "homeTeam": "V-Varen Nagasaki",
       "awayTeam": "Urawa Reds",
-      "status": "PRE",
+      "status": "FIRST_HALF",
       "kickoffUtc": "2026-12-19T05:30Z",
       "detailsFound": true,
       "intelligenceOk": true,
       "intelligenceError": null,
-      "valueReturned": true,
+      "valueReturned": false,
       "valueError": null,
-      "nullReason": null,
-      "nullClass": null,
-      "minimumSample": null,
-      "valuePreview": {
-        "confidence": 0.817,
-        "homeWinScore": 0.397,
-        "drawScore": 0.13,
-        "awayWinScore": 0.473,
-        "over15Score": 0.549,
-        "over25Score": 0.487,
-        "bttsScore": 0.45,
-        "signals": [
-          "away_edge",
-          "priors_applied",
-          "close_strength_gap"
-        ],
-        "marketDiagnostics": {
-          "1X2": {
-            "eligible": false,
-            "pick": "AWAY",
-            "score": 0.473,
-            "gap": 0.07599999999999996,
-            "drawScore": 0.13,
-            "reasons": [
-              "best_below_0.68",
-              "gap_below_0.10"
-            ]
-          },
-          "Over / Under 1.5": {
-            "eligible": false,
-            "pick": "Over 1.5",
-            "score": 0.549,
-            "reasons": [
-              "score_below_0.70"
-            ]
-          },
-          "Over / Under 2.5": {
-            "eligible": false,
-            "pick": "Over 2.5",
-            "score": 0.487,
-            "expectedTotalGoals": 2.042,
-            "reasons": [
-              "score_below_0.65",
-              "expected_goals_below_2.75",
-              "missing_goal_support"
-            ]
-          },
-          "Over / Under 3.5": {
-            "eligible": false,
-            "pick": "Over 3.5",
-            "score": 0.421,
-            "reasons": [
-              "score_below_0.74",
-              "missing_strong_goal_support"
-            ]
-          },
-          "BTTS": {
-            "eligible": false,
-            "pick": "BTTS YES",
-            "score": 0.45,
-            "reasons": [
-              "score_below_0.68",
-              "missing_btts_support"
-            ]
-          }
-        }
-      }
+      "nullReason": "minimum_recent_sample",
+      "nullClass": "low_recent_sample_prior_backed",
+      "minimumSample": {
+        "minRequiredRecentMatches": 3,
+        "sampleBasis": "current_season_raw",
+        "formMaxAgeDays": 35,
+        "formWindow": 5,
+        "homeTeam": "V-Varen Nagasaki",
+        "awayTeam": "Urawa Reds",
+        "leagueSlug": "jpn.1",
+        "fixtureDate": "2026-12-19T05:30:00.000Z",
+        "homeResolvedKey": "V-Varen Nagasaki",
+        "awayResolvedKey": "Urawa Reds",
+        "homeRawSample": 2,
+        "awayRawSample": 2,
+        "homeBlendedSample": 2,
+        "awayBlendedSample": 5,
+        "homeSideRawSample": 1,
+        "awaySideRawSample": 0,
+        "homeSideBlendedSample": 1,
+        "awaySideBlendedSample": 3,
+        "homePriorSample": null,
+        "awayPriorSample": 161,
+        "homeRecentSelected": null,
+        "awayRecentSelected": null,
+        "homeSideSelected": null,
+        "awaySideSelected": null
+      },
+      "valuePreview": null
     },
     {
       "matchId": "cid_kos1_drenica_gjilani_20261219",
@@ -16408,7 +16259,7 @@
       "leagueSlug": "usa.1",
       "homeTeam": "Vancouver Whitecaps",
       "awayTeam": "New England Revolution",
-      "status": "HALF_TIME",
+      "status": "FT",
       "kickoffUtc": "2026-12-19T02:00Z",
       "detailsFound": true,
       "intelligenceOk": true,
