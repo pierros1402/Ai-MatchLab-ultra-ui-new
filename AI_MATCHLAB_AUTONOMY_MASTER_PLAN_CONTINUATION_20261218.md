@@ -5463,3 +5463,112 @@ Production authorization: HOLD.
 No merge or deployment.
 No Cloud or Work execution.
 No external evidence upload.
+
+## CR01_CR03_NORMATIVE_ALIGNMENT_V2_20261219
+
+Previous verified checkpoint:
+94efa424e974d56ecc3622d61f879967f62e3544
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### Historical qualification preserved
+
+Accepted historical executions: 688/688.
+Evaluator V2: 190/190.
+Targeted mutation qualification: 40/40.
+Historical manifests: 31.
+No historical tests or mutants rerun.
+
+### Separate technical semantic review
+
+Reported frozen fixture consistency: 150/150.
+Third-party independent approval: NOT ESTABLISHED.
+
+Findings:
+
+OR-01:
+INPUT_RESOURCE_LIMIT missing from frozen normative
+diagnostic precedence.
+
+OR-02:
+Schema patterns require strict end-of-input matching.
+
+### Normative alignment V2 candidate
+
+Two separate JSON artifacts prepared in ChatGPT.
+
+Typed schema:
+runtime-recovery-authority-typed-schema-v2-alignment.json
+
+SHA256:
+10556b7b507ffb5906b16905a577431558033ac8615bac1ac02f69d900623418
+
+Normative alignment:
+runtime-recovery-authority-normative-alignment-v2.json
+
+SHA256:
+09cb1717dd25f82137670aef88ba4444773d01a3cc79b2c3a2542fffc2b2ef63
+
+Corrected schema patterns: 23.
+JSON Schema structural validation: PASS.
+Schema compatibility checks: 134/134.
+Remaining fixtures outside this compatibility check: 16.
+
+Original frozen expectations changed: 0.
+Original evaluator or parser changes: 0.
+
+Artifacts not yet imported into the local WSL workspace.
+No new local qualification manifest created.
+
+OR-01 and OR-02 remain pending final adjudication.
+
+### Exact next phase
+
+RECOVERY_AUTHORITY_NORMATIVE_ALIGNMENT_V2_VERIFICATION
+
+Verify strict pattern boundary vectors.
+Verify resource-limit precedence.
+Verify exact source bindings.
+Adjudicate the alignment candidate.
+Import and preserve verified artifacts locally.
+Create a new source-bound evidence manifest.
+
+Do not repeat the completed mutation campaign
+without a specific technical reason.
+
+### Remaining ordered work
+
+1. Normative alignment verification and oracle approval.
+2. Independent trust and external journal-head authority.
+3. Original writer and recovery worker fencing.
+4. Durable single-use replay ledger.
+5. Authority expiry and revocation.
+6. Exclusive recovery custody.
+7. Controlled rollback and restart.
+8. Durable guard release and cleanup.
+9. Release and cleanup interruption qualification.
+10. CR04 orphan reader lease lifecycle.
+11. CR05 HTTP reader completion lifecycle.
+12. CR06 child-process lifetime qualification.
+13. Final integrated regression.
+14. Evidence consolidation.
+15. Independent CR01-CR06 closure review.
+16. Separately authorized production integration.
+
+### Authorization
+
+Independent oracle qualified: false.
+Real authority issued: false.
+Exclusive recovery custody: false.
+Recovery authorized: false.
+Rollback authorized: false.
+Guard release authorized: false.
+Cleanup authorized: false.
+
+Candidate source writes: 0.
+CR findings formally closed: 0/6.
+Production authorization: HOLD.
+No merge or deployment.
