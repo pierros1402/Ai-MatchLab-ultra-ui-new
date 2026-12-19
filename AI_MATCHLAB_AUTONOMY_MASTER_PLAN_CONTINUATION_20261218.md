@@ -4397,3 +4397,105 @@ CR findings formally closed: 0/6.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_RECOVERY_AUTHORITY_HARDENING_V2_20261219
+
+Previous verified checkpoint:
+5da816c176c34233268c9d27b17b3622c6e3d78a
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### V2 implementation
+
+Status: SOURCE_IMPLEMENTATION_PASS.
+Behavioral qualification: NOT_RUN.
+
+New parser:
+runtime-recovery-strict-json-v2.mjs
+
+SHA256:
+a261fe7414b808c999487d0bf4d9b8f9dec95d114af48af43477a3fa054384c6
+
+New evaluator:
+runtime-recovery-authority-evaluator-v2.mjs
+
+SHA256:
+2b6bae1f3feb69c8188c0920cf1c82134e13699036cb4986231feebed6b0f8e0
+
+Manifest:
+RECOVERY_AUTHORITY_HARDENING_V2_MANIFEST.sha256
+
+SHA256:
+7f9b42962e3f2da1b7264dee5a35ef3331609a2de5d76442f233841919ddeb23
+
+RA-P01 implementation:
+Operation mismatch precedes unsupported operation.
+Unsupported operation precedes request ID,
+authority ID, custody ID and nonce mismatch.
+
+RA-P02 implementation:
+Iterative string-aware lexical depth preflight
+before full JSON parsing.
+Maximum container depth: 32.
+Maximum input length: 65536 UTF-16 code units.
+
+RA-P03 implementation:
+Preserve malformed JSON rejection before
+decoded duplicate-key rejection within resource limits.
+Resource-limit rejection precedes full syntax
+validation when configured limits are exceeded.
+
+Source syntax: 2/2 PASS.
+Module imports: 2/2 PASS.
+Export contract: PASS.
+
+Historical manifests: 25/25 verified.
+New manifest: 6/6 verified.
+Total manifests: 26.
+
+Previous source modules modified: 0.
+Frozen expectations modified: 0.
+Previous tests rerun: 0.
+New behavioral executions: 0.
+
+Accepted historical baseline: 498/498 PASS.
+Historical executions: 522.
+Historical passes: 511.
+Historical failures: 11.
+
+### Next required qualification
+
+1. Combined-failure admission precedence matrix.
+2. Exact parser depth boundaries.
+3. Exact UTF-16 input-length boundaries.
+4. Escaped quotes, backslashes and delimiters.
+5. Malformed JSON versus duplicate-key precedence.
+6. Resource-limit versus syntax-error precedence.
+7. Frozen 150-case regression against V2.
+8. Evaluator mutation testing.
+9. Independent oracle semantic approval.
+
+RA-P01, RA-P02 and RA-P03 are implemented
+but not behaviorally closed.
+
+All subsequent recovery, fencing, replay,
+custody, rollback, cleanup and reader-lifecycle
+obligations remain open as previously recorded.
+
+### Authorization
+
+Independent oracle qualified: false.
+Real authority issued: false.
+Exclusive recovery custody established: false.
+Recovery authorization: false.
+Rollback authorization: false.
+Guard release authorization: false.
+Cleanup authorization: false.
+
+CR findings formally closed: 0/6.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
