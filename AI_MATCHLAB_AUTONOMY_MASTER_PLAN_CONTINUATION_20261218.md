@@ -5959,3 +5959,117 @@ CR findings formally closed: 0/6.
 Production authorization: HOLD.
 
 No merge or deployment.
+
+## CR01_CR03_TRUST_FENCING_DESIGN_V1_20261219
+
+Previous checkpoint:
+1e98faa8f511a06b4df9427f672692087bfb1254
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### Design adjudication
+
+Eight pinned repository infrastructure files reviewed.
+Existing authorization infrastructure preserved.
+No duplicate generic authorization framework required.
+
+Existing trusted repair key does not establish
+runtime recovery trust.
+
+Existing replay adapter contract does not prove
+durable atomic consumption.
+
+Existing owner ancestry gate remains complementary.
+Existing guard remains mandatory.
+
+### New isolated design artifact
+
+runtime-recovery-trust-fencing-design-v1.json
+
+SHA256:
+4cb423e033219cc761f827c1d25b9f75ce0139cf0606ff10409a47b860b927fb
+
+RECOVERY_AUTHORITY_TRUST_FENCING_DESIGN_V1_MANIFEST.sha256
+
+SHA256:
+10a56a1dd3144243671ee55b0845390868a72c73027aca7fc608f83fd53c1fb9
+
+Six manifest members verified.
+Total historical and current manifests: 34.
+
+Eight infrastructure decisions.
+Ten trust requirements.
+Twenty-four proposed fencing fixture definitions.
+Executable fencing fixtures: NOT IMPLEMENTED.
+Fencing tests executed: 0.
+
+### Fencing design
+
+Linux flock selected as an isolated qualification candidate.
+
+Shared publication-domain lock required across
+all writers and recovery workers.
+
+Stable device/inode identity required.
+No lockfile unlink or replacement.
+Descriptor inheritance and surviving children
+require explicit qualification.
+
+Advisory lock is not an OS security boundary
+against nonparticipating processes.
+
+Persistent guard remains after interruption.
+Lock acquisition alone grants no recovery authority.
+
+### Qualification preserved
+
+Accepted historical executions: 688/688.
+Evaluator V2: 190/190.
+Targeted mutation qualification: 40/40.
+Normative alignment checks: 311/311.
+
+No historical behavioral or mutation reruns.
+
+### Next exact phase
+
+RECOVERY_AUTHORITY_FENCING_FIXTURE_SPECIFICATION
+
+Define deterministic process fixtures, exact oracles,
+descriptor ownership and child lifetime requirements.
+
+Qualify shared lock behavior in isolated WSL only.
+Do not implement production integration.
+
+Independent oracle approval remains HOLD.
+Independent issuer and external journal head remain HOLD.
+
+### Remaining work
+
+Independent trust qualification.
+Writer and recovery worker fencing.
+Durable single-use replay ledger.
+Authority expiry and revocation.
+Exclusive recovery custody.
+Controlled rollback and restart.
+Durable guard release and cleanup.
+CR04, CR05 and CR06 lifecycle qualification.
+Final integrated regression and evidence consolidation.
+Independent closure and separate production authorization.
+
+### Authorization
+
+Real authority issued: false.
+Exclusive recovery custody: false.
+Recovery authorized: false.
+Rollback authorized: false.
+Guard release authorized: false.
+Runtime cleanup authorized: false.
+
+Candidate source writes: 0.
+CR findings formally closed: 0/6.
+Production authorization: HOLD.
+
+No merge or deployment.
