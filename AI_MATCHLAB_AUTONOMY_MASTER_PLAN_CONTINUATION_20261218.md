@@ -3407,3 +3407,207 @@ CR findings formally closed: 0/6.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_RECOVERY_AUTHORITY_TYPED_SCHEMA_V1_20261219
+
+Previous verified checkpoint:
+17487803ff043101d102f9260592278f128394df
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### New isolated specifications
+
+runtime-recovery-authority-typed-schema-v1.json
+
+SHA256:
+a645b957591667f0467e2ee479272154d54ae5dd8c1a2dd2692dac36f1baa52e
+
+runtime-recovery-authority-oracle-policy-v1.json
+
+SHA256:
+fb6378390f92521f300c46dd235daffeb1cdea4a8756c6053ee7914c98f98fd8
+
+RECOVERY_AUTHORITY_TYPED_SCHEMA_V1_MANIFEST.sha256
+
+SHA256:
+871effc5d636bf23598abd368b697ad797e26a0758f3f5e0a70783e52535a25d
+
+### Structural qualification
+
+Original fixtures preserved: 31.
+Supplemental fixtures preserved: 89.
+Combined registry: 120.
+
+Expected schema-invalid fixtures: 52.
+Expected schema-valid fixtures: 68.
+Schema compatibility: 120/120 PASS.
+
+Explicit positive stop phases: 8.
+Authority binding schema coverage: 11/11.
+Recovery classification enum coverage: 7/7.
+
+Historical manifests verified: 21/21.
+New manifest verified: 6/6.
+Total retained manifests: 22.
+
+These are structural compatibility results.
+They are not authority evaluator behavioral tests.
+
+### Design decisions
+
+Exact required fields and closed object schemas.
+Strict boolean, string and safe-integer types.
+Exact lowercase SHA256 representation.
+No type coercion.
+
+Authority interval requires start before expiry.
+
+Complete schema validation precedes admission.
+Admission precedes custody.
+Custody precedes premutation validation.
+
+Positive fixtures terminate at an explicit phase.
+Negative fixtures request full evaluation and
+terminate at the first rejection.
+
+Fixture IDs and expected results must never
+be inputs to the evaluator.
+
+RELEASE_GUARD is a recognized operation but
+is not eligible for synthetic rollback admission.
+
+Synthetic time and custody flags are not
+independent production evidence.
+
+### Historical preparation interruption
+
+The first typed schema preparation attempt
+reported zero schema compatibility mismatches.
+
+It stopped at an incorrect expected count:
+actual schema-invalid fixtures 52,
+previous expected count 51.
+
+Exact corrected accounting:
+28 malformed input cases.
+22 missing binding cases.
+1 schema precedence case D01.
+1 invalid authority interval case T08.
+
+Schema-invalid: 52.
+Schema-valid: 68.
+Total: 120.
+
+The failure was a preparation assertion error,
+not an authority evaluator behavioral failure.
+
+No schema validation rule was weakened.
+No fixture input or expected result was changed.
+No previous qualified behavioral suite was rerun.
+
+The corrected attempt preserves the original
+fixture registry and all historical evidence.
+
+### Oracle limitations
+
+Independent oracle review: NOT PERFORMED.
+Independent external oracle pin: NOT ESTABLISHED.
+
+The schema compatibility interpreter checks
+only the declared schema vocabulary and
+semantic interval constraint.
+
+Non-JSON input boundary handling, duplicate
+JSON key rejection and hostile object handling
+remain implementation and qualification tasks.
+
+No real signature verification, trusted time,
+replay consumption or fencing performed.
+
+### Current cumulative position
+
+Accepted historical qualification baseline:
+348/348 PASS.
+
+Historical behavioral executions:
+372 total.
+361 PASS.
+11 preserved historical fixture-binding failures.
+
+New behavioral executions: 0.
+Previous qualified suites rerun: 0.
+Previous source modules modified: 0.
+
+Durable filesystem foundation: isolated PASS.
+Transaction and journal: isolated PASS.
+Ownership and preparation: isolated PASS.
+Application and commit: isolated PASS.
+H01/H02 hardening: isolated PASS.
+Recovery collector: isolated PASS.
+Actual crash collector integration: 15/15 PASS.
+Interrupted staging residue: 6/6 PASS.
+Recovery authority design: STRUCTURAL PASS.
+Repository primitive adjudication: COMPLETE.
+Original fixture matrix: STRUCTURAL PASS.
+Supplemental fixture matrix: STRUCTURAL PASS.
+Typed schema compatibility: STRUCTURAL PASS.
+Oracle policy: SPECIFIED, NOT QUALIFIED.
+
+### Exact next phase
+
+RECOVERY_AUTHORITY_ORACLE_FINALIZATION
+
+Review the complete 120-case expectation registry.
+Resolve any remaining semantic inconsistencies.
+
+Define explicit evaluator target-phase interface.
+Add unsupported-operation admission coverage.
+Add malformed non-JSON input boundary coverage.
+Define exact diagnostic precedence for new cases.
+Freeze accepted oracle expectations separately
+from evaluator implementation.
+
+Do not claim independent oracle qualification
+from same-author structural checks.
+
+Then implement the isolated synthetic evaluator
+and execute the accepted fixture registry.
+
+### Remaining ordered work
+
+1. Oracle finalization and additional boundary cases.
+2. Isolated synthetic evaluator implementation.
+3. Behavioral fixture qualification.
+4. Evaluator mutation testing.
+5. Independent trust and writer fencing.
+6. Durable single-use replay protection.
+7. Exclusive recovery custody qualification.
+8. Controlled rollback implementation.
+9. Rollback interruption and restart qualification.
+10. Durable guard release and cleanup.
+11. Release and cleanup interruption qualification.
+12. CR04 orphan reader lease lifecycle.
+13. CR05 HTTP reader completion lifecycle.
+14. CR06 child-process lifetime qualification.
+15. Final isolated integrated regression.
+16. Source-bound evidence consolidation.
+17. Independent CR01-CR06 closure review.
+18. Separately authorized production integration.
+
+### Authorization
+
+Real authority issued: false.
+Exclusive recovery custody established: false.
+Recovery authorization: false.
+Rollback authorization: false.
+Guard release authorization: false.
+Cleanup authorization: false.
+
+Final integrated regression: NOT PERFORMED.
+CR findings formally closed: 0/6.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
