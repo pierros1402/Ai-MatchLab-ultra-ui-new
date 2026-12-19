@@ -5808,3 +5808,154 @@ CR findings formally closed: 0/6.
 Production authorization: HOLD.
 
 No merge or deployment.
+
+## CR01_CR03_TRUST_FENCING_INVENTORY_V2_20261219
+
+Previous verified checkpoint:
+bcd139f04ca7b3fb97c5ad3159c04ee160138c86
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### Historical qualification preserved
+
+Accepted historical executions: 688/688.
+Evaluator V2: 190/190.
+Targeted mutation qualification: 40/40.
+Reported normative alignment checks: 311/311.
+
+Historical manifests: 33/33 verified.
+
+### Local inventory completed in preceding execution
+
+WSL2 Linux kernel 6.18.33.2.
+Node.js 24.24.0.
+ext4 filesystem, data=ordered.
+
+flock available: util-linux 2.39.3.
+lslocks available.
+Python3 and GCC available.
+
+Native Node.js flock API unavailable.
+Node.js fsync and cryptographic APIs available.
+
+Ownership marker is not an OS-level fence.
+Journal storage does not provide cross-process CAS.
+Coordinator WeakMap is not an OS security boundary.
+
+### Inventory interruption and recovery
+
+Original recursive GitHub tree request failed
+with unexpected end of JSON input.
+
+Exact transport failure cause not established.
+
+Successful local inspection was not repeated.
+
+Recovery uses targeted retrieval of eight
+required files from the immutable candidate commit.
+
+Full recursive repository inventory:
+NOT COMPLETED.
+
+Required targeted source bindings: 8/8.
+
+engine-v1/core/publication-recovery-admission.mjs
+Blob: f2f7c366dd2fc85cf60e81023ce5fe0a70cf3b8b
+SHA256: d9d4fd1d4f2bb1cb7ba20c93b5b23bce1fe5cf8a8f01acfdcd8a7f3efd97bd8b
+
+engine-v1/core/autonomous-repair-authorization-gate.js
+Blob: 7bddd636fa88a2a7e0558f7895dc773d49381647
+SHA256: d4387aa6d5111eb6baefc358c9e53313b5d7d533e04267946f311f485be1f6ab
+
+engine-v1/core/autonomous-repair-authorization-replay-contract.js
+Blob: 9ae3b05ede25b71d91ae29c57f2ff6f1a4921a85
+SHA256: 636a6ba03192cecee140aadb338bd42b1cf5d1f78b1714be9cd15a2d476e0cbd
+
+engine-v1/core/autonomous-repair-authorization-trusted-public-keys.js
+Blob: 4a07173699b941b89880a76b1907238f06bea2fe
+SHA256: 907d6e27213c40c5bbf73467a2b7046d54df1d9715e7e92a5b9f0c8234a47edd
+
+engine-v1/core/autonomous-repair-execution-authorization-v2.js
+Blob: 74e56d7701cb2b84bfef345b53bd7b73991975db
+SHA256: 1b1a708408fba737cbc9ce404b124826f7d1fc05905b821a0baac6b18e4952ae
+
+engine-v1/core/autonomous-repair-execution-authorization-v2-binding.js
+Blob: 36266c960bf795087877b6e8c10cf38c7109c56d
+SHA256: c7d5daa7d1044649da707954f6ac82386f0cae4dd95943d718682ca59a17412e
+
+engine-v1/core/runtime-owner-publication-authorization.js
+Blob: 10dcea025ef2aab54cf797cc8bdfaf7c12061e20
+SHA256: f080569190ae4aa6eee11c6801621217b8f59f4b801d6b68ed430e394d636c90
+
+engine-v1/system-health/runtime-publication-guard.js
+Blob: 2f10f996fc9f7f54c687f874272f8a15d5a5b3b6
+SHA256: 02eff1e1d69c3145a792d4356a0e473d0c36474aab516605cdd3b7407cb214b6
+
+
+### Design status
+
+Linux flock is a candidate for isolated qualification.
+No production fencing mechanism selected.
+
+Independent trust source: NOT ESTABLISHED.
+External journal-head authority: NOT ESTABLISHED.
+Real fencing qualification: NOT PERFORMED.
+Durable replay ledger: NOT QUALIFIED.
+
+### Exact next phase
+
+RECOVERY_AUTHORITY_TRUST_FENCING_DESIGN_ADJUDICATION
+
+Adjudicate the eight pinned sources.
+Determine reuse boundaries for existing trust,
+signature, replay and publication infrastructure.
+
+Prepare isolated OS-level fencing design.
+Account for descriptor inheritance, writer termination,
+competing recovery workers and stable lock inode identity.
+
+Do not treat lock acquisition alone as recovery authority.
+
+### Remaining ordered work
+
+1. Third-party independent oracle approval.
+2. Independent trust and external journal-head authority.
+3. Original writer and recovery worker fencing.
+4. Durable single-use replay ledger.
+5. Authority expiry and revocation.
+6. Exclusive recovery custody.
+7. Controlled rollback and restart.
+8. Durable guard release and cleanup.
+9. Release and cleanup interruption qualification.
+10. CR04 orphan reader lease lifecycle.
+11. CR05 HTTP reader completion lifecycle.
+12. CR06 child-process lifetime qualification.
+13. Final integrated regression.
+14. Evidence consolidation.
+15. Independent CR01-CR06 closure review.
+16. Separately authorized production integration.
+
+### Evidence retention
+
+Existing evidence and manifests preserved.
+No new temporary files created.
+No additional cleanup required.
+
+### Authorization
+
+Independent oracle qualified: false.
+Real authority issued: false.
+Exclusive recovery custody: false.
+Recovery authorized: false.
+Rollback authorized: false.
+Guard release authorized: false.
+Runtime cleanup authorized: false.
+
+Candidate source writes: 0.
+CR findings formally closed: 0/6.
+Production authorization: HOLD.
+
+No merge or deployment.
