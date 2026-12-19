@@ -6976,3 +6976,97 @@ Candidate source writes: 0.
 CR findings formally closed: 0/6.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_FINAL_FENCING_ADJUDICATION_V1_20261219
+
+Previous checkpoint:
+0fe8b1858a81e981c14c8bc32a50e145dfffd7af
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+Verdict:
+PASS_BOUNDED_ISOLATED_FENCING_EVIDENCE
+
+All 24 frozen fencing fixture reports reviewed.
+F01-F09: process contention and owner lifetime.
+F10-F11: surviving child descriptor lifetime.
+F12-F18: filesystem identity and persistent guard.
+F19-F24: bounded admission composition.
+
+F23 V2 accepted against original frozen requirements.
+Actual EACCES during admission traversal.
+Not a proven flock syscall failure.
+Original failed harness and sandbox preserved.
+
+F20 reader surrogate only.
+F21 synthetic UNKNOWN with withheld child proof.
+F22 isolated scope admission only.
+F24 real descriptor closure with synthetic evaluation.
+Separate-process probes reuse the same primitive.
+
+Advisory locking is not hostile same-UID exclusion.
+No independent inode authority.
+No complete TOCTOU or power-loss proof.
+No production fencing or reader lifecycle qualification.
+No independent third-party qualification.
+
+Report SHA256:
+2b1e874d19a3adaf04c2c535768cdd95728794857eca119c94f9457969c0b13a
+
+Manifest SHA256:
+fb0758c6a7e06623391cd39b7e5abe57e3754980622d9217b3c1ad35bcc0fcdc
+
+Historical manifests: 40/40.
+New manifest: 8/8.
+Total manifests: 41.
+
+Accepted baseline executions: 712/712.
+Historical executions: 737.
+Historical passes: 725.
+Historical failures: 12.
+Historical tests rerun: 0.
+
+### Parallel continuity
+
+Parallel Rescue continuity remains preserved in
+the previous checkpoint.
+No new parallel execution or external transfer
+is inferred by this adjudication.
+
+### Exact next phase
+
+RECOVERY_AUTHORITY_INDEPENDENT_TRUST_AND_JOURNAL_HEAD_DESIGN
+
+Define independent issuer, verifier, trust registry,
+external journal-head authority, separation of duties,
+authenticated bindings and revocation semantics.
+
+Design only until trust ownership is independently
+established. Do not issue real grants.
+
+### Remaining obligations
+
+Independent oracle approval.
+Independent trust and external journal-head authority.
+Durable single-use replay ledger.
+Authority expiry and revocation qualification.
+Exclusive recovery custody.
+Controlled rollback and interruption restart.
+Durable guard release and cleanup.
+CR04 orphan reader leases.
+CR05 HTTP reader lifecycle.
+CR06 child-process lifetime.
+Final integrated regression.
+Evidence consolidation and independent closure.
+Separately authorized production integration.
+
+Real authority issued: false.
+Recovery authorized: false.
+Production fencing qualified: false.
+Candidate source writes: 0.
+CR findings formally closed: 0/6.
+Production authorization: HOLD.
+No merge or deployment.
