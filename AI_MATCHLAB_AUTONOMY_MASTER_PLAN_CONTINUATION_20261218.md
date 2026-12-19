@@ -6318,3 +6318,131 @@ CR findings formally closed: 0/6.
 Production authorization: HOLD.
 
 No merge or deployment.
+
+## CR01_CR03_FENCING_PROCESS_HARNESS_F01_F09_20261219
+
+Previous verified checkpoint:
+e0b7b4d93cd0f9b6e4b81ca8ebc38019cc22084b
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### Isolated fencing process qualification
+
+F01-F09: 9/9 PASS.
+
+F01 single writer.
+F02 two writers.
+F03 eight writers.
+F04 sixteen writers.
+F05 recovery denied by active writer.
+F06 writer denied by active recovery surrogate.
+F07 competing recovery surrogates.
+F08 normal owner termination.
+F09 actual SIGKILL termination.
+
+Independent subprocess contention probes passed.
+Explicit READY/START barriers used.
+Actual process return codes verified.
+Stable lock inode verified.
+Synthetic persistent guard unchanged.
+No served artifact mutations.
+
+F10-F24 remain NOT_RUN.
+
+### Evidence
+
+Actor SHA256:
+2e768620814002c0ac93f38466d286c12b37afe0c5c4753a7d636261ca9f50dd
+
+Harness SHA256:
+0e3ffb3470fe3c130152b90fbce72fa303b15da92e9a18e2892632d7120709e1
+
+Summary SHA256:
+1ddd4e23a97c7a590bbd98ba4866534b547d64863a2881ae10817533b75b9e05
+
+Manifest SHA256:
+867b0c58b0e633f9155c16a4d2ddccf5fadf615332b397c06a20362b4a243407
+
+Evidence directory:
+/home/pierr/aiml-cr01-linux-tXW4bY4X/transaction-foundation-v1/fencing-process-v1-evidence-6Blq1Cbf
+
+Historical manifests verified: 36/36.
+New manifest verified: 16/16.
+Total manifests: 37.
+
+### Qualification accounting
+
+Previous accepted baseline: 688/688.
+New isolated fencing fixtures: 9/9.
+Cumulative accepted executions: 697/697.
+
+Evaluator V2: 190/190.
+Mutation qualification: 40/40.
+Normative alignment evidence: 311/311.
+
+Historical tests rerun: 0.
+
+### Limitations
+
+Cooperative isolated Linux processes only.
+Recovery actors are synthetic lock contenders.
+No real recovery authorization established.
+No production writer integration.
+No child descriptor inheritance qualification yet.
+No Render or power-loss qualification.
+Full fencing qualification remains incomplete.
+
+### Evidence retention and cleanup
+
+Nine successful owned sandboxes removed
+after process termination and invariant checks.
+
+Actor, harness, case reports, execution log,
+summary and manifest retained.
+
+Failure evidence must be preserved.
+No new ZIP created.
+
+### Exact next phase
+
+RECOVERY_AUTHORITY_FENCING_DESCRIPTOR_LIFETIME_F10_F11
+
+Qualify inherited open file descriptions,
+surviving child descriptors and parent termination.
+
+Then execute F12-F18 filesystem identity and guard cases.
+Then execute F19-F24 composition and denial cases.
+
+### Remaining work
+
+Complete all 24 fencing fixtures.
+Independent oracle approval.
+Independent trust and external journal-head authority.
+Durable single-use replay ledger.
+Authority expiry and revocation.
+Exclusive recovery custody.
+Controlled rollback and restart.
+Durable guard release and cleanup.
+CR04-CR06 lifecycle qualification.
+Final integrated regression and evidence consolidation.
+Independent closure and separate production authorization.
+
+### Authorization
+
+Independent oracle qualified: false.
+Real authority issued: false.
+Exclusive recovery custody: false.
+Recovery authorized: false.
+Rollback authorized: false.
+Guard release authorized: false.
+Runtime cleanup authorized: false.
+
+Candidate source writes: 0.
+Isolated prototype source writes in this phase: 2.
+CR findings formally closed: 0/6.
+Production authorization: HOLD.
+
+No merge or deployment.
