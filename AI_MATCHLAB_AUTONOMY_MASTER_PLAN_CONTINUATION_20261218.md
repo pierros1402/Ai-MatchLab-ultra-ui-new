@@ -6576,3 +6576,135 @@ CR findings formally closed: 0/6.
 Production authorization: HOLD.
 
 No merge or deployment.
+
+## CR01_CR03_FENCING_FILESYSTEM_GUARD_F12_F18_20261219
+
+Previous verified checkpoint:
+9660b447603ba49ce4f19cfacce749184c416b27
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### Filesystem identity and persistent guard
+
+F12-F18: 7/7 PASS.
+
+F12: symbolic link rejected.
+F13: hardlink rejected.
+F14: replacement inode detected.
+F15: missing lock path detected without recreation.
+F16: mismatched expected inode rejected.
+F17: persistent guard retained after normal exit.
+F18: persistent guard retained after SIGKILL.
+
+Independent process admission denials verified.
+Descriptor identity checked during replacement and unlink.
+Guard content remained unchanged.
+Negative filesystem mutations restricted to test sandboxes.
+
+No served artifact mutations.
+
+### Evidence
+
+Harness SHA256:
+1ffbbcda8066ca0a0c3afb540b8a110512677c9c2c082a17c478e79a2409b0d7
+
+Summary SHA256:
+03d7b8c847ecac2b4e7d1e82b26b980d5a2e5a2256e12f25412caf2d7ed8d592
+
+Manifest SHA256:
+0c3d50ee2396c7fd62eda8dd91c1ff5d4d01f1c9349fb4f10277bea81732077b
+
+Evidence directory:
+/home/pierr/aiml-cr01-linux-tXW4bY4X/transaction-foundation-v1/fencing-filesystem-v1-evidence-kFVlGXlH
+
+Historical manifests verified: 38/38.
+New manifest verified: 15/15.
+Total manifests: 39.
+
+### Qualification accounting
+
+Previous accepted baseline: 699/699.
+New filesystem and guard fixtures: 7/7.
+Cumulative accepted executions: 706/706.
+
+Fencing fixtures passed: 18/24.
+Remaining fencing fixtures: 6.
+
+Historical tests rerun: 0.
+Previous primitive and harnesses unchanged.
+
+### Limitations
+
+Controlled isolated filesystem only.
+Expected inode supplied by test supervisor.
+Independent production inode authority not established.
+Advisory lock cannot exclude nonparticipating writers.
+Path checks are not hostile TOCTOU protection.
+No Render or power-loss qualification.
+No independent recovery authority established.
+
+### Evidence retention and cleanup
+
+Seven successful owned sandboxes removed
+after process termination and invariant checks.
+
+Harness, case reports, summary,
+execution log and manifest retained.
+
+Failure evidence must be preserved.
+No new ZIP created.
+
+### Exact next phase
+
+RECOVERY_AUTHORITY_FENCING_COMPOSITION_F19_F24
+
+F19: OS lock without signed recovery authority.
+F20: active reader surrogate.
+F21: missing child lifetime proof.
+F22: incorrect lock scope.
+F23: actual operating-system permission error.
+F24: loss of custody before mutation.
+
+Separate OS observations from synthetic
+authority decisions.
+
+Then perform final fencing evidence adjudication.
+
+### Remaining ordered work
+
+1. F19-F24 and final fencing adjudication.
+2. Independent oracle approval.
+3. Independent trust and external journal-head authority.
+4. Durable single-use replay ledger.
+5. Authority expiry and revocation.
+6. Exclusive recovery custody.
+7. Controlled rollback and restart.
+8. Durable guard release and cleanup.
+9. Release and cleanup interruption qualification.
+10. CR04 orphan reader lease lifecycle.
+11. CR05 HTTP reader completion lifecycle.
+12. CR06 child-process lifetime qualification.
+13. Final integrated regression.
+14. Evidence consolidation.
+15. Independent CR01-CR06 closure.
+16. Separately authorized production integration.
+
+### Authorization
+
+Independent oracle qualified: false.
+Real authority issued: false.
+Exclusive recovery custody: false.
+Recovery authorized: false.
+Rollback authorized: false.
+Guard release authorized: false.
+Runtime cleanup authorized: false.
+
+Candidate source writes: 0.
+Isolated prototype source writes in this phase: 1.
+CR findings formally closed: 0/6.
+Production authorization: HOLD.
+
+No merge or deployment.
