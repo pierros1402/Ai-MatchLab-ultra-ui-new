@@ -6073,3 +6073,117 @@ CR findings formally closed: 0/6.
 Production authorization: HOLD.
 
 No merge or deployment.
+
+## CR01_CR03_FENCING_FIXTURE_SPECIFICATION_V1_20261219
+
+Previous verified checkpoint:
+cc38ebd30111f0bdfa04c1976352b132b3c9f9a0
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### Fencing fixture specification
+
+Artifact:
+runtime-recovery-fencing-fixtures-v1.json
+
+SHA256:
+52b5bde952e445ab2cd36dd81b339f16551fb163daf715221a8e67f1f162c735
+
+Manifest:
+RECOVERY_AUTHORITY_FENCING_FIXTURES_V1_MANIFEST.sha256
+
+SHA256:
+4907da1080c7fea5de4021e0d42a8d51904a61f69c5da92c44e516c5254f10b5
+
+Fixture registry: 24/24.
+Unique fixture IDs: 24/24.
+
+OS process fixtures: 13.
+Filesystem negative fixtures: 7.
+Composition negative fixtures: 4.
+
+All fixtures remain NOT_RUN.
+
+Explicit process barriers required.
+Independent contention probes required.
+Actual process termination evidence required.
+Device and inode observations required.
+Persistent guard retention required.
+
+No timing sleeps as correctness oracles.
+No automatic lockfile recreation.
+No explicit unlock while a mutating child remains alive.
+
+Thirty-second case deadline is a test harness
+safety limit, not a performance qualification.
+
+### Evidence integrity
+
+Historical manifests verified: 34/34.
+New manifest verified: 4/4.
+Total manifests: 35.
+
+Accepted historical executions: 688/688.
+Evaluator V2: 190/190.
+Mutation qualification: 40/40.
+Normative alignment evidence: 311/311.
+
+Historical tests rerun: 0.
+Fencing tests executed: 0.
+
+### Exact next phase
+
+RECOVERY_AUTHORITY_ISOLATED_FENCING_PRIMITIVE
+
+Implement isolated OS lock primitive and process harness.
+
+First establish descriptor ownership,
+stable lock identity and independent observation.
+
+Do not integrate production writers.
+Do not issue real recovery authority.
+
+### Remaining ordered work
+
+1. Isolated fencing primitive and process harness.
+2. Execute and adjudicate 24 fencing fixtures.
+3. Independent oracle approval.
+4. Independent trust and external journal-head authority.
+5. Durable single-use replay ledger.
+6. Authority expiry and revocation.
+7. Exclusive recovery custody.
+8. Controlled rollback and restart.
+9. Durable guard release and cleanup.
+10. Release and cleanup interruption qualification.
+11. CR04 orphan reader lease lifecycle.
+12. CR05 HTTP reader completion lifecycle.
+13. CR06 child-process lifetime qualification.
+14. Final integrated regression.
+15. Evidence consolidation.
+16. Independent CR01-CR06 closure.
+17. Separately authorized production integration.
+
+### Evidence retention
+
+Specification and manifest are permanent evidence.
+No new transfer archive created.
+No redundant temporary files require deletion.
+
+### Authorization
+
+Independent oracle qualified: false.
+Real authority issued: false.
+Exclusive recovery custody: false.
+Recovery authorized: false.
+Rollback authorized: false.
+Guard release authorized: false.
+Runtime cleanup authorized: false.
+
+Candidate source writes: 0.
+CR findings formally closed: 0/6.
+Production authorization: HOLD.
+
+No merge or deployment.
