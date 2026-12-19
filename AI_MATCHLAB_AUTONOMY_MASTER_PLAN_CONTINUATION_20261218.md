@@ -8925,3 +8925,102 @@ No binary download, scanner execution or production integration.
 - Historical tests rerun=0.
 - CR01 through CR06 remain open.
 - ProductionAuthorized=False.
+
+
+
+## CR01_CR03_NEON_A04_RESTRICTED_ROLE_PREFLIGHT_20261219
+
+Status: PASS_BOUNDED_READ_ONLY_INVENTORY
+
+Evidence basis:
+- Operator-provided Neon SQL Editor screenshots.
+- Results visually reviewed; no independent database connection.
+- No new roles, schemas, tables or privileges created.
+
+Environment:
+- Provider candidate: Neon PostgreSQL.
+- Project: matchlab-trust-qualification.
+- Region: AWS Europe Central 1 (Frankfurt).
+- Plan: Free.
+- Database: matchlab_trust_lab.
+- Branch: production (isolated laboratory default branch).
+- PostgreSQL version observed: 18.7.
+- Administrative role: matchlab_trust_lab_owner.
+
+A04.1 - Role and schema collision preflight:
+- Proposed role collisions: 0.
+- Proposed schema exists: false.
+- Existing default ACL entries: 2.
+- PASS for observed read-only scope.
+
+A04.2 - Detailed ACL inspection:
+- All 17 returned rows visually reviewed.
+- PUBLIC database privileges: CONNECT, TEMPORARY.
+- Database owner: CONNECT, CREATE, TEMPORARY.
+- neon_superuser: CONNECT, CREATE, TEMPORARY.
+- cloud_admin/public sequence default ACL:
+  SELECT, UPDATE, USAGE for neon_superuser.
+- cloud_admin/public table default ACL:
+  DELETE, INSERT, MAINTAIN, SELECT, TRUNCATE, UPDATE.
+- All nine default ACL privileges have grant option.
+- Provider-managed administrative roles remain unchanged.
+
+A04.3 - Effective privilege boundary:
+- All 10 returned rows visually reviewed.
+- Active role and session role: matchlab_trust_lab_owner.
+- neon_superuser membership: true.
+- neon_superuser inherited access: true.
+- neon_superuser SET ROLE capability: true.
+- pg_read_all_data effective access: true.
+- pg_write_all_data effective access: true.
+- Database CREATE: true.
+- Database TEMPORARY: true.
+- Existing owner prohibited as runtime executor.
+- Owner credentials must not be supplied to runtime services.
+
+A04.4 - Security settings:
+- All nine returned rows visually reviewed.
+- default_transaction_isolation: read committed.
+- default_transaction_read_only: off.
+- fsync: off.
+- full_page_writes: off.
+- password_encryption: scram-sha-256.
+- row_security: on.
+- search_path: "$user", public.
+- ssl: off.
+- synchronous_commit: on.
+- fsync and full_page_writes use configuration-file settings.
+- ssl has sighup context and default source.
+- No configuration changes performed.
+
+Outstanding qualification:
+- Neon storage durability guarantees remain unqualified.
+- External TLS and proxy transport remain unqualified.
+- Server ssl setting alone does not establish client transport security.
+- Administrative independence remains unqualified.
+- Restricted role creation and negative permission tests remain pending.
+- Independent signer, journal-head authority, replay ledger,
+  revocation, trusted time and anti-rollback remain unqualified.
+
+Preserved parallel workstream:
+- P4A V2 bounded readiness inventory remains complete.
+- Betterleaks binary trust HOLD.
+- STOP-01 ACTIVE.
+- Experimental qualification 0/24.
+- Security review PENDING.
+- External backup verified FALSE.
+- All previous parallel evidence and backlog retained.
+
+Qualification counters:
+- Restricted roles created: 0/4.
+- Provider requirements qualified: 0/12.
+- Actual trust owners verified: 0/8.
+- Accepted historical baseline: 712/712.
+- Historical tests rerun: 0.
+- Production authorization: FALSE.
+- Candidate source changes: 0.
+
+NEXT:
+A05 - Restricted role boundary contract and isolated
+laboratory provisioning plan, before any role creation.
+
