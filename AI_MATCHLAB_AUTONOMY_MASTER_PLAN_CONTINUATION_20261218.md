@@ -8835,3 +8835,93 @@ ProductionAuthorized=False
 Preserve all primary evidence and historical manifests.
 No repeat P2/P2A/P2B/P3/P4.
 No binary download, scanner execution or production integration.
+
+
+
+## CR01_CR03_NEON_A03_PREFLIGHT_AND_PARALLEL_P4A_V2_20261219
+
+### Main workstream
+
+- Neon isolated qualification project provisioned.
+- Project: matchlab-trust-qualification.
+- Region: AWS Europe Central 1 Frankfurt.
+- Plan: Free.
+- Default branch: production (lab only).
+- Database: matchlab_trust_lab.
+- PostgreSQL observed version: 18.7.
+- Owner: matchlab_trust_lab_owner.
+- Personal 2FA enabled.
+- Organization MFA required.
+- Automatic user enrollment disabled.
+- A03.1 connectivity: PASS.
+- A03.2 configuration readback: PASS.
+- Timezone GMT; isolation read committed.
+- read_only=off; fsync=off.
+- synchronous_commit=on.
+- full_page_writes=off; in_recovery=false.
+- Durability qualification remains HOLD.
+- A03.3 owner privilege inventory: PASS.
+- Owner superuser=false.
+- Owner create_role/create_database/inherit/login=true.
+- Owner replication/bypass_rls=true.
+- A03.4 membership inventory: PASS.
+- 13 rows including owner; inherited access observed.
+- neon_superuser, pg_read_all_data and pg_write_all_data present.
+- Owner credentials prohibited in Render runtime.
+- A03.5 public inventory: PASS.
+- Public tables=0; public functions=0.
+- A03.6 scoped schema/ACL inventory: PASS.
+- Only public schema returned in scoped inventory.
+- Public schema owner: pg_database_owner.
+- Owner USAGE and CREATE; PUBLIC USAGE only.
+- Public relation count=0.
+- Results based on operator SQL screenshots.
+- No application tables or restricted runtime roles created by these checks.
+- No production integration authorized.
+
+### Parallel rescue workstream
+
+- P4A V1 incomplete due to Split-Path parameter-set conflict.
+- P4A V2 bounded readiness inventory PASS.
+- V1 failure preserved.
+- Manifest 15/15 operator-reported PASS.
+- PowerShell 7.7.1 Core.
+- OpenSSL candidates=1; TUF=0; Cosign=0.
+- Approved verification mechanisms=0/3.
+- OpenSSL 3.5.9 x64 PRESENT_UNQUALIFIED.
+- No verifier execution or explicit network requests.
+- Trust base not established.
+- Betterleaks binary trust HOLD.
+- TR01-03 documentary PASS.
+- TR04-08 HOLD; TR09-10 NOT RUN.
+- STOP-01 ACTIVE.
+- No trust gate promotions.
+- Report SHA256: 96b2c60ca88205b9233f0dcacc55072d8b28930c34e979d234e0ca64e62e2c2e
+- Manifest SHA256: 24ff4ac8496e81c695197c32cfc3dbff85e23e590ca7d7778d66a4ca4f75edab
+- Continuity SHA256: 44c787979deb010d109dde2e3d9684f9ed68dbedeb5014f4cefb9f8f22e49ad7
+- Evidence folder: Betterleaks-Verification-Base-Readiness-P4A-V2-20261219-163005
+- Hashes operator-reported, not independently recomputed.
+- Proposed alternative scanner design requires separate approval.
+- Experimental qualification remains 0/24.
+- Unknown formats=14; SHA groups=8; images=16.
+- Sensitive indicators=664, not confirmed secrets.
+- Payload files=5808; ZIP archives=298.
+- Unique code blobs=2252; PR diff blobs=52.
+- V12.3B/C, V12.4, V13, V14 remain pending.
+- P0 Delta, P1-01 through P1-04 remain pending.
+- Historical PR base and synthetic merge coverage pending.
+- SecurityReview=PENDING.
+- ExternalBackupVerified=False.
+
+### Next gate
+
+- A03 read-only inventory complete.
+- Next: isolated restricted-role and privilege-boundary design.
+- No owner credential transfer.
+- No production data or integration.
+- Provider requirements qualified=0/12.
+- Actual trust owners verified=0/8.
+- Qualified historical baseline=712/712.
+- Historical tests rerun=0.
+- CR01 through CR06 remain open.
+- ProductionAuthorized=False.
