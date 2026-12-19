@@ -4914,3 +4914,86 @@ CR findings formally closed: 0/6.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_RECOVERY_AUTHORITY_MUTATION_V1_20261219
+
+Previous checkpoint:
+dd13a2fa5cba9ea7d7a5792f8c49097cbf4975ca
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### Mutation qualification V1
+
+Qualification: PASS
+Predeclared mutants: 24
+Expected behavioral kills: 24
+Surviving mutants: 0
+Invalid mutants: 0
+Unexpected detections: 0
+
+Matrix SHA256:
+26875b2fec4d73d4d6a36afd29c68154439b69e90a1f320fc2ee06ad9368cd64
+
+Report SHA256:
+271cea440239bb60aec3e42aad2a7101deb214c987a76ca0b6690e092c22687e
+
+Manifest SHA256:
+50cee1c53fab0d666c0299aeefe25f790bb79c8589d768ade69fd9d3458053b5
+
+Historical manifests verified before and after: 28/28.
+New manifest verified: PASS.
+Total manifests: 29.
+
+All mutation outcomes retained.
+Original source modules modified: 0.
+Frozen expectations modified: 0.
+Baseline tests rerun against unchanged sources: 0.
+
+Accepted historical baseline remains 688/688.
+V2 qualification remains 190/190.
+Mutation executions are accounted separately.
+Historical baseline failures remain preserved.
+
+Mutation V1 is targeted coverage only.
+It is not exhaustive mutation qualification,
+independent oracle approval or production authority.
+
+### Exact next phase
+
+RECOVERY_AUTHORITY_MUTATION_COVERAGE_ADJUDICATION
+
+### Remaining work
+
+- Adjudicate mutation outcomes and uncovered gates.
+- Independent oracle semantic approval.
+- Independent trust and original writer fencing.
+- Durable single-use replay protection.
+- Exclusive recovery custody qualification.
+- Controlled rollback implementation.
+- Rollback interruption and restart.
+- Durable guard release and cleanup.
+- Release and cleanup interruption qualification.
+- CR04 orphan reader lease lifecycle.
+- CR05 HTTP reader completion lifecycle.
+- CR06 child-process lifetime qualification.
+- Final isolated integrated regression.
+- Source-bound evidence consolidation.
+- Independent CR01-CR06 closure review.
+- Separately authorized production integration.
+
+### Authorization
+
+Independent oracle qualified: false.
+Real authority issued: false.
+Exclusive recovery custody established: false.
+Recovery authorization: false.
+Rollback authorization: false.
+Guard release authorization: false.
+Cleanup authorization: false.
+Candidate source writes: 0.
+CR findings formally closed: 0/6.
+Production authorization: HOLD.
+No merge or deployment.
