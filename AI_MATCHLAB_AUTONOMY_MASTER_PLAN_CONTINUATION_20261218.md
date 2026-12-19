@@ -4499,3 +4499,131 @@ CR findings formally closed: 0/6.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_RECOVERY_AUTHORITY_ADVERSARIAL_V2_20261219
+
+Previous verified checkpoint:
+d439e484797243c48c8e67f29547c795563590ad
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### Adversarial qualification
+
+Status: PASS
+
+Executed: 40.
+Passed: 40.
+Failed: 0.
+
+Admission precedence: 12/12.
+Parser boundary qualification: 28/28.
+
+Failed fixture IDs:
+[]
+
+Parser V2 SHA256:
+a261fe7414b808c999487d0bf4d9b8f9dec95d114af48af43477a3fa054384c6
+
+Evaluator V2 SHA256:
+2b6bae1f3feb69c8188c0920cf1c82134e13699036cb4986231feebed6b0f8e0
+
+Adversarial test SHA256:
+9f5acc59eb35141efb3309ca5b961a275860db07472c53defe3fba7aaa97b810
+
+TAP SHA256:
+d189a0a747a3fc21cb75d610e002c99d581198bc61cbb5143f9b31f9f4d8621a
+
+TAP path:
+/home/pierr/aiml-cr01-linux-tXW4bY4X/transaction-foundation-v1/authority-adversarial-v2-evidence-0RcNxmvy/adversarial-v2.tap
+
+RECOVERY_AUTHORITY_ADVERSARIAL_V2_MANIFEST.sha256
+
+SHA256:
+88aeaa6c00c1c613a4a87b475eded240f5e93a39b77ccd5e6eb76b9f82d7ac10
+
+Historical manifests verified: 26/26.
+New manifest verified: 6/6.
+Total retained manifests: 27.
+
+Previous behavioral tests rerun: 0.
+Previous source modules modified: 0.
+Frozen expectations modified: 0.
+
+### Qualification scope
+
+RA-P01:
+12 combined-failure admission precedence cases.
+
+RA-P02:
+Exact container-depth and UTF-16 input-length
+boundaries, mixed nesting and deep inputs.
+
+RA-P03:
+Escaped quotes, backslashes, Unicode delimiters,
+decoded duplicate keys, separate object scopes,
+malformed JSON and resource-limit precedence.
+
+These are isolated synthetic behavioral tests.
+They do not establish independent oracle approval,
+real trust, production resource guarantees or custody.
+
+### Cumulative accounting
+
+Accepted historical qualification baseline:
+538_OF_538_PASS
+
+Historical executions: 562.
+Historical passes: 551.
+Historical failures: 11.
+
+The 11 historical fixture-binding failures
+remain preserved in this accounting.
+
+### Exact next phase
+
+RECOVERY_AUTHORITY_V2_FROZEN_REGRESSION
+
+Frozen 150-case V2 regression remains pending.
+Mutation testing remains pending.
+
+RA-P01, RA-P02 and RA-P03 are not formally closed
+until the remaining regression and review gates pass.
+
+### Remaining ordered work
+
+1. Adjudicate any adversarial failures.
+2. Frozen 150-case regression against V2.
+3. Evaluator and parser mutation testing.
+4. Independent oracle semantic approval.
+5. Independent trust and writer fencing.
+6. Durable single-use replay protection.
+7. Exclusive recovery custody qualification.
+8. Controlled rollback implementation.
+9. Rollback interruption and restart.
+10. Durable guard release and cleanup.
+11. Release and cleanup interruption qualification.
+12. CR04 orphan reader lease lifecycle.
+13. CR05 HTTP reader completion lifecycle.
+14. CR06 child-process lifetime qualification.
+15. Final isolated integrated regression.
+16. Source-bound evidence consolidation.
+17. Independent CR01-CR06 closure review.
+18. Separately authorized production integration.
+
+### Authorization
+
+Independent oracle qualified: false.
+Real authority issued: false.
+Exclusive recovery custody established: false.
+Recovery authorization: false.
+Rollback authorization: false.
+Guard release authorization: false.
+Cleanup authorization: false.
+
+CR findings formally closed: 0/6.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
