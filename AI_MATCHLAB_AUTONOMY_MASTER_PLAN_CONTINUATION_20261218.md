@@ -3233,3 +3233,177 @@ Add explicit supplemental adversarial fixtures.
 Do not count structural checks as behavioral tests.
 
 No production integration, merge or deployment.
+
+## CR01_CR03_RECOVERY_AUTHORITY_FIXTURE_HARDENING_V1_20261219
+
+Previous verified checkpoint:
+bd4ae69c0ac9f0da9dc4d8bd78e40e0acdde3d9d
+
+Candidate:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+PR 458 remains draft.
+
+### New isolated supplemental artifact
+
+runtime-recovery-authority-fixtures-supplement-v1.json
+
+SHA256:
+4f14e893a60c3d01f916149e6b7d40652cd15cc33d8e95fec29cbe2b3d534bfb
+
+RECOVERY_AUTHORITY_FIXTURE_HARDENING_V1_MANIFEST.sha256
+
+SHA256:
+9b7eb93005f39298e35f89824bc7da65e2755dd0d9f8d225373023e56b681841
+
+Original contract SHA256:
+27ef27ceee9d7b5ac6664d11dc4024e4652e54b2c2fd5975f480174ede0007a3
+
+Original matrix SHA256:
+03f1e7263e6d7502aaac4acaec5dc2fd022dd9af5753709ddc60411b9066aa69
+
+### Structural qualification
+
+Original fixtures preserved: 31/31.
+Supplemental fixtures: 89.
+Combined fixture registry: 120.
+
+Additional binding mutations: 4.
+All required binding mutation coverage: 11/11.
+Malformed input cases: 28.
+Missing binding cases: 22.
+Simultaneous failure precedence cases: 12.
+Time boundary cases: 8.
+Classification cases: 7.
+Additional trust and custody cases: 2.
+Observation binding cases: 6.
+
+Original diagnostic precedence preserved.
+Supplemental fixture reconstruction: 89/89.
+Zero-authority expectations: 120/120.
+
+Historical manifests verified: 20/20.
+New manifest verified: 4/4.
+Total retained manifests: 21.
+
+Status: DRAFT_PENDING_ORACLE_REVIEW.
+Structural validation: PASS.
+Behavioral qualification: NOT RUN.
+
+### Design decisions
+
+Schema validation precedes admission.
+Admission precedes custody.
+Custody precedes premutation validation.
+
+Authority validity uses an inclusive start
+and exclusive expiry boundary.
+
+Synthetic clock regression is rejected
+during premutation validation.
+
+All eleven authority bindings now have
+individual mismatch fixture coverage.
+
+All eleven bindings have individual missing
+field fixtures in both request and authority.
+
+All six shared observation bindings have
+individual mismatch fixtures.
+
+All seven recovery classifications have
+explicit synthetic policy fixtures.
+
+These are proposed deterministic semantics.
+They do not establish actual signature validity,
+trusted time, replay consumption, fencing,
+exclusive custody or recovery authorization.
+
+### Current cumulative position
+
+Accepted historical qualification baseline:
+348/348 PASS.
+
+Historical behavioral executions:
+372 total.
+361 PASS.
+11 preserved historical fixture-binding failures.
+
+New behavioral executions: 0.
+Previous qualified suites rerun: 0.
+Previous source modules modified: 0.
+
+Durable filesystem foundation: isolated PASS.
+Transaction and journal: isolated PASS.
+Ownership and preparation: isolated PASS.
+Application and commit: isolated PASS.
+H01/H02 hardening: isolated PASS.
+Recovery collector: isolated PASS.
+Actual crash collector integration: 15/15 PASS.
+Interrupted staging residue: 6/6 PASS.
+Recovery authority design: STRUCTURAL PASS.
+Repository primitive adjudication: COMPLETE.
+Original fixture matrix: STRUCTURAL PASS.
+Supplemental fixture matrix: STRUCTURAL PASS.
+
+### Exact next phase
+
+RECOVERY_AUTHORITY_TYPED_SCHEMA_AND_ORACLE_REVIEW
+
+Review original and supplemental fixture semantics.
+Freeze exact typed input schema and allowed enums.
+Resolve stage-specific positive stopping semantics.
+Review all diagnostic precedence interactions.
+Review binding and observation consistency.
+Define malformed-input handling.
+Define synthetic reobservation boundaries.
+Pin the accepted fixture registry before evaluator
+implementation.
+
+Do not claim independent oracle qualification
+from same-generator structural assertions.
+
+### Remaining ordered work
+
+1. Typed schema and oracle review.
+2. Frozen synthetic evaluator specification.
+3. Isolated evaluator implementation.
+4. Synthetic fixture behavioral qualification.
+5. Independent trust and writer fencing.
+6. Durable single-use replay protection.
+7. Exclusive recovery custody qualification.
+8. Controlled rollback implementation.
+9. Rollback interruption and restart.
+10. Durable guard release and cleanup.
+11. Release and cleanup interruption tests.
+12. CR04 orphan reader lease lifecycle.
+13. CR05 HTTP reader completion lifecycle.
+14. CR06 child-process lifetime qualification.
+15. Final isolated integrated regression.
+16. Source-bound evidence consolidation.
+17. Independent CR01-CR06 closure review.
+18. Separately authorized production integration.
+
+### Outstanding limitations
+
+Exact typed schema: pending.
+Exhaustive malformed-input coverage: pending.
+Independent oracle and external pin: pending.
+Actual evidence reobservation: pending.
+Independent trust and signature verification: pending.
+Durable replay consumption: pending.
+Real writer and reader fencing: pending.
+Custody retention after interruption: pending.
+
+Real authority issued: false.
+Exclusive recovery custody established: false.
+Recovery authorization: false.
+Rollback authorization: false.
+Guard release authorization: false.
+Cleanup authorization: false.
+
+Final integrated regression: NOT PERFORMED.
+CR findings formally closed: 0/6.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
