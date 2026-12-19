@@ -2339,3 +2339,128 @@ Guard release authorization: false.
 Candidate source writes: 0.
 Production authorization: HOLD.
 No merge or deployment.
+
+## CR01_CR03_INTERRUPTED_STAGING_RESIDUE_PASS_20261219
+
+Previous verified checkpoint:
+a82ff1e75093cf830e6520600f9519b9aecbd675
+
+Candidate: dd43faece3a3ca08fc65ab5842dc922e41a5547d
+PR 458 remains draft.
+
+### Completed in this checkpoint
+
+Interrupted staging residue qualification: 6/6 PASS.
+
+Actual child SIGKILL at two boundaries:
+AFTER_STAGE_OPEN.
+BEFORE_STAGE_RENAME.
+
+Three isolated target locations:
+Served artifact.
+Journal directory.
+Transaction control directory.
+
+Empty and complete staged payload residues verified.
+Original target bytes or absence preserved.
+Ownership marker and journal unchanged.
+Collector classification EVIDENCE_INCOMPLETE: 6/6.
+Collector decision HOLD: 6/6.
+Residue preserved during collector observation: 6/6.
+Fixture tree unchanged during collector observation: 6/6.
+
+Test fixture cleanup occurs only after assertions.
+No operational residue cleanup authority established.
+
+### Evidence
+
+Child SHA256:
+b9b7056ac32877876295252bdc42af170789020d3307e4e3f178ed0194b38e65
+
+Test SHA256:
+4da903db3d01deca08ae6d6477f735891d2a7eeade9ac98fc6849a16b82a72bb
+
+TAP SHA256:
+7580043a04ffe2a70482c0404e9c034f45040ff89ca656d4b136dc4a48cf0bcd
+
+STAGING_RESIDUE_V1_MANIFEST.sha256:
+404111f48a764f6ca1638bc9defad74da57c201519ba1c9e51380e98f6ef717f
+
+Historical manifests verified: 17/17.
+New manifest verified: 6/6.
+Total retained manifests: 18.
+
+Previous source modules modified: 0.
+Previous qualified suites rerun: 0.
+
+### Current cumulative position
+
+Accepted historical qualification baseline:
+348/348 PASS.
+
+Historical execution accounting:
+372 total recorded executions.
+361 PASS.
+11 historical fixture-binding failures.
+Original failed evidence preserved.
+
+Durable filesystem foundation: isolated PASS.
+Transaction and journal foundation: isolated PASS.
+Ownership and artifact preparation: isolated PASS.
+Application and commit: isolated PASS.
+H01/H02 hardening: isolated PASS.
+Recovery classification and collector: isolated PASS.
+Actual application/commit crash collector: 15/15 PASS.
+Interrupted staging residue: 6/6 PASS.
+
+Final integrated regression: NOT PERFORMED.
+CR01-CR06 formally closed: 0/6.
+
+### Exact next phase
+
+RECOVERY_AUTHORITY_AND_EXCLUSIVE_CUSTODY_CONTRACT
+
+Design and qualify explicit recovery admission.
+Separate observed evidence from actual recovery authority.
+Bind recovery to exact transaction identity and journal head.
+Establish exclusive recovery ownership.
+Do not infer ownership from PID, age or marker presence.
+Deny ambiguous, stale or concurrent recovery requests.
+Distinguish committed and uncommitted transactions.
+No rollback implementation before admission contract.
+
+### Remaining ordered work
+
+1. Recovery authority and exclusive custody.
+2. Controlled rollback design and implementation.
+3. Rollback interruption and restart qualification.
+4. Durable guard release and cleanup.
+5. Release and cleanup interruption qualification.
+6. CR04 orphan reader lease lifecycle.
+7. CR05 HTTP reader completion lifecycle.
+8. CR06 child-process lifetime qualification.
+9. Final isolated integrated regression.
+10. Source-bound evidence consolidation.
+11. Independent CR01-CR06 closure review.
+12. Separately authorized production integration planning.
+13. Production-equivalent qualification.
+14. Separate repository application and release gates.
+
+### Limitations and authorization
+
+This stage exercises the real durable filesystem
+primitive inside controlled prepared fixtures.
+It is not a full transaction-writer crash matrix.
+No partial syscall or power-loss qualification.
+No atomic filesystem snapshot qualification.
+No external journal-head authority.
+No exclusive recovery custody.
+No production reader drain qualification.
+No Render filesystem qualification.
+
+Recovery authorization: false.
+Automatic rollback authorization: false.
+Guard release authorization: false.
+Candidate source writes: 0.
+Production authorization: HOLD.
+No merge or deployment.
