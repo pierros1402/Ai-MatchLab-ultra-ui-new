@@ -15905,3 +15905,303 @@ PRODUCTION_AUTHORIZED=False
 MERGE_AUTHORIZED=False
 DEPLOY_AUTHORIZED=False
 
+
+
+---
+
+## PRODUCTION_STAGE20B3_RUNTIME_GENERATION_FINDINGS_20261220
+
+### Scope and checkpoint
+
+Previous verified Master Plan commit:
+24cc32deb467e0c1b9cd11ce1813ab2a0aeb6576
+
+Historical source commit:
+930802bc41b270a43b4985ee8d3ba8bb2f84174b
+
+STAGE20B3C3=COMPLETED_BOUNDED
+STAGE20B3D1=COMPLETED_BOUNDED
+STAGE20B3D2=COMPLETED_BOUNDED
+STAGE20B3=IN_PROGRESS
+
+### Verified source evidence
+
+1. engine-v1/jobs/export-value-settlement-summary-file.js
+   Blob: 7e43c4e8677ffef2d2d98627943b3ebade58b18f
+   SHA256: a9748e9b533dec9382d23cadde2636407a983dfc77840234050e919a30ace524
+   Bytes: 10136
+   Lines: 353
+   New source blob pin.
+
+2. engine-v1/jobs/runtime-settlement-generation.js
+   Blob: cf7b5a3abcd5eb81c25867d8982fd03b1ecfbfa7
+   SHA256: ade955c5e298c6db3d877d9954a554eaa146eafdec46410aa89587cb74e93114
+   Bytes: 3162
+   Lines: 49
+   Capture UTC: 2026-12-20T13:17:53.5387829Z
+
+3. engine-v1/jobs/runtime-immutable-generation.js
+   Blob: f3e8ea40598647946f8152afd2115423c0f43f54
+   SHA256: b7cd22677199d7e161e3db42723c1a65bbb6a224ce45ffab6450a196b2d986d4
+   Bytes: 8074
+   Lines: 156
+   Capture UTC: 2026-12-20T13:20:24.5966781Z
+   New source blob pin.
+
+Additional inspected sources: 3
+Additional inspected bytes: 21372
+Additional source GET invocations: 3
+
+All captures passed reported raw Git blob verification.
+
+Cumulative Stage20B sources: 17
+Cumulative Stage20B source bytes: 225082
+Cumulative static findings: 74
+
+Source executions: 0
+Source patches: 0
+Production mutations: 0
+
+### Settlement summary findings
+
+FA-53 HIGH:
+validateInputReport does not require
+requiresVerifiedFinalTruth === true.
+Summary readiness can coexist with false finality guarantee.
+
+FA-54 HIGH:
+Row and summary plan keys use fallback values.
+Actual plan-specific input provenance is not validated.
+FA-46 and FA-51 remain open.
+
+FA-55 HIGH:
+Summary rows are not reconciled against
+report.draftValueData.picks.
+FA-42 unresolved versus stale WIN/LOSS remains open.
+
+FA-56 HIGH:
+Incomplete settlement rows may enter summary counters.
+No mandatory occurrence, market, selection, duplicate
+or conflicting settlement key validation.
+
+FA-57 HIGH:
+Copied report counters are not reconciled against
+normalized rows. Unknown rows do not block readiness.
+
+FA-58 HIGH:
+Score normalization permits coercible, fractional
+and negative values. Score representations are not
+cross-validated. Summary does not independently settle.
+
+FA-59 HIGH:
+CLI output destination is not locally constrained.
+Blocked summary can be written before exit code 2.
+Direct writeFileSync is not atomic publication.
+
+### Runtime settlement generation findings
+
+FA-60 HIGH:
+Exclusive publication marker ownership and reader
+draining are caller preconditions, not locally enforced.
+
+FA-61 HIGH:
+comparisonBytes Buffer and SHA256 checks establish
+byte integrity, not settlement semantic validity.
+
+FA-62 HIGH:
+settlementRef format is validated, but its actual
+binding to comparisonBytes is not established locally.
+
+FA-63 HIGH CONDITIONAL:
+Verified base generation is copied later.
+No local comparison of copied bytes to prior receipt.
+External custody and concurrency guarantees pending.
+
+FA-64 HIGH:
+Settlement activation wrapper does not revalidate
+settlement provenance, comparisonSha256 or base
+generation identity.
+
+FA-65 HIGH:
+Revision replaces runtime/value-comparison.json and
+runtime/settlement-source.json only.
+Four-plan bundle transaction coverage remains unproven.
+
+FA-66 MEDIUM:
+Staging cleanup errors are swallowed.
+After-prepare orphan generation recovery pending.
+
+### Runtime immutable generation findings
+
+FA-67 HIGH:
+Generation receipt is internally consistent but not
+locally bound to an independent trusted receipt hash
+or signature. Pointer does not contain receipt hash.
+Unauthorized mutation capability is not established.
+
+FA-68 HIGH:
+Manifest hash field is compared with declared
+manifestHash. Original manifest contract hash and
+Git ref provenance are not independently recomputed.
+
+FA-69 HIGH:
+Activation has no expected previous pointer or
+generation compare-and-swap.
+No local replay or monotonic generation admission gate.
+Preserve separately authorized rollback capability.
+
+FA-70 HIGH:
+Generic activation does not consume settlementRef
+or comparisonSha256.
+Byte verification does not establish settlement-specific
+semantic provenance. FA-64 remains open.
+
+FA-71 HIGH CONDITIONAL:
+Enumeration, verification and file use are separate
+filesystem operations.
+Local code does not establish filesystem immutability
+or complete protection against verification-to-use
+mutation. External custody verification pending.
+
+FA-72 HIGH:
+Windows directory fsync errors are suppressed.
+Pointer rename precedes final directory sync.
+Failure after rename may leave changed pointer despite
+reported activation failure.
+Power-loss durability and ambiguous commit recovery
+remain unqualified.
+
+FA-73 HIGH:
+Completed but unactivated generations are deliberately
+retained after failure.
+No local orphan reconciliation or recovery lifecycle.
+Do not authorize automatic orphan deletion.
+
+FA-74 HIGH:
+Module explicitly does not redirect legacy readers.
+Immutable generation existence does not establish
+universal production reader coverage.
+
+### Consolidated status
+
+STATIC_FINDINGS=74
+CRITICAL_FINDINGS=3
+HIGH_FINDINGS=67
+MEDIUM_FINDINGS=4
+
+Severity assignments remain provisional.
+Findings include conditional local boundary gaps.
+They are not 74 confirmed independent production defects.
+
+Preserve existing protections:
+- Exact generation inventory and file size checks.
+- SHA256 per file.
+- Pointer and receipt identity checks.
+- Symbolic link rejection during enumeration.
+- Exclusive file creation.
+- File fsync.
+- Separate staging.
+- Preparation and activation separation.
+- Pre-activation verification.
+- Pointer replacement via rename.
+- Fault injection controls.
+- Preservation of completed generations.
+- Existing HOLD guards.
+
+Existing immutable generation architecture is a useful
+foundation, not a fully qualified production transaction.
+
+Independent authority binding, exclusive custody,
+generation replay protection, durable commit recovery,
+reader isolation and semantic settlement integrity
+remain mandatory future obligations.
+
+CR01-CR06 remain OPEN.
+No prior isolated test acceptance is promoted to
+production qualification.
+
+### Next main work
+
+NEXT_MAIN=STAGE20B3D3_PUBLISHED_FINAL_STATUS_AUTHORITY
+
+Inspect the previously pinned source:
+
+engine-v1/jobs/refresh-published-final-status-day.js
+
+Expected blob:
+61e3144a374b2aaffa8780df37f12775f8a1b2de
+
+Expected bytes: 12279
+
+Historical source commit:
+930802bc41b270a43b4985ee8d3ba8bb2f84174b
+
+Inspect final status publication, authority admission,
+retained artifacts, status revisions, settlement
+consistency and publication write boundaries.
+
+Then continue finalize-day, actual runtime generation
+callers, exclusive publication ownership, reader draining
+and workflow reachability.
+
+Remaining upstream closure:
+provider evidence, league-memory producers,
+identity resolution and occurrence binding.
+
+Remaining downstream closure:
+Plan A Composite, Plan B Consensus 4/4, Plan C Shadow,
+historical/statistical consumers and UI/export truth.
+
+Legacy A/A2/B/B2 remain internal mechanisms.
+
+### Preserved incidents and restrictions
+
+PRODUCTION_INCIDENTS_OPEN=3
+P0_FINALITY_SETTLEMENT_INTEGRITY=OPEN
+P0_FIXTURE_UNIVERSE_LIFECYCLE_INTEGRITY=OPEN
+
+STATIC_FINALITY_DEFECT_CONFIRMED=True
+ROOT_CAUSE_ADJUDICATED=False
+BASEL_ZURICH_CAUSALITY_PROVEN=False
+FULL_SOURCE_CLOSURE_VERIFIED=False
+FINALITY_AUTHORITY_ADJUDICATED=False
+SETTLEMENT_AUTHORITY_ADJUDICATED=False
+RUNTIME_GENERATION_AUTHORITY_ADJUDICATED=False
+IMMUTABLE_GENERATION_AUTHORITY_ADJUDICATED=False
+PRODUCTION_PUBLICATION_REACHABILITY_VERIFIED=False
+
+Basel-Zurich and Barcelona-Real Sociedad remain
+incident/regression cases, not individual patch targets.
+Independent official finality evidence remains pending.
+
+VALUE_PLAN_UNIVERSE_PARITY_FAILED remains open.
+Frozen/current cohort integrity remains open.
+Historical admission/path-policy incidents remain open.
+
+NEXT_PARALLEL=INDEPENDENT_V14_SEMANTIC_ADJUDICATION
+FULL_V14_DOCUMENT_MATERIALIZED=True
+FULL_CONTRACT_APPROVAL=PENDING
+METHOD_QUALIFICATION=HOLD
+IDENTITY_ACCEPTANCE=HOLD
+HOLD_PR_BASE_METADATA_DIVERGENCE=ACTIVE
+
+No V1.5, preflight, DELTA02, source application
+or qualification execution authorized.
+
+All prior Work7, M1, Betterleaks, CR01-CR06,
+NEON A05.2, storage, backup, evidence-retention,
+PR458 and independent-verification obligations remain
+unchanged and inherited from earlier checkpoints.
+
+No match-specific patches.
+No automatic VOID for interrupted fixtures.
+No settlement based solely on numeric scores.
+No threshold changes, parity bypass or consensus relaxation.
+No historical observation rewriting.
+No immutable generation cleanup authorization.
+
+STOP_01=ACTIVE
+PRODUCTION_AUTHORIZED=False
+MERGE_AUTHORIZED=False
+DEPLOY_AUTHORIZED=False
+
