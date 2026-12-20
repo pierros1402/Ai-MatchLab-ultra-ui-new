@@ -9745,3 +9745,84 @@ M1_EXECUTION=HOLD
 STOP_01=ACTIVE
 EXTERNAL_BACKUP_VERIFIED=False
 PRODUCTION_AUTHORIZED=False
+
+
+
+## U1_ACCEPTANCE_BATCH03A_CHECKPOINT_20261220
+
+Previous verified checkpoint:
+0fc4f382b48f14f3f345c139d7952243b7176305
+
+BATCH01=CLOSED_PASS
+BATCH02=CLOSED_PASS
+COMBINED_RECOVERED_GIB=12.207
+
+BATCH03A=COMPLETED
+Git environments inspected: 7/7.
+Tracked change associations: 126.
+Untracked file associations: 52.
+Total changed/untracked associations: 178.
+Unique content count not yet established.
+
+OpenSSL: 11 tracked changes, 7 untracked.
+V35 reconciliation: 10 tracked changes, 7 untracked.
+V35 final candidate: 10 tracked changes, 7 untracked.
+G1 integration: 6 tracked changes, 22 untracked.
+G1 online gate: 2 tracked changes, 8 untracked.
+G1 isolated source: 86 staged canonical fixture additions.
+P0 pinned regression: 1 tracked change, 1 untracked.
+
+Four candidate HEADs absent from local main object store.
+Three candidate HEADs present.
+V35 repository dependency remains jointly held.
+Ignored data/details directories remain unadjudicated.
+Two untracked dependency directories identified.
+
+All seven complete environments remain HOLD.
+No Batch03 deletion performed.
+No new backup created.
+
+NEXT_MAIN=BATCH03B_EXACT_CONTENT_COMPARISON
+Compare changed/untracked file hashes across environments
+and local main. No deletion authorized by comparison alone.
+
+U1_CONTRACT_DESIGN=COMPLETE
+U1_INDEPENDENT_DESIGN_ACCEPTANCE=ACCEPTED_BOUNDED
+U1_C01_C12=ACCEPTED_DESIGN
+DELTA_01_06=ACCEPTED_DESIGN
+U1_E01_E16=ACCEPTED_DESIGN
+
+Underlying manifests not independently reverified.
+Per-file classification remains incomplete.
+Work7 replacement not established.
+All four Work7 objects retained.
+Work7 unresolved indications: 664.
+V8 verified pack remains required backup.
+V10.2 reconstructed trees remain HOLD.
+V11.4C separate blob exports remain HOLD.
+
+R1=PARTIALLY_ESTABLISHED
+R2=HOLD
+R3=HOLD
+R4=HOLD
+R5=PARTIALLY_ESTABLISHED
+R6=CONTRACT_DEFINED
+
+NEXT_PARALLEL=P0_DELTA01_PREFLIGHT_SPECIFICATION
+PARALLEL_AUTHORIZATION=DOCUMENTARY_DESIGN_ONLY
+P0_DELTA_ACQUISITION_AUTHORIZED=False
+RECOVERY_COMPOSITION_AUTHORIZED=False
+MINIMUM_RECOVERY_SET_VERIFIED=False
+
+P0_OBLIGATIONS=RETAINED
+P1_OBLIGATIONS=RETAINED
+G1_LEDGER_INIT=HOLD
+NEON_A05_2=PAUSED
+M1_EXECUTION=HOLD
+D1_3_AUTHORIZED=False
+D2_AUTHORIZED=False
+BETTERLEAKS_BINARY_TRUST=HOLD
+FURTHER_SCANNER_INVESTIGATION=STOPPED
+STOP_01=ACTIVE
+EXTERNAL_BACKUP_VERIFIED=False
+PRODUCTION_AUTHORIZED=False
