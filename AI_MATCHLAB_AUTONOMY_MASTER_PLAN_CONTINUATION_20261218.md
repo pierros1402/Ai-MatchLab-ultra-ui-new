@@ -13483,3 +13483,160 @@ BETTERLEAKS_BINARY_TRUST=HOLD
 STOP_01=ACTIVE
 EXTERNAL_BACKUP_VERIFIED=False
 PRODUCTION_AUTHORIZED=False
+
+
+
+## PRODUCTION_STAGE17A_API_ENDPOINT_STOP_20261220
+
+Previous verified Master Plan:
+daddfba73f1d6973c8a7a970329cf22d6fbdbdea
+
+Operator capture:
+2026-12-20T05:40:33.5111661Z
+
+PRODUCTION_DIAGNOSTICS_STAGE17A=SAFE_STOP
+
+MANIFEST_FINGERPRINT_REVERIFIED=True
+SELECTED_ARTIFACT_COUNT=8
+SELECTED_ARTIFACT_BYTES=1527526
+
+Failure:
+gh: Not Found (HTTP 404)
+API metadata request failed: empty endpoint.
+
+Failure occurred during initial repository
+metadata request.
+
+Identified verifier defect:
+Get-ApiJson appended a trailing slash
+when Endpoint was empty.
+
+The trailing slash is the probable cause
+of HTTP 404. Confirmation requires the
+corrected endpoint to succeed.
+
+No archive loss or corruption established.
+
+ARCHIVE_COMMIT_BINDING=NOT_REACHED
+CHUNK_TREE_BINDINGS_VERIFIED=0
+ARCHIVE_DATA_PAYLOADS_DOWNLOADED=0
+CHUNK_CONTENT_HASHES_VERIFIED=0
+REPOSITORY_WRITES=0
+PRODUCTION_MUTATIONS=0
+
+Original failed attempt retained.
+
+NEXT_MAIN=PRODUCTION_STAGE17A_V2_CORRECTED_ENDPOINT
+
+V2 corrective scope:
+Construct repository endpoint without
+trailing slash for empty suffix.
+Retain all eight exact artifact pins.
+Reverify manifest bytes, SHA256, Git blob
+SHA1 and historical fingerprint.
+Verify repository identity.
+Verify archive commit/root tree binding.
+Verify eight exact chunk tree bindings.
+Record API paths before invocation.
+Preserve partial verification count on failure.
+
+Maximum script GET invocations: 12.
+Script automatic retries: 0.
+Internal CLI transport retries not verified.
+
+No recursive tree request.
+No payload acquisition.
+No fetch or clone.
+No ZIP creation.
+No new evidence files.
+No source patches.
+No production mutations.
+
+STAGE17A_V2_EXECUTION=PENDING
+
+B2 manifest retained as active evidence.
+A2 manifest acquisition remains deferred.
+
+After successful V2:
+Targeted acquisition of eight payloads.
+Exact content hash verification.
+Universe contract inspection.
+Historical orchestration comparison.
+Root cause adjudication.
+
+VALUE_FAILURE_UNDERLYING_CAUSE=UNRESOLVED
+EXACT_RUNTIME_MODE_CONFIRMED=False
+EXACT_FAILED_COMPARISON_CONFIRMED=False
+MEMBERSHIP_MISMATCH_CONFIRMED=False
+DESCRIPTOR_DRIFT_CONFIRMED=False
+
+Owner-confirmed Value architecture:
+TOP_LEVEL_VALUE_PLAN_COUNT=3
+LEGACY_MECHANISM_COUNT=4
+NEW_PLAN_A=COMPOSITE
+NEW_PLAN_B=CONSENSUS_4_OF_4
+PLAN_C=SHADOW
+
+NEW_VALUE_ARCHITECTURE_DEPLOYED=False
+DEPLOYMENT_STATUS_SOURCE=OWNER_REPORTED
+EXACT_DEPLOYED_SOURCE_BINDING=PENDING
+
+No consensus relaxation.
+No statistical threshold modification.
+No parity bypass.
+No forced publication.
+
+PRODUCTION_INCIDENTS_OPEN=3
+BASEL_ZURICH=OPEN
+BARCELONA_FINAL_STATUS=OPEN
+CURRENT_DAY_PUBLICATION=OPEN
+
+STAGE20_PATH_DENIAL_CAUSE=UNRESOLVED
+STAGE20_CAUSAL_RELATION=UNRESOLVED
+SCHEDULING_DELAY_CAUSE=UNRESOLVED
+
+### Parallel DELTA01 V2.1
+
+FULL_V14_DOCUMENT_MATERIALIZED=True
+V14_STRUCTURAL_INVENTORY=PASS_BOUNDED
+V14_EXACT_DOCUMENT_HASH_BINDING=PENDING
+V14_FULL_SEMANTIC_ADJUDICATION=PENDING
+FULL_CONTRACT_APPROVAL=PENDING
+
+Historical V1.4 documentary pin:
+1df946972780c9089e2b875d4a9d4997cd069cf0
+
+NEXT_PARALLEL=INDEPENDENT_V14_SEMANTIC_ADJUDICATION
+
+Parallel remains on hold.
+No V1.5.
+No preflight preparation.
+No method qualification execution.
+
+DELTA01_METHOD_QUALIFICATION=HOLD
+PREFLIGHT_EXECUTION_AUTHORIZED=False
+DELTA01_IDENTITY_ACCEPTANCE=HOLD
+DELTA01_EXECUTION_AUTHORIZED=False
+DELTA02_AUTHORIZED=False
+
+BATCH01=CLOSED_PASS
+BATCH02=CLOSED_PASS
+COMBINED_RECOVERED_GIB=12.207
+BATCH03D=HOLD
+BATCH03_REMOVAL=HOLD
+
+U1=ACCEPTED_BOUNDED
+P0_OBLIGATIONS=RETAINED
+P1_OBLIGATIONS=RETAINED
+WORK7=HOLD
+WORK7_UNRESOLVED_INDICATIONS=664
+MINIMUM_RECOVERY_SET_VERIFIED=False
+
+NEON_A05_2=PAUSED
+M1_EXECUTION=HOLD
+D1_3_AUTHORIZED=False
+D2_AUTHORIZED=False
+BETTERLEAKS_BINARY_TRUST=HOLD
+STOP_01=ACTIVE
+EXTERNAL_BACKUP_VERIFIED=False
+PRODUCTION_AUTHORIZED=False
