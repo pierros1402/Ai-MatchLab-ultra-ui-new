@@ -13640,3 +13640,209 @@ BETTERLEAKS_BINARY_TRUST=HOLD
 STOP_01=ACTIVE
 EXTERNAL_BACKUP_VERIFIED=False
 PRODUCTION_AUTHORIZED=False
+
+
+
+## PRODUCTION_STAGE17A_V2_CHUNK_BINDINGS_PASS_20261220
+
+Previous verified Master Plan:
+ac3990e90a440a03f4bc5566b26dabe03d34f419
+
+Operator capture:
+2026-12-20T05:46:50.2087115Z
+
+PRODUCTION_DIAGNOSTICS_STAGE17A_V2=COMPLETED_BOUNDED
+
+Original Stage17A safe-stop retained.
+Corrected repository endpoint succeeded.
+No trailing slash on repository metadata request.
+
+REPOSITORY_ID_VERIFIED=True
+Repository ID: 1141938751
+
+Archive commit:
+b757837db5713d2f732b4c053a32ac79fae05c71
+
+Root tree:
+f4c3a2811543798bbfe47969e92d85af93566efb
+
+Archive blobs tree:
+f6ec363d395e9ae877aed2510dd3f00ed54cdb9f
+
+ARCHIVE_COMMIT_BINDING_VERIFIED=True
+MANIFEST_FINGERPRINT_REVERIFIED=True
+
+ARTIFACT_DESCRIPTOR_COUNT=8
+CHUNK_TREE_BINDINGS_VERIFIED=8
+SELECTED_ARTIFACT_BYTES=1527526
+API_GET_INVOCATIONS=12
+UNIQUE_TREES_READ=10
+SCRIPT_AUTOMATIC_RETRIES=0
+
+Verified artifact Git blob OIDs:
+
+plan-a-audit.json
+366d9e359e1dbab890c674b6d7f91a34494b01cf
+
+plan-a.json
+9a9696ac57a6f207f1bce649cf73784082ffa2e0
+
+plan-a2-audit.json
+4132b0f0adf347659b6d695e556efce309913748
+
+plan-a2.json
+d4291a19b0ecf033f432919c70ac4e6e156daf72
+
+plan-b-audit.json
+fe8101f23590d45b007c15816dba00af707fe983
+
+plan-b.json
+25dcaef4a07a4794e2590b9e35a49fe22c27fc40
+
+plan-b2-audit.json
+45df3500dcd279bcea3de9802805bf7fc86aec35
+
+plan-b2.json
+29ead98376d1d12d15714d2242de3ecde676c715
+
+Exact SHA256 and byte pins retained from
+PRODUCTION_STAGE16C_AND_DELTA01_V14_DELIVERY_20261220.
+
+All eight tree entries matched their
+manifest chunk OID, byte count and mode.
+
+Metadata binding is not payload verification.
+Raw tree and commit hashes not independently
+recomputed during Stage17A V2.
+
+ARCHIVE_DATA_PAYLOADS_DOWNLOADED=0
+CHUNK_CONTENT_HASHES_VERIFIED=0
+OUTPUT_FILES_CREATED=0
+ZIP_FILES_CREATED=0
+FETCH_EXECUTED=False
+CLONE_EXECUTED=False
+REPOSITORY_WRITES=0
+PRODUCTION_MUTATIONS=0
+
+NEXT_MAIN=PRODUCTION_STAGE17B_TARGETED_PAYLOAD_ACQUISITION
+
+Stage17B:
+Acquire exactly eight pinned Git blobs.
+Total expected payload bytes: 1527526.
+Recompute exact Git blob SHA1 and SHA256.
+Validate UTF8 and JSON structure.
+Create new evidence files without overwrite.
+Verify saved file readback.
+
+Evidence destination:
+C:\Users\pierr\Documents\AI_MATCHLAB_EVIDENCE\PRODUCTION_PARITY_20261220
+
+STAGE17B_EXECUTION=PENDING
+
+After successful Stage17B:
+Stage18 local universe contract inspection.
+Compare exact counts, ordered IDs and hashes.
+Identify current/frozen cohort contracts.
+Bind mismatch to historical orchestration.
+Investigate A2 output and audit lineage.
+Do not infer runtime failure from picks alone.
+
+B2 manifest retained as active evidence.
+A2 manifest acquisition remains deferred.
+No full archive restoration.
+No ZIP creation.
+No redundant evidence copies.
+No deletion of active evidence.
+
+Cleanup obligation:
+Adjudicate retained evidence utility after
+root cause and reproducibility are established.
+Remove redundant or unnecessary files only
+after their lack of utility is demonstrated.
+
+VALUE_FAILURE_UNDERLYING_CAUSE=UNRESOLVED
+EXACT_RUNTIME_MODE_CONFIRMED=False
+EXACT_FAILED_COMPARISON_CONFIRMED=False
+MEMBERSHIP_MISMATCH_CONFIRMED=False
+DESCRIPTOR_DRIFT_CONFIRMED=False
+
+Owner-confirmed Value architecture:
+TOP_LEVEL_VALUE_PLAN_COUNT=3
+LEGACY_MECHANISM_COUNT=4
+NEW_PLAN_A=COMPOSITE
+NEW_PLAN_B=CONSENSUS_4_OF_4
+PLAN_C=SHADOW
+
+NEW_VALUE_ARCHITECTURE_DEPLOYED=False
+DEPLOYMENT_STATUS_SOURCE=OWNER_REPORTED
+EXACT_DEPLOYED_SOURCE_BINDING=PENDING
+
+No consensus relaxation.
+No statistical threshold modification.
+No parity bypass.
+No forced publication.
+
+PRODUCTION_INCIDENTS_OPEN=3
+BASEL_ZURICH=OPEN
+BARCELONA_FINAL_STATUS=OPEN
+CURRENT_DAY_PUBLICATION=OPEN
+
+STAGE20_PATH_DENIAL_CAUSE=UNRESOLVED
+STAGE20_CAUSAL_RELATION=UNRESOLVED
+SCHEDULING_DELAY_CAUSE=UNRESOLVED
+
+### Parallel DELTA01 V2.1 V1.4
+
+Parallel explicitly acknowledged main
+structural materialization recognition.
+
+Parallel reported document unchanged.
+No independent byte-level unchanged
+verification performed in this checkpoint.
+
+FULL_V14_DOCUMENT_MATERIALIZED=True
+V14_STRUCTURAL_INVENTORY=PASS_BOUNDED
+V14_EXACT_DOCUMENT_HASH_BINDING=PENDING
+V14_FULL_SEMANTIC_ADJUDICATION=PENDING
+FULL_CONTRACT_APPROVAL=PENDING
+
+PARALLEL_STATUS=AWAIT_INDEPENDENT_SEMANTIC_ADJUDICATION
+
+Historical documentary checkpoint:
+1df946972780c9089e2b875d4a9d4997cd069cf0
+
+NEXT_PARALLEL=INDEPENDENT_V14_SEMANTIC_ADJUDICATION
+
+Main retains responsibility for adjudication.
+No additional parallel execution authorized.
+No V1.5, preflight script or ZIP.
+No method qualification tests.
+No API or Git acquisition.
+
+DELTA01_METHOD_QUALIFICATION=HOLD
+PREFLIGHT_EXECUTION_AUTHORIZED=False
+DELTA01_IDENTITY_ACCEPTANCE=HOLD
+DELTA01_EXECUTION_AUTHORIZED=False
+DELTA02_AUTHORIZED=False
+
+BATCH01=CLOSED_PASS
+BATCH02=CLOSED_PASS
+COMBINED_RECOVERED_GIB=12.207
+BATCH03D=HOLD
+BATCH03_REMOVAL=HOLD
+
+U1=ACCEPTED_BOUNDED
+P0_OBLIGATIONS=RETAINED
+P1_OBLIGATIONS=RETAINED
+WORK7=HOLD
+WORK7_UNRESOLVED_INDICATIONS=664
+MINIMUM_RECOVERY_SET_VERIFIED=False
+
+NEON_A05_2=PAUSED
+M1_EXECUTION=HOLD
+D1_3_AUTHORIZED=False
+D2_AUTHORIZED=False
+BETTERLEAKS_BINARY_TRUST=HOLD
+STOP_01=ACTIVE
+EXTERNAL_BACKUP_VERIFIED=False
+PRODUCTION_AUTHORIZED=False
