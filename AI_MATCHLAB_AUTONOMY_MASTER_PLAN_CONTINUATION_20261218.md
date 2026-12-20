@@ -16205,3 +16205,296 @@ PRODUCTION_AUTHORIZED=False
 MERGE_AUTHORIZED=False
 DEPLOY_AUTHORIZED=False
 
+
+
+---
+
+## PRODUCTION_STAGE20B3_FINALIZATION_AND_HEALTH_FINDINGS_20261220
+
+### Scope
+
+Previous verified Master Plan commit:
+39050425ecdcd28add5e61f5420484f9d79c321c
+
+Historical source commit:
+930802bc41b270a43b4985ee8d3ba8bb2f84174b
+
+STAGE20B3D3=COMPLETED_BOUNDED
+STAGE20B3D4=COMPLETED_BOUNDED
+STAGE20B3=IN_PROGRESS
+
+### Verified source evidence
+
+1. engine-v1/jobs/refresh-published-final-status-day.js
+   Blob: 61e3144a374b2aaffa8780df37f12775f8a1b2de
+   SHA256: c59a8454ff83b423c4f79aea29fce471361a6df16008222ff0509e266bc86d5d
+   Bytes: 12279
+   Lines: 222
+   Capture UTC: 2026-12-20T13:23:31.7498935Z
+
+2. engine-v1/jobs/finalize-day.js
+   Blob: c14c08e8288adb6db569c8da16b5097b71fa7e83
+   SHA256: f558155e7f788d6e5eb921e9bc75f3be2002b8f553607e8e7ef5caffbdbb7ba1
+   Bytes: 7126
+   Lines: 363
+   Capture UTC: 2026-12-20T13:25:08.1261457Z
+
+Additional inspected sources: 2
+Additional inspected bytes: 19405
+Additional source GET invocations: 2
+Existing source blob pins verified: 2
+
+Cumulative inspected sources: 19
+Cumulative inspected bytes: 244487
+
+Source executions: 0
+Source patches: 0
+Production mutations: 0
+
+### Published final status findings
+
+FA-75 HIGH:
+Independent final classifier accepts any recognized
+terminal token across status/statusType/rawStatus.
+Conflicting non-final fields do not veto locally.
+
+FA-76 HIGH:
+Previously published terminal rows cannot be revised
+by this path and are not revalidated against current
+finality authority. Preserve historical immutability
+while designing separately authorized revocation.
+
+FA-77 HIGH:
+verifiedFinalTruth declaration, score, day and team
+binding are checked without independent completion
+evidence or revocation verification.
+
+FA-78 HIGH CONDITIONAL:
+fixturesForSnapshotDay supplies the purported canonical
+universe. Snapshot rescue/overlay authority pending.
+
+FA-79 HIGH:
+Hardcoded 2026-10-30 to 2026-11-01 reschedule input.
+General evidence-bound reschedule authority required.
+Do not add new match-specific exceptions.
+
+FA-80 HIGH CONDITIONAL:
+Exporter receives all published fixture IDs rather
+than an exact authorized upgrade delta.
+
+FA-81 HIGH:
+Exporter invocation precedes postcondition checks.
+Wrapper has no local rollback on failed postconditions.
+Underlying exporter transaction remains unverified.
+
+FA-82 HIGH:
+Postconditions do not compare every non-upgraded
+fixture row against its previous state.
+
+FA-83 HIGH:
+Frozen Value observations are preserved, but common
+final-status and settlement publication generation
+is not established. Only existing named protected
+files are included in the hash checks.
+
+FA-84 MEDIUM:
+Per-day CLI errors are collected without local
+nonzero exit. Workflow final verification pending.
+
+### Finalize-day findings
+
+FA-85 HIGH CONDITIONAL:
+getFixturesByDay input has no local canonical-only
+or complete expected universe requirement.
+
+FA-86 HIGH:
+No local closed-day or operational-day admission
+check in finalizeDayIfSafe. Caller authority pending.
+
+FA-87 HIGH:
+Shared operational classifier weaknesses propagate
+to day finalization. FA-06 and FA-07 remain open.
+
+FA-88 HIGH:
+Observation day check accepts actualDay OR requestedDay.
+If no matching day observations exist, all observations
+are used. Strict occurrence binding absent locally.
+
+FA-89 HIGH:
+One matching terminal observation can establish
+stable finality without independent completion proof.
+
+FA-90 HIGH:
+Non-terminal observations are filtered out before
+terminal score conflict evaluation. Later interruption
+or suspension evidence is not evaluated by this gate.
+
+FA-91 HIGH CONDITIONAL:
+Observation retrieval uses row.matchId.
+Provider occurrence, teams, competition and kickoff
+are not independently revalidated locally.
+
+FA-92 HIGH:
+Penalty resolution accepts two numeric penalty scores
+or decidedBy=pens without positive completion proof.
+Mandatory resolution policy is hardcoded to jpn.1.
+
+FA-93 HIGH:
+NON_PLAYED_TERMINAL rows bypass stable played-final
+observation checks. Independent nonplayed authority
+is not locally required. This is not a VOID producer.
+
+FA-94 HIGH:
+History append precedes markDayFinal without a local
+shared durable transaction or rollback contract.
+Underlying producer/storage behavior pending.
+
+FA-95 HIGH CONDITIONAL:
+Day finalization success includes a skipped settlement
+delegation, not completed verified settlement.
+Caller and diagnostic semantics require verification.
+
+### System Health production observation
+
+Owner-provided UI screenshot on 2026-12-20.
+
+SYSTEM_HEALTH=ERROR
+ERROR_COUNT=2
+WARNING_COUNT=8
+INFO_COUNT=10
+
+PUBLIC_PARITY_ERROR_01=OPERATIONAL_SNAPSHOT_UNAVAILABLE
+PUBLIC_PARITY_ERROR_02=ENGINE_OPERATIONAL_DAY_MISMATCH
+
+uiOperationalDay=2026-12-19
+engineOperationalDay=2026-12-20
+engineSnapshotDay=null
+engineLatestDay=2026-12-19
+displayedReportDay=2026-12-19
+selectedDay=2026-12-19
+readinessError=null
+
+These are owner-observed public UI diagnostics.
+Independent live endpoint verification not performed.
+
+The symptoms are consistent with an unavailable
+current-day publication following the open
+VALUE_PLAN_UNIVERSE_PARITY_FAILED incident.
+
+Causal relationship remains unproven.
+
+Record as additional symptoms under the existing
+fixture-universe/publication lifecycle incident.
+Do not yet count as two separate incidents.
+
+Full warning and info details remain uncollected.
+
+Required read-only follow-up:
+- Actual engine operational-day authority.
+- Latest versus ready snapshot reference.
+- Current-day generation activation state.
+- Public-parity diagnostic producer.
+- UI operational-day versus selected-day semantics.
+- Workflow publication/admission failure relationship.
+- Readiness error null diagnostic semantics.
+
+Do not force date rollover, change latest pointers,
+bypass parity, rerun production or deploy a repair.
+
+### Consolidated status
+
+STATIC_FINDINGS=95
+CRITICAL_FINDINGS=3
+HIGH_FINDINGS=87
+MEDIUM_FINDINGS=5
+
+Severity assignments remain provisional.
+These are static findings and verification obligations,
+not 95 independently confirmed production failures.
+
+Preserve:
+- Closed historical publication restrictions.
+- Frozen Value observations.
+- Duplicate identity rejection.
+- Reschedule discovery without mutation.
+- Historical observation-only staging.
+- Live/PRE/non-terminal finalization blockers.
+- Terminal score conflict detection.
+- Mandatory resolution protections.
+- Disabled legacy fixture-score settlement.
+- Dedicated verified settlement delegation.
+- Existing immutable-generation safeguards.
+
+### Next main work
+
+NEXT_MAIN=STAGE20B3E1_SNAPSHOT_FIXTURE_UNIVERSE_AUTHORITY
+
+Inspect engine-v1/core/day-fixture-universe.js at the
+same historical source commit.
+
+Determine exact canonical versus snapshot/rescue
+authority and its relation to historical refresh,
+fixture membership and current-day publication.
+
+Then inspect:
+- export-deploy-snapshot-day.js
+- stage-historical-status-release.js
+- federation-nonplayed-decisions.js
+- append-finalized-day-to-history.js
+- storage/json-db.js
+- storage/observations-db.js
+- Actual workflow and runtime publication callers
+- Public-parity and operational-day diagnostics
+
+Continue remaining provider, identity, occurrence,
+history, settlement and UI consumer closure.
+
+Plan A Composite, Plan B Consensus 4/4 and Plan C Shadow
+remain the top-level architecture.
+Legacy A/A2/B/B2 remain internal mechanisms.
+
+### Preserved obligations
+
+PRODUCTION_INCIDENTS_OPEN=3
+P0_FINALITY_SETTLEMENT_INTEGRITY=OPEN
+P0_FIXTURE_UNIVERSE_LIFECYCLE_INTEGRITY=OPEN
+PUBLIC_PARITY_ERRORS_OBSERVED=2
+PUBLIC_PARITY_CAUSALITY_PROVEN=False
+
+ROOT_CAUSE_ADJUDICATED=False
+BASEL_ZURICH_CAUSALITY_PROVEN=False
+FULL_SOURCE_CLOSURE_VERIFIED=False
+FINALITY_AUTHORITY_ADJUDICATED=False
+SETTLEMENT_AUTHORITY_ADJUDICATED=False
+PUBLISHED_FINAL_STATUS_AUTHORITY_ADJUDICATED=False
+FINALIZE_DAY_AUTHORITY_ADJUDICATED=False
+PRODUCTION_PUBLICATION_REACHABILITY_VERIFIED=False
+
+NEXT_PARALLEL=INDEPENDENT_V14_SEMANTIC_ADJUDICATION
+FULL_V14_DOCUMENT_MATERIALIZED=True
+FULL_CONTRACT_APPROVAL=PENDING
+METHOD_QUALIFICATION=HOLD
+IDENTITY_ACCEPTANCE=HOLD
+HOLD_PR_BASE_METADATA_DIVERGENCE=ACTIVE
+
+No V1.5, preflight, DELTA02, source application
+or qualification execution authorized.
+
+All earlier Work7, M1, Betterleaks, CR01-CR06,
+NEON A05.2, storage, backup, evidence-retention,
+PR458 and independent-verification obligations remain
+unchanged and inherited.
+
+No match-specific patches.
+No automatic VOID for interrupted fixtures.
+No settlement based solely on numeric scores.
+No threshold changes or consensus relaxation.
+No historical observation rewriting.
+No immutable generation cleanup authorization.
+No parity bypass or forced latest pointer changes.
+
+STOP_01=ACTIVE
+PRODUCTION_AUTHORIZED=False
+MERGE_AUTHORIZED=False
+DEPLOY_AUTHORIZED=False
+
