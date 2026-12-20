@@ -9678,3 +9678,70 @@ BETTERLEAKS_BINARY_TRUST=HOLD
 STOP_01=ACTIVE
 EXTERNAL_BACKUP_VERIFIED=False
 PRODUCTION_AUTHORIZED=False
+
+
+
+## DOWNLOADS_BATCH02_CLOSURE_BATCH03_STRUCTURE_20261220
+
+Previous verified checkpoint:
+e647a3c983ac4ee3418cf0821568755e01c6d472
+
+BATCH01=CLOSED_PASS
+BATCH02=CLOSED_PASS
+
+Batch02 removal completed:
+AI_MATCHLAB_G1_BASELINE_20261105
+AI_MATCHLAB_V10_ISOLATED_AUDIT_20261103
+
+Both final preflights passed.
+Both directory absences verified.
+Main local HEAD unchanged.
+No new backup or push.
+
+Batch02 free space before: 136.603 GiB.
+Batch02 free space after: 141.261 GiB.
+Batch02 measured recovery: 4.659 GiB.
+
+Combined Batch01 and Batch02:
+Five obsolete repository environments removed.
+Measured combined recovery: 12.207 GiB.
+Last verified C free space: 141.254 GiB.
+No new archival copies.
+
+BATCH03 structure audit completed:
+Seven of seven candidate roots present.
+Inspection depth two.
+No full recursive rescan.
+No file content read.
+No deletion or repository mutation.
+
+Candidate roots:
+AIML_VALUE_OPENSSL_SOURCE_20261119
+AIML_V35_CURRENT_MAIN_RECONCILIATION_20261119
+AIML_V35_CURRENT_MAIN_FINAL_CANDIDATE_20261119
+AI_MATCHLAB_G1_INTEGRATION_20261109-071537
+AI_MATCHLAB_G1_ONLINE_GATE_20261104-065440_5ebb5d37
+AI_MATCHLAB_G1_ISOLATED_SOURCE_20261105
+AIML_P0_PINNED_ENGINE_REGRESSION_20261028-072359-1530
+
+Dependency directories identified in OpenSSL and P0 regression.
+G1 Integration and Online Gate contain separable evidence.
+V35 reconciliation contains candidate, evidence and package.
+V35 linked repository pair remains jointly held.
+
+NEXT_MAIN=BATCH03A_UNIQUE_CONTENT_ADJUDICATION
+Seven Git environments targeted for read-only inspection.
+No Batch03 removal authorization yet.
+Preserve unique evidence and authoritative data.
+Avoid unnecessary copies and repeated broad inventories.
+
+UTILITY_STRATEGY=ACCEPTED_BOUNDED
+PARALLEL=U1_DESIGN_ONLY
+P0_DELTA=PENDING
+P1_OBLIGATIONS=RETAINED
+G1_LEDGER_INIT=HOLD
+NEON_A05_2=PAUSED
+M1_EXECUTION=HOLD
+STOP_01=ACTIVE
+EXTERNAL_BACKUP_VERIFIED=False
+PRODUCTION_AUTHORIZED=False
