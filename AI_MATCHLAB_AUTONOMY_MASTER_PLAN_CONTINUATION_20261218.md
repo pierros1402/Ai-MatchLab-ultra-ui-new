@@ -11258,3 +11258,152 @@ BETTERLEAKS_BINARY_TRUST=HOLD
 STOP_01=ACTIVE
 EXTERNAL_BACKUP_VERIFIED=False
 PRODUCTION_AUTHORIZED=False
+
+
+
+## PRODUCTION_STAGE11A_VALIDATOR_CONTRACT_20261220
+
+Previous verified Master Plan:
+e989dc6dfda5c75f5864b0a800997c2342f53487
+
+PRODUCTION_DIAGNOSTICS_STAGE11A=COMPLETED_BOUNDED
+
+Operator capture:
+2026-12-20T04:58:32.4608510Z
+
+Historical production HEAD:
+930802bc41b270a43b4985ee8d3ba8bb2f84174b
+
+Observed remote MAIN:
+43ad1c0aae5c855f012fb841c4be3ef0cbbf331f
+
+Source:
+engine-v1/core/value-fixture-universe.js
+
+Both refs returned identical source blob:
+0fc54fe358163b38ced0db241783dabbb02957f9
+
+Source bytes: 4313.
+Source lines: 270.
+
+Historical validator source retrieved.
+API-reported source blob equivalence established.
+Independent raw Git blob hash recomputation
+not performed.
+
+Strict validator:
+assertValueFixtureUniverseParity
+Lines 166-218.
+
+Requires equality of:
+- Fixture count.
+- Canonical ID array.
+- Descriptor SHA256 hash.
+
+Throws:
+VALUE_PLAN_UNIVERSE_PARITY_FAILED
+
+Error details contain planA and planB
+universe contracts.
+
+Membership validator:
+assertValueFixtureUniverseMembershipParity
+Lines 219-269.
+
+Requires equality of count and canonical ID array.
+Descriptor hash inequality is reported as drift.
+
+Throws:
+VALUE_PLAN_UNIVERSE_MEMBERSHIP_PARITY_FAILED
+
+Universe descriptor fields:
+canonicalId
+leagueSlug
+homeTeam
+awayTeam
+kickoffUtc
+
+Canonical fixtures sorted by canonical ID.
+SHA256 computed over JSON.stringify(descriptors).
+
+Missing and duplicate canonical IDs rejected
+during universe construction.
+
+Descriptor drift can cause strict parity failure
+even with identical fixture membership.
+
+This is a supported technical possibility,
+not established incident root cause.
+
+Exact runtime caller remains unidentified.
+Exact compared universe values remain unknown.
+No strict-to-membership validator substitution
+or parity relaxation authorized.
+
+HISTORICAL_VALIDATOR_RETRIEVED=True
+VALIDATOR_SOURCE_EQUIVALENCE=True
+STRICT_PARITY_CONTRACT_ESTABLISHED=True
+MEMBERSHIP_PARITY_CONTRACT_ESTABLISHED=True
+DESCRIPTOR_DRIFT_POSSIBLE=True
+DESCRIPTOR_DRIFT_CONFIRMED=False
+MEMBERSHIP_MISMATCH_CONFIRMED=False
+VALUE_FAILURE_UNDERLYING_CAUSE=UNRESOLVED
+
+STAGE10B_RUNTIME_PARITY_TRACE=PENDING
+
+NEXT_MAIN=PRODUCTION_STAGE11B_CALLER_DISCOVERY
+
+Stage 11B:
+Read-only cached MAIN caller discovery.
+Results used only as candidate source paths.
+Exact historical caller verification follows.
+
+No fetch, clone, source mutation,
+workflow dispatch or production intervention.
+
+STAGE20_PATH_DENIAL=ESTABLISHED
+STAGE20_PATH_DENIAL_CAUSE=UNRESOLVED
+STAGE20_CAUSAL_RELATION=UNRESOLVED
+
+SCHEDULED_ADMISSION_FAILURE=ESTABLISHED
+SCHEDULING_DELAY_CAUSE=UNRESOLVED
+
+PRODUCTION_INCIDENTS_OPEN=3
+BASEL_ZURICH=OPEN
+BARCELONA_FINAL_STATUS=OPEN
+CURRENT_DAY_PUBLICATION=PARITY_CONTRACT_IDENTIFIED
+
+Three preserved Daily artifacts:
+Payload verification pending.
+Utility and expiry adjudication pending.
+
+Parallel:
+NEXT_PARALLEL=DELIVER_EXISTING_FULL_V14_TEXT
+DELTA01_FULL_CONTRACT_APPROVAL=PENDING
+DELTA01_METHOD_QUALIFICATION=HOLD
+PREFLIGHT_EXECUTION_AUTHORIZED=False
+DELTA01_IDENTITY_ACCEPTANCE=HOLD
+DELTA01_EXECUTION_AUTHORIZED=False
+DELTA02_AUTHORIZED=False
+
+BATCH01=CLOSED_PASS
+BATCH02=CLOSED_PASS
+COMBINED_RECOVERED_GIB=12.207
+BATCH03D=HOLD
+BATCH03_REMOVAL=HOLD
+
+U1=ACCEPTED_BOUNDED
+P0_OBLIGATIONS=RETAINED
+P1_OBLIGATIONS=RETAINED
+WORK7=HOLD
+WORK7_UNRESOLVED_INDICATIONS=664
+MINIMUM_RECOVERY_SET_VERIFIED=False
+
+NEON_A05_2=PAUSED
+M1_EXECUTION=HOLD
+D1_3_AUTHORIZED=False
+D2_AUTHORIZED=False
+BETTERLEAKS_BINARY_TRUST=HOLD
+STOP_01=ACTIVE
+EXTERNAL_BACKUP_VERIFIED=False
+PRODUCTION_AUTHORIZED=False
