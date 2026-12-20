@@ -15547,3 +15547,361 @@ PRODUCTION_AUTHORIZED=False
 MERGE_AUTHORIZED=False
 DEPLOY_AUTHORIZED=False
 
+
+
+---
+
+## PRODUCTION_STAGE20B3_INTERMEDIATE_FINALITY_SETTLEMENT_FINDINGS_20261220
+
+### Scope
+
+Historical source commit:
+930802bc41b270a43b4985ee8d3ba8bb2f84174b
+
+STAGE20B3A=COMPLETED_BOUNDED
+STAGE20B3B1=COMPLETED_BOUNDED
+STAGE20B3C1=COMPLETED_BOUNDED
+STAGE20B3C2=COMPLETED_BOUNDED
+STAGE20B3=IN_PROGRESS
+
+### Verified source evidence
+
+1. engine-v1/jobs/export-verified-final-results-day.js
+   Blob: f178235550eeea2aabf1e72dc8ae4e0c69e36679
+   SHA256: 9da3b237ca92a433f127e7131ec029799616282bdc2437622887d6e6b3dbe43d
+   Bytes: 75702
+   Lines: 3072
+
+2. engine-v1/odds/flashscore-fixtures-source.js
+   Blob: 68b9a66ade01b3ca5cc8ebc2c55ed07632f4cba2
+   SHA256: 7f7295f5105beb20b6141d4f8b9d45503d444e02b07507904e2e0addd6a37569
+   Bytes: 6071
+   Lines: 187
+   Capture UTC: 2026-12-20T13:05:16.3605502Z
+   New source blob pin.
+
+3. engine-v1/jobs/build-value-settlement-from-final-results-day.js
+   Blob: 1ff17ad88f086bfb9adb13cbd8d026d851a83082
+   SHA256: 06a96457f4fe54d48bc93605811d321e49021ee943103a84ce3e4e64526f0dc5
+   Bytes: 26705
+   Lines: 853
+   Capture UTC: 2026-12-20T13:06:24.3740711Z
+
+4. engine-v1/jobs/build-four-plan-settlement-bundle-day.js
+   Blob: c0336e481a7a5179f6ebf2575515022f943a16b3
+   SHA256: 970efbc7e23281fb8942d265e470dee4da855be92cb8f8625fb4c98bf050c56f
+   Bytes: 11192
+   Lines: 515
+   Capture UTC: 2026-12-20T13:09:46.9137252Z
+
+Stage20B3 inspected sources: 4
+Stage20B3 inspected bytes: 119670
+Stage20B3 source GET invocations: 4
+Cumulative Stage20B sources: 14
+Cumulative Stage20B source bytes: 203710
+Cumulative static findings: 52
+
+All four captures passed reported raw Git blob verification.
+Source executions: 0
+Source patches: 0
+Production mutations: 0
+
+### Verified final results exporter findings
+
+FA-20 HIGH:
+Different finality admission requirements across direct
+Flashscore, canonical ESPN/Flashscore fallback, convergence
+and penalty normalization paths.
+
+FA-21 HIGH:
+Filtering observations through isScored before matching
+can collapse non-final/conflicting observations into
+no_exact_flashscore_match and permit canonical fallback.
+
+FA-22 HIGH:
+Direct Flashscore matching uses Athens day, team names
+or tokens and uniqueness without locally requiring exact
+provider ID, competition or kickoff proximity.
+Later identity binding remains to be traced.
+
+FA-23 HIGH:
+Played score excluding penalty shootout is not necessarily
+regulation-time score. AET/PEN market semantics unresolved.
+
+FA-24 HIGH:
+Direct, converged and penalty-normalized artifacts retain
+different finality evidence fields.
+
+FA-25 HIGH:
+An unresolved current export can coexist with retained
+historical verified final artifacts. Active authority
+suspension and consumer behavior require verification.
+
+FA-26 HIGH:
+Existing artifacts can be retained based on score equality
+without full provenance, identity and schema revalidation.
+
+FA-27 HIGH:
+truthComplete is defined by conflicts === 0, not by
+absence of unresolved results. Caller semantics pending.
+
+FA-28 HIGH:
+applyTerminalRevisionCanonicalSync has canonical write
+capability while the report declares canonicalWrites: 0.
+Actual incident writes are not established.
+
+FA-29 MEDIUM:
+sourceRows.filter(isScored) passes array index as nowMs,
+corrupting the scored-observation diagnostic counter.
+
+### Flashscore provider evidence findings
+
+FA-30 CRITICAL:
+flashscore-fixtures-source.js lines 88-128 and 145-152.
+AB=3 is explicitly recognized as a broad terminal bucket.
+Nevertheless playedFinal is derived from AB=3 plus two
+numeric scores. finished is assigned playedFinal.
+These flags are not independent completion evidence.
+The exporter isScored gate consumes these derived flags.
+Static propagation mechanism confirmed.
+Actual Basel-Zurich provider observation remains unverified.
+
+FA-31 HIGH:
+statusDetailCode AC is retained but excluded from the
+playedFinal/nonPlayedTerminal decision.
+Authoritative AC semantics remain unknown.
+No speculative status mapping authorized.
+
+FA-32 HIGH:
+Number coercion accepts noncanonical score representations.
+Empty AD can become Unix timestamp zero.
+Actual malformed provider input not established.
+
+FA-33 HIGH:
+First-observation-wins deduplication by provider match ID.
+Conflicting observations are not adjudicated locally.
+preserveObservations exists but is not enabled by the
+inspected exporter call.
+
+FA-34 HIGH:
+Acquisition ok means rows.length > 0, not complete offset
+coverage. Exporter does not locally require successful
+attempt coverage before considering fallback.
+
+### Settlement consumer findings
+
+FA-35 CRITICAL:
+build-value-settlement-from-final-results-day.js
+lines 127-239 and 751-767.
+Finality admission relies on artifact-declared verdicts,
+verifiedFinalTruth and source counts.
+Actual evidence rows and independent authority are not
+revalidated locally. Existing self-test accepts a payload
+without primary evidence rows.
+
+FA-36 HIGH:
+Any accepted verdict among multiple fields is sufficient.
+Conflicting verdict declarations are not rejected locally.
+
+FA-37 HIGH:
+Missing canonical fixture does not necessarily block
+scored settlement. No positive occurrence requirement
+or current canonical score comparison at this boundary.
+
+FA-38 HIGH:
+pickMatchKeys omits canonicalId.
+First matching alias wins without cross-key consistency.
+Artifact date is not compared with requested dayKey.
+
+FA-39 HIGH:
+Duplicate final artifacts with the same matchId use
+last-write-wins Map semantics without score conflict gate.
+
+FA-40 HIGH:
+Canonical non-played classification can directly produce
+VOID without independent authority or market policy.
+
+FA-41 HIGH:
+Settlement uses generic finalScore home/away values
+without explicit regulation-time score semantics.
+
+FA-42 CRITICAL:
+Unresolved report rows can coexist with unchanged prior
+WIN/LOSS fields in draftValueData.picks.
+Production publication caller verification pending.
+
+FA-43 HIGH:
+strictFinalScore permits noncanonical coercible types.
+Provided scoreKey is not checked against numeric scores.
+
+FA-44 MEDIUM:
+Missing, unreadable, corrupt and rejected artifacts are
+not fully distinguished. report.ok depends on Value input.
+
+FA-45 HIGH:
+Explicit CLI output path is not locally constrained to
+settlement-report destinations despite no-write guarantees.
+
+### Four-plan settlement bundle findings
+
+FA-46 HIGH:
+build-four-plan-settlement-bundle-day.js lines 270-331.
+Combined with settlement consumer loadValueData fallback,
+missing/invalid plan-specific input can fall back to
+Plan A or deploy snapshot Value.
+Requested planKey can be assigned independently of
+actual input provenance.
+buildSummary behavior remains to be inspected.
+
+FA-47 HIGH:
+Four separate settlement builds reload final results
+and canonical fixtures independently.
+No common immutable input generation or evidence hash.
+
+FA-48 HIGH:
+Aggregate verifiedFinalResults uses Math.max across
+plans. Counts do not establish equal finality cohorts.
+
+FA-49 HIGH:
+Ten output artifacts are written sequentially.
+Per-file temporary write and rename is not a multi-file
+transaction. No local rollback, durable journal or
+generation-based reader isolation established.
+
+FA-50 HIGH:
+Programmatic reportPaths, summaryPaths, bundlePath and
+aggregateSummaryPath overrides lack local destination
+allowlist and collision validation.
+Default CLI does not expose these overrides.
+Actual caller reachability pending.
+
+FA-51 HIGH:
+Bundle records requested valuePath without comparing it
+to the actual report.inputs.valuePath after fallback.
+
+FA-52 HIGH:
+fourPlanComplete establishes plan presence and basic
+report/summary acceptance, not independent shared
+finality, occurrence or settlement consistency.
+
+### Consolidated interpretation
+
+STATIC_FINDINGS=52
+CRITICAL_FINDINGS=3
+HIGH_FINDINGS=46
+MEDIUM_FINDINGS=3
+
+Severity assignments are provisional.
+These are static findings, not 52 independently
+confirmed production failures.
+
+A static propagation mechanism is established from
+Flashscore terminal-bucket classification through
+verified-final artifact admission to settlement draft.
+
+Four-plan bundle directly calls the inspected settlement
+consumer for A, A2, B and B2.
+
+Actual production publication reachability, current
+deployed source and incident causality remain unresolved.
+
+Preserve valid protections:
+- Missing scores must not become fabricated 0-0.
+- Explicit non-played and interruption vetoes.
+- Canonical identity ambiguity rejection.
+- Unsupported integer/quarter totals remain unresolved.
+- All required legacy plans checked before writes.
+- Per-file temporary write and rename.
+- Historical evidence preservation.
+
+Required future systemic obligations:
+- Positive completion authority independent of score.
+- Distinct source authority and immutable evidence.
+- Canonical occurrence binding.
+- Regulation-time market eligibility.
+- Revocation/suspension of active settlement authority.
+- Explicit unresolved state consistency.
+- Strict plan-specific input provenance.
+- Shared immutable settlement generation.
+- Transactional multi-artifact publication.
+- Truthful write guarantees and diagnostics.
+
+These are design obligations, not an approved patch.
+
+### Next main work
+
+NEXT_MAIN=STAGE20B3C3_SETTLEMENT_SUMMARY_AUTHORITY
+
+Inspect the direct imported dependency:
+engine-v1/jobs/export-value-settlement-summary-file.js
+
+Capture exact source at historical commit:
+930802bc41b270a43b4985ee8d3ba8bb2f84174b
+
+Establish whether buildSummary validates actual plan
+input provenance, unresolved draft consistency,
+finality evidence and settlement row identity.
+
+Then trace runtime-settlement-generation,
+refresh-published-final-status-day, finalize-day,
+actual publication callers and workflow boundaries.
+
+Remaining upstream closure includes provider evidence,
+league-memory producers, identity resolution and
+occurrence binding.
+
+Remaining downstream closure includes top-level
+Plan A Composite, Plan B Consensus 4/4 and Plan C Shadow,
+historical/statistical consumers and UI/export truth.
+
+Legacy A/A2/B/B2 remain internal mechanisms.
+Do not redefine them as four top-level plans.
+
+### Preserved incident and parallel state
+
+PRODUCTION_INCIDENTS_OPEN=3
+P0_FINALITY_SETTLEMENT_INTEGRITY=OPEN
+P0_FIXTURE_UNIVERSE_LIFECYCLE_INTEGRITY=OPEN
+
+STATIC_FINALITY_DEFECT_CONFIRMED=True
+ROOT_CAUSE_ADJUDICATED=False
+BASEL_ZURICH_CAUSALITY_PROVEN=False
+FULL_SOURCE_CLOSURE_VERIFIED=False
+FINALITY_AUTHORITY_ADJUDICATED=False
+SETTLEMENT_AUTHORITY_ADJUDICATED=False
+PRODUCTION_PUBLICATION_REACHABILITY_VERIFIED=False
+
+Basel-Zurich and Barcelona-Real Sociedad remain
+incident/regression cases, not individual patch targets.
+Independent official finality evidence remains pending.
+
+VALUE_PLAN_UNIVERSE_PARITY_FAILED remains open.
+Frozen/current cohort integrity obligations remain open.
+Historical admission/path-policy incidents remain open.
+
+NEXT_PARALLEL=INDEPENDENT_V14_SEMANTIC_ADJUDICATION
+FULL_V14_DOCUMENT_MATERIALIZED=True
+FULL_CONTRACT_APPROVAL=PENDING
+METHOD_QUALIFICATION=HOLD
+IDENTITY_ACCEPTANCE=HOLD
+HOLD_PR_BASE_METADATA_DIVERGENCE=ACTIVE
+
+No V1.5, preflight, DELTA02, source application
+or qualification execution authorized.
+
+All prior Work7, M1, Betterleaks, CR01-CR06,
+NEON A05.2, storage, backup, evidence-retention,
+PR458 and independent-verification obligations remain
+unchanged and inherited from earlier checkpoints.
+
+No match-specific patches.
+No automatic VOID for interrupted fixtures.
+No settlement based solely on numeric scores.
+No threshold changes, parity bypass or consensus relaxation.
+No historical observation rewriting.
+
+STOP_01=ACTIVE
+PRODUCTION_AUTHORIZED=False
+MERGE_AUTHORIZED=False
+DEPLOY_AUTHORIZED=False
+
