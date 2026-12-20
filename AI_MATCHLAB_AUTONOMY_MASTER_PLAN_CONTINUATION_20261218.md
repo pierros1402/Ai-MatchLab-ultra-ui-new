@@ -10002,3 +10002,107 @@ BETTERLEAKS_BINARY_TRUST=HOLD
 STOP_01=ACTIVE
 EXTERNAL_BACKUP_VERIFIED=False
 PRODUCTION_AUTHORIZED=False
+
+
+
+## DELTA01_V1_STOP_V2_DESIGN_AUTHORIZATION_20261220
+
+Previous verified Master Plan checkpoint:
+fd45814ac21336af6fc4e7b3100c4ed6d29e0f93
+
+DELTA01_V1_EXECUTION=STOPPED
+DELTA01_V1_FAIL_CLOSED=PASS_OPERATOR_REPORTED
+DELTA01_IDENTITY_BINDING=INCOMPLETE
+
+Operator-reported execution:
+Attempts: 1.
+GitHub API invocations: 4.
+Automatic retries: 0.
+Repository mutations: 0.
+Output files created: 0.
+Acquisition operations: 0.
+
+Stop reason:
+STOP_PR_BASE_MAIN_INCONSISTENT
+
+The observed PR base SHA differed from the observed
+MAIN SHA. Exact observed values were not retained.
+Root cause remains unresolved.
+No repository corruption established.
+
+Initial identity capture incomplete.
+Repository ID binding incomplete.
+Master Plan ancestry not run.
+Immutable commit bindings not run.
+Document bindings: 0/4.
+Final stability capture not run.
+
+Accepted design findings:
+
+DELTA01-F01=HIGH
+Premature MAIN/PR base consistency assertion.
+
+DELTA01-F02=HIGH
+Partial observations not retained before STOP.
+
+C01-C07=APPROVED_BOUNDED_DESIGN
+
+Additional mandatory V2 requirements:
+Retain all successful observations before assertions.
+Separate MAIN, PR base, PR head and development ref.
+Verify repository ID and PR state stability.
+Perform cross-reference consistency adjudication
+after initial and final observations.
+Stable divergence remains HOLD.
+Retain mandatory Master Plan ancestry verification.
+Preserve V1 failure as historical evidence.
+Return partial observations on every STOP or HOLD.
+
+DELTA01_V2_DESIGN=AUTHORIZED
+DELTA01_V2_EXECUTION_AUTHORIZED=False
+NEXT_PARALLEL=DELTA01_V2_OPERATOR_BLOCK
+V2_BLOCK_REVIEW=REQUIRED
+AUTOMATIC_RETRIES_AUTHORIZED=False
+
+BATCH01=CLOSED_PASS
+BATCH02=CLOSED_PASS
+COMBINED_RECOVERED_GIB=12.207
+
+BATCH03A=COMPLETED
+BATCH03B=COMPLETED
+BATCH03C=COMPLETED
+
+BATCH03C checked associations: 178.
+Covered associations: 1.
+Uncovered associations: 177.
+Blocked paths: 0.
+
+BATCH03D=WAIT_DELTA01
+BATCH03_REMOVAL=HOLD
+All seven complete environments retained.
+No additional cleanup performed.
+
+U1=ACCEPTED_BOUNDED
+PRESERVED_BASELINE=RETAINED
+P0_OBLIGATIONS=RETAINED
+P1_OBLIGATIONS=RETAINED
+
+WORK7=HOLD
+WORK7_REPLACEMENT=NOT_ESTABLISHED
+WORK7_UNRESOLVED_INDICATIONS=664
+
+DELTA02_AUTHORIZED=False
+P0_DELTA_ACQUISITION_AUTHORIZED=False
+RECOVERY_COMPOSITION_AUTHORIZED=False
+MINIMUM_RECOVERY_SET_VERIFIED=False
+
+NEON_A05_2=PAUSED
+M1_EXECUTION=HOLD
+D1_3_AUTHORIZED=False
+D2_AUTHORIZED=False
+BETTERLEAKS_BINARY_TRUST=HOLD
+FURTHER_SCANNER_INVESTIGATION=STOPPED
+SECURITY_REVIEW=PENDING
+STOP_01=ACTIVE
+EXTERNAL_BACKUP_VERIFIED=False
+PRODUCTION_AUTHORIZED=False
