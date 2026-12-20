@@ -9826,3 +9826,93 @@ FURTHER_SCANNER_INVESTIGATION=STOPPED
 STOP_01=ACTIVE
 EXTERNAL_BACKUP_VERIFIED=False
 PRODUCTION_AUTHORIZED=False
+
+
+
+## BATCH03B_DELTA01_ADJUDICATION_20261220
+
+Previous verified checkpoint:
+1fee9e9a11478967942810c711e2e7d86b3c7a84
+
+BATCH01=CLOSED_PASS
+BATCH02=CLOSED_PASS
+COMBINED_RECOVERED_GIB=12.207
+
+BATCH03A=COMPLETED
+BATCH03B=COMPLETED
+
+Hashed associations: 177.
+Unique path/content groups: 143.
+Duplicate associations: 34.
+Exact raw local-main matches: 0.
+Blocked paths: 0.
+
+OpenSSL and both V35 environments share 17 exact
+changed/untracked path/content groups, each with
+three copies. Full repository equivalence not proven.
+
+Batch03A reported 178 associations.
+Batch03B reported 177 associations.
+July 2026 parity evidence path discrepancy unresolved.
+LF/CRLF normalization comparison pending.
+
+Ignored directories, staged preimages, Git history
+and repository dependencies remain unadjudicated.
+
+BATCH03_REMOVAL=HOLD
+NEW_BACKUPS_CREATED=0
+FILES_DELETED=0
+REPOSITORY_WRITES=0
+
+NEXT_MAIN=BATCH03C_LOCAL_GIT_BLOB_COVERAGE
+Compare raw and LF-normalized content against
+available local HEAD, cached origin/main and pinned
+PR458 commit. Recheck parity evidence path.
+No fetch, acquisition or deletion.
+
+U1=ACCEPTED_BOUNDED
+DELTA01_PREFLIGHT_SPECIFICATION=ACCEPTED_BOUNDED_DESIGN
+Identity-binding stages: 6.
+Stability gates: 10.
+Evidence requirements: 12.
+Fail-closed conditions: 12.
+Acceptance criteria: 12.
+
+Preserved MAIN:
+0af542f11af8c8bf3eebb93490573c0f0b0df141
+
+Preserved PR458:
+6ea46b96e969033fa8faeb23484f6b78650456de
+
+Preserved comparison merge base:
+39d4d1494825dd917d5c5acf501d8c38c59f223e
+
+Latest pinned PR458:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+Required implementation clarifications:
+Latest verified Master Plan checkpoint binding.
+PR458 OPEN and DRAFT state.
+Master Plan ancestry verification.
+Exact repository ID and immutable tree bindings.
+Explicit development-ref and governance scope.
+
+NEXT_PARALLEL=DELTA01_READONLY_OPERATOR_BLOCK
+DELTA01_EXECUTION=PENDING
+DELTA02_AUTHORIZED=False
+P0_DELTA_ACQUISITION_AUTHORIZED=False
+
+WORK7_REPLACEMENT=NOT_ESTABLISHED
+WORK7_UNRESOLVED_INDICATIONS=664
+MINIMUM_RECOVERY_SET_VERIFIED=False
+P0_OBLIGATIONS=RETAINED
+P1_OBLIGATIONS=RETAINED
+
+NEON_A05_2=PAUSED
+M1_EXECUTION=HOLD
+D1_3_AUTHORIZED=False
+D2_AUTHORIZED=False
+BETTERLEAKS_BINARY_TRUST=HOLD
+STOP_01=ACTIVE
+EXTERNAL_BACKUP_VERIFIED=False
+PRODUCTION_AUTHORIZED=False
