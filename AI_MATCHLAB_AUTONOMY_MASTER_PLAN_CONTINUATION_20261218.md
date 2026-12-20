@@ -12785,3 +12785,155 @@ BETTERLEAKS_BINARY_TRUST=HOLD
 STOP_01=ACTIVE
 EXTERNAL_BACKUP_VERIFIED=False
 PRODUCTION_AUTHORIZED=False
+
+
+
+## PRODUCTION_STAGE16A_B2_MANIFEST_ACQUIRED_20261220
+
+Previous verified Master Plan:
+f774be516468f3f479d190d6192c649b146cb9a4
+
+PRODUCTION_DIAGNOSTICS_STAGE16A=COMPLETED_BOUNDED
+
+Operator capture:
+2026-12-20T05:19:18.1167346Z
+
+HTTP status: 200.
+
+Archive commit:
+b757837db5713d2f732b4c053a32ac79fae05c71
+
+Manifest Git blob:
+622bdb5e2cf98814bf50bc0fe38f00371ca600b7
+
+Manifest bytes:
+75549082
+
+Manifest SHA256:
+d27b8aad114bbfe8725a56fd0ba7f54f5740081122abe61f900829420731b5a9
+
+Local evidence path:
+C:\Users\pierr\Documents\AI_MATCHLAB_EVIDENCE\PRODUCTION_PARITY_20261220\B2-manifest-622bdb5e2cf98814bf50bc0fe38f00371ca600b7.json
+
+Exact byte count verified.
+Operator Git blob SHA1 recomputation passed.
+File SHA256 recorded.
+
+B2_MANIFEST_ACQUIRED=True
+A2_MANIFEST_ACQUIRED=False
+MANIFEST_GIT_BLOB_VERIFIED=True
+MANIFEST_BYTES_VERIFIED=True
+MANIFEST_FINGERPRINT_VERIFIED=False
+
+ARCHIVE_DATA_PAYLOADS_DOWNLOADED=0
+EVIDENCE_FILES_CREATED=1
+ZIP_FILES_CREATED=0
+FETCH_EXECUTED=False
+CLONE_EXECUTED=False
+SOURCE_PATCHES=0
+REPOSITORY_WRITES=0
+PRODUCTION_MUTATIONS=0
+
+B2 manifest retained as active diagnostic
+evidence outside the active repository.
+
+No redundant copy or ZIP required.
+
+A2 manifest acquisition remains deferred.
+
+NEXT_MAIN=PRODUCTION_STAGE16B_MANIFEST_FINGERPRINT
+
+Stage16B:
+Read acquired manifest locally.
+Reverify exact byte count and hashes.
+Verify checkpoint identity.
+Recompute historical JSON.stringify fingerprint.
+Validate file/chunk descriptor structure.
+Identify target-day Value artifact candidates.
+
+Use existing Node.js installation.
+No dependency installation.
+No repository source execution.
+No network access required for Stage16B.
+No archive chunk acquisition.
+No full restore.
+No new output files.
+
+Manifest descriptor verification does not
+establish integrity of all remote payloads.
+
+Subsequent selected payload acquisition
+requires exact artifact and chunk binding.
+
+Cleanup policy:
+Retain B2 manifest while diagnostically useful.
+Adjudicate deletion only after evidence
+requirements and reproducibility are established.
+Do not delete primary evidence prematurely.
+
+VALUE_FAILURE_UNDERLYING_CAUSE=UNRESOLVED
+EXACT_RUNTIME_MODE_CONFIRMED=False
+EXACT_FAILED_COMPARISON_CONFIRMED=False
+MEMBERSHIP_MISMATCH_CONFIRMED=False
+DESCRIPTOR_DRIFT_CONFIRMED=False
+
+Owner-confirmed Value architecture:
+TOP_LEVEL_VALUE_PLAN_COUNT=3
+LEGACY_MECHANISM_COUNT=4
+NEW_PLAN_A=COMPOSITE
+NEW_PLAN_B=CONSENSUS_4_OF_4
+PLAN_C=SHADOW
+
+NEW_VALUE_ARCHITECTURE_DEPLOYED=False
+DEPLOYMENT_STATUS_SOURCE=OWNER_REPORTED
+EXACT_DEPLOYED_SOURCE_BINDING=PENDING
+
+No consensus relaxation.
+No statistical threshold modification.
+No parity bypass.
+No forced publication.
+
+PRODUCTION_INCIDENTS_OPEN=3
+BASEL_ZURICH=OPEN
+BARCELONA_FINAL_STATUS=OPEN
+CURRENT_DAY_PUBLICATION=OPEN
+
+STAGE20_PATH_DENIAL_CAUSE=UNRESOLVED
+STAGE20_CAUSAL_RELATION=UNRESOLVED
+SCHEDULING_DELAY_CAUSE=UNRESOLVED
+
+Parallel DELTA01:
+FULL_V14_DOCUMENT_MATERIALIZED=False
+V1_4_SUMMARY=ACCEPTED_BOUNDED
+FULL_CONTRACT_APPROVAL=PENDING
+NEXT_PARALLEL=FULL_V14_DOCUMENT_MATERIALIZATION
+
+Documentation-only scope retained.
+Independent adjudication required.
+DELTA01_METHOD_QUALIFICATION=HOLD
+PREFLIGHT_EXECUTION_AUTHORIZED=False
+DELTA01_IDENTITY_ACCEPTANCE=HOLD
+DELTA01_EXECUTION_AUTHORIZED=False
+DELTA02_AUTHORIZED=False
+
+BATCH01=CLOSED_PASS
+BATCH02=CLOSED_PASS
+COMBINED_RECOVERED_GIB=12.207
+BATCH03D=HOLD
+BATCH03_REMOVAL=HOLD
+
+U1=ACCEPTED_BOUNDED
+P0_OBLIGATIONS=RETAINED
+P1_OBLIGATIONS=RETAINED
+WORK7=HOLD
+WORK7_UNRESOLVED_INDICATIONS=664
+MINIMUM_RECOVERY_SET_VERIFIED=False
+
+NEON_A05_2=PAUSED
+M1_EXECUTION=HOLD
+D1_3_AUTHORIZED=False
+D2_AUTHORIZED=False
+BETTERLEAKS_BINARY_TRUST=HOLD
+STOP_01=ACTIVE
+EXTERNAL_BACKUP_VERIFIED=False
+PRODUCTION_AUTHORIZED=False
