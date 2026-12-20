@@ -12148,3 +12148,183 @@ BETTERLEAKS_BINARY_TRUST=HOLD
 STOP_01=ACTIVE
 EXTERNAL_BACKUP_VERIFIED=False
 PRODUCTION_AUTHORIZED=False
+
+
+
+## PRODUCTION_STAGE14B_ARCHIVE_CONTRACT_20261220
+
+Previous verified Master Plan:
+72279a6de7add42bbe7605479fd7ac8a6e02db33
+
+PRODUCTION_DIAGNOSTICS_STAGE14B=COMPLETED_BOUNDED
+
+Operator capture:
+2026-12-20T05:12:28.5518825Z
+
+Historical source:
+engine-v1/storage/history-preservation.js
+
+Source blob:
+ea635df26284b535dfb47c94e141303b1199a86a
+
+Git blob SHA1 verification: PASS.
+
+Historical archive branch:
+codex/history-archive
+
+Historical default remote:
+origin
+
+Actual historical remote destination
+not independently verified.
+
+Archive commit construction:
+Previous archive parent and source commit,
+deduplicated where identical.
+
+Archive transport:
+fetchHistoryArchiveTip
+
+Chunk maximum:
+8388608 bytes (8 MiB).
+
+File descriptor fields:
+path
+chunks
+sha256
+bytes
+
+Chunk descriptor fields:
+oid
+sha256
+bytes
+
+Content-addressed layout:
+blobs/<sha256-prefix>/<sha256>
+
+File SHA256 covers complete file bytes.
+Chunk SHA256 covers exact chunk bytes.
+Chunk OID binds Git blob identity.
+
+Manifest identity and fingerprint contract
+retained from Stage14A.
+
+Evidence stores include:
+value
+value-plans
+value-comparison
+value-unified
+deploy-snapshots
+canonical-fixtures
+final-results
+foundation-integrity
+
+Selected evidence scope is not equivalent
+to unrestricted repository contents.
+
+Existing restoreHistoryCheckpoint calls
+full verifyHistoryCheckpoint before restore.
+
+Full verifier reads all manifest payloads.
+
+Do not invoke full verifier or full restore
+for targeted parity diagnostics.
+
+HISTORY_ARCHIVE_BRANCH_IDENTIFIED=True
+HISTORY_DEFAULT_REMOTE_IDENTIFIED=True
+HISTORY_FILE_CHUNK_CONTRACT_IDENTIFIED=True
+HISTORY_ARCHIVE_LOCATION_VERIFIED=False
+HISTORY_CHECKPOINT_MANIFESTS_VERIFIED=0
+HISTORY_CHECKPOINT_PAYLOADS_VERIFIED=0
+HISTORY_ARCHIVE_TIP_ANCESTRY_VERIFIED=False
+
+NEXT_MAIN=PRODUCTION_STAGE15A_REMOTE_ARCHIVE_METADATA
+
+Stage15A:
+Verify repository ID 1141938751.
+Observe archive branch ref.
+Retrieve exact historical commit metadata.
+Resolve manifest paths through nonrecursive trees.
+Record manifest blob SHA and byte size.
+Reject truncated or ambiguous tree responses.
+
+No manifest payload acquisition.
+No archive data payload acquisition.
+No full restore.
+No fetch or clone.
+No history source execution.
+No new ZIP or output files.
+
+Historical targets:
+
+Legacy A2:
+1d9836f3f588572db4d085cf2a334b144ffd63f0
+
+Legacy B2:
+b757837db5713d2f732b4c053a32ac79fae05c71
+
+Runtime-reported file counts:
+176375 and 176673.
+
+Counts do not establish parity mismatch.
+
+VALUE_FAILURE_UNDERLYING_CAUSE=UNRESOLVED
+EXACT_RUNTIME_MODE_CONFIRMED=False
+EXACT_FAILED_COMPARISON_CONFIRMED=False
+MEMBERSHIP_MISMATCH_CONFIRMED=False
+DESCRIPTOR_DRIFT_CONFIRMED=False
+
+Owner-confirmed Value architecture:
+TOP_LEVEL_VALUE_PLAN_COUNT=3
+LEGACY_MECHANISM_COUNT=4
+NEW_PLAN_A=COMPOSITE
+NEW_PLAN_B=CONSENSUS_4_OF_4
+PLAN_C=SHADOW
+
+NEW_VALUE_ARCHITECTURE_DEPLOYED=False
+DEPLOYMENT_STATUS_SOURCE=OWNER_REPORTED
+EXACT_DEPLOYED_SOURCE_BINDING=PENDING
+
+No consensus relaxation.
+No statistical threshold modification.
+No parity bypass.
+No forced publication.
+
+PRODUCTION_INCIDENTS_OPEN=3
+BASEL_ZURICH=OPEN
+BARCELONA_FINAL_STATUS=OPEN
+CURRENT_DAY_PUBLICATION=OPEN
+
+STAGE20_PATH_DENIAL_CAUSE=UNRESOLVED
+STAGE20_CAUSAL_RELATION=UNRESOLVED
+SCHEDULING_DELAY_CAUSE=UNRESOLVED
+
+NEXT_PARALLEL=ACTUAL_FULL_V14_DOCUMENT_DELIVERY
+DELTA01_FULL_CONTRACT_APPROVAL=PENDING
+DELTA01_METHOD_QUALIFICATION=HOLD
+PREFLIGHT_EXECUTION_AUTHORIZED=False
+DELTA01_IDENTITY_ACCEPTANCE=HOLD
+DELTA01_EXECUTION_AUTHORIZED=False
+DELTA02_AUTHORIZED=False
+
+BATCH01=CLOSED_PASS
+BATCH02=CLOSED_PASS
+COMBINED_RECOVERED_GIB=12.207
+BATCH03D=HOLD
+BATCH03_REMOVAL=HOLD
+
+U1=ACCEPTED_BOUNDED
+P0_OBLIGATIONS=RETAINED
+P1_OBLIGATIONS=RETAINED
+WORK7=HOLD
+WORK7_UNRESOLVED_INDICATIONS=664
+MINIMUM_RECOVERY_SET_VERIFIED=False
+
+NEON_A05_2=PAUSED
+M1_EXECUTION=HOLD
+D1_3_AUTHORIZED=False
+D2_AUTHORIZED=False
+BETTERLEAKS_BINARY_TRUST=HOLD
+STOP_01=ACTIVE
+EXTERNAL_BACKUP_VERIFIED=False
+PRODUCTION_AUTHORIZED=False
