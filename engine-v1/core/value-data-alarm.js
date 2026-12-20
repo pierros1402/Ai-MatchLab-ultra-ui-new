@@ -1,11 +1,27 @@
 // Durable data incidents. A source returning rows is not proof that Value used them.
-export function updateValueDataAlarm(previous, { dayKey, fixtures, joinedIds, nowMs, diagnoses = {} }) {
+export const isOpenValueDataIncident = row => !["RESOLVED","SUPERSEDED_OCCURRENCE"].includes(row.status);
+export function updateValueDataAlarm(previous, { dayKey, fixtures, joinedIds, nowMs, diagnoses = {}, supersededOccurrences = [] }) {
   const queue = structuredClone(previous || { schema: "ai-matchlab.value-data-alarm.v1", incidents: {}, research: {} });
   if (queue.schema !== "ai-matchlab.value-data-alarm.v1" || !queue.incidents || !queue.research) throw new Error("invalid_data_alarm_queue");
   const joined = new Set(joinedIds);
   const now = new Date(nowMs).toISOString();
+  const dispositions=new Map(supersededOccurrences.map(d=>[d.canonicalId,d]));
+  if(fixtures.some(r=>dispositions.has(r.canonicalId||r.matchId)))throw Error("superseded_occurrence_still_in_fixture_universe");
   for (const incident of Object.values(queue.incidents)) {
     if (incident.status === "RESOLVED") continue;
+    const disposition=dispositions.get(incident.canonicalId);
+    if(disposition){
+      if(incident.dayKey!==disposition.dayKey||incident.leagueSlug!==disposition.leagueSlug||Date.parse(incident.kickoffUtc)!==Date.parse(disposition.kickoffUtc)
+        ||incident.home!==disposition.home||incident.away!==disposition.away)throw Error("superseded_occurrence_incident_identity_drift");
+      incident.status="SUPERSEDED_OCCURRENCE";
+      incident.occurrenceDisposition=disposition;
+      delete incident.resolution;delete incident.resolvedAt;
+      continue;
+    }
+    if(incident.status==="SUPERSEDED_OCCURRENCE"){
+      delete incident.occurrenceDisposition;
+      incident.status="DATA_SEARCH_REQUIRED";
+    }
     const kickoff = Date.parse(incident.kickoffUtc);
     if (kickoff <= nowMs) incident.status = "HISTORICAL_GAP_OPEN";
     else if (kickoff - nowMs <= 86400000) incident.status = "PREMATCH_PREPARATION_OVERDUE";
@@ -36,7 +52,7 @@ export function updateValueDataAlarm(previous, { dayKey, fixtures, joinedIds, no
 export function dueValueDataResearch(queue, nowMs, maxLeagues = 12) {
   const groups = new Map();
   for (const incident of Object.values(queue.incidents)) {
-    if (incident.status === "RESOLVED") continue;
+    if (!isOpenValueDataIncident(incident)) continue;
     const key = `${incident.leagueSlug}|${incident.diagnosis.researchSeason || incident.dayKey.slice(0, 4)}`;
     const task = queue.research[key];
     const kickoff = Date.parse(incident.kickoffUtc);

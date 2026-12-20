@@ -186,7 +186,66 @@ if conflicts:
 PY
 }
 
+# A private occurrence proof is not a production authorization. Reject both
+# tracked and stray local activation material before any ordinary release push,
+# including retries after remote updates. Never silently remove or merge it.
+guard_private_occurrence_material() {
+  local p committed indexed
+  for p in data/fixture-occurrence-admission-lease.json \
+           data/fixture-occurrence-supersessions.json \
+           data/fixture-occurrence-supersessions.json.private-activation-tmp; do
+    committed="$(git ls-tree HEAD -- "$p")" || return 1
+    indexed="$(git ls-files -- "$p")" || return 1
+    if [[ -n "$committed" || -n "$indexed" || -e "$p" || -L "$p" ]]; then
+      echo "ERROR: OCCURRENCE_PRIVATE_MATERIAL_PUBLICATION_HOLD path=$p" >&2
+      return 1
+    fi
+  done
+}
+
+# Read-only entry points for direct pushes and immutable release promotion.
+# A missing or ambiguous Git object is never evidence of a clean release.
+guard_private_occurrence_ref() {
+  local ref="$1" resolved p committed
+  if ! [[ "$ref" =~ ^[0-9a-f]{40}$ ]]; then
+    echo "ERROR: OCCURRENCE_PUBLICATION_IMMUTABLE_REF_REQUIRED" >&2
+    return 1
+  fi
+  resolved="$(GIT_NO_REPLACE_OBJECTS=1 GIT_NO_LAZY_FETCH=1 git rev-parse --verify "${ref}^{commit}")" || return 1
+  [[ "$resolved" == "$ref" ]] || return 1
+  for p in data/fixture-occurrence-admission-lease.json \
+           data/fixture-occurrence-supersessions.json \
+           data/fixture-occurrence-supersessions.json.private-activation-tmp; do
+    committed="$(GIT_NO_REPLACE_OBJECTS=1 GIT_NO_LAZY_FETCH=1 git ls-tree "$ref" -- "$p")" || return 1
+    if [[ -n "$committed" ]]; then
+      echo "ERROR: OCCURRENCE_PRIVATE_MATERIAL_PUBLICATION_HOLD path=$p ref=$ref" >&2
+      return 1
+    fi
+  done
+}
+
+case "${1:-}" in
+  --guard-only)
+    [[ "$#" == 1 ]] || exit 2
+    guard_private_occurrence_material
+    exit 0
+    ;;
+  --guard-ref)
+    [[ "$#" == 2 ]] || exit 2
+    guard_private_occurrence_ref "$2"
+    exit 0
+    ;;
+  "")
+    [[ "$#" == 0 ]] || exit 2
+    ;;
+  *)
+    echo "ERROR: unsupported push helper argument" >&2
+    exit 2
+    ;;
+esac
+
 for i in $(seq 1 "${ATTEMPTS}"); do
+  guard_private_occurrence_material
   if git push origin "HEAD:${BRANCH}"; then
     exit 0
   fi
@@ -235,6 +294,7 @@ for i in $(seq 1 "${ATTEMPTS}"); do
     node ./engine-v1/jobs/verify-daily-publish-contract.js --date="${DAY_KEY}" --gate
     echo "PLAN_C_AUDIT_ONLY_REBASE_REVALIDATED=true"
     # Even on the last configured attempt, submit the validated commit once.
+    guard_private_occurrence_material
     if git push origin "HEAD:${BRANCH}"; then
       exit 0
     fi
@@ -251,6 +311,7 @@ for i in $(seq 1 "${ATTEMPTS}"); do
     cleanup_backup
     BACKUP_ROOT=""
     UNTRACKED_LIST=""
+    guard_private_occurrence_material
   else
     git rebase --abort || true
     restore_untracked || true
@@ -262,3 +323,4 @@ done
 
 echo "ERROR: git push still rejected after ${ATTEMPTS} attempts"
 exit 1
+
