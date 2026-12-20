@@ -11976,3 +11976,175 @@ BETTERLEAKS_BINARY_TRUST=HOLD
 STOP_01=ACTIVE
 EXTERNAL_BACKUP_VERIFIED=False
 PRODUCTION_AUTHORIZED=False
+
+
+
+## PRODUCTION_STAGE14A_HISTORY_STORAGE_CONTRACT_20261220
+
+Previous verified Master Plan:
+9ee9e25d279cf9b87ad9ed9ffe574a92ed9b5192
+
+PRODUCTION_DIAGNOSTICS_STAGE14A=COMPLETED_BOUNDED
+
+Operator capture:
+2026-12-20T05:10:58.7563305Z
+
+Historical production HEAD:
+930802bc41b270a43b4985ee8d3ba8bb2f84174b
+
+Historical source:
+engine-v1/storage/history-preservation.js
+
+Source blob:
+ea635df26284b535dfb47c94e141303b1199a86a
+
+Source bytes: 25865.
+Operator Git blob SHA1 verification: PASS.
+
+History checkpoint schema:
+ai-matchlab.history-checkpoint.v1
+
+Locator schema:
+ai-matchlab.history-locator.v1
+
+Content-addressed archive layout:
+blobs/<first-two-sha256-characters>/<sha256>
+
+Manifest layout:
+checkpoints/<day>/<run>/<attempt>/<stage>/manifest.json
+
+Manifest fingerprint identity:
+schema
+dayKey
+stage
+runId
+attempt
+sourceCommit
+files
+missingBaselineFiles
+
+Fingerprint computed using SHA256 over
+JSON.stringify(identity).
+
+Manifest purpose:
+recovery_evidence_only
+
+publicationApproved=false
+
+Historical source implements normal
+fast-forward archive pushes and subsequent
+checkpoint verification.
+
+No force push indicated in inspected writer.
+
+Historical restore requires a new destination.
+No restore execution authorized.
+
+Archive repository and branch binding
+remain unverified.
+
+Full file and chunk descriptor contract
+remains pending.
+
+Historical checkpoint A2:
+1d9836f3f588572db4d085cf2a334b144ffd63f0
+
+Historical checkpoint B2:
+b757837db5713d2f732b4c053a32ac79fae05c71
+
+Runtime-reported checkpoint durability
+not independently verified.
+
+HISTORY_STORAGE_CONTRACT_IDENTIFIED=True
+HISTORY_ARCHIVE_LOCATION_VERIFIED=False
+HISTORY_CHECKPOINT_MANIFESTS_VERIFIED=0
+HISTORY_CHECKPOINT_PAYLOADS_VERIFIED=0
+
+VALUE_FAILURE_UNDERLYING_CAUSE=UNRESOLVED
+EXACT_RUNTIME_MODE_CONFIRMED=False
+EXACT_FAILED_COMPARISON_CONFIRMED=False
+MEMBERSHIP_MISMATCH_CONFIRMED=False
+DESCRIPTOR_DRIFT_CONFIRMED=False
+
+NEXT_MAIN=PRODUCTION_STAGE14B_ARCHIVE_BINDING
+
+Stage14B:
+Read same immutable historical source blob.
+Verify Git blob SHA1.
+Identify archive branch and remote binding.
+Identify exact file/chunk descriptor contract.
+Inspect selected-history read capabilities.
+
+No archive payload acquisition.
+No full restore.
+No history source execution.
+No fetch, clone or source modification.
+No new ZIP creation.
+No evidence deletion.
+
+Subsequent manifest acquisition requires
+bounded size and exact archive identity.
+
+Owner-confirmed Value architecture:
+TOP_LEVEL_VALUE_PLAN_COUNT=3
+LEGACY_MECHANISM_COUNT=4
+NEW_PLAN_A=COMPOSITE
+NEW_PLAN_B=CONSENSUS_4_OF_4
+PLAN_C=SHADOW
+
+NEW_VALUE_ARCHITECTURE_DEPLOYED=False
+DEPLOYMENT_STATUS_SOURCE=OWNER_REPORTED
+EXACT_DEPLOYED_SOURCE_BINDING=PENDING
+
+No consensus relaxation.
+No statistical threshold modification.
+No parity bypass.
+No forced publication.
+
+PRODUCTION_INCIDENTS_OPEN=3
+BASEL_ZURICH=OPEN
+BARCELONA_FINAL_STATUS=OPEN
+CURRENT_DAY_PUBLICATION=OPEN
+
+STAGE20_PATH_DENIAL_CAUSE=UNRESOLVED
+STAGE20_CAUSAL_RELATION=UNRESOLVED
+SCHEDULING_DELAY_CAUSE=UNRESOLVED
+
+Parallel DELTA01:
+Repeated Checkpoint Continuity Addendum received.
+No new normative content delivered.
+Historical V1.4 documentary pin retained.
+Fresh ancestry verification not performed.
+
+Full V1.4 document remains outstanding.
+Do not repeat addenda or checkpoint refreshes.
+
+NEXT_PARALLEL=ACTUAL_FULL_V14_DOCUMENT_DELIVERY
+DELTA01_FULL_CONTRACT_APPROVAL=PENDING
+DELTA01_METHOD_QUALIFICATION=HOLD
+PREFLIGHT_EXECUTION_AUTHORIZED=False
+DELTA01_IDENTITY_ACCEPTANCE=HOLD
+DELTA01_EXECUTION_AUTHORIZED=False
+DELTA02_AUTHORIZED=False
+
+BATCH01=CLOSED_PASS
+BATCH02=CLOSED_PASS
+COMBINED_RECOVERED_GIB=12.207
+BATCH03D=HOLD
+BATCH03_REMOVAL=HOLD
+
+U1=ACCEPTED_BOUNDED
+P0_OBLIGATIONS=RETAINED
+P1_OBLIGATIONS=RETAINED
+WORK7=HOLD
+WORK7_UNRESOLVED_INDICATIONS=664
+MINIMUM_RECOVERY_SET_VERIFIED=False
+
+NEON_A05_2=PAUSED
+M1_EXECUTION=HOLD
+D1_3_AUTHORIZED=False
+D2_AUTHORIZED=False
+BETTERLEAKS_BINARY_TRUST=HOLD
+STOP_01=ACTIVE
+EXTERNAL_BACKUP_VERIFIED=False
+PRODUCTION_AUTHORIZED=False
