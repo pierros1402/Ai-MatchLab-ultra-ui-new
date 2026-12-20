@@ -9592,3 +9592,89 @@ NEON_A05_2=PAUSED
 STOP_01=ACTIVE
 EXTERNAL_BACKUP_VERIFIED=False
 PRODUCTION_AUTHORIZED=False
+
+
+
+## UTILITY_BASED_STRATEGY_U1_BATCH02_20261220
+
+Previous verified checkpoint:
+76b9cda0089a504c948eacb81c5b260fd8d60c23
+
+BATCH01 CLOSED PASS.
+Three worktrees removed, 7.548 GiB measured increase.
+
+BATCH02 metadata and filesystem evidence:
+G1 Baseline: 104177 files, 4744663855 bytes.
+V10 Isolated Audit: 1839 files, 231722738 bytes.
+562595 available Git objects compared, zero missing.
+G1 index H=104152, special flags zero.
+V10 index H=1803, S=100916.
+V10 sparse checkout true, three promisor packs.
+Both repositories shallow.
+No custom hooks.
+Known root alternate dependencies zero.
+Self-contained Git directories 2/2.
+Reparse points zero, nested repositories zero.
+
+Dependency scope limited to inspected root repositories.
+No claim of complete external dependency certification.
+
+Current directory readback:
+G1_BASELINE_PRESENT=False
+V10_ISOLATED_AUDIT_PRESENT=False
+CURRENT_C_FREE_GIB=141.254
+
+Removal execution closure requires operator output.
+
+Parallel UTILITY_BASED strategy:
+ACCEPTED_BOUNDED.
+
+Retention classes:
+KEEP, REDUNDANT, HOLD, REQUIRED_BACKUP.
+
+Minimum recovery components accepted as design:
+R1 Source and Git Recovery.
+R2 Authoritative Historical Data.
+R3 Operational State.
+R4 Value History.
+R5 Governance and Evidence.
+R6 Recovery Manifest.
+
+No requirement for six new archives.
+Reuse existing qualified artifacts.
+
+Utility classification precedes M1 execution.
+Excluding redundant payloads does not resolve
+potential credential exposure.
+
+Parallel next assignment:
+U1 Utility Classification Contract, DESIGN_ONLY.
+Work7 cross-package reconciliation.
+V8-V11.6 utility assessment.
+P0 Delta scope definition.
+No new broad inventory without identified gap.
+No unnecessary archives.
+No security gate bypass.
+
+P0 Delta and P1 obligations retained.
+Do not delay irreplaceable data preservation
+for minor redundant evidence classification.
+
+Full Git recovery not established.
+Independent restoration not established.
+Hugging Face storage remains proposed.
+No upload authorization.
+
+Main next:
+Complete Batch02 closure and continue
+utility-based Downloads cleanup.
+
+G1_LEDGER_INIT=HOLD
+NEON_A05_2=PAUSED
+M1_EXECUTION=HOLD
+D1_3_AUTHORIZED=False
+D2_AUTHORIZED=False
+BETTERLEAKS_BINARY_TRUST=HOLD
+STOP_01=ACTIVE
+EXTERNAL_BACKUP_VERIFIED=False
+PRODUCTION_AUTHORIZED=False
