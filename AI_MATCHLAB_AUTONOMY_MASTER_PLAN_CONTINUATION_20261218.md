@@ -12439,3 +12439,191 @@ BETTERLEAKS_BINARY_TRUST=HOLD
 STOP_01=ACTIVE
 EXTERNAL_BACKUP_VERIFIED=False
 PRODUCTION_AUTHORIZED=False
+
+
+
+## PRODUCTION_STAGE15A_ARCHIVE_METADATA_20261220
+
+Previous verified Master Plan:
+d1d53e620e464429bca8880c52031c3e0ba7fd34
+
+PRODUCTION_DIAGNOSTICS_STAGE15A=COMPLETED_BOUNDED
+
+Operator capture:
+2026-12-20T05:14:41.4507450Z
+
+Repository:
+pierros1402/Ai-MatchLab-ultra-ui-new
+
+Repository ID:
+1141938751
+
+Archive branch:
+refs/heads/codex/history-archive
+
+Observed archive tip:
+548f4f95edafc7144b55bf4908bebd96688542c1
+
+Legacy A2 checkpoint:
+
+Archive commit:
+1d9836f3f588572db4d085cf2a334b144ffd63f0
+
+Root tree:
+12470ee0db86bb4e3650f1f0092dcd1b821fa3dc
+
+Parents:
+d20c2b043c1f5c937ec8301123d6fb35848f573b
+5594fcb97003ccb40cafa2d60c394f134ea28c3b
+
+Manifest path:
+checkpoints/2026-12-20/50550012729/1/plan-a2-value-built-1797734558896-3/manifest.json
+
+Manifest blob:
+f325dfbdea25f6244bcff1b5edd4ec1ebb760596
+
+Manifest bytes:
+75410350
+
+Runtime-reported file count:
+176375
+
+Legacy B2 checkpoint:
+
+Archive commit:
+b757837db5713d2f732b4c053a32ac79fae05c71
+
+Root tree:
+f4c3a2811543798bbfe47969e92d85af93566efb
+
+Parents:
+1d9836f3f588572db4d085cf2a334b144ffd63f0
+5594fcb97003ccb40cafa2d60c394f134ea28c3b
+
+Manifest path:
+checkpoints/2026-12-20/50550012729/1/plan-b2-built-1797735056401-4/manifest.json
+
+Manifest blob:
+622bdb5e2cf98814bf50bc0fe38f00371ca600b7
+
+Manifest bytes:
+75549082
+
+Runtime-reported file count:
+176673
+
+Combined manifest bytes:
+150959432
+
+Combined manifest MiB:
+143.966 approximately.
+
+Archive commit metadata establishes
+reported direct A2-to-B2 parent relationship.
+
+Both checkpoints share source parent:
+5594fcb97003ccb40cafa2d60c394f134ea28c3b
+
+Initial failed workflow HEAD:
+930802bc41b270a43b4985ee8d3ba8bb2f84174b
+
+Source parent difference requires lineage
+adjudication and is not itself a defect.
+
+ARCHIVE_REPOSITORY_ID_VERIFIED=True
+ARCHIVE_BRANCH_OBSERVED=True
+HISTORY_ARCHIVE_LOCATION_VERIFIED_BOUNDED=True
+MANIFEST_METADATA_VERIFIED_COUNT=2
+ARCHIVE_TIP_ANCESTRY_VERIFIED=False
+MANIFEST_PAYLOADS_DOWNLOADED=0
+MANIFEST_FINGERPRINTS_VERIFIED=0
+DATA_PAYLOADS_DOWNLOADED=0
+
+No independent raw commit or tree hash
+recomputation performed in Stage15A.
+
+NEXT_MAIN=PRODUCTION_STAGE15B_LOCAL_MANIFEST_AVAILABILITY
+
+Stage15B:
+Check exact two manifest Git objects
+in existing local repository.
+Disable lazy fetch and optional locks.
+Validate object type and expected size.
+No payload reading.
+No fetch, clone or output files.
+
+If local objects are unavailable,
+design bounded manifest-only acquisition.
+
+Do not restore entire history checkpoints.
+Do not download all archive payloads.
+Do not create unnecessary ZIP packages.
+Do not delete primary evidence.
+
+VALUE_FAILURE_UNDERLYING_CAUSE=UNRESOLVED
+EXACT_RUNTIME_MODE_CONFIRMED=False
+EXACT_FAILED_COMPARISON_CONFIRMED=False
+MEMBERSHIP_MISMATCH_CONFIRMED=False
+DESCRIPTOR_DRIFT_CONFIRMED=False
+
+Owner-confirmed Value architecture:
+TOP_LEVEL_VALUE_PLAN_COUNT=3
+LEGACY_MECHANISM_COUNT=4
+NEW_PLAN_A=COMPOSITE
+NEW_PLAN_B=CONSENSUS_4_OF_4
+PLAN_C=SHADOW
+
+NEW_VALUE_ARCHITECTURE_DEPLOYED=False
+DEPLOYMENT_STATUS_SOURCE=OWNER_REPORTED
+EXACT_DEPLOYED_SOURCE_BINDING=PENDING
+
+No consensus relaxation.
+No statistical threshold modification.
+No parity bypass.
+No forced publication.
+
+PRODUCTION_INCIDENTS_OPEN=3
+BASEL_ZURICH=OPEN
+BARCELONA_FINAL_STATUS=OPEN
+CURRENT_DAY_PUBLICATION=OPEN
+
+STAGE20_PATH_DENIAL_CAUSE=UNRESOLVED
+STAGE20_CAUSAL_RELATION=UNRESOLVED
+SCHEDULING_DELAY_CAUSE=UNRESOLVED
+
+Parallel DELTA01:
+FULL_V14_DOCUMENT_MATERIALIZED=False
+V1_4_SUMMARY=ACCEPTED_BOUNDED
+FULL_CONTRACT_APPROVAL=PENDING
+
+NEXT_PARALLEL=FULL_V14_DOCUMENT_MATERIALIZATION
+
+Documentation-only scope retained.
+Independent adjudication required.
+DELTA01_METHOD_QUALIFICATION=HOLD
+PREFLIGHT_EXECUTION_AUTHORIZED=False
+DELTA01_IDENTITY_ACCEPTANCE=HOLD
+DELTA01_EXECUTION_AUTHORIZED=False
+DELTA02_AUTHORIZED=False
+
+BATCH01=CLOSED_PASS
+BATCH02=CLOSED_PASS
+COMBINED_RECOVERED_GIB=12.207
+BATCH03D=HOLD
+BATCH03_REMOVAL=HOLD
+
+U1=ACCEPTED_BOUNDED
+P0_OBLIGATIONS=RETAINED
+P1_OBLIGATIONS=RETAINED
+WORK7=HOLD
+WORK7_UNRESOLVED_INDICATIONS=664
+MINIMUM_RECOVERY_SET_VERIFIED=False
+
+NEON_A05_2=PAUSED
+M1_EXECUTION=HOLD
+D1_3_AUTHORIZED=False
+D2_AUTHORIZED=False
+BETTERLEAKS_BINARY_TRUST=HOLD
+STOP_01=ACTIVE
+EXTERNAL_BACKUP_VERIFIED=False
+PRODUCTION_AUTHORIZED=False
