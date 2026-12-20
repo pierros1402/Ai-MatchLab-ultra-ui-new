@@ -14026,3 +14026,199 @@ BETTERLEAKS_BINARY_TRUST=HOLD
 STOP_01=ACTIVE
 EXTERNAL_BACKUP_VERIFIED=False
 PRODUCTION_AUTHORIZED=False
+
+
+
+## PRODUCTION_STAGE18B_SYSTEMIC_INTEGRITY_20261220
+
+Operator capture:
+2026-12-20T10:48:49.5315004Z
+
+PRODUCTION_DIAGNOSTICS_STAGE18A=COMPLETED_BOUNDED
+PRODUCTION_DIAGNOSTICS_STAGE18B=COMPLETED_BOUNDED
+
+EVIDENCE_FILES_REVERIFIED=6
+MANIFEST_FINGERPRINT_REVERIFIED=True
+
+Legacy A:
+immutable=true
+frozenAt=2026-12-20T01:27:05.242Z
+fixtureUniverse.count=158
+pickCount=0
+
+Legacy A2/B/B2:
+fixtureUniverse.count=157
+
+Legacy A universe hash:
+8abe30b39232a2ac7ab680a4aec26c0c3834102175ccb21fb97ac034fd17dcc2
+
+Legacy A2/B/B2 universe hash:
+3f848191f3530c5d74dcf5d6481d2542c8a25273e267d0f0bb994fb136fa9972
+
+Exact differing canonical ID:
+cid_arg2_deportivomadryn_colonsantafe_20261220
+
+Present in Legacy A.
+Absent from Legacy A2/B/B2.
+
+Diagnostic exclusion of this ID produces
+identical ordered membership across all
+four legacy mechanisms.
+
+No actual exclusion or mutation performed.
+
+TARGET_MEMBERSHIP_MISMATCH_CONFIRMED=True
+AUDIT_TARGET_REFERENCE_COUNT=0
+ARCHIVE_CANDIDATE_COUNT=13
+CANDIDATE_OUTPUT_TRUNCATED=False
+
+ROOT_CAUSE_ADJUDICATED=False
+EXACT_RUNTIME_MODE_CONFIRMED=False
+EXACT_FAILED_COMPARISON_CONFIRMED=False
+
+Cause of canonical membership change unresolved.
+
+### Owner directive: systemic correction
+
+The owner explicitly rejects individual
+match-by-match operational corrections.
+
+Real incidents must become regression cases
+for general automated integrity controls.
+
+### P0 Finality and Settlement Integrity
+
+Status: OPEN
+
+Basel versus Zurich, 2026-12-19.
+
+Owner screenshot shows:
+FT 1-0
+Over 2.5
+LOSS
+
+Owner reports interruption at minute 15
+due to weather conditions.
+
+Official provider and competition finality
+remain independently unverified.
+
+Required systemic investigation:
+- Provider status ingestion and normalization.
+- Canonical status and score reconciliation.
+- Final-results authority and provenance.
+- Settlement eligibility and market rules.
+- Interrupted and suspended match handling.
+- Postponed, abandoned and cancelled handling.
+- Conflicting and unknown status handling.
+- False terminal status detection.
+- Missing confirmed final result detection.
+- Historical settlement integrity audit.
+- Consistent downstream correction propagation.
+- UI, Value, history, statistics and exports.
+- Automated regression coverage.
+- Fail-closed handling of uncertain finality.
+
+A numeric score alone must never establish FT.
+
+Do not infer VOID without applicable
+market settlement policy.
+
+Do not manually change Basel settlement.
+
+Barcelona missing final result remains
+a second real regression case.
+
+### P0 Fixture Universe Lifecycle Integrity
+
+Status: OPEN
+
+Required systemic investigation:
+- Canonical membership changes after freeze.
+- Addition, removal and descriptor change lineage.
+- Authoritative source and temporal provenance.
+- Immutable observation preservation.
+- Current and frozen cohort separation.
+- Explicit lifecycle reconciliation policy.
+- Strict parity preservation.
+- Automated failure detection and recovery.
+- Historical and synthetic regression coverage.
+
+Deportivo Madryn versus Colon Santa Fe
+is a real regression case, not an exception.
+
+No manual deletion from frozen Legacy A.
+No parity bypass.
+No consensus relaxation.
+No statistical threshold modification.
+
+TOP_LEVEL_VALUE_PLAN_COUNT=3
+LEGACY_MECHANISM_COUNT=4
+NEW_PLAN_A=COMPOSITE
+NEW_PLAN_B=CONSENSUS_4_OF_4
+PLAN_C=SHADOW
+
+### Next main stages
+
+NEXT_MAIN=PRODUCTION_STAGE19A_TARGETED_CANONICAL_LINEAGE
+
+Inspect exact archived canonical arg.2 payload.
+Determine whether target exists in B2 state.
+Inspect additional lineage evidence only
+where justified by the preceding findings.
+
+Then perform source-bound systemic
+Finality and Settlement Integrity audit.
+
+Both systemic workstreams require
+general regression and independent validation
+before any production authorization.
+
+PRODUCTION_INCIDENTS_OPEN=3
+BASEL_ZURICH=OPEN
+BARCELONA_FINAL_STATUS=OPEN
+CURRENT_DAY_PUBLICATION=OPEN
+
+STAGE20_PATH_DENIAL_CAUSE=UNRESOLVED
+STAGE20_CAUSAL_RELATION=UNRESOLVED
+SCHEDULING_DELAY_CAUSE=UNRESOLVED
+
+### Evidence retention
+
+Existing nine evidence files retained.
+No redundant ZIPs.
+No unnecessary full archive restoration.
+Delete unnecessary evidence only after
+documented utility adjudication.
+
+### Parallel and outstanding obligations
+
+FULL_V14_DOCUMENT_MATERIALIZED=True
+FULL_CONTRACT_APPROVAL=PENDING
+NEXT_PARALLEL=INDEPENDENT_V14_SEMANTIC_ADJUDICATION
+PARALLEL_STATUS=AWAIT_INDEPENDENT_SEMANTIC_ADJUDICATION
+
+DELTA01_METHOD_QUALIFICATION=HOLD
+PREFLIGHT_EXECUTION_AUTHORIZED=False
+DELTA01_IDENTITY_ACCEPTANCE=HOLD
+DELTA02_AUTHORIZED=False
+
+BATCH01=CLOSED_PASS
+BATCH02=CLOSED_PASS
+COMBINED_RECOVERED_GIB=12.207
+BATCH03_REMOVAL=HOLD
+
+U1=ACCEPTED_BOUNDED
+WORK7=HOLD
+WORK7_UNRESOLVED_INDICATIONS=664
+MINIMUM_RECOVERY_SET_VERIFIED=False
+
+NEON_A05_2=PAUSED
+M1_EXECUTION=HOLD
+D1_3_AUTHORIZED=False
+D2_AUTHORIZED=False
+BETTERLEAKS_BINARY_TRUST=HOLD
+
+STOP_01=ACTIVE
+EXTERNAL_BACKUP_VERIFIED=False
+PRODUCTION_AUTHORIZED=False
