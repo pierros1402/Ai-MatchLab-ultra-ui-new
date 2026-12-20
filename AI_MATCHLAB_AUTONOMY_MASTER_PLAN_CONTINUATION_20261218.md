@@ -10785,3 +10785,118 @@ BETTERLEAKS_BINARY_TRUST=HOLD
 STOP_01=ACTIVE
 EXTERNAL_BACKUP_VERIFIED=False
 PRODUCTION_AUTHORIZED=False
+
+
+
+## PRODUCTION_STAGE6_FAILURE_LOCALIZATION_20261220
+
+Previous verified Master Plan:
+a300cc1eb012bdd802b414948c356763019f9dda
+
+PRODUCTION_DIAGNOSTICS_STAGE6=COMPLETED_BOUNDED
+
+Operator capture:
+2026-12-20T04:42:06.5368235Z
+
+Three exact Daily runs inspected.
+
+Successful reference:
+Run 50415121289
+Job 155557941170
+Target 2026-12-19.
+All required publication steps passed.
+
+Scheduled failure:
+Run 50527077495
+Job 155924958887
+Display title: Daily deploy snapshot | unbound
+Step 5: Resolve day key.
+Failure before acquisition.
+Exact error and root cause pending.
+
+Current-day failure:
+Run 50550012729
+Job 155978740207
+Target 2026-12-20.
+Head: 930802bc41b270a43b4985ee8d3ba8bb2f84174b.
+
+Steps 12, 30, 39, 43 and 44 passed.
+Step 45 failed:
+Refresh value artifacts after final canonical snapshot.
+
+Downstream publication steps skipped.
+Build day report skipped.
+Day Truth Ledger skipped.
+Prepublish contract skipped.
+Latest promotion skipped.
+Snapshot commit and push skipped.
+Public runtime promotion skipped.
+
+Step 83 history preservation passed.
+Exact preserved data coverage remains unverified.
+
+Historical job lifetime overlaps both guard windows.
+Historical blocker attribution strongly supported.
+Exact historical admission payload unavailable.
+
+HISTORICAL_BLOCKER=50550012729
+HISTORICAL_BLOCKER_EVIDENCE=STRONG
+FAILURE_STEP_LOCALIZED=True
+VALUE_FAILURE_ROOT_CAUSE=UNRESOLVED
+SCHEDULED_DAY_KEY_ROOT_CAUSE=UNRESOLVED
+
+Retry budget reconstruction:
+Target 2026-12-20.
+Relevant dispatch attempts: 1.
+Default limit: 2.
+Previous-day bound dispatch excluded.
+Non-completed Daily runs: 0.
+RETRY_BUDGET_EXHAUSTED=False
+
+These are capture-time diagnostic observations,
+not a new recovery authorization.
+Production evaluator not executed.
+
+NEXT_MAIN=PRODUCTION_STAGE7_EXACT_FAILURE_LOGS
+
+Stage 7:
+Targeted failed-step log diagnostics.
+Exact failure classification.
+Preserved Daily artifact metadata inventory.
+No artifact download or local output files.
+
+No workflow dispatch, cancellation, source patch,
+retry-limit change or production intervention.
+
+PRODUCTION_INCIDENTS_OPEN=3
+BASEL_ZURICH=OPEN
+BARCELONA_FINAL_STATUS=OPEN
+CURRENT_DAY_PUBLICATION=FAILURE_LOCALIZED
+
+Parallel:
+V13_DOCUMENTARY_ERRATA_AND_PREFLIGHT_PLAN=PENDING
+DELTA01_FULL_CONTRACT_APPROVAL=PENDING
+DELTA01_METHOD_QUALIFICATION=HOLD
+DELTA01_IDENTITY_ACCEPTANCE=HOLD
+DELTA01_EXECUTION_AUTHORIZED=False
+DELTA02_AUTHORIZED=False
+
+BATCH01=CLOSED_PASS
+BATCH02=CLOSED_PASS
+COMBINED_RECOVERED_GIB=12.207
+BATCH03D=HOLD
+BATCH03_REMOVAL=HOLD
+
+U1=ACCEPTED_BOUNDED
+P0_OBLIGATIONS=RETAINED
+P1_OBLIGATIONS=RETAINED
+WORK7=HOLD
+WORK7_UNRESOLVED_INDICATIONS=664
+MINIMUM_RECOVERY_SET_VERIFIED=False
+
+NEON_A05_2=PAUSED
+M1_EXECUTION=HOLD
+BETTERLEAKS_BINARY_TRUST=HOLD
+STOP_01=ACTIVE
+EXTERNAL_BACKUP_VERIFIED=False
+PRODUCTION_AUTHORIZED=False
