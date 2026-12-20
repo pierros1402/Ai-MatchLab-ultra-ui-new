@@ -13256,3 +13256,230 @@ BETTERLEAKS_BINARY_TRUST=HOLD
 STOP_01=ACTIVE
 EXTERNAL_BACKUP_VERIFIED=False
 PRODUCTION_AUTHORIZED=False
+
+
+
+## PRODUCTION_STAGE16C_AND_DELTA01_V14_DELIVERY_20261220
+
+Previous verified Master Plan:
+c077ec9bd47d738c636e170e8a79b9b8bc7f8599
+
+Operator capture:
+2026-12-20T05:25:17.2317208Z
+
+Node version:
+v26.13.0
+
+PRODUCTION_DIAGNOSTICS_STAGE16C=COMPLETED_BOUNDED
+
+B2 archive commit:
+b757837db5713d2f732b4c053a32ac79fae05c71
+
+Manifest Git blob:
+622bdb5e2cf98814bf50bc0fe38f00371ca600b7
+
+Manifest bytes:
+75549082
+
+Manifest SHA256:
+d27b8aad114bbfe8725a56fd0ba7f54f5740081122abe61f900829420731b5a9
+
+Manifest fingerprint:
+be60d0b1d152c811b3839721df27cba30af91c98ac5fce7122a5d0a1d5e5a995
+
+Source commit:
+5594fcb97003ccb40cafa2d60c394f134ea28c3b
+
+Exact stage:
+plan-b2-built-1797735056401-4
+
+MANIFEST_BYTES_VERIFIED=True
+MANIFEST_SHA256_VERIFIED=True
+MANIFEST_GIT_BLOB_VERIFIED=True
+FULL_MANIFEST_IDENTITY_VERIFIED=True
+MANIFEST_FINGERPRINT_VERIFIED=True
+FILE_DESCRIPTOR_STRUCTURE_VERIFIED=True
+
+FILE_COUNT=176673
+UNIQUE_FILE_PATHS=176673
+MISSING_BASELINE_COUNT=0
+CHUNK_DESCRIPTOR_COUNT=176863
+TOTAL_DESCRIBED_BYTES=6705777013
+VALUE_ARTIFACT_CANDIDATE_COUNT=85
+CANDIDATE_OUTPUT_TRUNCATED=False
+
+All four legacy Value audit/output pairs
+are present in the B2 checkpoint manifest.
+
+Selected artifacts:
+
+data/value-plans/2026-12-20/plan-a-audit.json
+791 bytes
+b72fb27039e5d14929c495c9155e88580836ff57b0abb58024c5782f6a78a0e4
+
+data/value-plans/2026-12-20/plan-a.json
+9080 bytes
+3a1587dd20ded19bd0139987e98abc893ed00c4b401bb3e1c96a6c4f8095ed7e
+
+data/value-plans/2026-12-20/plan-a2-audit.json
+471244 bytes
+da659c5c75151e4c5d20770a1d1ae865405d2a0f0b10142ce12c9fd7914b93b8
+
+data/value-plans/2026-12-20/plan-a2.json
+168 bytes
+d21fdb4048af30fa78dde8456eef6afe5249c3371945dd830415159283c80073
+
+data/value-plans/2026-12-20/plan-b-audit.json
+458121 bytes
+dc1ea401f15421e798bba4149097ae8e2ec71efe2600be7337eb98cd74a95d6b
+
+data/value-plans/2026-12-20/plan-b.json
+10960 bytes
+79e48b9ba7260cf61531e9833e9c4d6fe332d2eeba95b8ee43d28ed3b00c0bc8
+
+data/value-plans/2026-12-20/plan-b2-audit.json
+566161 bytes
+70618d08cd779d669b969d2010858f207810e92ba9aeb06bd4c2ae66cd5bc290
+
+data/value-plans/2026-12-20/plan-b2.json
+11001 bytes
+c1cf019bfbc83f43ab0ebc098fc5b8c95940a4985c5b1dc88d7bbc1102f57a26
+
+SELECTED_ARTIFACT_COUNT=8
+SELECTED_ARTIFACT_BYTES=1527526
+SELECTED_ARTIFACTS_SINGLE_CHUNK=True
+
+A2 output is unusually small relative to
+the other legacy outputs.
+This is a diagnostic observation only.
+No root cause or zero-pick result inferred.
+
+ARCHIVE_DATA_PAYLOADS_DOWNLOADED=0
+CHUNK_CONTENT_HASHES_VERIFIED=0
+
+A2 manifest acquisition remains deferred.
+B2 manifest retained as active evidence.
+
+NEXT_MAIN=PRODUCTION_STAGE17A_EXACT_CHUNK_BINDING
+
+Stage17A:
+Reverify manifest SHA256 and fingerprint.
+Select exact eight descriptors.
+Validate single-chunk descriptor equality.
+Verify archive commit and root tree.
+Walk blobs/prefix/SHA256 tree paths.
+Require exact Git blob OID, mode and bytes.
+No chunk payload download at this stage.
+
+After Stage17A:
+Acquire only selected verified payloads.
+Recompute Git blob SHA1 and SHA256.
+Inspect actual universe contract locations.
+Determine strict/current or frozen cohort.
+Compare ordered membership, counts and hashes.
+Acquire additional evidence only if necessary.
+
+No full archive restore.
+No fetch or clone.
+No ZIP creation.
+No redundant evidence copies.
+No deletion of active evidence.
+
+VALUE_FAILURE_UNDERLYING_CAUSE=UNRESOLVED
+EXACT_RUNTIME_MODE_CONFIRMED=False
+EXACT_FAILED_COMPARISON_CONFIRMED=False
+MEMBERSHIP_MISMATCH_CONFIRMED=False
+DESCRIPTOR_DRIFT_CONFIRMED=False
+
+Owner-confirmed Value architecture:
+TOP_LEVEL_VALUE_PLAN_COUNT=3
+LEGACY_MECHANISM_COUNT=4
+NEW_PLAN_A=COMPOSITE
+NEW_PLAN_B=CONSENSUS_4_OF_4
+PLAN_C=SHADOW
+
+NEW_VALUE_ARCHITECTURE_DEPLOYED=False
+DEPLOYMENT_STATUS_SOURCE=OWNER_REPORTED
+EXACT_DEPLOYED_SOURCE_BINDING=PENDING
+
+No consensus relaxation.
+No statistical threshold modification.
+No parity bypass.
+No forced publication.
+
+PRODUCTION_INCIDENTS_OPEN=3
+BASEL_ZURICH=OPEN
+BARCELONA_FINAL_STATUS=OPEN
+CURRENT_DAY_PUBLICATION=OPEN
+
+STAGE20_PATH_DENIAL_CAUSE=UNRESOLVED
+STAGE20_CAUSAL_RELATION=UNRESOLVED
+SCHEDULING_DELAY_CAUSE=UNRESOLVED
+
+### Parallel DELTA01 V2.1 V1.4 delivery
+
+Full standalone normative document delivered.
+Observed document length: 4472 lines.
+
+FULL_V14_DOCUMENT_MATERIALIZED=True
+V14_STRUCTURAL_INVENTORY=PASS_BOUNDED
+
+AC registry: 16 entries.
+MQ registry: 18 entries.
+MB-T registry: 24 entries.
+PF registry: 10 entries.
+PF-E registry: 16 entries.
+
+Resource and offline observation sections present.
+Independent DAG verification section present.
+Historical V1/V2 failure records present.
+
+Historical V1.4 documentary checkpoint:
+1df946972780c9089e2b875d4a9d4997cd069cf0
+
+Historical pin preserved.
+Execution-time pin remains separately authorized.
+No fresh ancestry claim.
+
+V14_EXACT_DOCUMENT_HASH_BINDING=PENDING
+V14_FULL_SEMANTIC_ADJUDICATION=PENDING
+FULL_CONTRACT_APPROVAL=PENDING
+
+Structural presence does not establish
+normative completeness or semantic correctness.
+
+NEXT_PARALLEL=INDEPENDENT_V14_SEMANTIC_ADJUDICATION
+
+Parallel workstream awaits main adjudication.
+No V1.5.
+No preflight script preparation.
+No qualification execution.
+No API, Git, acquisition, ZIP or mutation.
+
+DELTA01_METHOD_QUALIFICATION=HOLD
+PREFLIGHT_EXECUTION_AUTHORIZED=False
+DELTA01_IDENTITY_ACCEPTANCE=HOLD
+DELTA01_EXECUTION_AUTHORIZED=False
+DELTA02_AUTHORIZED=False
+
+BATCH01=CLOSED_PASS
+BATCH02=CLOSED_PASS
+COMBINED_RECOVERED_GIB=12.207
+BATCH03D=HOLD
+BATCH03_REMOVAL=HOLD
+
+U1=ACCEPTED_BOUNDED
+P0_OBLIGATIONS=RETAINED
+P1_OBLIGATIONS=RETAINED
+WORK7=HOLD
+WORK7_UNRESOLVED_INDICATIONS=664
+MINIMUM_RECOVERY_SET_VERIFIED=False
+
+NEON_A05_2=PAUSED
+M1_EXECUTION=HOLD
+D1_3_AUTHORIZED=False
+D2_AUTHORIZED=False
+BETTERLEAKS_BINARY_TRUST=HOLD
+STOP_01=ACTIVE
+EXTERNAL_BACKUP_VERIFIED=False
+PRODUCTION_AUTHORIZED=False
