@@ -11686,3 +11686,130 @@ BETTERLEAKS_BINARY_TRUST=HOLD
 STOP_01=ACTIVE
 EXTERNAL_BACKUP_VERIFIED=False
 PRODUCTION_AUTHORIZED=False
+
+
+
+## VALUE_THREE_PLAN_ARCHITECTURE_CLARIFICATION_20261220
+
+Previous verified Master Plan:
+de79cdc8fa66e9501bf56b6f2a05f7f8572f46c2
+
+Owner-confirmed Value architecture:
+
+TOP_LEVEL_VALUE_PLAN_COUNT=3
+
+New Plan A:
+Composite evaluation incorporating the best
+individual elements of legacy A, A2, B and B2.
+
+New Plan B:
+Consensus of the four legacy mechanisms.
+Only selections agreed by all four are exposed.
+
+NEW_PLAN_B_REQUIRED_AGREEMENT=4_OF_4
+
+Plan C:
+Shadow plan.
+
+Legacy A, A2, B and B2 are internal mechanisms.
+They must not be confused with the three
+top-level Value Plans.
+
+Diagnostic terminology:
+New Plan A / Composite.
+New Plan B / Consensus.
+Plan C / Shadow.
+Legacy A.
+Legacy A2.
+Legacy B.
+Legacy B2.
+
+These labels are diagnostic terminology only.
+No source, API or artifact renaming authorized.
+
+Owner reports that deployment of the new
+architecture remains pending.
+
+Not all new Plans are currently visible
+in the deployed public UI.
+
+NEW_VALUE_ARCHITECTURE_DEPLOYED=False
+DEPLOYMENT_STATUS_SOURCE=OWNER_REPORTED
+EXACT_DEPLOYED_SOURCE_BINDING=PENDING
+
+Missing UI exposure must not automatically
+be classified as a production defect.
+
+Historical Stage 11 and Stage 12 findings
+remain valid for the inspected legacy
+universe parity mechanisms.
+
+Seven historical strict parity call sites
+remain identified.
+
+These findings do not establish that the
+three new top-level Plans disagree.
+
+Further diagnostic requirements:
+
+1. Identify exact failed legacy universe pair.
+2. Establish membership or descriptor mismatch.
+3. Trace dependency into New Plan A.
+4. Trace dependency into New Plan B consensus.
+5. Establish actual publication dependency.
+6. Distinguish source implementation from
+   deployed runtime and UI implementation.
+7. Preserve Plan C shadow boundary.
+
+No modification of statistical thresholds.
+No consensus relaxation.
+No parity bypass.
+No forced publication.
+No deploy authorized.
+
+OWNER_ARCHITECTURE_CLARIFICATION=RECORDED
+LEGACY_MECHANISM_COUNT=4
+TOP_LEVEL_VALUE_PLAN_COUNT=3
+VALUE_FAILURE_UNDERLYING_CAUSE=UNRESOLVED
+DIAGNOSTIC_DETAIL_OMISSION_CONFIRMED=True
+
+NEXT_MAIN=PRODUCTION_STAGE13_RUNTIME_AND_ARTIFACT_INVENTORY
+STAGE13_EXECUTION=PENDING
+
+PRODUCTION_INCIDENTS_OPEN=3
+BASEL_ZURICH=OPEN
+BARCELONA_FINAL_STATUS=OPEN
+CURRENT_DAY_PUBLICATION=OPEN
+
+STAGE20_PATH_DENIAL_CAUSE=UNRESOLVED
+SCHEDULING_DELAY_CAUSE=UNRESOLVED
+
+NEXT_PARALLEL=ACTUAL_FULL_V14_DOCUMENT_DELIVERY
+DELTA01_FULL_CONTRACT_APPROVAL=PENDING
+DELTA01_METHOD_QUALIFICATION=HOLD
+PREFLIGHT_EXECUTION_AUTHORIZED=False
+DELTA01_IDENTITY_ACCEPTANCE=HOLD
+DELTA01_EXECUTION_AUTHORIZED=False
+DELTA02_AUTHORIZED=False
+
+BATCH01=CLOSED_PASS
+BATCH02=CLOSED_PASS
+COMBINED_RECOVERED_GIB=12.207
+BATCH03D=HOLD
+BATCH03_REMOVAL=HOLD
+
+U1=ACCEPTED_BOUNDED
+P0_OBLIGATIONS=RETAINED
+P1_OBLIGATIONS=RETAINED
+WORK7=HOLD
+WORK7_UNRESOLVED_INDICATIONS=664
+MINIMUM_RECOVERY_SET_VERIFIED=False
+
+NEON_A05_2=PAUSED
+M1_EXECUTION=HOLD
+D1_3_AUTHORIZED=False
+D2_AUTHORIZED=False
+BETTERLEAKS_BINARY_TRUST=HOLD
+STOP_01=ACTIVE
+EXTERNAL_BACKUP_VERIFIED=False
+PRODUCTION_AUTHORIZED=False
