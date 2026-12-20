@@ -15296,3 +15296,254 @@ STOP_01=ACTIVE
 PRODUCTION_AUTHORIZED=False
 MERGE_AUTHORIZED=False
 DEPLOY_AUTHORIZED=False
+
+
+---
+
+## PRODUCTION_STAGE20B2_STATE_RECONCILIATION_FINDINGS_20261220
+
+### Scope and checkpoint
+
+Historical source commit:
+930802bc41b270a43b4985ee8d3ba8bb2f84174b
+
+Previous Master Plan checkpoint commit:
+397fcb39a86fae6a80255d43237120d5892495e4
+
+STAGE20B2A=COMPLETED_BOUNDED
+STAGE20B2B=COMPLETED_BOUNDED
+STAGE20B2C=COMPLETED_BOUNDED
+STAGE20B2D=COMPLETED_BOUNDED
+STAGE20B2E=CONSOLIDATED_STATIC_FINDINGS
+
+### Verified source evidence
+
+1. engine-v1/core/non-played-state.js
+   Capture UTC: 2026-12-20T12:35:16.2526473Z
+   Blob: fd507c94c9e7fbc7ea8cdb142e1ab9c9a9e86515
+   SHA256: 9baf1827bcce0f82051c0fd69e1989f1ee9e5ae6e265065cbbc4ce9cae82fe74
+   Bytes: 8038
+   Lines: 328
+   New source blob pin.
+
+2. engine-v1/core/reconcile-observations.js
+   Capture UTC: 2026-12-20T12:36:34.5082897Z
+   Blob: bead9e9190188d1da2c956aaf7705772a620f207
+   SHA256: 80818e6411d79fa7d3dcc77e8cdabbcc964d92bf2ae1863c26865286b5aa4581
+   Bytes: 39751
+   Lines: 1640
+
+3. engine-v1/core/results-truth-overlay.js
+   Capture UTC: 2026-12-20T12:37:49.3670808Z
+   Blob: ce66db144115f736d5dade40e05992166c509bd3
+   SHA256: 3c18b8d9dcf72a186872591ce3dff268794a8a6a3aff5ac074f59d59852bd1fb
+   Bytes: 10526
+   Lines: 413
+
+4. engine-v1/core/ukraine-interrupted-final-hold.js
+   Capture UTC: 2026-12-20T12:39:00.3367595Z
+   Blob: ed1f4da43c074fdd8c41c2a578dcb64638083eb4
+   SHA256: 11c7a0a43122039057c4a54acec1a031901118f64180f64a62d14adcffaebe9b
+   Bytes: 497
+   Lines: 9
+
+Stage20B2 source files: 4
+Stage20B2 source bytes: 58812
+Stage20B2 source GET invocations: 4
+Cumulative Stage20B source files: 10
+Cumulative Stage20B source bytes: 84040
+Cumulative static findings: 19
+
+All four source captures passed raw Git blob verification.
+All source SHA256 values recorded.
+No source execution, source patch, data mutation,
+production mutation, workflow or deployment performed.
+
+### Static findings FA-06 through FA-19
+
+FA-06 HIGH:
+non-played-state.js lines 140-217.
+LIVE tokens are excluded from truth-class conflict detection.
+FT plus LIVE/IN_PROGRESS/FIRST_HALF can classify as
+PLAYED_TERMINAL. PRE plus LIVE can classify as SCHEDULED.
+Actual provider reachability remains to be verified.
+
+FA-07 HIGH:
+non-played-state.js lines 228-230.
+isPlayedFinal is a token classification predicate, not
+independent positive finality certification.
+
+FA-08 HIGH:
+non-played-state.js lines 266-286.
+Absence of verified-final veto does not establish finality.
+Scheduled, live and unknown states can lack a veto.
+Positive downstream admission authority must be traced.
+
+FA-09 HIGH:
+non-played-state.js lines 250-260.
+VOID-state classification does not independently verify
+provider authority or market-specific settlement policy.
+Interrupted and delayed states correctly remain outside
+the generic VOID predicate.
+
+FA-10 HIGH:
+reconcile-observations.js lines 513-649.
+Terminal ranking bonus is 1000.
+Existing terminal status is preserved unless an applicable
+decision-backed special correction or terminal observation
+changes the selection. Classification defects can propagate
+into weighted status selection.
+
+FA-11 HIGH:
+reconcile-observations.js lines 651-729, 1449-1456.
+Status and score are selected independently.
+Terminal chosen status does not locally require terminal
+score observation or shared finality evidence.
+
+FA-12 HIGH:
+reconcile-observations.js lines 180-194, 706-725.
+Missing or invalid score inputs can become numeric zero.
+Missing evidence must remain distinct from genuine 0-0.
+
+FA-13 HIGH:
+reconcile-observations.js lines 1223-1286,
+1458-1495, 1580-1584, 1622-1625.
+Terminal confirmation is not directly gated by disagreement,
+hasConflict or needsReview.
+Chosen-status/newest-raw conflict handling exists but is
+not equivalent to full cross-source finality adjudication.
+
+FA-14 HIGH:
+reconcile-observations.js lines 1488-1495, 1551-1576.
+Chosen status, raw status, operational classification,
+score, penalties and decidedBy can derive from different
+observations or existing state.
+Atomic status/score/provenance coherence must be evaluated.
+
+FA-15 HIGH:
+results-truth-overlay.js lines 47-137, 398-402.
+League-memory home-side entries with non-null gf/ga and
+valid day are indexed without local positive finality proof.
+Indexed results feed projectTrustedResultsTruthFinal.
+Upstream producer authority remains unverified.
+
+FA-16 HIGH:
+results-truth-overlay.js lines 81-129.
+Index projection does not retain explicit finality evidence,
+original terminal status, completion timestamp or
+adjudication reference.
+
+FA-17 HIGH:
+results-truth-overlay.js lines 139-298, 350-394.
+League alias, global league and alternative day fallback
+expand the search boundary.
+Managed identity uses resolvedFixtureId; unmanaged identity
+uses unique team-token matching.
+Identity resolver and occurrence binding closure pending.
+
+FA-18 MEDIUM:
+results-truth-overlay.js lines 47-69, 207-221, 403-405.
+Read, parse and overlay exceptions may silently produce
+no result or return the original display row.
+Missing evidence and technical failures are not consistently
+distinguished at this boundary.
+
+FA-19 HIGH:
+ukraine-interrupted-final-hold.js lines 1-8.
+The preventive hold is restricted to the hardcoded original
+occurrence cid_ukr1_obolon_kryvbas_20261010.
+It refuses final admission without asserting completion,
+VOID or a new score.
+Preserve that safety principle. Do not generalize by adding
+individual fixture exceptions.
+
+### Consolidated interpretation
+
+FA-01 through FA-19 remain static source findings.
+Priorities are provisional pending caller/producer/consumer
+closure and runtime evidence.
+
+Distinguish:
+- Provider observation.
+- State classification.
+- Verified positive finality authority.
+- Market-specific settlement eligibility.
+
+Canonical reconciliation and historical results overlay
+are separate final-status propagation paths.
+Both must be covered by the future systemic contract.
+
+Preserve valid existing protections, including:
+- Decision-backed non-played correction.
+- Stale-live and terminal-unconfirmed distinction.
+- No automatic confirmed FT solely from elapsed time.
+- Conflict and provenance diagnostics.
+- Legitimate terminal monotonicity.
+- Suppressed-lineage alias protection.
+- Ambiguous identity match rejection.
+- Preventive interruption holds without invented outcomes.
+
+No match-specific patches.
+No automatic VOID for interrupted fixtures.
+No settlement based solely on numeric scores.
+No threshold changes, parity bypass or consensus relaxation.
+No historical observation rewriting.
+
+### Next main work
+
+NEXT_MAIN=PRODUCTION_STAGE20B3_VERIFIED_FINAL_RESULTS_AUTHORITY
+
+Inspect the pinned producer:
+engine-v1/jobs/export-verified-final-results-day.js
+Blob: f178235550eeea2aabf1e72dc8ae4e0c69e36679
+Bytes: 75702
+
+Trace positive finality admission, source evidence,
+conflict vetoes, identity/occurrence binding,
+score validity, regulation-time score semantics,
+non-played exclusions and output provenance.
+
+Then expand exact dependencies as required, including
+provider adapters, league-memory producers,
+identity binding and finality authority consumers.
+
+Do not infer producer selection from filenames.
+Do not repeat completed source captures.
+Full caller/consumer closure remains pending.
+
+### Preserved incident and parallel state
+
+PRODUCTION_INCIDENTS_OPEN=3
+P0_FINALITY_SETTLEMENT_INTEGRITY=OPEN
+P0_FIXTURE_UNIVERSE_LIFECYCLE_INTEGRITY=OPEN
+ROOT_CAUSE_ADJUDICATED=False
+FULL_SOURCE_CLOSURE_VERIFIED=False
+FINALITY_AUTHORITY_ADJUDICATED=False
+
+Basel-Zurich and Barcelona-Real Sociedad remain
+incident/regression cases, not patch targets.
+Independent official finality evidence remains pending.
+
+VALUE_PLAN_UNIVERSE_PARITY_FAILED remains open.
+Frozen/current cohort integrity obligations remain open.
+
+NEXT_PARALLEL=INDEPENDENT_V14_SEMANTIC_ADJUDICATION
+FULL_V14_DOCUMENT_MATERIALIZED=True
+FULL_CONTRACT_APPROVAL=PENDING
+METHOD_QUALIFICATION=HOLD
+IDENTITY_ACCEPTANCE=HOLD
+HOLD_PR_BASE_METADATA_DIVERGENCE=ACTIVE
+
+No V1.5, preflight, DELTA02, source application or
+qualification execution authorized by this checkpoint.
+
+All previous Work7, M1, Betterleaks, CR01-CR06,
+NEON A05.2, storage, backup, evidence-retention,
+PR458 and independent-verification obligations remain
+unchanged and are inherited from earlier checkpoints.
+
+STOP_01=ACTIVE
+PRODUCTION_AUTHORIZED=False
+MERGE_AUTHORIZED=False
+DEPLOY_AUTHORIZED=False
+
