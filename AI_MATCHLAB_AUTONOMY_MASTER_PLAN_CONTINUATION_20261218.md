@@ -16608,3 +16608,148 @@ STOP_01=ACTIVE
 PRODUCTION_AUTHORIZED=False
 MERGE_AUTHORIZED=False
 DEPLOY_AUTHORIZED=False
+
+## CP01_CORRECTION_CONTRACT_V1_20261220
+
+### Objective
+
+Immediate production recovery and permanent systemic
+remediation are both mandatory.
+
+Immediate recovery alone does not close the incident.
+
+### Evidence
+
+52 source files collected across the diagnostic batches.
+95 previous finality findings retained.
+7 orchestration findings retained.
+
+Publication Guard:
+Run 50632321777
+Job 156233710419
+2026-12-20T13:41:50Z
+
+CALENDAR_DAY=2026-12-20
+LATEST_DAY=2026-12-20
+CURRENT_VALID=false
+manifest_value_gate_not_ok
+RECOVERY_DECISION=retry_budget_exhausted
+Exit code 1.
+
+Recovery dispatch did not execute.
+Recovery blocker confirmed.
+Underlying Value failure causal closure remains open.
+
+### Correction boundary findings
+
+CB01: Noncompleted protected runs block recovery admission.
+CB02: Manifest hash does not bind all critical metadata.
+CB03: Daily gate lacks complete pick content equivalence.
+CB04: Plan A freeze is independent of common generation.
+CB05: Recovery crash durability remains incomplete.
+CB06: Repair completion may coexist with upstream deficits.
+CB07: Prospective publication lacks local repair receipt gate.
+CB08: Synchronization retry may follow ambiguous outcomes.
+CB09: Public parity primarily checks day and manifest hash.
+CB10: Common durable publication transaction unproven.
+CB11: Recovery admission covers limited failure categories.
+CB12: Recovery ledger is attempt-bound rather than resolution-bound.
+CB13: Non-namespaced provider assessment identifiers.
+CB14: Frozen Plan A signature lacks complete cohort binding.
+CB15: Observation and audit lack common local transaction.
+CB16: Mirror verification can fall back to current Value.
+CB17: Prospective publication stages are not proven atomic.
+CB18: Comparison and snapshot common activation unproven.
+
+Static findings do not establish individual incident causality.
+
+### CP01 normative requirements
+
+CP01.1 Durable unresolved recovery obligation.
+CP01.2 Explicit failure and writer-state classification.
+CP01.3 Exclusive writer ownership without starvation.
+CP01.4 Evidence-bound retry eligibility and cooldown.
+CP01.5 No invalid latest-pointer promotion.
+CP01.6 Complete publication validation and public readback.
+CP01.7 Preserve immutable observations and safety gates.
+CP01.8 Escalation without unsafe automatic bypass.
+CP01.9 Idempotent recovery and ambiguous-outcome reconciliation.
+CP01.10 No false healthy status after skipped execution.
+CP01.11 Recovery obligation survives day rollover.
+CP01.12 No unconditional retry-budget reset.
+CP01.13 No concurrent unauthorized writers.
+CP01.14 No closure before complete release verification.
+
+### Recovery states
+
+HEALTHY
+RECOVERY_REQUIRED
+WAITING_WRITER
+REPAIR_RUNNING
+VALIDATION_PENDING
+PUBLICATION_PENDING
+RETRY_COOLDOWN
+ESCALATED_HOLD
+
+HEALTHY requires verified release and public readback.
+Budget exhaustion preserves the unresolved obligation.
+State names alone do not grant execution authority.
+
+### Mandatory acceptance tests
+
+CP01-T01 Invalid manifest with current latest pointer.
+CP01-T02 Exhausted retry budget.
+CP01-T03 Materially changed evidence after exhaustion.
+CP01-T04 Queued writer starvation.
+CP01-T05 Concurrent writer exclusion.
+CP01-T06 Stale writer authority and fencing.
+CP01-T07 Admission skip with unresolved publication.
+CP01-T08 Failed repair cannot authorize publication.
+CP01-T09 Interrupted staged publication.
+CP01-T10 Ambiguous synchronization outcome.
+CP01-T11 Public readback failure.
+CP01-T12 Day rollover with unresolved recovery.
+CP01-T13 Frozen observation preservation.
+CP01-T14 Duplicate recovery request idempotency.
+CP01-T15 Invalid or incomplete recovery evidence.
+CP01-T16 Restart and durable obligation recovery.
+CP01-T17 Existing safety gate regression.
+CP01-T18 Healthy release prevents redundant recovery.
+
+Tests are requirements only; none executed in this checkpoint.
+
+### Remaining correction packages
+
+CP02 Common fixture generation.
+CP03 Finality and settlement authority.
+CP04 Transactional publication.
+CP05 Statistical foundation.
+
+All remaining diagnostic and consumer closure obligations
+are retained. CR01-CR06 remain OPEN.
+
+Three production incidents remain OPEN.
+No fixture-specific workaround or threshold relaxation.
+No parity bypass, fabricated settlement or forced rollover.
+
+### Continuation
+
+CP01 contract status: DRAFT_V1.
+Next: CP01_SOURCE_SCOPE_AND_IMPLEMENTATION_PLAN.
+
+Deferred main trace:
+STAGE20B3E1_SNAPSHOT_FIXTURE_UNIVERSE_AUTHORITY
+
+Parallel:
+INDEPENDENT_V14_SEMANTIC_ADJUDICATION
+
+Work7 HOLD.
+Identity acceptance HOLD.
+Method qualification HOLD.
+All prior restrictions retained.
+
+STOP_01=ACTIVE
+PRODUCTION_AUTHORIZED=False
+MERGE_AUTHORIZED=False
+DEPLOY_AUTHORIZED=False
+SOURCE_APPLICATION_AUTHORIZED=False
