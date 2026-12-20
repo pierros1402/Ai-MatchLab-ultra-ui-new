@@ -10674,3 +10674,114 @@ BETTERLEAKS_BINARY_TRUST=HOLD
 STOP_01=ACTIVE
 EXTERNAL_BACKUP_VERIFIED=False
 PRODUCTION_AUTHORIZED=False
+
+
+
+## PRODUCTION_STAGE5_ADMISSION_FINDINGS_20261220
+
+Previous verified Master Plan:
+0df4187dd8616de5a7d6c831800f9f79775d58d0
+
+PRODUCTION_DIAGNOSTICS_STAGE5=COMPLETED_BOUNDED
+
+Operator capture:
+2026-12-20T04:40:28.6560920Z
+
+Observed MAIN:
+72dd882d1c37fc9a96e21f165d03e26f08eb62bd
+
+Exact bounded Daily recovery inventory:
+3/3 returned.
+
+Run 50550012729:
+workflow_dispatch, attempt 1, failure.
+Created: 2026-12-19T22:49:32Z.
+Updated: 2026-12-20T03:03:08Z.
+Head: 930802bc41b270a43b4985ee8d3ba8bb2f84174b.
+
+Run 50527077495:
+schedule, attempt 1, failure.
+Created: 2026-12-19T19:01:14Z.
+Updated: 2026-12-19T20:11:19Z.
+Head: 76eab34f83f79e3590ced4cf951b56b8cee2dea0.
+
+Run 50415121289:
+workflow_dispatch, attempt 1, success.
+Created: 2026-12-19T00:03:36Z.
+Updated: 2026-12-19T04:48:48Z.
+Head: 267f38778bfdd184f3082a216f0bb3721eeaceb1.
+
+Historical and observed MAIN evaluator blob:
+f2f7c366dd2fc85cf60e81023ce5fe0a70cf3b8b.
+
+Evaluator source:
+engine-v1/core/publication-recovery-admission.mjs.
+
+Default retry limit: 2.
+Cooldown: 20 minutes.
+Active run check precedes retry budget evaluation.
+Legacy unbound dispatch attempts count conservatively.
+Exact target-bound titles determine relevant attempts.
+
+Run 50550012729 is the leading historical blocker
+candidate for the earlier active admission decision.
+
+Its recorded lifetime overlaps both guard windows.
+Exact historical run status and job timing remain
+unverified.
+
+Potential secondary blocker:
+retry_budget_exhausted after Daily completion.
+
+Exact dispatch titles were not captured in Stage 5.
+Retry exhaustion is therefore not yet established.
+
+DAILY_FAILURE_ROOT_CAUSE=UNRESOLVED
+HISTORICAL_BLOCKER_CANDIDATE=50550012729
+HISTORICAL_BLOCKER_CONFIRMED=False
+RETRY_BUDGET_EXHAUSTION=UNVERIFIED
+
+NEXT_MAIN=PRODUCTION_STAGE6_JOB_AND_RETRY_DIAGNOSTICS
+
+Stage 6 scope:
+Three exact Daily runs.
+Run titles and target binding.
+Job and step timestamps.
+Failure step identification.
+Diagnostic retry-budget reconstruction.
+
+No workflow dispatch, cancellation, retry-limit
+change, source patch or production intervention.
+
+PRODUCTION_INCIDENTS_OPEN=3
+BASEL_ZURICH=OPEN
+BARCELONA_FINAL_STATUS=OPEN
+CURRENT_DAY_PUBLICATION=OPEN
+
+Parallel:
+V13_DOCUMENTARY_ERRATA_AND_PREFLIGHT_PLAN=PENDING
+DELTA01_FULL_CONTRACT_APPROVAL=PENDING
+DELTA01_METHOD_QUALIFICATION=HOLD
+DELTA01_IDENTITY_ACCEPTANCE=HOLD
+DELTA01_EXECUTION_AUTHORIZED=False
+DELTA02_AUTHORIZED=False
+
+BATCH01=CLOSED_PASS
+BATCH02=CLOSED_PASS
+COMBINED_RECOVERED_GIB=12.207
+BATCH03D=HOLD
+BATCH03_REMOVAL=HOLD
+
+U1=ACCEPTED_BOUNDED
+P0_OBLIGATIONS=RETAINED
+P1_OBLIGATIONS=RETAINED
+WORK7=HOLD
+WORK7_UNRESOLVED_INDICATIONS=664
+MINIMUM_RECOVERY_SET_VERIFIED=False
+
+NEON_A05_2=PAUSED
+M1_EXECUTION=HOLD
+BETTERLEAKS_BINARY_TRUST=HOLD
+STOP_01=ACTIVE
+EXTERNAL_BACKUP_VERIFIED=False
+PRODUCTION_AUTHORIZED=False
