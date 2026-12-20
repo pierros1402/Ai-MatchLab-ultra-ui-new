@@ -15165,3 +15165,134 @@ SESSION_HANDOVER_READY=True
 RESUME_FROM=PRODUCTION_STAGE20B_FINALITY_AUTHORITY_TRACE
 
 PREVIOUS_STAGE19D_NOTE_PRESENT=False
+
+
+
+## PRODUCTION_STAGE20B1_FINALITY_STATIC_FINDINGS_20261220
+
+Operator capture:
+2026-12-20T12:32:54.5875170Z
+
+Historical commit:
+930802bc41b270a43b4985ee8d3ba8bb2f84174b
+
+STAGE20B1=SOURCE_CONTEXT_COLLECTED
+STATIC_SEMANTIC_INSPECTION=COMPLETED_BOUNDED
+VERIFIED_SOURCE_FILES=6
+VERIFIED_SOURCE_BYTES=25228
+API_GET_INVOCATIONS=6
+RAW_GIT_BLOB_VERIFICATION=True
+SOURCE_EXECUTIONS=0
+SOURCE_PATCHES=0
+PRODUCTION_MUTATIONS=0
+
+Verified source SHA256:
+
+status-map.js
+e657b37899d301ebebb2dd4981df2d71694f6b3ada73da8a4a3884f8fb9ec5c5
+
+normalize.js
+6e948f2aace0552fe409572e044842eaf8e12071aac9e0147bceff236bdfdeb1
+
+normalize-source2.js
+448dff6d207894a24b3605c8371f21c7862bac8e4557daef31fbc395605d2443
+
+canonical-status-coherence.js
+bd6445339e2b0ca22700db867b2c5bfe30a10084809a49b8d29a790e943b4445
+
+canonical-status-monotonicity.js
+b3859836eba182d7abeecf32379ff0f70ef4e505b045b124dcebb0a1c1de5497
+
+final-truth-adjudication.js
+f881bfd3a5bd2fc023fcf51b1462d50e8704c9ca300c6c6d633286aa5cd2cfab
+
+### Static findings
+
+FA-01:
+status-map.js lines 46-65.
+Substring FINAL and COMPLETE predicates
+precede special-state checks.
+Synthetic NOT_FINAL, INCOMPLETE,
+FINAL_SUSPENDED and FINAL_ABANDONED
+would map to FT by static inspection.
+INTERRUPTED alone maps to UNKNOWN.
+Actual provider reachability unproven.
+
+FA-02:
+normalize.js lines 112-114,146-153.
+normalize-source2.js lines 47-56.
+Asymmetric normalization contracts.
+Source2 trusts upstream normalizedStatus
+and defaults missing normalizedStatus to PRE.
+Upstream status authority requires inspection.
+
+FA-03:
+canonical-status-monotonicity.js lines 131-159.
+Previous PLAYED_FINAL or existence of a
+writeback object protects terminal state.
+Incorrect initial terminal classification
+could persist through generic refresh.
+Dedicated verified correction paths and
+writeback authority require inspection.
+
+FA-04:
+canonical-status-monotonicity.js lines 223-274.
+Results truth projection creates FT from
+a valid score pair subject to local vetoes.
+Finality provenance is not independently
+validated within this function.
+Caller trust boundary remains unverified.
+
+FA-05:
+final-truth-adjudication.js lines 16-21,43-82.
+Distinct evidence keys do not establish
+distinct independent authorities.
+Explicit completion evidence is not
+required by this local validator.
+External authorization and evidence
+validation boundaries remain unverified.
+
+All five findings are static source findings.
+No historical source executed.
+No production incident causality established.
+No individual fixture patch authorized.
+
+FINALITY_AUTHORITY_ADJUDICATED=False
+FULL_SOURCE_CLOSURE_VERIFIED=False
+ROOT_CAUSE_ADJUDICATED=False
+
+NEXT_MAIN=PRODUCTION_STAGE20B2_STATE_CLASSIFICATION_AND_RECONCILIATION
+
+Inspect non-played-state.js first.
+Then reconcile-observations.js,
+results-truth-overlay.js and
+ukraine-interrupted-final-hold.js.
+
+Trace exact caller authority, protected
+non-played signals, conflict handling,
+provider status provenance and trusted
+results promotion.
+
+Do not repeat Stage20B1.
+Do not download all source candidates.
+
+PRODUCTION_INCIDENTS_OPEN=3
+P0_FINALITY_SETTLEMENT_INTEGRITY=OPEN
+P0_FIXTURE_UNIVERSE_LIFECYCLE_INTEGRITY=OPEN
+
+NEXT_PARALLEL=INDEPENDENT_V14_SEMANTIC_ADJUDICATION
+FULL_CONTRACT_APPROVAL=PENDING
+DELTA01_METHOD_QUALIFICATION=HOLD
+DELTA01_IDENTITY_ACCEPTANCE=HOLD
+
+All prior obligations and holds retained.
+No threshold changes.
+No parity bypass.
+No consensus relaxation.
+No immutable observation mutation.
+No redundant ZIPs.
+
+STOP_01=ACTIVE
+PRODUCTION_AUTHORIZED=False
+MERGE_AUTHORIZED=False
+DEPLOY_AUTHORIZED=False
