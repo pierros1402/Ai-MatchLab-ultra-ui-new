@@ -14459,3 +14459,281 @@ BETTERLEAKS_BINARY_TRUST=HOLD
 STOP_01=ACTIVE
 EXTERNAL_BACKUP_VERIFIED=False
 PRODUCTION_AUTHORIZED=False
+
+
+
+## PRODUCTION_STAGE19A2_WRONG_DAY_REMOVAL_CONFIRMED_20261220
+
+Operator capture:
+2026-12-20T11:00:48.0332775Z
+
+Previous verified checkpoint:
+07b981c56b70fbe0d934a47e8960696bf9d2c3e0
+
+PRODUCTION_DIAGNOSTICS_STAGE19A2=COMPLETED_BOUNDED
+
+Archive commit:
+b757837db5713d2f732b4c053a32ac79fae05c71
+
+Artifact:
+data/canonical-fixtures/2026-12-20/arg.2.json
+
+Git blob:
+6e893ce56f421a87249f6306b305893fcffe2898
+
+SHA256:
+3fe042016b5d060ba2e78b4ec7615bbe54401faf42946c6870e67c19a726666b
+
+Bytes: 2111
+
+Evidence:
+C:\Users\pierr\Documents\AI_MATCHLAB_EVIDENCE\PRODUCTION_PARITY_20261220\B2-canonical-arg.2.json
+
+Manifest SHA256, payload SHA256, Git blob,
+JSON parse and saved readback verified.
+
+Provider: espn_direct_league_status
+Provider match ID: 401938815
+
+Removed canonical ID:
+cid_arg2_deportivomadryn_colonsantafe_20261220
+
+Removal evidence schema:
+ai-matchlab.exact-wrongday-removal.v2
+
+Authoritative day reported: 2026-12-19
+Requested day: 2026-12-20
+Wrong-day matches: 1
+Wrong-day removed rows: 1
+Canonical removal verified: true
+Team identity verified: true
+Home-away orientation verified: true
+Cross-day status promotion: false
+Heuristic final promotion: false
+
+Canonical output count=0.
+
+Timeline UTC:
+01:27:05.242 Legacy A freeze, 158 fixtures.
+02:12:10.725 Canonical removal recorded.
+Later A2/B/B2 contain 157 fixtures.
+02:55:57.5803441 Value parity failure.
+
+RECORDED_WRONG_DAY_REMOVAL_CONFIRMED=True
+CANONICAL_MEMBERSHIP_CHANGE_AFTER_FREEZE=True
+INDEPENDENT_PROVIDER_DATE_VERIFIED=False
+
+Do not classify canonical removal itself
+as defective without authoritative evidence.
+
+
+
+## PRODUCTION_STAGE19B_ORCHESTRATION_FINDINGS_20261220
+
+Operator capture:
+2026-12-20T11:07:15.0111327Z
+
+Historical commit:
+930802bc41b270a43b4985ee8d3ba8bb2f84174b
+
+Source:
+engine-v1/jobs/refresh-value-artifacts-day.js
+
+Git blob:
+29e28299ebcd851fb12d4163964e457cd8e80d57
+
+Historical Git blob verified.
+Source lines: 1361
+Context lines: 436
+
+Existing current/frozen separation confirmed.
+Existing membership drift reporting confirmed.
+Existing strict frozen cohort parity confirmed.
+
+Lines 335-389: strict current cohort.
+Lines 391-470: current/frozen drift.
+Lines 472-490: frozen pick membership guard.
+Lines 492-531: strict frozen cohort.
+Line 501: A_frozen_strict comparison.
+Lines 1105-1114: Legacy A observation freeze.
+Lines 1122-1127: separate Legacy B freeze.
+Line 1129: adjusted plans build.
+Lines 1174-1184: parity invocation.
+
+Observed archived cohort:
+A=158, A2=157, B=157, B2=157.
+
+A_frozen_strict is a strong candidate
+for the failed runtime comparison.
+
+Exact runtime predicate remains unproven.
+
+PRODUCTION_DIAGNOSTICS_STAGE19B=SOURCE_CONTEXT_COLLECTED
+
+
+
+## PRODUCTION_STAGE19C_FREEZE_POLICY_FINDINGS_20261220
+
+Operator capture:
+2026-12-20T11:09:43.6409104Z
+
+Historical commit:
+930802bc41b270a43b4985ee8d3ba8bb2f84174b
+
+PRODUCTION_DIAGNOSTICS_STAGE19C=SOURCE_CONTEXT_COLLECTED
+VERIFIED_SOURCE_FILES=3
+
+Source 1:
+engine-v1/jobs/build-value-a2-b2-day.js
+Git blob:
+c4ee8fda14750cc79512e182b97faba329618548
+SHA256:
+10f47604ed69a709e660ad623e37e23b322150e5a69d68755bf5f190b59815d6
+Bytes: 7054
+
+Source 2:
+engine-v1/value/plan-a-observation.js
+Git blob:
+4cfc5acb44da0bc29809a6d0e2ee156efddfaef9
+SHA256:
+896248e1d20c421a7fd86ba3afddc60bf1306f4e7c0afcc1d3ece1882425bf0a
+Bytes: 10479
+
+Source 3:
+engine-v1/value/plan-a-publication-authority.js
+Git blob:
+02600d3b9847619d1e0454d65fcf0de0194ccc52
+SHA256:
+e42f7248fad4a92e84011bf2c43e87ac266c834da9a6aedde918ae7fe0ee6e2b
+Bytes: 2355
+
+### Static findings
+
+Adjusted observation freeze eligibility:
+dayKey <= calendarDay.
+
+Existing valid A2/B2 observations are reused.
+
+Current-day adjusted bootstrap is permitted
+when explicitly enabled and all four
+adjusted observation files are absent.
+
+The inspected bootstrap predicate does
+not bind the new adjusted cohort to the
+existing Legacy A universe.
+
+Legacy A preserves existing observations.
+
+Legacy A observation signature binds
+date, count and picks, not the complete
+fixture universe directly.
+
+The separate audit binds the complete
+observation file SHA256.
+
+Publication authority prefers a valid
+existing frozen Legacy A observation.
+
+The inspected lifecycle permits separate
+freeze decisions and exposes a cohort
+coordination gap.
+
+STATIC_COHORT_COORDINATION_GAP_IDENTIFIED=True
+EXACT_RUNTIME_MODE_CONFIRMED=False
+EXACT_FAILED_COMPARISON_CONFIRMED=False
+ROOT_CAUSE_ADJUDICATED=False
+
+### Continuation repair
+
+Previous Stage19B note append stopped
+because Stage19A2 marker was absent.
+
+No diagnostic rerun required.
+Missing checkpoints restored append-only.
+
+### Next main stage
+
+NEXT_MAIN=PRODUCTION_STAGE19D_FREEZE_CALLER_BINDING
+
+Inspect exact historical caller arguments,
+Legacy B freeze and reuse behavior,
+adjusted bootstrap invocation, and the
+publication payload normalization.
+
+Then adjudicate systemic lifecycle repair.
+
+No individual fixture patch.
+No immutable observation mutation.
+No parity bypass.
+No consensus relaxation.
+
+### Open production obligations
+
+P0_FINALITY_SETTLEMENT_INTEGRITY=OPEN
+P0_FIXTURE_UNIVERSE_LIFECYCLE_INTEGRITY=OPEN
+PRODUCTION_INCIDENTS_OPEN=3
+
+Basel-Zurich: interrupted match finality.
+Barcelona: missing final status.
+Current-day publication: parity failure.
+
+All are regression cases, not exceptions.
+
+System-wide audit must cover interrupted,
+suspended, postponed, abandoned and
+completed matches, authoritative finality,
+settlement eligibility and propagation.
+
+STAGE20_PATH_DENIAL_CAUSE=UNRESOLVED
+STAGE20_CAUSAL_RELATION=UNRESOLVED
+SCHEDULING_DELAY_CAUSE=UNRESOLVED
+
+TOP_LEVEL_VALUE_PLAN_COUNT=3
+LEGACY_MECHANISM_COUNT=4
+NEW_PLAN_A=COMPOSITE
+NEW_PLAN_B=CONSENSUS_4_OF_4
+PLAN_C=SHADOW
+
+### Evidence and cleanup
+
+RETAINED_EVIDENCE_FILES=10
+RETAINED_EVIDENCE_BYTES=77078719
+
+Retain current primary evidence until
+reproducibility and root cause adjudication.
+
+Delete unnecessary redundant evidence
+after utility and dependency verification.
+
+No new ZIPs.
+No unnecessary archive restoration.
+
+### Outstanding workstreams
+
+NEXT_PARALLEL=INDEPENDENT_V14_SEMANTIC_ADJUDICATION
+FULL_CONTRACT_APPROVAL=PENDING
+DELTA01_METHOD_QUALIFICATION=HOLD
+DELTA01_IDENTITY_ACCEPTANCE=HOLD
+DELTA02_AUTHORIZED=False
+
+BATCH01=CLOSED_PASS
+BATCH02=CLOSED_PASS
+COMBINED_RECOVERED_GIB=12.207
+BATCH03_REMOVAL=HOLD
+
+U1=ACCEPTED_BOUNDED
+P0_OBLIGATIONS=RETAINED
+P1_OBLIGATIONS=RETAINED
+WORK7=HOLD
+WORK7_UNRESOLVED_INDICATIONS=664
+MINIMUM_RECOVERY_SET_VERIFIED=False
+
+NEON_A05_2=PAUSED
+M1_EXECUTION=HOLD
+D1_3_AUTHORIZED=False
+D2_AUTHORIZED=False
+BETTERLEAKS_BINARY_TRUST=HOLD
+
+STOP_01=ACTIVE
+EXTERNAL_BACKUP_VERIFIED=False
+PRODUCTION_AUTHORIZED=False
