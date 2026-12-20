@@ -13088,3 +13088,171 @@ BETTERLEAKS_BINARY_TRUST=HOLD
 STOP_01=ACTIVE
 EXTERNAL_BACKUP_VERIFIED=False
 PRODUCTION_AUTHORIZED=False
+
+
+
+## PRODUCTION_STAGE16B1_EXACT_IDENTITY_20261220
+
+Previous verified Master Plan:
+967cf987a3eee8875c17536dbdc618c5f48c7ebc
+
+Operator capture:
+2026-12-20T05:23:45.0765908Z
+
+PRODUCTION_DIAGNOSTICS_STAGE16B1=COMPLETED_BOUNDED
+
+Manifest byte count: PASS.
+Manifest SHA256: PASS.
+Manifest Git blob SHA1: PASS.
+
+Exact observed identity:
+
+schema (string):
+ai-matchlab.history-checkpoint.v1
+
+dayKey (string):
+2026-12-20
+
+stage (string):
+plan-b2-built-1797735056401-4
+
+runId (string):
+50550012729
+
+attempt (string):
+1
+
+sourceCommit (string):
+5594fcb97003ccb40cafa2d60c394f134ea28c3b
+
+purpose (string):
+recovery_evidence_only
+
+publicationApproved (boolean):
+false
+
+fingerprint (string):
+be60d0b1d152c811b3839721df27cba30af91c98ac5fce7122a5d0a1d5e5a995
+
+File count:
+176673
+
+Missing baseline count:
+0
+
+Stage16B previous verifier expected:
+plan-b2-built
+
+Actual stage includes the exact historical
+checkpoint directory identifier.
+
+Stage16B rejection attributable to
+incorrect verifier stage expectation.
+
+Original safe-stop record retained.
+
+No manifest corruption indicated.
+No manifest modification performed.
+No identity gate bypass authorized.
+
+IDENTITY_FIELDS_OBSERVED=True
+STAGE_EXPECTATION_MISMATCH_IDENTIFIED=True
+MANIFEST_PAYLOAD_INTEGRITY_VERIFIED=True
+FULL_MANIFEST_IDENTITY_VERIFIED=False
+MANIFEST_FINGERPRINT_VERIFIED=False
+
+Fingerprint observed but not recomputed
+during Stage16B1.
+
+B2 manifest retained as active evidence.
+
+A2 manifest acquisition remains deferred.
+
+NEXT_MAIN=PRODUCTION_STAGE16C_CORRECTED_MANIFEST_VERIFICATION
+
+Stage16C:
+Reverify manifest byte count and hashes.
+Enforce exact identity fields and types.
+Enforce exact stage identifier.
+Recompute historical JSON.stringify fingerprint.
+Validate file/chunk descriptor structure.
+Enforce unique file paths.
+Enforce file/chunk byte count equality.
+Identify target-day Value artifact candidates.
+
+No dependency installation.
+No repository source execution.
+No new archive payload acquisition.
+No full restore.
+No new output files.
+No new ZIP.
+No deletion of active evidence.
+
+STAGE16C_EXECUTION=PENDING
+
+VALUE_FAILURE_UNDERLYING_CAUSE=UNRESOLVED
+EXACT_RUNTIME_MODE_CONFIRMED=False
+EXACT_FAILED_COMPARISON_CONFIRMED=False
+MEMBERSHIP_MISMATCH_CONFIRMED=False
+DESCRIPTOR_DRIFT_CONFIRMED=False
+
+Owner-confirmed Value architecture:
+TOP_LEVEL_VALUE_PLAN_COUNT=3
+LEGACY_MECHANISM_COUNT=4
+NEW_PLAN_A=COMPOSITE
+NEW_PLAN_B=CONSENSUS_4_OF_4
+PLAN_C=SHADOW
+
+NEW_VALUE_ARCHITECTURE_DEPLOYED=False
+DEPLOYMENT_STATUS_SOURCE=OWNER_REPORTED
+EXACT_DEPLOYED_SOURCE_BINDING=PENDING
+
+No consensus relaxation.
+No statistical threshold modification.
+No parity bypass.
+No forced publication.
+
+PRODUCTION_INCIDENTS_OPEN=3
+BASEL_ZURICH=OPEN
+BARCELONA_FINAL_STATUS=OPEN
+CURRENT_DAY_PUBLICATION=OPEN
+
+STAGE20_PATH_DENIAL_CAUSE=UNRESOLVED
+STAGE20_CAUSAL_RELATION=UNRESOLVED
+SCHEDULING_DELAY_CAUSE=UNRESOLVED
+
+Parallel DELTA01:
+FULL_V14_DOCUMENT_MATERIALIZED=False
+V1_4_SUMMARY=ACCEPTED_BOUNDED
+FULL_CONTRACT_APPROVAL=PENDING
+NEXT_PARALLEL=FULL_V14_DOCUMENT_MATERIALIZATION
+
+Documentation-only scope retained.
+Independent adjudication required.
+DELTA01_METHOD_QUALIFICATION=HOLD
+PREFLIGHT_EXECUTION_AUTHORIZED=False
+DELTA01_IDENTITY_ACCEPTANCE=HOLD
+DELTA01_EXECUTION_AUTHORIZED=False
+DELTA02_AUTHORIZED=False
+
+BATCH01=CLOSED_PASS
+BATCH02=CLOSED_PASS
+COMBINED_RECOVERED_GIB=12.207
+BATCH03D=HOLD
+BATCH03_REMOVAL=HOLD
+
+U1=ACCEPTED_BOUNDED
+P0_OBLIGATIONS=RETAINED
+P1_OBLIGATIONS=RETAINED
+WORK7=HOLD
+WORK7_UNRESOLVED_INDICATIONS=664
+MINIMUM_RECOVERY_SET_VERIFIED=False
+
+NEON_A05_2=PAUSED
+M1_EXECUTION=HOLD
+D1_3_AUTHORIZED=False
+D2_AUTHORIZED=False
+BETTERLEAKS_BINARY_TRUST=HOLD
+STOP_01=ACTIVE
+EXTERNAL_BACKUP_VERIFIED=False
+PRODUCTION_AUTHORIZED=False
