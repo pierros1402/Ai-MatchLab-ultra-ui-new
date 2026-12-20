@@ -9,7 +9,17 @@
     "requestedLeagueSlug": "all",
     "requestedDayKey": "2026-12-20",
     "mergedAt": "2026-12-20T08:47:22.367Z",
-    "mode": "supplemental_target_seed_only"
+    "mode": "supplemental_target_seed_only",
+    "authoritativeTerminalOverlayPromotion": {
+      "schema": "ai-matchlab.authoritative-terminal-overlay-promotion.v1",
+      "promotedAt": "2026-12-20T11:14:19.867Z",
+      "exactProviderIdOnly": true,
+      "orderedTeamIdentityRequired": true,
+      "athensDayRequired": true,
+      "explicitTerminalStatusRequired": true,
+      "numericScoreRequired": true,
+      "heuristicIdentity": false
+    }
   },
   "fixtures": [
     {
@@ -43,14 +53,38 @@
       },
       "venue": "Hindmarsh Stadium",
       "firstSeenAt": "2026-12-18T00:35:06.857Z",
-      "lastSeenAt": "2026-12-20T08:47:22.328Z",
-      "status": "HALF_TIME",
-      "rawStatus": "STATUS_HALFTIME",
-      "minute": "45'+1'",
-      "scoreHome": 0,
-      "scoreAway": 0,
+      "lastSeenAt": 1797761890626,
+      "status": "FT",
+      "rawStatus": "STATUS_FULL_TIME",
+      "minute": "90'+7'",
+      "scoreHome": 1,
+      "scoreAway": 1,
       "penalties": null,
-      "decidedBy": null
+      "decidedBy": null,
+      "statusType": "STATUS_FINAL",
+      "operationalState": "TERMINAL_CONFIRMED",
+      "authoritativeTerminalWriteback": {
+        "schema": "ai-matchlab.authoritative-terminal-writeback.v1",
+        "promotedAt": "2026-12-20T11:14:19.867Z",
+        "provider": "espn",
+        "providerMatchId": "401892118",
+        "dayKey": "2026-12-20",
+        "identityContract": {
+          "exactProviderId": true,
+          "athensDay": true,
+          "orderedTeamPair": true,
+          "explicitTerminalStatus": true,
+          "numericScore": true,
+          "heuristicIdentity": false
+        },
+        "observation": {
+          "status": "FT",
+          "statusType": null,
+          "rawStatus": "STATUS_FULL_TIME",
+          "scoreHome": 1,
+          "scoreAway": 1
+        }
+      }
     }
   ]
 }
