@@ -2,48 +2,73 @@
   "dayKey": "2026-12-20",
   "leagueSlug": "arg.2",
   "leagueName": "Argentina Primera Nacional",
-  "updatedAt": "2026-12-13T03:16:34.761Z",
-  "count": 1,
+  "updatedAt": "2026-12-20T03:36:25.717Z",
+  "count": 0,
   "sourceMeta": {
-    "acquisitionProvider": "espn",
+    "acquisitionProvider": "espn_direct_league_status",
     "requestedLeagueSlug": "arg.2",
-    "requestedDayKey": "2026-12-19",
-    "mergedAt": "2026-12-13T03:16:34.761Z"
-  },
-  "fixtures": [
-    {
-      "canonicalId": "cid_arg2_deportivomadryn_colonsantafe_20261220",
-      "matchId": "cid_arg2_deportivomadryn_colonsantafe_20261220",
-      "matchKey": "deportivomadryn|colonsantafe|1797721200000",
-      "source": "espn",
-      "sourceId": "401938815",
-      "sourceMatchId": "401938815",
-      "providerIds": {
-        "espn": "401938815"
-      },
-      "leagueSlug": "arg.2",
-      "leagueName": "Argentina Primera Nacional",
-      "dayKey": "2026-12-20",
-      "fetchedDayKey": "2026-12-19",
-      "kickoffUtc": "2026-12-19T23:00Z",
-      "homeTeam": "Deportivo Madryn",
-      "awayTeam": "Colón (Santa Fe)",
-      "providerTeamIds": {
-        "espn": {
-          "home": "18260",
-          "away": "7"
+    "requestedDayKey": "2026-12-20",
+    "providerFetchSlugs": [
+      "arg.2"
+    ],
+    "exactIdAdjacentDateFallback": {
+      "candidates": 1,
+      "matches": 0,
+      "fetches": [
+        {
+          "providerSlug": "arg.2",
+          "dayKey": "2026-12-19",
+          "ok": true,
+          "events": 1,
+          "matched": 0
+        },
+        {
+          "providerSlug": "arg.2",
+          "dayKey": "2026-12-21",
+          "ok": true,
+          "events": 0,
+          "matched": 0
         }
-      },
-      "scoreHome": null,
-      "scoreAway": null,
-      "penalties": null,
-      "decidedBy": null,
-      "status": "PRE",
-      "rawStatus": "STATUS_SCHEDULED",
-      "minute": "0'",
-      "venue": "Coliseo del Golfo",
-      "firstSeenAt": "2026-12-12T04:00:40.281Z",
-      "lastSeenAt": "2026-12-13T03:16:34.761Z"
-    }
-  ]
+      ]
+    },
+    "exactEventSummaryReconciliation": {
+      "removalEvidenceSchema": "ai-matchlab.exact-wrongday-removal.v2",
+      "recoveredRemovalEvidenceRows": 0,
+      "currentRunWrongDayRemovedRows": 1,
+      "candidates": 1,
+      "sameDayMatches": 0,
+      "wrongDayMatches": 1,
+      "wrongDayRemovedRows": 1,
+      "wrongDayIdentityRejectedRows": 0,
+      "fetches": [
+        {
+          "providerSlug": "arg.2",
+          "providerMatchId": "401938815",
+          "ok": true,
+          "kind": "other_day",
+          "authoritativeDayKey": "2026-12-19",
+          "reason": null,
+          "canonicalRemovalVerified": true,
+          "teamIdentityVerified": true,
+          "homeAwayOrientationVerified": true,
+          "canonicalIdentityRejected": false,
+          "removedCanonicalFixtureIds": [
+            "cid_arg2_deportivomadryn_colonsantafe_20261220"
+          ],
+          "recoveredFromPublishedLineage": false
+        }
+      ],
+      "policy": {
+        "exactProviderIdOnly": true,
+        "authoritativeEventDayOnly": true,
+        "teamIdentityRequired": true,
+        "homeAwayOrientationRequired": true,
+        "crossDayStatusPromotion": false,
+        "heuristicFinalPromotion": false
+      }
+    },
+    "mergedAt": "2026-12-20T03:36:25.717Z",
+    "mode": "targeted_live_status_refresh"
+  },
+  "fixtures": []
 }
