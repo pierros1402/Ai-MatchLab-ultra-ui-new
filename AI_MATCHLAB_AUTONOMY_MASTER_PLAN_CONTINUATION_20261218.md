@@ -11407,3 +11407,124 @@ BETTERLEAKS_BINARY_TRUST=HOLD
 STOP_01=ACTIVE
 EXTERNAL_BACKUP_VERIFIED=False
 PRODUCTION_AUTHORIZED=False
+
+
+
+## PRODUCTION_STAGE11B_CALLER_DISCOVERY_20261220
+
+Previous verified Master Plan:
+f5efb7a2c41e4d1d1d56493e0f1dc7ac1e913f7e
+
+PRODUCTION_DIAGNOSTICS_STAGE11B=COMPLETED_BOUNDED
+
+Inspected cached MAIN:
+aea641fad749da5a3e2bab60ebb65e0666a56416
+
+Source search results:
+Strict parity references: 29.
+Membership parity references: 3.
+Refresh failure handler references: 1.
+Universe construction references: 30.
+Truncated searches: 0.
+
+Primary orchestration candidate:
+engine-v1/jobs/refresh-value-artifacts-day.js
+
+Strict parity call sites in cached MAIN:
+371, 378, 384, 501, 514, 521, 528.
+
+Failure handler:
+refresh_value_artifacts_failed
+Line 1354.
+
+Secondary validation candidate:
+engine-v1/jobs/verify-artifact-freshness-day.js
+
+Strict parity call sites:
+219, 342, 347, 352.
+
+Membership parity call site:
+378.
+
+These are cached-source discovery results.
+Historical caller equivalence not established.
+Exact failing comparison remains unidentified.
+
+HISTORICAL_VALIDATOR_RETRIEVED=True
+VALIDATOR_SOURCE_EQUIVALENCE=True
+CALLER_CANDIDATES_LOCATED=True
+HISTORICAL_CALLER_VERIFIED=False
+DESCRIPTOR_DRIFT_CONFIRMED=False
+MEMBERSHIP_MISMATCH_CONFIRMED=False
+VALUE_FAILURE_UNDERLYING_CAUSE=UNRESOLVED
+
+STAGE10B_RUNTIME_PARITY_TRACE=PENDING
+
+NEXT_MAIN=PRODUCTION_STAGE12_HISTORICAL_ORCHESTRATION
+
+Stage 12 scope:
+Exact failed production HEAD:
+930802bc41b270a43b4985ee8d3ba8bb2f84174b
+
+Three source paths:
+engine-v1/jobs/refresh-value-artifacts-day.js
+engine-v1/jobs/verify-artifact-freshness-day.js
+.github/workflows/daily-deploy-snapshot.yml
+
+Targeted source retrieval.
+Independent Git blob hash recomputation.
+Bounded caller and failure-handler context.
+No source execution.
+No fetch, clone or local source creation.
+
+STAGE20_PATH_DENIAL=ESTABLISHED
+STAGE20_PATH_DENIAL_CAUSE=UNRESOLVED
+STAGE20_CAUSAL_RELATION=UNRESOLVED
+
+SCHEDULED_ADMISSION_FAILURE=ESTABLISHED
+SCHEDULING_DELAY_CAUSE=UNRESOLVED
+
+PRODUCTION_INCIDENTS_OPEN=3
+BASEL_ZURICH=OPEN
+BARCELONA_FINAL_STATUS=OPEN
+CURRENT_DAY_PUBLICATION=CALLER_CANDIDATES_LOCATED
+
+Three preserved Daily artifacts:
+Payload verification pending.
+Utility and expiry adjudication pending.
+
+No unnecessary archive creation.
+No parity gate bypass.
+No path-policy relaxation.
+No new Daily recovery authorized.
+
+Parallel:
+NEXT_PARALLEL=DELIVER_EXISTING_FULL_V14_TEXT
+DELTA01_FULL_CONTRACT_APPROVAL=PENDING
+DELTA01_METHOD_QUALIFICATION=HOLD
+PREFLIGHT_EXECUTION_AUTHORIZED=False
+DELTA01_IDENTITY_ACCEPTANCE=HOLD
+DELTA01_EXECUTION_AUTHORIZED=False
+DELTA02_AUTHORIZED=False
+
+BATCH01=CLOSED_PASS
+BATCH02=CLOSED_PASS
+COMBINED_RECOVERED_GIB=12.207
+BATCH03D=HOLD
+BATCH03_REMOVAL=HOLD
+
+U1=ACCEPTED_BOUNDED
+P0_OBLIGATIONS=RETAINED
+P1_OBLIGATIONS=RETAINED
+WORK7=HOLD
+WORK7_UNRESOLVED_INDICATIONS=664
+MINIMUM_RECOVERY_SET_VERIFIED=False
+
+NEON_A05_2=PAUSED
+M1_EXECUTION=HOLD
+D1_3_AUTHORIZED=False
+D2_AUTHORIZED=False
+BETTERLEAKS_BINARY_TRUST=HOLD
+STOP_01=ACTIVE
+EXTERNAL_BACKUP_VERIFIED=False
+PRODUCTION_AUTHORIZED=False
