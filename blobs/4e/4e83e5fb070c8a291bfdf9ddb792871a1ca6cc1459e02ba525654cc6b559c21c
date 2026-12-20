@@ -1,0 +1,351 @@
+{
+  "season": "2026-2027",
+  "leagueSlug": "ita.1",
+  "homeTeam": "Atalanta",
+  "awayTeam": "Napoli",
+  "homeWinScore": 0.47500000000000003,
+  "drawScore": 0.146,
+  "awayWinScore": 0.406,
+  "over15Score": 0.703,
+  "over25Score": 0.7090000000000001,
+  "over35Score": 0.539,
+  "bttsScore": 0.5585,
+  "confidence": 0.86,
+  "signals": [
+    "home_edge",
+    "away_edge",
+    "mutual_attack_profile",
+    "matchup_goals_history",
+    "priors_applied",
+    "close_strength_gap",
+    "home_rest_2",
+    "away_rest_3",
+    "match_profile_applied"
+  ],
+  "meta": {
+    "model": "value-engine-v1",
+    "mode": "statistical_plus_context",
+    "formWindow": 5,
+    "formRules": {
+      "sameSeasonOnly": true,
+      "maxAgeDays": 35,
+      "fullStrengthDays": 7,
+      "decayStartDays": 8,
+      "heavyDecayDays": 14,
+      "breakdownDays": 21,
+      "gapModerateDays": 14,
+      "gapHeavyDays": 21,
+      "gapStaleDays": 35,
+      "gapPolicy": "form_weight_reduced_not_rejected"
+    },
+    "baseWeights": {
+      "form": 0.5,
+      "homeAway": 0.2,
+      "goals": 0.2,
+      "matchup": 0.1
+    },
+    "effectiveWeights": {
+      "homeOverallFormWeight": 0.5,
+      "awayOverallFormWeight": 0.425,
+      "homeSideFormWeight": 0.13,
+      "awaySideFormWeight": 0.12
+    },
+    "expectedHomeGoals": 1.375,
+    "expectedAwayGoals": 1.349,
+    "expectedTotalGoals": 2.724,
+    "homeStrength": 0.603,
+    "awayStrength": 0.57,
+    "homeEdge": 0.475,
+    "awayPenalty": 0.092,
+    "recency": {
+      "homeOverall": {
+        "sample": 7,
+        "rawSample": 4,
+        "priorSample": 190,
+        "daysSinceLastMatch": 6,
+        "spanDays": 21,
+        "maxInternalGap": 8,
+        "gapSeverity": "normal",
+        "freshnessScore": 1,
+        "continuityScore": 1,
+        "formContinuityWeight": 0.94
+      },
+      "awayOverall": {
+        "sample": 8,
+        "rawSample": 5,
+        "priorSample": 190,
+        "daysSinceLastMatch": 3,
+        "spanDays": 25,
+        "maxInternalGap": 8,
+        "gapSeverity": "normal",
+        "freshnessScore": 1,
+        "continuityScore": 0.85,
+        "formContinuityWeight": 0.948
+      },
+      "homeSide": {
+        "sample": 5,
+        "rawSample": 2,
+        "priorSample": 190,
+        "daysSinceLastMatch": 6,
+        "spanDays": 21,
+        "maxInternalGap": 21,
+        "gapSeverity": "moderate",
+        "freshnessScore": 1,
+        "continuityScore": 0.65,
+        "formContinuityWeight": 0.697
+      },
+      "awaySide": {
+        "sample": 4,
+        "rawSample": 1,
+        "priorSample": 190,
+        "daysSinceLastMatch": 21,
+        "spanDays": 0,
+        "maxInternalGap": 0,
+        "gapSeverity": "moderate",
+        "freshnessScore": 0.155,
+        "continuityScore": 0.65,
+        "formContinuityWeight": 0.342
+      }
+    },
+    "matchupSample": 3,
+    "priorsUsed": true,
+    "priors": {
+      "used": true,
+      "homePriorSample": 190,
+      "awayPriorSample": 190,
+      "leaguePriorSample": 1901,
+      "matchupPriorSample": 10
+    },
+    "resolution": {
+      "homeInput": "Atalanta",
+      "awayInput": "Napoli",
+      "homeResolvedKey": "Atalanta",
+      "awayResolvedKey": "Napoli",
+      "homeResolveScore": 1,
+      "awayResolveScore": 1,
+      "matchupResolvedKey": "Atalanta::Napoli",
+      "matchupResolveScore": 0,
+      "homePriorKey": "ita.1::Atalanta",
+      "awayPriorKey": "ita.1::Napoli",
+      "matchupPriorKey": "ita.1|Atalanta|Napoli"
+    },
+    "sourceKeys": {
+      "homeTeamKey": "Atalanta",
+      "awayTeamKey": "Napoli",
+      "leagueKey": "ita.1",
+      "matchupKey": "Atalanta::Napoli"
+    },
+    "contextModifiers": {
+      "applied": true,
+      "version": "value-context-modifiers-v1.0"
+    },
+    "contextAdjusted": true,
+    "contextDelta": 0,
+    "contextReasons": [
+      {
+        "code": "h2h_home_edge",
+        "impact": 0.025,
+        "note": "Recent H2H leans home"
+      },
+      {
+        "code": "h2h_overlean",
+        "impact": 0.03,
+        "note": "Recent H2H goals profile is open"
+      },
+      {
+        "code": "ai_h2h_over_signal",
+        "impact": 0.07,
+        "note": "AI detected open H2H pattern"
+      },
+      {
+        "code": "ai_h2h_home_edge",
+        "impact": 0.06,
+        "note": "AI detected home H2H edge"
+      }
+    ],
+    "aiContext": {
+      "available": true,
+      "importance": "low",
+      "stakes": [],
+      "pressure": [
+        "low_confidence_table"
+      ]
+    },
+    "matchProfileApplied": true,
+    "matchProfileConfidence": 0.67,
+    "matchProfileReasons": [
+      {
+        "code": "match_profile_h2h_home_edge",
+        "impact": 0.011000000000000001,
+        "note": "MatchProfile H2H trend leans home"
+      },
+      {
+        "code": "match_profile_h2h_overlean",
+        "impact": 0.022000000000000002,
+        "note": "MatchProfile H2H goal pattern leans over"
+      }
+    ]
+  },
+  "contextAdjusted": true,
+  "contextReasons": [
+    {
+      "code": "h2h_home_edge",
+      "impact": 0.025,
+      "note": "Recent H2H leans home"
+    },
+    {
+      "code": "h2h_overlean",
+      "impact": 0.03,
+      "note": "Recent H2H goals profile is open"
+    },
+    {
+      "code": "ai_h2h_over_signal",
+      "impact": 0.07,
+      "note": "AI detected open H2H pattern"
+    },
+    {
+      "code": "ai_h2h_home_edge",
+      "impact": 0.06,
+      "note": "AI detected home H2H edge"
+    }
+  ],
+  "contextDelta": 0,
+  "band": {
+    "over15": "MEDIUM",
+    "over25": "LOW",
+    "over35": "LOW",
+    "btts": "LOW"
+  },
+  "modifiers": {
+    "reconcile": {
+      "reasons": []
+    },
+    "motivation": {
+      "homeDelta": 0,
+      "awayDelta": 0.009,
+      "drawDelta": 0.01,
+      "reasons": [
+        "close_strength_gap"
+      ]
+    },
+    "fatigue": {
+      "homePenalty": 0.08,
+      "awayPenalty": 0.05,
+      "reasons": [
+        "home_rest_2",
+        "away_rest_3"
+      ]
+    },
+    "congestion": {
+      "homePenalty": 0,
+      "awayPenalty": 0,
+      "drawBoost": 0,
+      "reasons": []
+    },
+    "lookAhead": {
+      "homePenalty": 0,
+      "awayPenalty": 0,
+      "reasons": []
+    }
+  },
+  "context": {
+    "season": "2026-2027",
+    "leagueSlug": "ita.1",
+    "competitionType": "league",
+    "phase": "regular",
+    "leagueTrust": "medium",
+    "leagueTier": 2,
+    "homeRestDays": 2,
+    "awayRestDays": 3,
+    "homeMatchesLast7": 2,
+    "awayMatchesLast7": 2,
+    "homeMatchesLast14": 3,
+    "awayMatchesLast14": 3,
+    "homeNextMatchInDays": null,
+    "awayNextMatchInDays": null
+  },
+  "intelligence": {
+    "applied": true,
+    "mode": "partial",
+    "coverage": {
+      "hasStandings": false,
+      "hasHomeForm": true,
+      "hasAwayForm": true,
+      "hasH2H": false,
+      "hasPhaseContext": false,
+      "coverageCount": 2,
+      "mode": "partial"
+    },
+    "signals": [
+      "form_balanced",
+      "attack_support"
+    ]
+  },
+  "opponentAdjustedForm": {
+    "home": {
+      "schema": "ai-matchlab.opponent-adjusted-form.v1",
+      "sample": 12,
+      "strongOpponentSample": 0,
+      "peerStrengthSample": 12,
+      "oppositionStrengthMean": 0.179,
+      "sampleReliability": 1,
+      "raw": {
+        "gfRate": 1.317,
+        "gaRate": 1.108,
+        "ppg": 1.46,
+        "over25Rate": 0.431,
+        "bttsRate": 0.624
+      },
+      "adjusted": {
+        "gfRate": 1.317,
+        "gaRate": 1.108,
+        "ppg": 1.46,
+        "over25Rate": 0.431,
+        "bttsRate": 0.624
+      },
+      "impact": {
+        "gfRate": 0,
+        "gaRate": 0,
+        "ppg": 0,
+        "over25Rate": 0,
+        "bttsRate": 0
+      },
+      "reasonCodes": [
+        "no_strong_opposition_sample"
+      ]
+    },
+    "away": {
+      "schema": "ai-matchlab.opponent-adjusted-form.v1",
+      "sample": 12,
+      "strongOpponentSample": 0,
+      "peerStrengthSample": 12,
+      "oppositionStrengthMean": 0.179,
+      "sampleReliability": 1,
+      "raw": {
+        "gfRate": 1.654,
+        "gaRate": 0.598,
+        "ppg": 2.165,
+        "over25Rate": 0.384,
+        "bttsRate": 0.247
+      },
+      "adjusted": {
+        "gfRate": 1.654,
+        "gaRate": 0.598,
+        "ppg": 2.165,
+        "over25Rate": 0.384,
+        "bttsRate": 0.247
+      },
+      "impact": {
+        "gfRate": 0,
+        "gaRate": 0,
+        "ppg": 0,
+        "over25Rate": 0,
+        "bttsRate": 0
+      },
+      "reasonCodes": [
+        "no_strong_opposition_sample"
+      ]
+    },
+    "sampleReliability": 1
+  }
+}
