@@ -1,25 +1,25 @@
 {
   "schema": "ai-matchlab.system-health-alerts.v1",
   "dayKey": "2026-12-20",
-  "generatedAt": "2026-12-20T09:19:30.157Z",
+  "generatedAt": "2026-12-20T22:11:18.312Z",
   "severity": "error",
   "issueCounts": {
-    "error": 2,
-    "warning": 4,
-    "info": 12
+    "error": 6,
+    "warning": 8,
+    "info": 15
   },
   "alert": true,
   "alertCounts": {
-    "error": 2,
-    "warning": 3,
+    "error": 5,
+    "warning": 5,
     "info": 0
   },
-  "activeIssueCount": 18,
-  "actionableIssueCount": 6,
-  "newIssueCount": 16,
-  "newActionableIssueCount": 5,
-  "resolvedIssueCount": 16,
-  "persistentIssueCount": 2,
+  "activeIssueCount": 29,
+  "actionableIssueCount": 14,
+  "newIssueCount": 15,
+  "newActionableIssueCount": 10,
+  "resolvedIssueCount": 4,
+  "persistentIssueCount": 14,
   "activeIssues": [
     {
       "severity": "error",
@@ -30,7 +30,7 @@
         "fixtures": 156,
         "valuePicks": 0,
         "valueSource": "missing_local_value_file",
-        "latestCanonicalUpdatedAt": "2026-12-20T05:04:23.567Z",
+        "latestCanonicalUpdatedAt": "2026-12-20T22:06:04.556Z",
         "valueArtifactAt": null,
         "valueFreshAgainstCanonical": null,
         "mode": "current_value",
@@ -59,8 +59,22 @@
       "message": "Freshness report is not OK.",
       "details": {
         "reasons": [
-          "four_plan_artifacts_missing_or_invalid"
+          "four_plan_artifacts_missing_or_invalid",
+          "value_plan_comparison_stale_against_canonical"
         ]
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "stale_derived_artifact",
+      "message": "Freshness report found stale derived artifact.",
+      "details": {
+        "kind": "value_plan_comparison",
+        "artifact": "value-comparison/2026-12-20.json",
+        "at": "2026-12-20T22:05:53.061Z",
+        "staleReason": "value_plan_comparison_stale_against_canonical",
+        "olderThanLatestCanonicalMs": -11495
       }
     },
     {
@@ -188,53 +202,192 @@
       }
     },
     {
+      "severity": "warning",
+      "source": "history-coverage",
+      "type": "global_history_coverage_unresolved",
+      "message": "Global historical coverage has unresolved gaps or an unverified provider baseline.",
+      "details": {
+        "dayKey": "2026-12-20",
+        "gaps": 4192,
+        "readErrors": 0,
+        "expectedProviderBaseline": "NOT_VERIFIED",
+        "artifact": "data/history-coverage/2026-12-20/after.json"
+      }
+    },
+    {
       "severity": "error",
       "source": "foundation-integrity",
-      "type": "artifact_missing",
-      "message": "Foundation integrity report is missing.",
+      "type": "foundation_publication_not_ready",
+      "message": "Publication foundation is not ready.",
       "details": {
-        "artifact": "data/foundation-integrity/2026-12-20.json"
+        "blocked": [
+          {
+            "component": "details",
+            "reason": "details_foundation_not_ready"
+          }
+        ]
+      }
+    },
+    {
+      "severity": "info",
+      "source": "foundation-integrity",
+      "type": "age_expired_results_rows_present",
+      "message": "Foundation integrity informational condition.",
+      "details": {
+        "component": "historySemantic",
+        "reason": "age_expired_results_rows_present",
+        "count": 30316,
+        "informational": true
+      }
+    },
+    {
+      "severity": "info",
+      "source": "foundation-integrity",
+      "type": "history_semantic_warnings_present",
+      "message": "Foundation integrity informational condition.",
+      "details": {
+        "component": "historySemantic",
+        "reason": "history_semantic_warnings_present",
+        "count": 2,
+        "informational": true
+      }
+    },
+    {
+      "severity": "info",
+      "source": "foundation-integrity",
+      "type": "score_consistent_alias_mirror_conflicts_present",
+      "message": "Foundation integrity informational condition.",
+      "details": {
+        "component": "historySemantic",
+        "reason": "score_consistent_alias_mirror_conflicts_present",
+        "count": 47,
+        "informational": true
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "foundation_publication_not_ready",
+      "details": {
+        "failure": "foundation_publication_not_ready"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "snapshot_stale",
+      "details": {
+        "failure": "snapshot_stale"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "value_artifact_missing",
+      "details": {
+        "failure": "value_artifact_missing"
       }
     },
     {
       "severity": "warning",
       "source": "build-report",
-      "type": "artifact_missing",
-      "message": "Build report is missing.",
+      "type": "build_warning",
+      "message": "canonical_leagues_missing_from_published:arg.2",
       "details": {
-        "artifact": "data/build-reports/2026-12-20.json"
+        "raw": "canonical_leagues_missing_from_published:arg.2"
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "build-report",
+      "type": "acquisition_skipped_slugs",
+      "message": "Acquisition skipped slugs during fixture acquisition.",
+      "details": {
+        "slugs": [
+          "arg.trofeo_de_la_campeones",
+          "aus.w.1",
+          "bol.ply.rel",
+          "col.copa",
+          "eng.w.1",
+          "esp.copa_de_la_reina",
+          "fra.w.1",
+          "ned.w.1"
+        ],
+        "raw": "acquisition_skipped_slugs:arg.trofeo_de_la_campeones,aus.w.1,bol.ply.rel,col.copa,eng.w.1,esp.copa_de_la_reina,fra.w.1,ned.w.1",
+        "contextOnly": false
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_not_clean",
+      "message": "Build report is not clean.",
+      "details": {
+        "clean": false,
+        "cleanStrict": false
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "build-report",
+      "type": "acquisition_failed_fetches",
+      "message": "Fixture acquisition had failed provider fetches.",
+      "details": {
+        "failedFetches": 1110
       }
     },
     {
       "severity": "info",
-      "source": "value-comparison",
-      "type": "plan_a_unresolved_settlement",
-      "message": "Plan A picks are still unresolved.",
+      "source": "competition-admission",
+      "type": "competition_admission_active",
+      "message": "Persistent domestic competition admissions are active.",
       "details": {
-        "dayKey": "2026-12-20",
-        "todayDayKey": "2026-12-20",
-        "ageDays": 0,
-        "overdue": false,
-        "settlementSource": "value-comparison",
-        "picks": 15,
-        "settled": 0,
-        "unresolved": 15
+        "admittedSlugs": [
+          "crc.1",
+          "gua.1",
+          "hon.1",
+          "par.1",
+          "slv.1"
+        ],
+        "summary": {
+          "evidenceSlugCount": 12,
+          "admittedCount": 5,
+          "pendingCount": 0,
+          "rejectedCount": 12,
+          "alreadyDeclaredCount": 0
+        }
       }
     },
     {
       "severity": "info",
-      "source": "value-comparison",
-      "type": "plan_a2_unresolved_settlement",
-      "message": "Plan A2 picks are still unresolved.",
+      "source": "competition-admission",
+      "type": "competition_admission_rejected",
+      "message": "Observed competition slugs were rejected by the fail-closed admission policy.",
       "details": {
-        "dayKey": "2026-12-20",
-        "todayDayKey": "2026-12-20",
-        "ageDays": 0,
-        "overdue": false,
-        "settlementSource": "value-comparison",
-        "picks": 15,
-        "settled": 0,
-        "unresolved": 15
+        "rejectedSlugs": [
+          "arg.3",
+          "arg.trofeo_de_la_campeones",
+          "aus.w.1",
+          "bol.ply.rel",
+          "club.friendly",
+          "col.copa",
+          "eng.w.1",
+          "esp.copa_de_la_reina",
+          "fra.w.1",
+          "mex.w.1",
+          "ned.w.1",
+          "nor.1.promotion.relegation"
+        ],
+        "summary": {
+          "evidenceSlugCount": 12,
+          "admittedCount": 5,
+          "pendingCount": 0,
+          "rejectedCount": 12,
+          "alreadyDeclaredCount": 0
+        }
       }
     },
     {
@@ -244,7 +397,7 @@
       "message": "Provider-wide discovery found target-day competitions whose canonical scope is still unresolved.",
       "details": {
         "dayKey": "2026-12-20",
-        "count": 118,
+        "count": 119,
         "competitions": [
           {
             "providerCompetitionId": "CMsJoR6L",
@@ -446,11 +599,10 @@
             "providerCountry": "DR Congo",
             "providerName": "Ligue 1",
             "reasonCode": "unmapped_provider_competition",
-            "targetDayFixtureCount": 4,
+            "targetDayFixtureCount": 3,
             "targetDaySourceIds": [
               "4M3jnrqm",
               "dKjD7Av3",
-              "jc8EtvDO",
               "tMmO0sbt"
             ]
           },
@@ -966,19 +1118,19 @@
           "summary": {
             "picks": 15,
             "uniqueMatches": 14,
-            "settled": 0,
-            "wins": 0,
-            "losses": 0,
+            "settled": 15,
+            "wins": 11,
+            "losses": 4,
             "voids": 0,
-            "unresolved": 15,
+            "unresolved": 0,
             "unsupported": 0,
-            "hitRate": null,
-            "oddsAvailable": 0,
-            "averageOdds": null,
-            "totalStake": null,
-            "totalReturn": null,
-            "profit": null,
-            "roi": null
+            "hitRate": 0.7333,
+            "oddsAvailable": 11,
+            "averageOdds": 1.5155,
+            "totalStake": 11,
+            "totalReturn": 11.92,
+            "profit": 0.92,
+            "roi": 0.0836
           }
         },
         "planA2": {
@@ -986,19 +1138,19 @@
           "summary": {
             "picks": 15,
             "uniqueMatches": 14,
-            "settled": 0,
-            "wins": 0,
-            "losses": 0,
+            "settled": 15,
+            "wins": 11,
+            "losses": 4,
             "voids": 0,
-            "unresolved": 15,
+            "unresolved": 0,
             "unsupported": 0,
-            "hitRate": null,
-            "oddsAvailable": 0,
-            "averageOdds": null,
-            "totalStake": null,
-            "totalReturn": null,
-            "profit": null,
-            "roi": null
+            "hitRate": 0.7333,
+            "oddsAvailable": 11,
+            "averageOdds": 1.5155,
+            "totalStake": 11,
+            "totalReturn": 11.92,
+            "profit": 0.92,
+            "roi": 0.0836
           }
         },
         "planB": {
@@ -1054,7 +1206,7 @@
         "fixtures": 156,
         "valuePicks": 0,
         "valueSource": "missing_local_value_file",
-        "latestCanonicalUpdatedAt": "2026-12-20T05:04:23.567Z",
+        "latestCanonicalUpdatedAt": "2026-12-20T22:06:04.556Z",
         "valueArtifactAt": null,
         "valueFreshAgainstCanonical": null,
         "mode": "current_value",
@@ -1083,26 +1235,124 @@
       "message": "Freshness report is not OK.",
       "details": {
         "reasons": [
-          "four_plan_artifacts_missing_or_invalid"
+          "four_plan_artifacts_missing_or_invalid",
+          "value_plan_comparison_stale_against_canonical"
         ]
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "stale_derived_artifact",
+      "message": "Freshness report found stale derived artifact.",
+      "details": {
+        "kind": "value_plan_comparison",
+        "artifact": "value-comparison/2026-12-20.json",
+        "at": "2026-12-20T22:05:53.061Z",
+        "staleReason": "value_plan_comparison_stale_against_canonical",
+        "olderThanLatestCanonicalMs": -11495
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "history-coverage",
+      "type": "global_history_coverage_unresolved",
+      "message": "Global historical coverage has unresolved gaps or an unverified provider baseline.",
+      "details": {
+        "dayKey": "2026-12-20",
+        "gaps": 4192,
+        "readErrors": 0,
+        "expectedProviderBaseline": "NOT_VERIFIED",
+        "artifact": "data/history-coverage/2026-12-20/after.json"
       }
     },
     {
       "severity": "error",
       "source": "foundation-integrity",
-      "type": "artifact_missing",
-      "message": "Foundation integrity report is missing.",
+      "type": "foundation_publication_not_ready",
+      "message": "Publication foundation is not ready.",
       "details": {
-        "artifact": "data/foundation-integrity/2026-12-20.json"
+        "blocked": [
+          {
+            "component": "details",
+            "reason": "details_foundation_not_ready"
+          }
+        ]
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "foundation_publication_not_ready",
+      "details": {
+        "failure": "foundation_publication_not_ready"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "snapshot_stale",
+      "details": {
+        "failure": "snapshot_stale"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "value_artifact_missing",
+      "details": {
+        "failure": "value_artifact_missing"
       }
     },
     {
       "severity": "warning",
       "source": "build-report",
-      "type": "artifact_missing",
-      "message": "Build report is missing.",
+      "type": "build_warning",
+      "message": "canonical_leagues_missing_from_published:arg.2",
       "details": {
-        "artifact": "data/build-reports/2026-12-20.json"
+        "raw": "canonical_leagues_missing_from_published:arg.2"
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "build-report",
+      "type": "acquisition_skipped_slugs",
+      "message": "Acquisition skipped slugs during fixture acquisition.",
+      "details": {
+        "slugs": [
+          "arg.trofeo_de_la_campeones",
+          "aus.w.1",
+          "bol.ply.rel",
+          "col.copa",
+          "eng.w.1",
+          "esp.copa_de_la_reina",
+          "fra.w.1",
+          "ned.w.1"
+        ],
+        "raw": "acquisition_skipped_slugs:arg.trofeo_de_la_campeones,aus.w.1,bol.ply.rel,col.copa,eng.w.1,esp.copa_de_la_reina,fra.w.1,ned.w.1",
+        "contextOnly": false
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_not_clean",
+      "message": "Build report is not clean.",
+      "details": {
+        "clean": false,
+        "cleanStrict": false
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "build-report",
+      "type": "acquisition_failed_fetches",
+      "message": "Fixture acquisition had failed provider fetches.",
+      "details": {
+        "failedFetches": 1110
       }
     },
     {
@@ -1112,7 +1362,7 @@
       "message": "Provider-wide discovery found target-day competitions whose canonical scope is still unresolved.",
       "details": {
         "dayKey": "2026-12-20",
-        "count": 118,
+        "count": 119,
         "competitions": [
           {
             "providerCompetitionId": "CMsJoR6L",
@@ -1314,11 +1564,10 @@
             "providerCountry": "DR Congo",
             "providerName": "Ligue 1",
             "reasonCode": "unmapped_provider_competition",
-            "targetDayFixtureCount": 4,
+            "targetDayFixtureCount": 3,
             "targetDaySourceIds": [
               "4M3jnrqm",
               "dKjD7Av3",
-              "jc8EtvDO",
               "tMmO0sbt"
             ]
           },
@@ -1812,6 +2061,379 @@
   ],
   "newIssues": [
     {
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "stale_derived_artifact",
+      "message": "Freshness report found stale derived artifact.",
+      "details": {
+        "kind": "value_plan_comparison",
+        "artifact": "value-comparison/2026-12-20.json",
+        "at": "2026-12-20T22:05:53.061Z",
+        "staleReason": "value_plan_comparison_stale_against_canonical",
+        "olderThanLatestCanonicalMs": -11495
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "history-coverage",
+      "type": "global_history_coverage_unresolved",
+      "message": "Global historical coverage has unresolved gaps or an unverified provider baseline.",
+      "details": {
+        "dayKey": "2026-12-20",
+        "gaps": 4192,
+        "readErrors": 0,
+        "expectedProviderBaseline": "NOT_VERIFIED",
+        "artifact": "data/history-coverage/2026-12-20/after.json"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "foundation-integrity",
+      "type": "foundation_publication_not_ready",
+      "message": "Publication foundation is not ready.",
+      "details": {
+        "blocked": [
+          {
+            "component": "details",
+            "reason": "details_foundation_not_ready"
+          }
+        ]
+      }
+    },
+    {
+      "severity": "info",
+      "source": "foundation-integrity",
+      "type": "age_expired_results_rows_present",
+      "message": "Foundation integrity informational condition.",
+      "details": {
+        "component": "historySemantic",
+        "reason": "age_expired_results_rows_present",
+        "count": 30316,
+        "informational": true
+      }
+    },
+    {
+      "severity": "info",
+      "source": "foundation-integrity",
+      "type": "history_semantic_warnings_present",
+      "message": "Foundation integrity informational condition.",
+      "details": {
+        "component": "historySemantic",
+        "reason": "history_semantic_warnings_present",
+        "count": 2,
+        "informational": true
+      }
+    },
+    {
+      "severity": "info",
+      "source": "foundation-integrity",
+      "type": "score_consistent_alias_mirror_conflicts_present",
+      "message": "Foundation integrity informational condition.",
+      "details": {
+        "component": "historySemantic",
+        "reason": "score_consistent_alias_mirror_conflicts_present",
+        "count": 47,
+        "informational": true
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "foundation_publication_not_ready",
+      "details": {
+        "failure": "foundation_publication_not_ready"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "snapshot_stale",
+      "details": {
+        "failure": "snapshot_stale"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "value_artifact_missing",
+      "details": {
+        "failure": "value_artifact_missing"
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "build-report",
+      "type": "build_warning",
+      "message": "canonical_leagues_missing_from_published:arg.2",
+      "details": {
+        "raw": "canonical_leagues_missing_from_published:arg.2"
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "build-report",
+      "type": "acquisition_skipped_slugs",
+      "message": "Acquisition skipped slugs during fixture acquisition.",
+      "details": {
+        "slugs": [
+          "arg.trofeo_de_la_campeones",
+          "aus.w.1",
+          "bol.ply.rel",
+          "col.copa",
+          "eng.w.1",
+          "esp.copa_de_la_reina",
+          "fra.w.1",
+          "ned.w.1"
+        ],
+        "raw": "acquisition_skipped_slugs:arg.trofeo_de_la_campeones,aus.w.1,bol.ply.rel,col.copa,eng.w.1,esp.copa_de_la_reina,fra.w.1,ned.w.1",
+        "contextOnly": false
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_not_clean",
+      "message": "Build report is not clean.",
+      "details": {
+        "clean": false,
+        "cleanStrict": false
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "build-report",
+      "type": "acquisition_failed_fetches",
+      "message": "Fixture acquisition had failed provider fetches.",
+      "details": {
+        "failedFetches": 1110
+      }
+    },
+    {
+      "severity": "info",
+      "source": "competition-admission",
+      "type": "competition_admission_active",
+      "message": "Persistent domestic competition admissions are active.",
+      "details": {
+        "admittedSlugs": [
+          "crc.1",
+          "gua.1",
+          "hon.1",
+          "par.1",
+          "slv.1"
+        ],
+        "summary": {
+          "evidenceSlugCount": 12,
+          "admittedCount": 5,
+          "pendingCount": 0,
+          "rejectedCount": 12,
+          "alreadyDeclaredCount": 0
+        }
+      }
+    },
+    {
+      "severity": "info",
+      "source": "competition-admission",
+      "type": "competition_admission_rejected",
+      "message": "Observed competition slugs were rejected by the fail-closed admission policy.",
+      "details": {
+        "rejectedSlugs": [
+          "arg.3",
+          "arg.trofeo_de_la_campeones",
+          "aus.w.1",
+          "bol.ply.rel",
+          "club.friendly",
+          "col.copa",
+          "eng.w.1",
+          "esp.copa_de_la_reina",
+          "fra.w.1",
+          "mex.w.1",
+          "ned.w.1",
+          "nor.1.promotion.relegation"
+        ],
+        "summary": {
+          "evidenceSlugCount": 12,
+          "admittedCount": 5,
+          "pendingCount": 0,
+          "rejectedCount": 12,
+          "alreadyDeclaredCount": 0
+        }
+      }
+    }
+  ],
+  "newActionableIssues": [
+    {
+      "severity": "warning",
+      "source": "freshness-report",
+      "type": "stale_derived_artifact",
+      "message": "Freshness report found stale derived artifact.",
+      "details": {
+        "kind": "value_plan_comparison",
+        "artifact": "value-comparison/2026-12-20.json",
+        "at": "2026-12-20T22:05:53.061Z",
+        "staleReason": "value_plan_comparison_stale_against_canonical",
+        "olderThanLatestCanonicalMs": -11495
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "history-coverage",
+      "type": "global_history_coverage_unresolved",
+      "message": "Global historical coverage has unresolved gaps or an unverified provider baseline.",
+      "details": {
+        "dayKey": "2026-12-20",
+        "gaps": 4192,
+        "readErrors": 0,
+        "expectedProviderBaseline": "NOT_VERIFIED",
+        "artifact": "data/history-coverage/2026-12-20/after.json"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "foundation-integrity",
+      "type": "foundation_publication_not_ready",
+      "message": "Publication foundation is not ready.",
+      "details": {
+        "blocked": [
+          {
+            "component": "details",
+            "reason": "details_foundation_not_ready"
+          }
+        ]
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "foundation_publication_not_ready",
+      "details": {
+        "failure": "foundation_publication_not_ready"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "snapshot_stale",
+      "details": {
+        "failure": "snapshot_stale"
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_hard_failure",
+      "message": "value_artifact_missing",
+      "details": {
+        "failure": "value_artifact_missing"
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "build-report",
+      "type": "build_warning",
+      "message": "canonical_leagues_missing_from_published:arg.2",
+      "details": {
+        "raw": "canonical_leagues_missing_from_published:arg.2"
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "build-report",
+      "type": "acquisition_skipped_slugs",
+      "message": "Acquisition skipped slugs during fixture acquisition.",
+      "details": {
+        "slugs": [
+          "arg.trofeo_de_la_campeones",
+          "aus.w.1",
+          "bol.ply.rel",
+          "col.copa",
+          "eng.w.1",
+          "esp.copa_de_la_reina",
+          "fra.w.1",
+          "ned.w.1"
+        ],
+        "raw": "acquisition_skipped_slugs:arg.trofeo_de_la_campeones,aus.w.1,bol.ply.rel,col.copa,eng.w.1,esp.copa_de_la_reina,fra.w.1,ned.w.1",
+        "contextOnly": false
+      }
+    },
+    {
+      "severity": "error",
+      "source": "build-report",
+      "type": "build_not_clean",
+      "message": "Build report is not clean.",
+      "details": {
+        "clean": false,
+        "cleanStrict": false
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "build-report",
+      "type": "acquisition_failed_fetches",
+      "message": "Fixture acquisition had failed provider fetches.",
+      "details": {
+        "failedFetches": 1110
+      }
+    }
+  ],
+  "resolvedIssues": [
+    {
+      "severity": "error",
+      "source": "foundation-integrity",
+      "type": "artifact_missing",
+      "message": "Foundation integrity report is missing.",
+      "details": {
+        "artifact": "data/foundation-integrity/2026-12-20.json"
+      }
+    },
+    {
+      "severity": "warning",
+      "source": "build-report",
+      "type": "artifact_missing",
+      "message": "Build report is missing.",
+      "details": {
+        "artifact": "data/build-reports/2026-12-20.json"
+      }
+    },
+    {
+      "severity": "info",
+      "source": "value-comparison",
+      "type": "plan_a_unresolved_settlement",
+      "message": "Plan A picks are still unresolved.",
+      "details": {
+        "dayKey": "2026-12-20",
+        "todayDayKey": "2026-12-20",
+        "ageDays": 0,
+        "overdue": false,
+        "settlementSource": "value-comparison",
+        "picks": 15,
+        "settled": 0,
+        "unresolved": 15
+      }
+    },
+    {
+      "severity": "info",
+      "source": "value-comparison",
+      "type": "plan_a2_unresolved_settlement",
+      "message": "Plan A2 picks are still unresolved.",
+      "details": {
+        "dayKey": "2026-12-20",
+        "todayDayKey": "2026-12-20",
+        "ageDays": 0,
+        "overdue": false,
+        "settlementSource": "value-comparison",
+        "picks": 15,
+        "settled": 0,
+        "unresolved": 15
+      }
+    }
+  ],
+  "persistentIssues": [
+    {
       "severity": "error",
       "source": "manifest",
       "type": "value_gate_failed",
@@ -1820,7 +2442,7 @@
         "fixtures": 156,
         "valuePicks": 0,
         "valueSource": "missing_local_value_file",
-        "latestCanonicalUpdatedAt": "2026-12-20T05:04:23.567Z",
+        "latestCanonicalUpdatedAt": "2026-12-20T22:06:04.556Z",
         "valueArtifactAt": null,
         "valueFreshAgainstCanonical": null,
         "mode": "current_value",
@@ -1849,7 +2471,8 @@
       "message": "Freshness report is not OK.",
       "details": {
         "reasons": [
-          "four_plan_artifacts_missing_or_invalid"
+          "four_plan_artifacts_missing_or_invalid",
+          "value_plan_comparison_stale_against_canonical"
         ]
       }
     },
@@ -1978,487 +2601,13 @@
       }
     },
     {
-      "severity": "error",
-      "source": "foundation-integrity",
-      "type": "artifact_missing",
-      "message": "Foundation integrity report is missing.",
-      "details": {
-        "artifact": "data/foundation-integrity/2026-12-20.json"
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "build-report",
-      "type": "artifact_missing",
-      "message": "Build report is missing.",
-      "details": {
-        "artifact": "data/build-reports/2026-12-20.json"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "value-comparison",
-      "type": "plan_a_unresolved_settlement",
-      "message": "Plan A picks are still unresolved.",
-      "details": {
-        "dayKey": "2026-12-20",
-        "todayDayKey": "2026-12-20",
-        "ageDays": 0,
-        "overdue": false,
-        "settlementSource": "value-comparison",
-        "picks": 15,
-        "settled": 0,
-        "unresolved": 15
-      }
-    },
-    {
-      "severity": "info",
-      "source": "value-comparison",
-      "type": "plan_a2_unresolved_settlement",
-      "message": "Plan A2 picks are still unresolved.",
-      "details": {
-        "dayKey": "2026-12-20",
-        "todayDayKey": "2026-12-20",
-        "ageDays": 0,
-        "overdue": false,
-        "settlementSource": "value-comparison",
-        "picks": 15,
-        "settled": 0,
-        "unresolved": 15
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "value-audit",
-      "type": "artifact_missing",
-      "message": "Production value audit artifact is missing.",
-      "details": {
-        "artifact": "data/deploy-snapshots/2026-12-20/value-audit.json"
-      }
-    }
-  ],
-  "newActionableIssues": [
-    {
-      "severity": "error",
-      "source": "manifest",
-      "type": "value_gate_failed",
-      "message": "Manifest Value gate failed.",
-      "details": {
-        "fixtures": 156,
-        "valuePicks": 0,
-        "valueSource": "missing_local_value_file",
-        "latestCanonicalUpdatedAt": "2026-12-20T05:04:23.567Z",
-        "valueArtifactAt": null,
-        "valueFreshAgainstCanonical": null,
-        "mode": "current_value",
-        "frozenIdentityBound": false,
-        "frozenReleaseSafe": false,
-        "frozenPickCount": 0,
-        "orphanPickCount": 0,
-        "orphanPickIds": [],
-        "missingMatchIdPickCount": 0,
-        "missingMatchIdPickIndexes": [],
-        "dayBound": false,
-        "canonicalSourceBound": false,
-        "recoveryContractBound": false,
-        "recoveryPublishedUniverseBound": false,
-        "recoveryUniverseEvidenceSource": null,
-        "recoveryUniverseEvidenceCount": null,
-        "recoveryUniverseEvidenceHash": null,
-        "recoveryUniverseEvidencePlans": [],
-        "ok": false
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "freshness-report",
-      "type": "freshness_not_ok",
-      "message": "Freshness report is not OK.",
-      "details": {
-        "reasons": [
-          "four_plan_artifacts_missing_or_invalid"
-        ]
-      }
-    },
-    {
-      "severity": "error",
-      "source": "foundation-integrity",
-      "type": "artifact_missing",
-      "message": "Foundation integrity report is missing.",
-      "details": {
-        "artifact": "data/foundation-integrity/2026-12-20.json"
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "build-report",
-      "type": "artifact_missing",
-      "message": "Build report is missing.",
-      "details": {
-        "artifact": "data/build-reports/2026-12-20.json"
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "value-audit",
-      "type": "artifact_missing",
-      "message": "Production value audit artifact is missing.",
-      "details": {
-        "artifact": "data/deploy-snapshots/2026-12-20/value-audit.json"
-      }
-    }
-  ],
-  "resolvedIssues": [
-    {
-      "severity": "info",
-      "source": "manifest",
-      "type": "frozen_value_age_preserved",
-      "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
-      "details": {
-        "fixtures": 242,
-        "valuePicks": 0,
-        "valueSource": "canonical_fixtures",
-        "latestCanonicalUpdatedAt": "2026-12-19T21:45:29.466Z",
-        "valueArtifactAt": "2026-12-19T20:50:59.442Z",
-        "valueFreshAgainstCanonical": false,
-        "mode": "frozen_snapshot",
-        "frozenIdentityBound": true,
-        "frozenReleaseSafe": true,
-        "frozenPickCount": 0,
-        "orphanPickCount": 0,
-        "orphanPickIds": [],
-        "missingMatchIdPickCount": 0,
-        "missingMatchIdPickIndexes": [],
-        "dayBound": true,
-        "canonicalSourceBound": true,
-        "recoveryContractBound": false,
-        "recoveryPublishedUniverseBound": false,
-        "recoveryUniverseEvidenceSource": null,
-        "recoveryUniverseEvidenceCount": null,
-        "recoveryUniverseEvidenceHash": null,
-        "recoveryUniverseEvidencePlans": [],
-        "ok": true
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "expected_matches",
-        "artifact": "expected-matches/2026-12-19.json",
-        "at": null,
-        "staleReason": "snapshot_stale_against_expected_matches",
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "plan_b",
-        "artifact": "value-plans/2026-12-19/plan-b.json",
-        "at": null,
-        "staleReason": "plan_b_stale_against_canonical",
-        "preservation": {
-          "reason": "frozen_value_observation_cohort_identity_preserved",
-          "requestedDay": "2026-12-19",
-          "currentAthensDay": "2026-12-20",
-          "fixtureCount": 242,
-          "frozenHash": "b7fc4a3c77765b60d51c2cc5f97624a63a363f4de2eb65e5c7ac76d29f1b3587",
-          "currentHash": "9bd14d039ae287f660953d2723c9d7b3a90411f704d19c8d4909b6bacadf0471",
-          "strictFrozenParity": true,
-          "membershipParity": true,
-          "descriptorDrift": true,
-          "publicationMembershipPreserved": false,
-          "authorizedShrink": false,
-          "removedFixtureIds": [],
-          "deferredCurrentFixtureIds": [],
-          "publishedOutsideFrozenFixtureIds": [],
-          "resolvedFrozenAliasMappings": [],
-          "removalEvidenceSource": "exact_current_frozen_membership"
-        },
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "info",
-      "source": "freshness-report",
-      "type": "skipped_freshness_input",
-      "message": "Freshness report skipped an optional/missing input.",
-      "details": {
-        "kind": "plan_b2",
-        "artifact": "value-plans/2026-12-19/plan-b2.json",
-        "at": null,
-        "staleReason": "plan_b2_stale_against_canonical",
-        "preservation": {
-          "reason": "frozen_value_observation_cohort_identity_preserved",
-          "requestedDay": "2026-12-19",
-          "currentAthensDay": "2026-12-20",
-          "fixtureCount": 242,
-          "frozenHash": "b7fc4a3c77765b60d51c2cc5f97624a63a363f4de2eb65e5c7ac76d29f1b3587",
-          "currentHash": "9bd14d039ae287f660953d2723c9d7b3a90411f704d19c8d4909b6bacadf0471",
-          "strictFrozenParity": true,
-          "membershipParity": true,
-          "descriptorDrift": true,
-          "publicationMembershipPreserved": false,
-          "authorizedShrink": false,
-          "removedFixtureIds": [],
-          "deferredCurrentFixtureIds": [],
-          "publishedOutsideFrozenFixtureIds": [],
-          "resolvedFrozenAliasMappings": [],
-          "removalEvidenceSource": "exact_current_frozen_membership"
-        },
-        "skipped": "artifact_missing_or_no_timestamp"
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "history-coverage",
-      "type": "global_history_coverage_unresolved",
-      "message": "Global historical coverage has unresolved gaps or an unverified provider baseline.",
-      "details": {
-        "dayKey": "2026-12-19",
-        "gaps": 4399,
-        "readErrors": 0,
-        "expectedProviderBaseline": "NOT_VERIFIED",
-        "artifact": "data/history-coverage/2026-12-19/after.json"
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "value-input",
-      "type": "plan_b_assessment_coverage_incomplete",
-      "message": "Plan B ran with incomplete model-assessment coverage; its output is not proof of a fully evaluated zero-pick day.",
-      "details": {
-        "plan": "B",
-        "missing": 27,
-        "ambiguous": 0,
-        "canonicalFixtures": 242,
-        "joinedMatches": 215,
-        "orphanAssessmentRows": 0,
-        "missingCanonicalIds": [
-          "cid_aus1_brisbaneroar_westernsydneywanderers_20261219",
-          "cid_aus1_melbournecity_melbournevictory_20261219",
-          "cid_cafchampions_africain_mcalger_20261219",
-          "cid_cafchampions_maghrebasfes_horoya_20261219",
-          "cid_cafchampions_rsbberkane_simba_20261219",
-          "cid_cafchampions_zamalek_youngafricans_20261219",
-          "cid_cafconfed_asfar_azam_20261219",
-          "cid_cafconfed_durbancity_alahlitripoli_20261219",
-          "cid_cafconfed_primeiroagosto_askokara_20261219",
-          "cid_cafconfed_redarrows_singidablackstars_20261219",
-          "cid_fracoupedefrance_chambly_epinal_20261219",
-          "cid_fracoupedefrance_chateaubriant_brest_20261219",
-          "cid_fracoupedefrance_esthaon_usquevilly_20261219",
-          "cid_fracoupedefrance_lannion_lemans_20261219",
-          "cid_fracoupedefrance_lesulis_stouenlaumone_20261219",
-          "cid_fracoupedefrance_limonest_annecy_20261219",
-          "cid_fracoupedefrance_montpellier_latamponnaise_20261219",
-          "cid_fracoupedefrance_racingfrance_lehavre_20261219",
-          "cid_fracoupedefrance_saintpierremilizac_parissaintgermain_20261219",
-          "cid_fracoupedefrance_saintpryvesainthilaire_orleans_20261219",
-          "cid_fracoupedefrance_stpaulenjarez_troyes_20261219",
-          "cid_fracoupedefrance_unioncosnoise_ajauxerre_20261219",
-          "cid_gab1_lozo_libreville_20261219",
-          "cid_gab1_mangasport_vautour_20261219",
-          "cid_gab1_ogooue_mberisportif_20261219",
-          "cid_ind2_gokulamkerala_shillonglajong_20261219",
-          "cid_ind2_nagalandunited_mohammedan_20261219"
-        ]
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "value-input",
-      "type": "plan_b2_assessment_coverage_incomplete",
-      "message": "Plan B2 ran with incomplete model-assessment coverage; its output is not proof of a fully evaluated zero-pick day.",
-      "details": {
-        "plan": "B2",
-        "missing": 27,
-        "ambiguous": 0,
-        "canonicalFixtures": 242,
-        "joinedMatches": 215,
-        "orphanAssessmentRows": 0,
-        "missingCanonicalIds": [
-          "cid_aus1_brisbaneroar_westernsydneywanderers_20261219",
-          "cid_aus1_melbournecity_melbournevictory_20261219",
-          "cid_cafchampions_africain_mcalger_20261219",
-          "cid_cafchampions_maghrebasfes_horoya_20261219",
-          "cid_cafchampions_rsbberkane_simba_20261219",
-          "cid_cafchampions_zamalek_youngafricans_20261219",
-          "cid_cafconfed_asfar_azam_20261219",
-          "cid_cafconfed_durbancity_alahlitripoli_20261219",
-          "cid_cafconfed_primeiroagosto_askokara_20261219",
-          "cid_cafconfed_redarrows_singidablackstars_20261219",
-          "cid_fracoupedefrance_chambly_epinal_20261219",
-          "cid_fracoupedefrance_chateaubriant_brest_20261219",
-          "cid_fracoupedefrance_esthaon_usquevilly_20261219",
-          "cid_fracoupedefrance_lannion_lemans_20261219",
-          "cid_fracoupedefrance_lesulis_stouenlaumone_20261219",
-          "cid_fracoupedefrance_limonest_annecy_20261219",
-          "cid_fracoupedefrance_montpellier_latamponnaise_20261219",
-          "cid_fracoupedefrance_racingfrance_lehavre_20261219",
-          "cid_fracoupedefrance_saintpierremilizac_parissaintgermain_20261219",
-          "cid_fracoupedefrance_saintpryvesainthilaire_orleans_20261219",
-          "cid_fracoupedefrance_stpaulenjarez_troyes_20261219",
-          "cid_fracoupedefrance_unioncosnoise_ajauxerre_20261219",
-          "cid_gab1_lozo_libreville_20261219",
-          "cid_gab1_mangasport_vautour_20261219",
-          "cid_gab1_ogooue_mberisportif_20261219",
-          "cid_ind2_gokulamkerala_shillonglajong_20261219",
-          "cid_ind2_nagalandunited_mohammedan_20261219"
-        ]
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "value-input",
-      "type": "plan_b2_opponent_adjustment_unavailable",
-      "message": "Plan B2 lacks trusted opponent standings for 206 evaluated fixtures.",
-      "details": {
-        "plan": "B2",
-        "fixtures": 206
-      }
-    },
-    {
-      "severity": "info",
-      "source": "foundation-integrity",
-      "type": "age_expired_results_rows_present",
-      "message": "Foundation integrity informational condition.",
-      "details": {
-        "component": "historySemantic",
-        "reason": "age_expired_results_rows_present",
-        "count": 30218,
-        "informational": true
-      }
-    },
-    {
-      "severity": "info",
-      "source": "foundation-integrity",
-      "type": "history_semantic_warnings_present",
-      "message": "Foundation integrity informational condition.",
-      "details": {
-        "component": "historySemantic",
-        "reason": "history_semantic_warnings_present",
-        "count": 2,
-        "informational": true
-      }
-    },
-    {
-      "severity": "info",
-      "source": "foundation-integrity",
-      "type": "score_consistent_alias_mirror_conflicts_present",
-      "message": "Foundation integrity informational condition.",
-      "details": {
-        "component": "historySemantic",
-        "reason": "score_consistent_alias_mirror_conflicts_present",
-        "count": 47,
-        "informational": true
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "build-report",
-      "type": "acquisition_skipped_slugs",
-      "message": "Acquisition skipped slugs during fixture acquisition.",
-      "details": {
-        "slugs": [
-          "arg.trofeo_de_la_campeones",
-          "aus.w.1",
-          "col.copa",
-          "eng.w.1",
-          "esp.copa_de_la_reina",
-          "fra.w.1",
-          "mex.w.1",
-          "ned.w.1"
-        ],
-        "raw": "acquisition_skipped_slugs:arg.trofeo_de_la_campeones,aus.w.1,col.copa,eng.w.1,esp.copa_de_la_reina,fra.w.1,mex.w.1,ned.w.1",
-        "contextOnly": false
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "build-report",
-      "type": "build_not_strict_clean",
-      "message": "Build report is clean but not strict-clean.",
-      "details": {
-        "clean": true,
-        "cleanStrict": false,
-        "contextOnlyWarnings": false
-      }
-    },
-    {
-      "severity": "warning",
-      "source": "build-report",
-      "type": "acquisition_failed_fetches",
-      "message": "Fixture acquisition had failed provider fetches.",
-      "details": {
-        "failedFetches": 1110
-      }
-    },
-    {
-      "severity": "info",
-      "source": "competition-admission",
-      "type": "competition_admission_active",
-      "message": "Persistent domestic competition admissions are active.",
-      "details": {
-        "admittedSlugs": [
-          "crc.1",
-          "gua.1",
-          "hon.1",
-          "par.1",
-          "slv.1"
-        ],
-        "summary": {
-          "evidenceSlugCount": 10,
-          "admittedCount": 5,
-          "pendingCount": 0,
-          "rejectedCount": 10,
-          "alreadyDeclaredCount": 0
-        }
-      }
-    },
-    {
-      "severity": "info",
-      "source": "competition-admission",
-      "type": "competition_admission_rejected",
-      "message": "Observed competition slugs were rejected by the fail-closed admission policy.",
-      "details": {
-        "rejectedSlugs": [
-          "arg.trofeo_de_la_campeones",
-          "aus.w.1",
-          "club.friendly",
-          "col.copa",
-          "eng.w.1",
-          "esp.copa_de_la_reina",
-          "fra.w.1",
-          "mex.w.1",
-          "ned.w.1",
-          "nor.1.promotion.relegation"
-        ],
-        "summary": {
-          "evidenceSlugCount": 10,
-          "admittedCount": 5,
-          "pendingCount": 0,
-          "rejectedCount": 10,
-          "alreadyDeclaredCount": 0
-        }
-      }
-    }
-  ],
-  "persistentIssues": [
-    {
       "severity": "warning",
       "source": "active-competition-completeness",
       "type": "active_competition_scope_unresolved",
       "message": "Provider-wide discovery found target-day competitions whose canonical scope is still unresolved.",
       "details": {
         "dayKey": "2026-12-20",
-        "count": 118,
+        "count": 119,
         "competitions": [
           {
             "providerCompetitionId": "CMsJoR6L",
@@ -2660,11 +2809,10 @@
             "providerCountry": "DR Congo",
             "providerName": "Ligue 1",
             "reasonCode": "unmapped_provider_competition",
-            "targetDayFixtureCount": 4,
+            "targetDayFixtureCount": 3,
             "targetDaySourceIds": [
               "4M3jnrqm",
               "dKjD7Av3",
-              "jc8EtvDO",
               "tMmO0sbt"
             ]
           },
@@ -3147,6 +3295,15 @@
       }
     },
     {
+      "severity": "warning",
+      "source": "value-audit",
+      "type": "artifact_missing",
+      "message": "Production value audit artifact is missing.",
+      "details": {
+        "artifact": "data/deploy-snapshots/2026-12-20/value-audit.json"
+      }
+    },
+    {
       "severity": "info",
       "source": "value-comparison",
       "type": "value_plan_comparison_summary",
@@ -3171,19 +3328,19 @@
           "summary": {
             "picks": 15,
             "uniqueMatches": 14,
-            "settled": 0,
-            "wins": 0,
-            "losses": 0,
+            "settled": 15,
+            "wins": 11,
+            "losses": 4,
             "voids": 0,
-            "unresolved": 15,
+            "unresolved": 0,
             "unsupported": 0,
-            "hitRate": null,
-            "oddsAvailable": 0,
-            "averageOdds": null,
-            "totalStake": null,
-            "totalReturn": null,
-            "profit": null,
-            "roi": null
+            "hitRate": 0.7333,
+            "oddsAvailable": 11,
+            "averageOdds": 1.5155,
+            "totalStake": 11,
+            "totalReturn": 11.92,
+            "profit": 0.92,
+            "roi": 0.0836
           }
         },
         "planA2": {
@@ -3191,19 +3348,19 @@
           "summary": {
             "picks": 15,
             "uniqueMatches": 14,
-            "settled": 0,
-            "wins": 0,
-            "losses": 0,
+            "settled": 15,
+            "wins": 11,
+            "losses": 4,
             "voids": 0,
-            "unresolved": 15,
+            "unresolved": 0,
             "unsupported": 0,
-            "hitRate": null,
-            "oddsAvailable": 0,
-            "averageOdds": null,
-            "totalStake": null,
-            "totalReturn": null,
-            "profit": null,
-            "roi": null
+            "hitRate": 0.7333,
+            "oddsAvailable": 11,
+            "averageOdds": 1.5155,
+            "totalStake": 11,
+            "totalReturn": 11.92,
+            "profit": 0.92,
+            "roi": 0.0836
           }
         },
         "planB": {
