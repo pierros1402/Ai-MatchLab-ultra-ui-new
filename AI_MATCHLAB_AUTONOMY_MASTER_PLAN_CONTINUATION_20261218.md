@@ -14737,3 +14737,431 @@ BETTERLEAKS_BINARY_TRUST=HOLD
 STOP_01=ACTIVE
 EXTERNAL_BACKUP_VERIFIED=False
 PRODUCTION_AUTHORIZED=False
+
+
+
+## SESSION_HANDOVER_STAGE20A_20261220
+
+### NEW CHAT RESUME POINT
+
+Project: AI MatchLab Ultra.
+Owner: Pier.
+Date: 2026-12-20.
+
+Resume directly from this checkpoint.
+Do not restart completed diagnostics.
+Do not repeat previous inventories.
+Do not request evidence already recorded.
+
+MASTER_PLAN_CONTINUITY_REQUIRED=True
+
+Main repository:
+pierros1402/Ai-MatchLab-ultra-ui-new
+
+Candidate PR: 458
+Candidate state: OPEN DRAFT
+Pinned candidate HEAD:
+dd43faece3a3ca08fc65ab5842dc922e41a5547d
+
+Historical failed workflow source:
+930802bc41b270a43b4985ee8d3ba8bb2f84174b
+
+### Current priorities
+
+1. Systemic production incident diagnosis.
+2. Finality and settlement integrity.
+3. Fixture universe lifecycle integrity.
+4. Independent parallel V1.4 adjudication.
+5. Remaining publication transaction safety.
+6. Evidence retention and safe cleanup.
+
+No individual match patches.
+No temporary match-specific exceptions.
+No threshold changes.
+No parity bypass.
+No consensus relaxation.
+
+### Stage19D closure
+
+Capture UTC:
+2026-12-20T12:24:20.5861818Z
+
+STAGE19D=SOURCE_CONTEXT_COLLECTED
+VERIFIED_SOURCE_FILES=3
+PREEXISTING_BLOB_PINS_VERIFIED=2
+NEW_SOURCE_BLOB_PINS=1
+API_GET_INVOCATIONS=3
+
+Historical source bindings:
+
+engine-v1/jobs/refresh-value-artifacts-day.js
+29e28299ebcd851fb12d4163964e457cd8e80d57
+SHA256:
+b66775f3a2c8b67b4abe34de708e48070e8ce6089bbc68cc40d84a9f7474dd78
+
+engine-v1/jobs/derive-value-from-odds.js
+11cc6fdebc2a3a2b005d78374898780e332544cd
+SHA256:
+f2b6cd2f97da290d08c8d5f3e15e3108bcedaec1e8185c6d5f3813978f65d4f8
+
+engine-v1/value/plan-a-publication-authority.js
+02600d3b9847619d1e0454d65fcf0de0194ccc52
+SHA256:
+e42f7248fad4a92e84011bf2c43e87ac266c834da9a6aedde918ae7fe0ee6e2b
+
+Static caller sequence:
+1105 snapshot Value update.
+1107 Plan A observation freeze.
+1115 manifest metadata update.
+1124 Plan B derivation.
+1129 adjusted plans build.
+1130 allowCurrentDayBootstrap=true.
+1174 frozenProduction determination.
+1180 universe parity validation.
+
+UL-F01 Independent freeze decisions.
+UL-F02 Missing explicit shared cohort binding.
+UL-F03 Artifact updates before parity validation.
+UL-F04 Frozen versus current authority divergence.
+UL-F05 Insufficient runtime failure diagnostics.
+
+Legacy B lines 791-796:
+Independent frozen observation reuse.
+
+Legacy B lines 929-946:
+Additional existing observation reuse logic.
+
+Legacy B lines 1164-1169:
+Artifact writes and history checkpoint.
+
+STATIC_COHORT_COORDINATION_GAP_IDENTIFIED=True
+STATIC_CALLER_BINDING_VERIFIED=True
+PRE_VALIDATION_ARTIFACT_UPDATE_ORDER_CONFIRMED=True
+
+EXACT_RUNTIME_MODE_CONFIRMED=False
+EXACT_FAILED_COMPARISON_CONFIRMED=False
+ROOT_CAUSE_ADJUDICATED=False
+
+Actual publication of partial artifacts
+has not been established.
+
+### Fixture universe evidence
+
+Frozen Legacy A universe: 158 fixtures.
+Other seven inspected contracts: 157 fixtures.
+
+Eight contracts inspected.
+28 pairwise comparisons.
+21 strict matches.
+7 membership mismatches.
+
+Sole additional frozen A canonical ID:
+cid_arg2_deportivomadryn_colonsantafe_20261220
+
+Diagnostic removal from A membership
+produced identical ordered canonical IDs.
+No actual observation mutation occurred.
+
+Frozen A timestamp:
+2026-12-20T01:27:05.242Z
+
+B audit:
+2026-12-20T02:30:47.508Z
+
+A2 audit:
+2026-12-20T02:42:38.893Z
+
+B2 audit:
+2026-12-20T02:50:56.393Z
+
+Preserve immutable historical observations.
+Distinguish current and frozen generations.
+Coordinate shared cohort input and freeze.
+Validate staged artifacts before publication.
+Integrate with existing transaction controls.
+
+### Stage20A completed
+
+Operator capture UTC:
+2026-12-20T12:27:07.2473207Z
+
+PRODUCTION_DIAGNOSTICS_STAGE20A=BOUNDED_SOURCE_INVENTORY
+DIRECTORIES_INSPECTED=5
+TOTAL_INVENTORY_ENTRIES=1229
+SOURCE_CANDIDATES=432
+NESTED_DIRECTORIES_PENDING=4
+API_GET_INVOCATIONS=5
+SOURCE_PAYLOADS_DOWNLOADED=0
+SOURCE_EXECUTIONS=0
+PRODUCER_SELECTIONS=0
+CONSUMER_SELECTIONS=0
+FULL_SOURCE_CLOSURE_VERIFIED=False
+OUTPUT_FILES_CREATED=0
+FILES_DELETED=0
+SOURCE_PATCHES=0
+REPOSITORY_WRITES=0
+PRODUCTION_MUTATIONS=0
+
+Directory inventory counts:
+
+engine-v1/core=464
+engine-v1/jobs=555
+engine-v1/storage=47
+engine-v1/value=142
+engine-v1/source-discovery=21
+
+Nested directories not inspected:
+
+engine-v1/core/fixtures
+027c019fa3603672a39d435a8c6a878d008fca1e
+
+engine-v1/core/operational-memory
+9fd44a13020d3ddd612ef3a1c36ad6e16d4f81c7
+
+engine-v1/jobs/fixtures
+6318c4259d7573b44303a4495ca8973398a2dd06
+
+engine-v1/jobs/test-fixtures
+082f6e8d95afe90b9d57d0add5942f24cc28ac2f
+
+### NEXT MAIN: Stage20B
+
+NEXT_MAIN=PRODUCTION_STAGE20B_FINALITY_AUTHORITY_TRACE
+
+Start with bounded read-only source inspection
+at the exact historical workflow commit.
+
+Use the following discovered path/blob/bytes
+pins. These are inventory bindings, not yet
+independently verified source payloads.
+
+engine-v1/core/status-map.js|461f9eb7723ce652c50a11b71f3f4e9ac6ecfe75|1451
+engine-v1/core/normalize.js|70e6abbac9d3f73370c2ddf61c3bb4a8550bae26|6887
+engine-v1/core/normalize-source2.js|72c615ec2ccb7bd94078cab1d9e76fcee0654dbf|2362
+engine-v1/core/canonical-status-coherence.js|a9b81431fbca66a17952e554071a06057b0243ea|2019
+engine-v1/core/canonical-status-monotonicity.js|43345edc1fd781dfc044d48936eed5c9682c683b|7994
+engine-v1/core/final-truth-adjudication.js|ccb95a9578c09a9316414db665f78ba6ef0a667d|4209
+engine-v1/core/reconcile-observations.js|bead9e9190188d1da2c956aaf7705772a620f207|39751
+engine-v1/core/results-truth-overlay.js|ce66db144115f736d5dade40e05992166c509bd3|10526
+engine-v1/core/ukraine-interrupted-final-hold.js|ed1f4da43c074fdd8c41c2a578dcb64638083eb4|497
+engine-v1/jobs/export-verified-final-results-day.js|f178235550eeea2aabf1e72dc8ae4e0c69e36679|75702
+engine-v1/jobs/build-value-settlement-from-final-results-day.js|1ff17ad88f086bfb9adb13cbd8d026d851a83082|26705
+engine-v1/jobs/build-four-plan-settlement-bundle-day.js|c0336e481a7a5179f6ebf2575515022f943a16b3|11192
+engine-v1/jobs/refresh-published-final-status-day.js|61e3144a374b2aaffa8780df37f12775f8a1b2de|12279
+engine-v1/jobs/finalize-day.js|c14c08e8288adb6db569c8da16b5097b71fa7e83|7126
+engine-v1/jobs/runtime-settlement-generation.js|cf7b5a3abcd5eb81c25867d8982fd03b1ecfbfa7|3162
+engine-v1/value/common-match-plan-b-settlement.js|82de24ddceef7c0e43866b9b0ea9d296f3656d5e|3934
+engine-v1/value/market-selected-plan-a-settlement.js|960bae53318da28f206d7f3c462d36df8ab2bf35|3868
+engine-v1/value/shadow-plan-c-settlement.js|93fcd942657862a215d85fa1830913f186c2536a|3961
+
+Inspect in small dependency-driven batches.
+Verify exact bytes and raw Git blob SHA1.
+Record SHA256 and relevant source context.
+Do not execute historical source.
+Do not download all 432 candidates.
+Do not create unnecessary ZIP files.
+
+First trace status normalization and
+terminal authority predicates.
+
+Then trace:
+- Provider acquisition and status evidence.
+- Canonical reconciliation and finality.
+- Verified final results producer.
+- Settlement eligibility and market rules.
+- Legacy and new A/B/C settlement consumers.
+- Historical results and statistical consumers.
+- UI and export publication consistency.
+- Actual workflow caller bindings.
+
+Expand directories and imports as required.
+Filename discovery is not producer selection.
+
+### Production incidents
+
+PRODUCTION_INCIDENTS_OPEN=3
+
+Basel versus Zurich, 2026-12-19:
+Owner reports interruption at minute 15
+due to weather, not completed FT.
+Displayed 1-0 and Over 2.5 LOSS.
+Independent official finality not yet verified.
+
+Barcelona versus Real Sociedad, 2026-12-19:
+Owner reports final score 3-0.
+Value settlement remained unresolved.
+Independent authoritative evidence pending.
+
+2026-12-20 publication:
+VALUE_PLAN_UNIVERSE_PARITY_FAILED
+
+Daily workflow run:
+50550012729
+
+Failed job:
+155978740207
+
+Historical STAGE20_BOUND_DELTA_DENIED:
+PATH_POLICY_DENIED
+
+Exact denied path and causal relation open.
+
+Scheduled workflow run:
+50527077495
+
+Missed admission window.
+Scheduling delay root cause unresolved.
+
+All three incidents remain open.
+
+P0_FINALITY_SETTLEMENT_INTEGRITY=OPEN
+P0_FIXTURE_UNIVERSE_LIFECYCLE_INTEGRITY=OPEN
+
+Numeric scores alone cannot establish FT.
+Interrupted, suspended, live, unknown and
+conflicting finality cannot justify unsupported
+WIN or LOSS settlement.
+
+VOID requires authoritative evidence and
+applicable market settlement policy.
+
+These matches are regression cases only.
+No individual match patches.
+
+### New Value architecture
+
+TOP_LEVEL_VALUE_PLAN_COUNT=3
+LEGACY_MECHANISM_COUNT=4
+
+Plan A: Composite.
+Plan B: Consensus 4/4.
+Plan C: Shadow.
+
+Legacy A/A2/B/B2 are internal mechanisms.
+They are not four new top-level plans.
+
+New architecture production deployment
+has not been independently verified.
+
+### Remaining main work sequence
+
+Stage20B: Finality authority source trace.
+Stage20 subsequent: Complete caller and
+consumer dependency closure.
+Stage21: Systemic correction contract.
+Stage22: Regression and negative tests.
+Stage23: Independent verification.
+
+Exact runtime attribution remains open.
+No production implementation authorized.
+
+### Parallel workstream
+
+NEXT_PARALLEL=INDEPENDENT_V14_SEMANTIC_ADJUDICATION
+
+DELTA01 V2.1 / V1.4:
+Document materialized.
+Full semantic adjudication pending.
+
+DELTA01_METHOD_QUALIFICATION=HOLD
+DELTA01_IDENTITY_ACCEPTANCE=HOLD
+HOLD_PR_BASE_METADATA_DIVERGENCE=ACTIVE
+
+No V1.5 unless justified by adjudication.
+No preflight, DELTA02, source application,
+Git mutation or qualification execution.
+
+U1=ACCEPTED_BOUNDED
+P0_OBLIGATIONS=RETAINED
+P1_OBLIGATIONS=RETAINED
+
+WORK7=HOLD
+WORK7_UNRESOLVED_INDICATIONS=664
+MINIMUM_RECOVERY_SET_VERIFIED=False
+EXTERNAL_BACKUP_VERIFIED=False
+
+M1_EXECUTION=HOLD
+D1_3_AUTHORIZED=False
+D2_AUTHORIZED=False
+BETTERLEAKS_BINARY_TRUST=HOLD
+
+### Transaction and trust workstreams
+
+CR01_CR06_CLOSURE=PENDING
+
+CR01: Durable filesystem transaction.
+CR02: Backup deletion ordering.
+CR03: Transactional mirror consistency.
+CR04: Orphan lease recovery.
+CR05: HTTP reader lifecycle.
+CR06: Child process lifetime.
+
+All six remain open.
+
+Isolated fencing evidence:
+712 accepted cases.
+Not production qualification.
+
+Independent trust root, durable journal head,
+replay ledger, revocation, exclusive custody,
+interruption recovery and integrated
+verification remain required.
+
+NEON_A05_2=PAUSED
+Verify role rollback before further SQL.
+Do not repeat role creation.
+
+### Evidence and cleanup
+
+Production evidence directory:
+C:\Users\pierr\Documents\AI_MATCHLAB_EVIDENCE\PRODUCTION_PARITY_20261220
+
+Retained evidence files: 10
+Retained evidence bytes: 77078719
+
+Stage20A created no additional files.
+Retain primary evidence while useful.
+Do not retain redundant ZIPs unnecessarily.
+
+BATCH01=CLOSED_PASS
+BATCH02=CLOSED_PASS
+COMBINED_RECOVERED_GIB=12.207
+BATCH03_REMOVAL=HOLD
+
+No blanket deletion.
+No personal file modification.
+No removal of rollback dependencies.
+No deletion of unresolved primary evidence.
+
+Work7 private HF destination:
+Pierros1402/MatchLab
+
+Separate upload authorization required
+for each archive. Privacy, non-overwrite
+and downloaded SHA256 must be verified.
+
+### Session operating instructions
+
+Respond in Greek.
+Provide bounded PowerShell blocks.
+Owner executes blocks locally.
+Do not claim independent execution.
+
+Continue directly after successful output.
+Avoid repetitive confirmation-only turns.
+Maintain append-only Master Plan checkpoints
+throughout the work.
+
+Avoid unnecessary Work/Cloud consumption.
+Do not use external connectors for routine
+local diagnostic execution.
+
+STOP_01=ACTIVE
+PRODUCTION_AUTHORIZED=False
+MERGE_AUTHORIZED=False
+DEPLOY_AUTHORIZED=False
+
+SESSION_HANDOVER_READY=True
+RESUME_FROM=PRODUCTION_STAGE20B_FINALITY_AUTHORITY_TRACE
+
+PREVIOUS_STAGE19D_NOTE_PRESENT=False
