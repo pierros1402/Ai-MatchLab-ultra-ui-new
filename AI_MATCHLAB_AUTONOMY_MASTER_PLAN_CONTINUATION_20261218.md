@@ -10348,3 +10348,127 @@ BETTERLEAKS_BINARY_TRUST=HOLD
 STOP_01=ACTIVE
 EXTERNAL_BACKUP_VERIFIED=False
 PRODUCTION_AUTHORIZED=False
+
+
+
+## PRODUCTION_STAGE2_ADMISSION_FINDINGS_20261220
+
+Previous verified Master Plan checkpoint:
+b1ca56bd0ad72fa88fa04fd9dbd89a07580f0731
+
+PRODUCTION_DIAGNOSTICS_STAGE2=COMPLETED
+PRODUCTION_INCIDENTS_OPEN=3
+
+Operator-reported findings:
+
+Daily autonomous workflow ID: 299733708.
+Registry state: ACTIVE.
+Latest observed Daily run: 50516842467.
+Created: 2026-12-19T17:22:57Z.
+Conclusion: SUCCESS.
+No 2026-12-20 Daily run in returned history.
+
+Current-day publication guard:
+Run 50565581716.
+Inspection: SUCCESS.
+Dispatch controlled full Daily recovery: SKIPPED.
+
+Publication rollover watchdog:
+Run 50567390278.
+Recovery admission contract: SUCCESS.
+Publication inspection: SUCCESS.
+Public engine convergence: SKIPPED.
+Controlled Daily recovery dispatch: SKIPPED.
+Recovery-contract job: SKIPPED.
+History-protection job: SUCCESS.
+
+Bounded Value data recovery:
+Run 50574601651.
+Diagnose, recover and publish jobs: SKIPPED.
+
+Plan C shadow daily publish:
+Run 50569906625.
+Admission: SUCCESS.
+Protect Daily and data preparation writer priority:
+SUCCESS.
+Actual Plan C publication: SKIPPED.
+
+Published final status convergence:
+Latest observed run 50562969747: SUCCESS.
+Actual settlement convergence not established.
+
+Workflow SUCCESS does not establish publication.
+Skipped recovery reasons remain unresolved.
+
+Investigation scope narrowed to:
+Daily scheduling.
+Publication readiness decisions.
+Admission and writer priority.
+Recovery dispatch conditions.
+Final status convergence decisions.
+
+NEXT_MAIN=PRODUCTION_STAGE3_TARGETED_LOGS
+
+Target runs:
+50565581716
+50567390278
+50569906625
+50562969747
+
+No production root cause established.
+No workflow triggered.
+No production data mutation.
+No settlement mutation.
+No production fix authorized.
+
+Basel-Zurich incident: OPEN.
+Barcelona-Real Sociedad incident: OPEN.
+Current-day publication incident: OPEN.
+
+DELTA01_V21_CONTRACT_SUMMARY=ACCEPTED_BOUNDED
+DELTA01_V21_FULL_AC_REVIEW=PENDING
+
+Proposed divergence route:
+Exact B=G.
+Proven B-to-M and B-to-H ancestry.
+Unique optimal merge base required.
+Single API-reported merge base insufficient.
+Unproven uniqueness requires HOLD.
+
+Exact-consistency route remains separate.
+Historical and fresh identities remain separate.
+V1 and V2 failure records retained.
+
+Full AC-01 through AC-16 predicates and evidence
+requirements still not supplied in received summary.
+Evidence method qualification remains pending.
+
+NEXT_PARALLEL=EXACT_AC16_AND_EVIDENCE_METHOD
+DELTA01_V21_EXECUTION_AUTHORIZED=False
+DELTA01_IDENTITY_ACCEPTANCE=HOLD
+DELTA02_AUTHORIZED=False
+
+BATCH01=CLOSED_PASS
+BATCH02=CLOSED_PASS
+COMBINED_RECOVERED_GIB=12.207
+BATCH03A=COMPLETED
+BATCH03B=COMPLETED
+BATCH03C=COMPLETED
+BATCH03D=HOLD
+BATCH03_REMOVAL=HOLD
+
+U1=ACCEPTED_BOUNDED
+P0_OBLIGATIONS=RETAINED
+P1_OBLIGATIONS=RETAINED
+WORK7=HOLD
+WORK7_UNRESOLVED_INDICATIONS=664
+MINIMUM_RECOVERY_SET_VERIFIED=False
+
+NEON_A05_2=PAUSED
+M1_EXECUTION=HOLD
+D1_3_AUTHORIZED=False
+D2_AUTHORIZED=False
+BETTERLEAKS_BINARY_TRUST=HOLD
+STOP_01=ACTIVE
+EXTERNAL_BACKUP_VERIFIED=False
+PRODUCTION_AUTHORIZED=False
