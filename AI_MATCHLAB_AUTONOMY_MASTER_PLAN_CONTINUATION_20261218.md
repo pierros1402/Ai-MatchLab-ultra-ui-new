@@ -12937,3 +12937,154 @@ BETTERLEAKS_BINARY_TRUST=HOLD
 STOP_01=ACTIVE
 EXTERNAL_BACKUP_VERIFIED=False
 PRODUCTION_AUTHORIZED=False
+
+
+
+## PRODUCTION_STAGE16B_STAGE_IDENTITY_STOP_20261220
+
+Previous verified Master Plan:
+526866b9162f96e68bfd5212d58d581d8fa7c475
+
+Operator capture:
+2026-12-20T05:22:04.2472172Z
+
+Node version:
+v26.13.0
+
+PRODUCTION_DIAGNOSTICS_STAGE16B=SAFE_STOP
+
+Manifest bytes verification: PASS.
+Manifest SHA256 verification: PASS.
+Manifest Git blob verification: PASS.
+
+Manifest schema check passed.
+Day identity check passed.
+Run identity check passed.
+Attempt identity check passed.
+
+Failure:
+Stage identity mismatch.
+
+Verifier expected:
+plan-b2-built
+
+Actual manifest.stage not yet observed.
+
+Historical manifest directory:
+plan-b2-built-1797735056401-4
+
+Potential verifier assumption mismatch.
+Not yet confirmed.
+
+Do not infer the actual stage field solely
+from the historical directory name.
+
+Source commit check not reached.
+Purpose check not reached.
+Publication authority check not reached.
+Manifest fingerprint check not reached.
+File descriptor inventory not reached.
+
+MANIFEST_PAYLOAD_INTEGRITY_VERIFIED=True
+FULL_MANIFEST_IDENTITY_VERIFIED=False
+MANIFEST_FINGERPRINT_VERIFIED=False
+
+Original Stage16B failure retained.
+No bypass or weakened identity predicate.
+No manifest modification.
+
+B2 manifest retained:
+622bdb5e2cf98814bf50bc0fe38f00371ca600b7
+
+Bytes:
+75549082
+
+SHA256:
+d27b8aad114bbfe8725a56fd0ba7f54f5740081122abe61f900829420731b5a9
+
+No repeated manifest download required.
+A2 manifest acquisition remains deferred.
+
+NEXT_MAIN=PRODUCTION_STAGE16B1_EXACT_IDENTITY_DISCOVERY
+
+Stage16B1:
+Local read-only manifest identity discovery.
+Reverify exact byte count and hashes.
+Print bounded identity fields and types.
+Observe exact stage value.
+Compare against historical writer contract.
+No fingerprint approval at discovery stage.
+No archive chunk acquisition.
+No new output files.
+No new ZIP.
+No source or production mutation.
+
+Subsequent corrected verifier must retain
+exact source-bound identity requirements.
+
+VALUE_FAILURE_UNDERLYING_CAUSE=UNRESOLVED
+EXACT_RUNTIME_MODE_CONFIRMED=False
+EXACT_FAILED_COMPARISON_CONFIRMED=False
+MEMBERSHIP_MISMATCH_CONFIRMED=False
+DESCRIPTOR_DRIFT_CONFIRMED=False
+
+Owner-confirmed Value architecture:
+TOP_LEVEL_VALUE_PLAN_COUNT=3
+LEGACY_MECHANISM_COUNT=4
+NEW_PLAN_A=COMPOSITE
+NEW_PLAN_B=CONSENSUS_4_OF_4
+PLAN_C=SHADOW
+
+NEW_VALUE_ARCHITECTURE_DEPLOYED=False
+DEPLOYMENT_STATUS_SOURCE=OWNER_REPORTED
+EXACT_DEPLOYED_SOURCE_BINDING=PENDING
+
+No consensus relaxation.
+No statistical threshold modification.
+No parity bypass.
+No forced publication.
+
+PRODUCTION_INCIDENTS_OPEN=3
+BASEL_ZURICH=OPEN
+BARCELONA_FINAL_STATUS=OPEN
+CURRENT_DAY_PUBLICATION=OPEN
+
+STAGE20_PATH_DENIAL_CAUSE=UNRESOLVED
+STAGE20_CAUSAL_RELATION=UNRESOLVED
+SCHEDULING_DELAY_CAUSE=UNRESOLVED
+
+Parallel DELTA01:
+FULL_V14_DOCUMENT_MATERIALIZED=False
+V1_4_SUMMARY=ACCEPTED_BOUNDED
+FULL_CONTRACT_APPROVAL=PENDING
+NEXT_PARALLEL=FULL_V14_DOCUMENT_MATERIALIZATION
+
+Documentation-only scope retained.
+Independent adjudication required.
+DELTA01_METHOD_QUALIFICATION=HOLD
+PREFLIGHT_EXECUTION_AUTHORIZED=False
+DELTA01_IDENTITY_ACCEPTANCE=HOLD
+DELTA01_EXECUTION_AUTHORIZED=False
+DELTA02_AUTHORIZED=False
+
+BATCH01=CLOSED_PASS
+BATCH02=CLOSED_PASS
+COMBINED_RECOVERED_GIB=12.207
+BATCH03D=HOLD
+BATCH03_REMOVAL=HOLD
+
+U1=ACCEPTED_BOUNDED
+P0_OBLIGATIONS=RETAINED
+P1_OBLIGATIONS=RETAINED
+WORK7=HOLD
+WORK7_UNRESOLVED_INDICATIONS=664
+MINIMUM_RECOVERY_SET_VERIFIED=False
+
+NEON_A05_2=PAUSED
+M1_EXECUTION=HOLD
+D1_3_AUTHORIZED=False
+D2_AUTHORIZED=False
+BETTERLEAKS_BINARY_TRUST=HOLD
+STOP_01=ACTIVE
+EXTERNAL_BACKUP_VERIFIED=False
+PRODUCTION_AUTHORIZED=False
