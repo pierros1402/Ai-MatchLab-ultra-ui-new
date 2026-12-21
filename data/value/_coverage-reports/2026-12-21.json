@@ -2,8 +2,8 @@
   "ok": true,
   "dayKey": "2026-12-21",
   "season": "2026-2027",
-  "generatedAt": "2026-12-21T18:19:57.849Z",
-  "startedAt": "2026-12-21T18:18:22.326Z",
+  "generatedAt": "2026-12-21T19:11:45.063Z",
+  "startedAt": "2026-12-21T19:10:32.972Z",
   "source": {
     "inputSource": "canonical_fixtures",
     "canonicalMatches": 38,
@@ -21,17 +21,17 @@
     "totalRows": 38,
     "detailsFound": 38,
     "intelligenceOk": 38,
-    "valueReturned": 18,
-    "valueNull": 20,
+    "valueReturned": 16,
+    "valueNull": 22,
     "valueFailed": 0,
-    "minimumRecentSampleNull": 20
+    "minimumRecentSampleNull": 22
   },
   "breakdown": {
     "nullByReason": {
-      "minimum_recent_sample": 20
+      "minimum_recent_sample": 22
     },
     "nullByClass": {
-      "low_recent_sample_prior_backed": 15,
+      "low_recent_sample_prior_backed": 17,
       "low_recent_sample": 4,
       "missing_team_history_and_prior": 1
     },
@@ -46,20 +46,21 @@
       "gua.1": 1,
       "ind.1": 1,
       "ind.2": 1,
+      "isr.1": 1,
       "nor.1": 1,
+      "por.1": 1,
       "rou.1": 1,
       "tur.1": 1
     },
     "returnedByLeague": {
       "tun.2": 8,
       "aze.1": 2,
-      "por.1": 2,
       "eng.1": 1,
       "esp.1": 1,
       "esp.2": 1,
       "idn.1": 1,
-      "isr.1": 1,
-      "ksa.2": 1
+      "ksa.2": 1,
+      "por.1": 1
     }
   },
   "rows": [
@@ -883,69 +884,37 @@
       "detailsFound": true,
       "intelligenceOk": true,
       "intelligenceError": null,
-      "valueReturned": true,
+      "valueReturned": false,
       "valueError": null,
-      "nullReason": null,
-      "nullClass": null,
-      "minimumSample": null,
-      "valuePreview": {
-        "confidence": 0.881,
-        "homeWinScore": 0.386,
-        "drawScore": 0.121,
-        "awayWinScore": 0.493,
-        "over15Score": 0.734,
-        "over25Score": 0.7130000000000001,
-        "bttsScore": 0.541,
-        "signals": [
-          "away_edge",
-          "mutual_attack_profile",
-          "priors_applied",
-          "close_strength_gap"
-        ],
-        "marketDiagnostics": {
-          "1X2": {
-            "eligible": false,
-            "pick": "AWAY",
-            "score": 0.493,
-            "gap": 0.10699999999999998,
-            "drawScore": 0.121,
-            "reasons": [
-              "best_below_0.68"
-            ]
-          },
-          "Over / Under 1.5": {
-            "eligible": false,
-            "pick": "Over 1.5",
-            "score": 0.734,
-            "reasons": [
-              "suppressed_by_over25"
-            ]
-          },
-          "Over / Under 2.5": {
-            "eligible": true,
-            "pick": "Over 2.5",
-            "score": 0.7130000000000001,
-            "expectedTotalGoals": 2.904,
-            "reasons": []
-          },
-          "Over / Under 3.5": {
-            "eligible": false,
-            "pick": "Over 3.5",
-            "score": 0.562,
-            "reasons": [
-              "score_below_0.74"
-            ]
-          },
-          "BTTS": {
-            "eligible": false,
-            "pick": "BTTS YES",
-            "score": 0.541,
-            "reasons": [
-              "score_below_0.68"
-            ]
-          }
-        }
-      }
+      "nullReason": "minimum_recent_sample",
+      "nullClass": "low_recent_sample_prior_backed",
+      "minimumSample": {
+        "minRequiredRecentMatches": 3,
+        "sampleBasis": "current_season_raw",
+        "formMaxAgeDays": 35,
+        "formWindow": 5,
+        "homeTeam": "Maccabi Haifa",
+        "awayTeam": "Maccabi Tel-Aviv",
+        "leagueSlug": "isr.1",
+        "fixtureDate": "2026-12-21T18:30:00.000Z",
+        "homeResolvedKey": "Maccabi Haifa",
+        "awayResolvedKey": "Maccabi Tel-Aviv",
+        "homeRawSample": 1,
+        "awayRawSample": 1,
+        "homeBlendedSample": 4,
+        "awayBlendedSample": 4,
+        "homeSideRawSample": 0,
+        "awaySideRawSample": 0,
+        "homeSideBlendedSample": 3,
+        "awaySideBlendedSample": 3,
+        "homePriorSample": 168,
+        "awayPriorSample": 180,
+        "homeRecentSelected": null,
+        "awayRecentSelected": null,
+        "homeSideSelected": null,
+        "awaySideSelected": null
+      },
+      "valuePreview": null
     },
     {
       "matchId": "cid_isr2_hapoelkfarshalem_bneiyehuda_20261221",
@@ -994,7 +963,7 @@
       "leagueSlug": "isr.2",
       "homeTeam": "Ironi Modiin",
       "awayTeam": "Hapoel Kfar Saba",
-      "status": "STATUS_SCHEDULED",
+      "status": "FT",
       "kickoffUtc": "2026-12-21T17:00:00.000Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -1078,7 +1047,7 @@
       "leagueSlug": "ksa.1",
       "homeTeam": "Al Ittihad",
       "awayTeam": "Al Shabab",
-      "status": "FIRST_HALF",
+      "status": "SECOND_HALF",
       "kickoffUtc": "2026-12-21T17:00Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -1444,75 +1413,42 @@
       "leagueSlug": "por.1",
       "homeTeam": "Rio Ave",
       "awayTeam": "Benfica",
-      "status": "PRE",
+      "status": "FIRST_HALF",
       "kickoffUtc": "2026-12-21T18:45Z",
       "detailsFound": true,
       "intelligenceOk": true,
       "intelligenceError": null,
-      "valueReturned": true,
+      "valueReturned": false,
       "valueError": null,
-      "nullReason": null,
-      "nullClass": null,
-      "minimumSample": null,
-      "valuePreview": {
-        "confidence": 0.864,
-        "homeWinScore": 0.185,
-        "drawScore": 0.094,
-        "awayWinScore": 0.721,
-        "over15Score": 0.751,
-        "over25Score": 0.592,
-        "bttsScore": 0.507,
-        "signals": [
-          "away_edge",
-          "over25_support",
-          "priors_applied",
-          "close_strength_gap",
-          "away_rest_3"
-        ],
-        "marketDiagnostics": {
-          "1X2": {
-            "eligible": true,
-            "pick": "AWAY",
-            "score": 0.721,
-            "gap": 0.536,
-            "drawScore": 0.094,
-            "reasons": []
-          },
-          "Over / Under 1.5": {
-            "eligible": true,
-            "pick": "Over 1.5",
-            "score": 0.751,
-            "reasons": []
-          },
-          "Over / Under 2.5": {
-            "eligible": false,
-            "pick": "Over 2.5",
-            "score": 0.592,
-            "expectedTotalGoals": 2.875,
-            "reasons": [
-              "score_below_0.65"
-            ]
-          },
-          "Over / Under 3.5": {
-            "eligible": false,
-            "pick": "Over 3.5",
-            "score": 0.576,
-            "reasons": [
-              "score_below_0.74",
-              "missing_strong_goal_support"
-            ]
-          },
-          "BTTS": {
-            "eligible": false,
-            "pick": "BTTS YES",
-            "score": 0.507,
-            "reasons": [
-              "score_below_0.68",
-              "missing_btts_support"
-            ]
-          }
-        }
-      }
+      "nullReason": "minimum_recent_sample",
+      "nullClass": "low_recent_sample_prior_backed",
+      "minimumSample": {
+        "minRequiredRecentMatches": 3,
+        "sampleBasis": "current_season_raw",
+        "formMaxAgeDays": 35,
+        "formWindow": 5,
+        "homeTeam": "Rio Ave",
+        "awayTeam": "Benfica",
+        "leagueSlug": "por.1",
+        "fixtureDate": "2026-12-21T18:45:00.000Z",
+        "homeResolvedKey": "Rio Ave",
+        "awayResolvedKey": "Benfica",
+        "homeRawSample": 2,
+        "awayRawSample": 3,
+        "homeBlendedSample": 5,
+        "awayBlendedSample": 6,
+        "homeSideRawSample": 0,
+        "awaySideRawSample": 1,
+        "homeSideBlendedSample": 3,
+        "awaySideBlendedSample": 4,
+        "homePriorSample": 136,
+        "awayPriorSample": 169,
+        "homeRecentSelected": null,
+        "awayRecentSelected": null,
+        "homeSideSelected": null,
+        "awaySideSelected": null
+      },
+      "valuePreview": null
     },
     {
       "matchId": "cid_rou1_univcraiova_otelul_20261221",
@@ -2205,7 +2141,7 @@
       "leagueSlug": "tur.1",
       "homeTeam": "Trabzonspor",
       "awayTeam": "Kocaelispor",
-      "status": "FIRST_HALF",
+      "status": "SECOND_HALF",
       "kickoffUtc": "2026-12-21T17:00Z",
       "detailsFound": true,
       "intelligenceOk": true,
