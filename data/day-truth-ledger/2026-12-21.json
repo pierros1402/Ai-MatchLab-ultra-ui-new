@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-21",
-  "generatedAt": "2026-12-21T13:40:42.426Z",
+  "generatedAt": "2026-12-21T14:37:14.350Z",
   "role": "derived_control_plane",
-  "ledgerState": "OPEN",
-  "truthFingerprint": "9e8b0c6e38a8ec4fdc03f49457cb4f0ad8bf3c0b2fff3c3a19229e41940682a2",
+  "ledgerState": "CONFLICT",
+  "truthFingerprint": "92b578d4ed9252cb7847b03b32c913b277be0ff3754162b0f5c96098e5d9bf84",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -17,26 +17,26 @@
   },
   "summary": {
     "canonicalRows": 38,
-    "playedTerminal": 5,
+    "playedTerminal": 6,
     "nonPlayedTerminal": 0,
-    "scheduled": 33,
-    "live": 0,
+    "scheduled": 31,
+    "live": 1,
     "interrupted": 0,
     "delayed": 0,
     "operationalConflict": 0,
     "operationalUnresolved": 0,
-    "verifiedFinalArtifacts": 5,
-    "acceptedVerifiedFinalArtifacts": 5,
-    "convergedPlayedFinal": 5,
+    "verifiedFinalArtifacts": 8,
+    "acceptedVerifiedFinalArtifacts": 8,
+    "convergedPlayedFinal": 6,
     "convergedNonPlayedTerminal": 0,
     "pendingVerifiedFinal": 0,
-    "openRows": 33,
+    "openRows": 30,
     "unresolvedRows": 0,
-    "conflictRows": 0,
+    "conflictRows": 2,
     "orphanVerifiedFinals": 0,
     "duplicateVerifiedFinalFixtureIds": 0,
-    "historyEligible": 5,
-    "scoredSettlementEligible": 5,
+    "historyEligible": 6,
+    "scoredSettlementEligible": 6,
     "voidSettlementEligible": 0
   },
   "fixtures": [
@@ -634,14 +634,14 @@
       "homeTeam": "Mumbai City FC",
       "awayTeam": "Inter Kashi",
       "kickoffUtc": "2026-12-21T14:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": false,
@@ -655,7 +655,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -1026,31 +1026,31 @@
       "homeTeam": "Al Jeel",
       "awayTeam": "Al Bukiryah",
       "kickoffUtc": "2026-12-21T12:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 2,
+        "scoreAway": 1
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-21",
+        "scoreHome": 2,
+        "scoreAway": 1,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -1085,18 +1085,18 @@
         "scoreAway": null
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-21",
+        "scoreHome": 2,
+        "scoreAway": 2,
         "scoreParity": null
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "status": "CONFLICT",
+        "reason": "verified_final_conflicts_with_open_canonical_state",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -1134,18 +1134,18 @@
         "scoreAway": null
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-21",
+        "scoreHome": 4,
+        "scoreAway": 1,
         "scoreParity": null
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "status": "CONFLICT",
+        "reason": "verified_final_conflicts_with_open_canonical_state",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -1906,7 +1906,10 @@
   "anomalies": {
     "orphanVerifiedFinals": [],
     "duplicateVerifiedFinalFixtureIds": [],
-    "conflictFixtureIds": [],
+    "conflictFixtureIds": [
+      "cid_ksa2_alorubah_alwehda_20261221",
+      "cid_ksa2_alula_altaee_20261221"
+    ],
     "pendingVerifiedFinalFixtureIds": []
   },
   "downstream": {
@@ -1917,12 +1920,12 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-21",
-      "generatedAt": "2026-12-21T13:40:41.711Z",
+      "generatedAt": "2026-12-21T14:37:13.767Z",
       "severity": "warning",
       "issueCounts": {
         "error": 0,
         "warning": 8,
-        "info": 11
+        "info": 10
       },
       "alert": false,
       "alertCounts": {
@@ -1930,44 +1933,13 @@
         "warning": 0,
         "info": 0
       },
-      "activeIssueCount": 19,
+      "activeIssueCount": 18,
       "actionableIssueCount": 8,
-      "newIssueCount": 1,
+      "newIssueCount": 0,
       "newActionableIssueCount": 0,
-      "resolvedIssueCount": 0,
+      "resolvedIssueCount": 1,
       "persistentIssueCount": 18,
       "activeIssues": [
-        {
-          "severity": "info",
-          "source": "manifest",
-          "type": "frozen_value_age_preserved",
-          "message": "Frozen Value artifact predates canonical updates and satisfies the frozen release contract.",
-          "details": {
-            "fixtures": 38,
-            "valuePicks": 0,
-            "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-12-21T12:40:21.242Z",
-            "valueArtifactAt": "2026-12-21T08:52:26.372Z",
-            "valueFreshAgainstCanonical": false,
-            "mode": "frozen_snapshot",
-            "frozenIdentityBound": true,
-            "frozenReleaseSafe": true,
-            "frozenPickCount": 0,
-            "orphanPickCount": 0,
-            "orphanPickIds": [],
-            "missingMatchIdPickCount": 0,
-            "missingMatchIdPickIndexes": [],
-            "dayBound": true,
-            "canonicalSourceBound": true,
-            "recoveryContractBound": false,
-            "recoveryPublishedUniverseBound": false,
-            "recoveryUniverseEvidenceSource": null,
-            "recoveryUniverseEvidenceCount": null,
-            "recoveryUniverseEvidenceHash": null,
-            "recoveryUniverseEvidencePlans": [],
-            "ok": true
-          }
-        },
         {
           "severity": "info",
           "source": "invariant-report",
@@ -2125,7 +2097,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 30368,
+            "count": 30372,
             "informational": true
           }
         },
@@ -3146,7 +3118,9 @@
           }
         }
       ],
-      "newIssues": [
+      "newIssues": [],
+      "newActionableIssues": [],
+      "resolvedIssues": [
         {
           "severity": "info",
           "source": "manifest",
@@ -3156,7 +3130,7 @@
             "fixtures": 38,
             "valuePicks": 0,
             "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-12-21T11:40:58.676Z",
+            "latestCanonicalUpdatedAt": "2026-12-21T12:40:21.242Z",
             "valueArtifactAt": "2026-12-21T08:52:26.372Z",
             "valueFreshAgainstCanonical": false,
             "mode": "frozen_snapshot",
@@ -3179,8 +3153,6 @@
           }
         }
       ],
-      "newActionableIssues": [],
-      "resolvedIssues": [],
       "persistentIssues": [
         {
           "severity": "info",
@@ -3339,7 +3311,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 30350,
+            "count": 30372,
             "informational": true
           }
         },
@@ -3913,20 +3885,21 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "9e8b0c6e38a8ec4fdc03f49457cb4f0ad8bf3c0b2fff3c3a19229e41940682a2",
+      "truthFingerprint": "92b578d4ed9252cb7847b03b32c913b277be0ff3754162b0f5c96098e5d9bf84",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
         "sourceExists": true,
         "sourcePath": "data/history/2026-2027.json",
-        "expectedEligibleRows": 5,
+        "expectedEligibleRows": 6,
         "persistedRows": 0,
         "missingEligibleFixtureIds": [
           "cid_aus1_macarthur_centralcoastmariners_20261221",
           "cid_aze1_imisli_sabah_20261221",
           "cid_gua1_municipal_xelajumc_20261221",
           "cid_idn1_isenmulangkalteng_psmmakassar_20261221",
-          "cid_ind2_bengaluruunited_chanmari_20261221"
+          "cid_ind2_bengaluruunited_chanmari_20261221",
+          "cid_ksa2_aljeel_albukiryah_20261221"
         ],
         "unexpectedFixtureIds": [],
         "duplicateFixtureIds": [],
@@ -3966,7 +3939,7 @@
         "sourcePath": "data/system-health/2026-12-21.json",
         "severity": "warning",
         "alert": false,
-        "activeIssueCount": 19,
+        "activeIssueCount": 18,
         "actionableIssueCount": 8
       },
       "authority": {
@@ -3986,7 +3959,7 @@
     },
     "verifiedFinal": {
       "source": "data/final-results/2026-12-21",
-      "fileCount": 5,
+      "fileCount": 8,
       "authority": "scored_final_evidence"
     },
     "downstream": {
