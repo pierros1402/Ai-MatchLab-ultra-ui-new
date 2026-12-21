@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-21",
-  "generatedAt": "2026-12-21T10:20:37.860Z",
+  "generatedAt": "2026-12-21T11:05:52.327Z",
   "role": "derived_control_plane",
-  "ledgerState": "CONFLICT",
-  "truthFingerprint": "c7f306203d184c06b94ca9d7997e70eb9128a8848c0c26d8e040b061777fc151",
+  "ledgerState": "OPEN",
+  "truthFingerprint": "d983460ccb3a4fc06a70ff03bb4f01d0919fff81f638fc668447884bd95d776a",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -17,26 +17,26 @@
   },
   "summary": {
     "canonicalRows": 38,
-    "playedTerminal": 1,
+    "playedTerminal": 3,
     "nonPlayedTerminal": 0,
-    "scheduled": 36,
+    "scheduled": 34,
     "live": 1,
     "interrupted": 0,
     "delayed": 0,
     "operationalConflict": 0,
     "operationalUnresolved": 0,
-    "verifiedFinalArtifacts": 2,
-    "acceptedVerifiedFinalArtifacts": 2,
-    "convergedPlayedFinal": 1,
+    "verifiedFinalArtifacts": 3,
+    "acceptedVerifiedFinalArtifacts": 3,
+    "convergedPlayedFinal": 3,
     "convergedNonPlayedTerminal": 0,
     "pendingVerifiedFinal": 0,
-    "openRows": 36,
+    "openRows": 35,
     "unresolvedRows": 0,
-    "conflictRows": 1,
+    "conflictRows": 0,
     "orphanVerifiedFinals": 0,
     "duplicateVerifiedFinalFixtureIds": 0,
-    "historyEligible": 1,
-    "scoredSettlementEligible": 1,
+    "historyEligible": 3,
+    "scoredSettlementEligible": 3,
     "voidSettlementEligible": 0
   },
   "fixtures": [
@@ -46,12 +46,12 @@
       "homeTeam": "Macarthur FC",
       "awayTeam": "Central Coast Mariners FC",
       "kickoffUtc": "2026-12-21T08:00Z",
-      "baseState": "UNKNOWN",
-      "operationalState": "LIVE",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "SECOND_HALF",
+        "status": "FT",
         "statusType": null,
-        "rawStatus": "STATUS_SECOND_HALF",
+        "rawStatus": "STATUS_FULL_TIME",
         "scoreHome": 2,
         "scoreAway": 3
       },
@@ -66,11 +66,11 @@
         "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -585,31 +585,31 @@
       "homeTeam": "Isenmulang Kalteng",
       "awayTeam": "PSM Makassar",
       "kickoffUtc": "2026-12-21T08:30:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 2,
+        "scoreAway": 2
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-21",
+        "scoreHome": 2,
+        "scoreAway": 2,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -683,14 +683,14 @@
       "homeTeam": "Bengaluru United FC",
       "awayTeam": "Chanmari FC",
       "kickoffUtc": "2026-12-21T13:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 1
       },
       "verifiedFinal": {
         "present": false,
@@ -704,7 +704,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -1906,9 +1906,7 @@
   "anomalies": {
     "orphanVerifiedFinals": [],
     "duplicateVerifiedFinalFixtureIds": [],
-    "conflictFixtureIds": [
-      "cid_aus1_macarthur_centralcoastmariners_20261221"
-    ],
+    "conflictFixtureIds": [],
     "pendingVerifiedFinalFixtureIds": []
   },
   "downstream": {
@@ -1919,7 +1917,7 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-21",
-      "generatedAt": "2026-12-21T10:20:37.169Z",
+      "generatedAt": "2026-12-21T11:05:51.783Z",
       "severity": "warning",
       "issueCounts": {
         "error": 0,
@@ -2096,7 +2094,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 30330,
+            "count": 30334,
             "informational": true
           }
         },
@@ -3129,8 +3127,8 @@
             "fixtures": 38,
             "valuePicks": 0,
             "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-12-21T02:25:33.893Z",
-            "valueArtifactAt": "2026-12-20T23:57:36.006Z",
+            "latestCanonicalUpdatedAt": "2026-12-21T09:50:41.814Z",
+            "valueArtifactAt": "2026-12-21T08:52:26.372Z",
             "valueFreshAgainstCanonical": false,
             "mode": "frozen_snapshot",
             "frozenIdentityBound": true,
@@ -3310,7 +3308,7 @@
           "details": {
             "component": "historySemantic",
             "reason": "age_expired_results_rows_present",
-            "count": 30322,
+            "count": 30334,
             "informational": true
           }
         },
@@ -3884,16 +3882,18 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "c7f306203d184c06b94ca9d7997e70eb9128a8848c0c26d8e040b061777fc151",
+      "truthFingerprint": "d983460ccb3a4fc06a70ff03bb4f01d0919fff81f638fc668447884bd95d776a",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
         "sourceExists": true,
         "sourcePath": "data/history/2026-2027.json",
-        "expectedEligibleRows": 1,
+        "expectedEligibleRows": 3,
         "persistedRows": 0,
         "missingEligibleFixtureIds": [
-          "cid_gua1_municipal_xelajumc_20261221"
+          "cid_aus1_macarthur_centralcoastmariners_20261221",
+          "cid_gua1_municipal_xelajumc_20261221",
+          "cid_idn1_isenmulangkalteng_psmmakassar_20261221"
         ],
         "unexpectedFixtureIds": [],
         "duplicateFixtureIds": [],
@@ -3953,7 +3953,7 @@
     },
     "verifiedFinal": {
       "source": "data/final-results/2026-12-21",
-      "fileCount": 2,
+      "fileCount": 3,
       "authority": "scored_final_evidence"
     },
     "downstream": {
