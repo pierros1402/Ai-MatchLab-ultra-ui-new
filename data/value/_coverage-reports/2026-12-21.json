@@ -2,8 +2,8 @@
   "ok": true,
   "dayKey": "2026-12-21",
   "season": "2026-2027",
-  "generatedAt": "2026-12-21T20:06:29.374Z",
-  "startedAt": "2026-12-21T20:05:35.505Z",
+  "generatedAt": "2026-12-21T20:57:16.038Z",
+  "startedAt": "2026-12-21T20:56:12.445Z",
   "source": {
     "inputSource": "canonical_fixtures",
     "canonicalMatches": 38,
@@ -21,17 +21,17 @@
     "totalRows": 38,
     "detailsFound": 38,
     "intelligenceOk": 38,
-    "valueReturned": 13,
-    "valueNull": 25,
+    "valueReturned": 12,
+    "valueNull": 26,
     "valueFailed": 0,
-    "minimumRecentSampleNull": 25
+    "minimumRecentSampleNull": 26
   },
   "breakdown": {
     "nullByReason": {
-      "minimum_recent_sample": 25
+      "minimum_recent_sample": 26
     },
     "nullByClass": {
-      "low_recent_sample_prior_backed": 20,
+      "low_recent_sample_prior_backed": 21,
       "low_recent_sample": 4,
       "missing_team_history_and_prior": 1
     },
@@ -41,6 +41,7 @@
       "gre.2": 2,
       "ksa.1": 2,
       "ksa.2": 2,
+      "por.1": 2,
       "tur.2": 2,
       "aus.1": 1,
       "eng.1": 1,
@@ -51,7 +52,6 @@
       "ind.2": 1,
       "isr.1": 1,
       "nor.1": 1,
-      "por.1": 1,
       "rou.1": 1,
       "tur.1": 1
     },
@@ -59,8 +59,7 @@
       "tun.2": 8,
       "aze.1": 2,
       "idn.1": 1,
-      "ksa.2": 1,
-      "por.1": 1
+      "ksa.2": 1
     }
   },
   "rows": [
@@ -353,7 +352,7 @@
       "leagueSlug": "eng.1",
       "homeTeam": "Chelsea",
       "awayTeam": "Aston Villa",
-      "status": "PRE",
+      "status": "FIRST_HALF",
       "kickoffUtc": "2026-12-21T20:00Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -395,7 +394,7 @@
       "leagueSlug": "esp.1",
       "homeTeam": "athletic club",
       "awayTeam": "Real Betis",
-      "status": "PRE",
+      "status": "FIRST_HALF",
       "kickoffUtc": "2026-12-21T20:00Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -437,7 +436,7 @@
       "leagueSlug": "esp.2",
       "homeTeam": "RC Celta Fortuna",
       "awayTeam": "Eldense",
-      "status": "FIRST_HALF",
+      "status": "HALF_TIME",
       "kickoffUtc": "2026-12-21T19:30Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -771,7 +770,7 @@
       "leagueSlug": "isr.1",
       "homeTeam": "Maccabi Haifa",
       "awayTeam": "Maccabi Tel-Aviv",
-      "status": "STATUS_SCHEDULED",
+      "status": "FT",
       "kickoffUtc": "2026-12-21T18:30:00.000Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -1233,79 +1232,44 @@
       "detailsFound": true,
       "intelligenceOk": true,
       "intelligenceError": null,
-      "valueReturned": true,
+      "valueReturned": false,
       "valueError": null,
-      "nullReason": null,
-      "nullClass": null,
-      "minimumSample": null,
-      "valuePreview": {
-        "confidence": 0.895,
-        "homeWinScore": 0.244,
-        "drawScore": 0.091,
-        "awayWinScore": 0.666,
-        "over15Score": 0.74,
-        "over25Score": 0.7190000000000001,
-        "bttsScore": 0.533,
-        "signals": [
-          "away_edge",
-          "over25_support",
-          "matchup_goals_history",
-          "priors_applied",
-          "close_strength_gap",
-          "away_rest_4"
-        ],
-        "marketDiagnostics": {
-          "1X2": {
-            "eligible": false,
-            "pick": "AWAY",
-            "score": 0.666,
-            "gap": 0.42200000000000004,
-            "drawScore": 0.091,
-            "reasons": [
-              "best_below_0.68"
-            ]
-          },
-          "Over / Under 1.5": {
-            "eligible": false,
-            "pick": "Over 1.5",
-            "score": 0.74,
-            "reasons": [
-              "suppressed_by_over25"
-            ]
-          },
-          "Over / Under 2.5": {
-            "eligible": true,
-            "pick": "Over 2.5",
-            "score": 0.7190000000000001,
-            "expectedTotalGoals": 2.803,
-            "reasons": []
-          },
-          "Over / Under 3.5": {
-            "eligible": false,
-            "pick": "Over 3.5",
-            "score": 0.566,
-            "reasons": [
-              "score_below_0.74"
-            ]
-          },
-          "BTTS": {
-            "eligible": false,
-            "pick": "BTTS YES",
-            "score": 0.533,
-            "reasons": [
-              "score_below_0.68",
-              "missing_btts_support"
-            ]
-          }
-        }
-      }
+      "nullReason": "minimum_recent_sample",
+      "nullClass": "low_recent_sample_prior_backed",
+      "minimumSample": {
+        "minRequiredRecentMatches": 3,
+        "sampleBasis": "current_season_raw",
+        "formMaxAgeDays": 35,
+        "formWindow": 5,
+        "homeTeam": "FC Famalicao",
+        "awayTeam": "FC Porto",
+        "leagueSlug": "por.1",
+        "fixtureDate": "2026-12-21T20:45:00.000Z",
+        "homeResolvedKey": "FC Famalicao",
+        "awayResolvedKey": "FC Porto",
+        "homeRawSample": 1,
+        "awayRawSample": 3,
+        "homeBlendedSample": 4,
+        "awayBlendedSample": 6,
+        "homeSideRawSample": 0,
+        "awaySideRawSample": 1,
+        "homeSideBlendedSample": 3,
+        "awaySideBlendedSample": 4,
+        "homePriorSample": 135,
+        "awayPriorSample": 135,
+        "homeRecentSelected": null,
+        "awayRecentSelected": null,
+        "homeSideSelected": null,
+        "awaySideSelected": null
+      },
+      "valuePreview": null
     },
     {
       "matchId": "cid_por1_rioave_benfica_20261221",
       "leagueSlug": "por.1",
       "homeTeam": "Rio Ave",
       "awayTeam": "Benfica",
-      "status": "HALF_TIME",
+      "status": "SECOND_HALF",
       "kickoffUtc": "2026-12-21T18:45Z",
       "detailsFound": true,
       "intelligenceOk": true,
@@ -1347,7 +1311,7 @@
       "leagueSlug": "rou.1",
       "homeTeam": "Univ. Craiova",
       "awayTeam": "Otelul",
-      "status": "STATUS_SCHEDULED",
+      "status": "FT",
       "kickoffUtc": "2026-12-21T18:00:00.000Z",
       "detailsFound": true,
       "intelligenceOk": true,

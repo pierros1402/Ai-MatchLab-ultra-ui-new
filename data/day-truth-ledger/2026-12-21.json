@@ -2,10 +2,10 @@
   "schema": "ai-matchlab.day-truth-ledger.v1",
   "ledgerVersion": "1.0.0",
   "dayKey": "2026-12-21",
-  "generatedAt": "2026-12-21T20:11:54.107Z",
+  "generatedAt": "2026-12-21T21:03:07.442Z",
   "role": "derived_control_plane",
   "ledgerState": "CONFLICT",
-  "truthFingerprint": "dfb48f5dab23f3000d4d96ce3c5543007a8da095184f1d6df270f5da93968d6a",
+  "truthFingerprint": "ae3ed2fe79e6f4a8d9046736756544c29d285aa4f9081e058a1a86bf9db16c0e",
   "authority": {
     "membership": "canonical_fixtures",
     "operationalState": "canonical_fixtures_via_unified_match_state_contract",
@@ -17,26 +17,26 @@
   },
   "summary": {
     "canonicalRows": 38,
-    "playedTerminal": 31,
+    "playedTerminal": 33,
     "nonPlayedTerminal": 0,
-    "scheduled": 5,
-    "live": 2,
+    "scheduled": 1,
+    "live": 4,
     "interrupted": 0,
     "delayed": 0,
     "operationalConflict": 0,
     "operationalUnresolved": 0,
-    "verifiedFinalArtifacts": 32,
-    "acceptedVerifiedFinalArtifacts": 32,
-    "convergedPlayedFinal": 31,
+    "verifiedFinalArtifacts": 34,
+    "acceptedVerifiedFinalArtifacts": 34,
+    "convergedPlayedFinal": 33,
     "convergedNonPlayedTerminal": 0,
     "pendingVerifiedFinal": 0,
-    "openRows": 6,
+    "openRows": 4,
     "unresolvedRows": 0,
     "conflictRows": 1,
     "orphanVerifiedFinals": 0,
     "duplicateVerifiedFinalFixtureIds": 0,
-    "historyEligible": 31,
-    "scoredSettlementEligible": 31,
+    "historyEligible": 33,
+    "scoredSettlementEligible": 33,
     "voidSettlementEligible": 0
   },
   "fixtures": [
@@ -291,14 +291,14 @@
       "homeTeam": "Chelsea",
       "awayTeam": "Aston Villa",
       "kickoffUtc": "2026-12-21T20:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 1
       },
       "verifiedFinal": {
         "present": false,
@@ -312,7 +312,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -340,14 +340,14 @@
       "homeTeam": "athletic club",
       "awayTeam": "Real Betis",
       "kickoffUtc": "2026-12-21T20:00Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "UNKNOWN",
+      "operationalState": "LIVE",
       "canonical": {
-        "status": "PRE",
+        "status": "FIRST_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "rawStatus": "STATUS_FIRST_HALF",
+        "scoreHome": 0,
+        "scoreAway": 1
       },
       "verifiedFinal": {
         "present": false,
@@ -361,7 +361,7 @@
       },
       "decision": {
         "status": "OPEN",
-        "reason": "canonical_scheduled",
+        "reason": "canonical_live",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -392,11 +392,11 @@
       "baseState": "UNKNOWN",
       "operationalState": "LIVE",
       "canonical": {
-        "status": "FIRST_HALF",
+        "status": "HALF_TIME",
         "statusType": null,
-        "rawStatus": "STATUS_FIRST_HALF",
-        "scoreHome": 0,
-        "scoreAway": 0
+        "rawStatus": "STATUS_HALFTIME",
+        "scoreHome": 1,
+        "scoreAway": 2
       },
       "verifiedFinal": {
         "present": false,
@@ -732,31 +732,31 @@
       "homeTeam": "Maccabi Haifa",
       "awayTeam": "Maccabi Tel-Aviv",
       "kickoffUtc": "2026-12-21T18:30:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 0,
+        "scoreAway": 1
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-21",
+        "scoreHome": 0,
+        "scoreAway": 1,
+        "scoreParity": true
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_scheduled",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -1274,25 +1274,25 @@
       "baseState": "UNKNOWN",
       "operationalState": "LIVE",
       "canonical": {
-        "status": "HALF_TIME",
+        "status": "SECOND_HALF",
         "statusType": null,
-        "rawStatus": "STATUS_HALFTIME",
-        "scoreHome": 1,
-        "scoreAway": 2
+        "rawStatus": "STATUS_SECOND_HALF",
+        "scoreHome": 2,
+        "scoreAway": 4
       },
       "verifiedFinal": {
-        "present": false,
-        "accepted": false,
-        "reason": "verified_final_missing",
-        "verdict": null,
-        "dayKey": null,
-        "scoreHome": null,
-        "scoreAway": null,
-        "scoreParity": null
+        "present": true,
+        "accepted": true,
+        "reason": "verified_final_result",
+        "verdict": "verified_final_result",
+        "dayKey": "2026-12-21",
+        "scoreHome": 2,
+        "scoreAway": 5,
+        "scoreParity": false
       },
       "decision": {
-        "status": "OPEN",
-        "reason": "canonical_live",
+        "status": "CONFLICT",
+        "reason": "verified_final_conflicts_with_open_canonical_state",
         "operationallyClosed": false,
         "historyEligible": false,
         "scoredSettlementEligible": false,
@@ -1320,14 +1320,14 @@
       "homeTeam": "Univ. Craiova",
       "awayTeam": "Otelul",
       "kickoffUtc": "2026-12-21T18:00:00.000Z",
-      "baseState": "PRE_KICKOFF_SCHEDULED",
-      "operationalState": "SCHEDULED",
+      "baseState": "PLAYED_FINAL",
+      "operationalState": "PLAYED_TERMINAL",
       "canonical": {
-        "status": "STATUS_SCHEDULED",
-        "statusType": null,
-        "rawStatus": "STATUS_SCHEDULED",
-        "scoreHome": null,
-        "scoreAway": null
+        "status": "FT",
+        "statusType": "STATUS_FINAL",
+        "rawStatus": "STATUS_FINAL",
+        "scoreHome": 6,
+        "scoreAway": 0
       },
       "verifiedFinal": {
         "present": true,
@@ -1337,14 +1337,14 @@
         "dayKey": "2026-12-21",
         "scoreHome": 6,
         "scoreAway": 0,
-        "scoreParity": null
+        "scoreParity": true
       },
       "decision": {
-        "status": "CONFLICT",
-        "reason": "verified_final_conflicts_with_open_canonical_state",
-        "operationallyClosed": false,
-        "historyEligible": false,
-        "scoredSettlementEligible": false,
+        "status": "CONVERGED_PLAYED_FINAL",
+        "reason": "canonical_and_verified_final_converged",
+        "operationallyClosed": true,
+        "historyEligible": true,
+        "scoredSettlementEligible": true,
         "voidSettlementEligible": false,
         "repairAuthorized": false
       },
@@ -1907,7 +1907,7 @@
     "orphanVerifiedFinals": [],
     "duplicateVerifiedFinalFixtureIds": [],
     "conflictFixtureIds": [
-      "cid_rou1_univcraiova_otelul_20261221"
+      "cid_por1_rioave_benfica_20261221"
     ],
     "pendingVerifiedFinalFixtureIds": []
   },
@@ -1919,7 +1919,7 @@
     "systemHealth": {
       "schema": "ai-matchlab.system-health-alerts.v1",
       "dayKey": "2026-12-21",
-      "generatedAt": "2026-12-21T20:11:53.415Z",
+      "generatedAt": "2026-12-21T21:03:06.808Z",
       "severity": "warning",
       "issueCounts": {
         "error": 0,
@@ -3129,7 +3129,7 @@
             "fixtures": 38,
             "valuePicks": 0,
             "valueSource": "canonical_fixtures",
-            "latestCanonicalUpdatedAt": "2026-12-21T18:49:52.174Z",
+            "latestCanonicalUpdatedAt": "2026-12-21T19:47:35.531Z",
             "valueArtifactAt": "2026-12-21T08:52:26.372Z",
             "valueFreshAgainstCanonical": false,
             "mode": "frozen_snapshot",
@@ -3884,13 +3884,13 @@
     },
     "convergence": {
       "overallState": "PARTIALLY_OBSERVED",
-      "truthFingerprint": "dfb48f5dab23f3000d4d96ce3c5543007a8da095184f1d6df270f5da93968d6a",
+      "truthFingerprint": "ae3ed2fe79e6f4a8d9046736756544c29d285aa4f9081e058a1a86bf9db16c0e",
       "history": {
         "state": "NOT_OBSERVED",
         "observed": false,
         "sourceExists": true,
         "sourcePath": "data/history/2026-2027.json",
-        "expectedEligibleRows": 31,
+        "expectedEligibleRows": 33,
         "persistedRows": 0,
         "missingEligibleFixtureIds": [
           "cid_aus1_macarthur_centralcoastmariners_20261221",
@@ -3904,6 +3904,7 @@
           "cid_idn1_isenmulangkalteng_psmmakassar_20261221",
           "cid_ind1_mumbaicity_interkashi_20261221",
           "cid_ind2_bengaluruunited_chanmari_20261221",
+          "cid_isr1_maccabihaifa_maccabitelaviv_20261221",
           "cid_isr2_hapoelkfarshalem_bneiyehuda_20261221",
           "cid_isr2_ironimodiin_hapoelkfarsaba_20261221",
           "cid_isr2_maccabijaffa_ashdod_20261221",
@@ -3913,6 +3914,7 @@
           "cid_ksa2_alorubah_alwehda_20261221",
           "cid_ksa2_alula_altaee_20261221",
           "cid_nor1_hamkam_kongsvinger_20261221",
+          "cid_rou1_univcraiova_otelul_20261221",
           "cid_tun2_asagareb_soliman_20261221",
           "cid_tun2_bouchamma_moknine_20261221",
           "cid_tun2_bsbouhajla_asgabes_20261221",
@@ -3983,7 +3985,7 @@
     },
     "verifiedFinal": {
       "source": "data/final-results/2026-12-21",
-      "fileCount": 32,
+      "fileCount": 34,
       "authority": "scored_final_evidence"
     },
     "downstream": {
